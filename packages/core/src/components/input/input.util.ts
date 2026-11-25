@@ -56,8 +56,20 @@ export function checkAllowedKeys<T>(
 // Last tracked validity, kept across `novalidate` toggles since the class is cleared there
 const lastValidityStates = new WeakMap<HTMLElement, boolean>();
 
-export async function checkInternalValidity<T>(
-  comp: IxFormComponent<T>,
+/** Members of a form field the native validity helpers depend on */
+export interface NativeValidityHost {
+  hostElement: HTMLElement;
+  value?: unknown;
+  validityStateChange: {
+    // Method syntax keeps the date/time inputs assignable, they declare
+    // their own validity state event types
+    emit(state: ValidityState): { defaultPrevented: boolean };
+  };
+  getAssociatedFormElement?(): Promise<HTMLFormElement | null>;
+}
+
+export async function checkInternalValidity(
+  comp: NativeValidityHost,
   input: HTMLInputElement | HTMLTextAreaElement
 ) {
   const skipValidation = await shouldSuppressInternalValidation(comp);
@@ -97,8 +109,8 @@ export async function checkInternalValidity<T>(
 }
 
 // Revalidates after a prop like `required` changed; call after rendering
-export async function revalidateAfterPropChange<T>(
-  comp: IxFormComponent<T>,
+export async function revalidateAfterPropChange(
+  comp: NativeValidityHost,
   input: HTMLInputElement | HTMLTextAreaElement | null | undefined,
   touched: boolean
 ) {
@@ -109,8 +121,8 @@ export async function revalidateAfterPropChange<T>(
   await revalidate(comp);
 }
 
-export function onInputBlur<T>(
-  comp: IxFormComponent<T>,
+export function onInputBlur(
+  comp: NativeValidityHost & { ixBlur: EventEmitter<void> },
   input?: HTMLInputElement | HTMLTextAreaElement | null
 ) {
   comp.ixBlur.emit();
@@ -176,7 +188,7 @@ export function adjustPaddingForStartAndEnd(
 }
 
 export function getAriaAttributesForInput(
-  component: IxInputFieldComponent
+  component: Readonly<{ isInvalid: boolean; required: boolean }>
 ): A11yAttributes {
   // `aria-errormessage` must reference an element id, it is set by
   // `HookValidationLifecycle` to the error message element of `ix-field-wrapper`.
@@ -248,11 +260,14 @@ export function onInputFocus<T>(comp: { initialValue?: T }, currentValue: T) {
   comp.initialValue = currentValue;
 }
 
+export type BlurWithChangeHost<T> = NativeValidityHost & {
+  ixBlur: EventEmitter<void>;
+  initialValue?: T;
+  ixChange: EventEmitter<T>;
+};
+
 export function onInputBlurWithChange<T>(
-  comp: IxFormComponent<T> & {
-    initialValue?: T;
-    ixChange: EventEmitter<T>;
-  },
+  comp: BlurWithChangeHost<T>,
   input?: HTMLInputElement | HTMLTextAreaElement | null,
   currentValue?: T
 ) {
@@ -266,6 +281,19 @@ export function onInputBlurWithChange<T>(
     }
     comp.initialValue = currentValue;
   }
+}
+
+/**
+ * Blur flow of the text fields: emits `ixBlur` and `ixChange`, re-checks the
+ * native validity and marks the field as touched afterwards.
+ */
+export function onTextFieldBlur<T>(
+  comp: BlurWithChangeHost<T> & { touched: boolean },
+  input: HTMLInputElement | HTMLTextAreaElement | null | undefined,
+  currentValue?: T
+) {
+  onInputBlurWithChange(comp, input, currentValue);
+  comp.touched = true;
 }
 
 export function onEnterKeyChangeEmit<T>(
@@ -348,8 +376,8 @@ export async function emitPickerValidityStateChangeIfChanged(
   });
 }
 
-export function resetInputValidation<T>(
-  comp: IxInputFieldComponent<T>,
+export function resetInputValidation(
+  comp: Pick<NativeValidityHost, 'hostElement'>,
   input: HTMLInputElement | HTMLTextAreaElement
 ): void {
   input.value = '';

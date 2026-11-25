@@ -16,36 +16,29 @@ import {
   EventEmitter,
   Host,
   Method,
+  Mixin,
   Prop,
   State,
   Watch,
   h,
 } from '@stencil/core';
-import { A11yAttributes } from '../utils/a11y';
 import {
   HookValidationLifecycle,
   IxInputFieldComponent,
   ValidationResults,
-  revalidate,
 } from '../utils/input';
+import { DefaultMixins } from '../utils/internal/component';
+import { InputSlotPaddingMixin } from '../utils/internal/mixins/input/input-slot-padding.mixin';
+import { TextFieldMixin } from '../utils/internal/mixins/input/text-field.mixin';
 import { makeRef } from '../utils/make-ref';
 import { InputElement, SlotEnd, SlotStart } from './input.fc';
 import {
-  addDisposableChangesAndVisibilityObservers,
-  adjustPaddingForStartAndEnd,
   checkAllowedKeys,
-  checkInternalValidity,
-  resetInputValidation,
-  DisposableChangesAndVisibilityObservers,
-  getAriaAttributesForInput,
   mapValidationResult,
-  onInputFocus,
-  onInputBlurWithChange,
-  revalidateAfterPropChange,
   onEnterKeyChangeEmit,
+  onInputFocus,
+  onTextFieldBlur,
 } from './input.util';
-
-let inputIds = 0;
 
 /**
  * Text input for entering and validating a single-line value.
@@ -68,9 +61,12 @@ let inputIds = 0;
   shadow: true,
   formAssociated: true,
 })
-export class Input implements IxInputFieldComponent<string> {
-  @Element() hostElement!: HTMLIxInputElement;
-  @AttachInternals() formInternals!: ElementInternals;
+export class Input
+  extends Mixin(...DefaultMixins, TextFieldMixin, InputSlotPaddingMixin)
+  implements IxInputFieldComponent<string>
+{
+  @Element() override hostElement!: HTMLIxInputElement;
+  @AttachInternals() override formInternals!: ElementInternals;
 
   /**
    * The type of the text field. Possible values are 'text', 'email', or 'password'.
@@ -90,20 +86,12 @@ export class Input implements IxInputFieldComponent<string> {
   /**
    * The value of the text field.
    */
-  @Prop({ reflect: true, mutable: true }) value: string = '';
+  @Prop({ reflect: true, mutable: true }) override value: string = '';
 
   /**
    * Specifies whether the text field is required.
    */
-  @Prop({ reflect: true }) required: boolean = false;
-
-  private revalidateAfterRender = false;
-
-  @Watch('required')
-  onRequiredChange() {
-    // Native validity reflects `required` only after rendering
-    this.revalidateAfterRender = true;
-  }
+  @Prop({ reflect: true }) override required: boolean = false;
 
   /**
    * Specifies whether the text field is disabled.
@@ -189,7 +177,7 @@ export class Input implements IxInputFieldComponent<string> {
   /**
    * Event emitted when the validity state of the text field changes.
    */
-  @Event() validityStateChange!: EventEmitter<ValidityState>;
+  @Event() override validityStateChange!: EventEmitter<ValidityState>;
 
   /**
    * Event emitted when the text field loses focus.
@@ -201,24 +189,14 @@ export class Input implements IxInputFieldComponent<string> {
    */
   @Event() ixChange!: EventEmitter<string>;
 
-  @State() isInvalid = false;
-  @State() isValid = false;
-  @State() isInfo = false;
-  @State() isWarning = false;
-  @State() isInvalidByRequired = false;
-
   @State() inputType = 'text';
 
   /** @internal */
   public initialValue?: string;
-  private readonly inputRef = makeRef<HTMLInputElement>();
-  private readonly slotEndRef = makeRef<HTMLDivElement>();
-  private readonly slotStartRef = makeRef<HTMLDivElement>();
+  override readonly inputRef = makeRef<HTMLInputElement>();
+  override readonly slotEndRef = makeRef<HTMLDivElement>();
+  override readonly slotStartRef = makeRef<HTMLDivElement>();
   private readonly passwordToggleRef = () => this.updatePaddings();
-  private readonly inputId = `input-${inputIds++}`;
-  private touched = false;
-
-  private disposableChangesAndVisibilityObservers?: DisposableChangesAndVisibilityObservers;
 
   @HookValidationLifecycle({ useTouchedForAria: true })
   updateClassMappings(result: ValidationResults) {
@@ -235,56 +213,15 @@ export class Input implements IxInputFieldComponent<string> {
     this.inputType = this.type;
   }
 
-  componentWillLoad() {
+  override componentWillLoad() {
     this.updateFormInternalValue(this.value);
     this.inputType = this.type;
-  }
-
-  connectedCallback(): void {
-    this.disposableChangesAndVisibilityObservers =
-      addDisposableChangesAndVisibilityObservers(
-        this.hostElement,
-        this.updatePaddings.bind(this)
-      );
-  }
-
-  private updatePaddings() {
-    adjustPaddingForStartAndEnd(
-      this.slotStartRef.current,
-      this.slotEndRef.current,
-      this.inputRef.current
-    );
-  }
-
-  componentDidRender() {
-    if (this.revalidateAfterRender) {
-      this.revalidateAfterRender = false;
-      void revalidateAfterPropChange(this, this.inputRef.current, this.touched);
-    } else {
-      void revalidate(this);
-    }
-  }
-
-  disconnectedCallback(): void {
-    this.disposableChangesAndVisibilityObservers?.();
   }
 
   updateFormInternalValue(value: string) {
     this.formInternals.setFormValue(value);
     this.value = value;
-
-    if (this.inputRef.current && this.touched) {
-      if (this.inputRef.current.value !== value) {
-        this.inputRef.current.value = value;
-      }
-      checkInternalValidity(this, this.inputRef.current);
-    }
-  }
-
-  /** @internal */
-  @Method()
-  async getAssociatedFormElement(): Promise<HTMLFormElement | null> {
-    return this.formInternals.form;
+    this.syncTouchedNativeValue(value);
   }
 
   /** @internal */
@@ -305,26 +242,8 @@ export class Input implements IxInputFieldComponent<string> {
    * Returns the validity state of the input field.
    */
   @Method()
-  async getValidityState(): Promise<ValidityState> {
-    const input = await this.inputRef.waitForCurrent();
-    return Promise.resolve(input.validity);
-  }
-
-  /**
-   * Focuses the input field
-   */
-  @Method()
-  async focusInput(): Promise<void> {
-    return (await this.getNativeInputElement()).focus();
-  }
-
-  /**
-   * Returns whether the text field has been touched.
-   * @internal
-   */
-  @Method()
-  isTouched(): Promise<boolean> {
-    return Promise.resolve(this.touched);
+  getValidityState(): Promise<ValidityState> {
+    return this.getNativeValidityState();
   }
 
   /**
@@ -334,16 +253,14 @@ export class Input implements IxInputFieldComponent<string> {
    */
   @Method()
   async clear(): Promise<void> {
-    const input = await this.getNativeInputElement();
-    this.touched = false;
-    this.initialValue = '';
-    resetInputValidation(this, input);
-    this.updateFormInternalValue('');
-    this.valueChange.emit('');
+    await this.clearField(() => {
+      this.initialValue = '';
+      this.updateFormInternalValue('');
+      this.valueChange.emit('');
+    });
   }
 
-  render() {
-    const inputAria: A11yAttributes = getAriaAttributesForInput(this);
+  override render() {
     return (
       <Host
         class={{
@@ -372,7 +289,7 @@ export class Input implements IxInputFieldComponent<string> {
               onSlotChange={() => this.updatePaddings()}
             ></SlotStart>
             <InputElement
-              id={this.inputId}
+              id={this.controlId}
               readonly={this.readonly}
               disabled={this.disabled}
               maxLength={this.maxLength}
@@ -393,11 +310,9 @@ export class Input implements IxInputFieldComponent<string> {
               updateFormInternalValue={(value) =>
                 this.updateFormInternalValue(value)
               }
-              onBlur={() => {
-                onInputBlurWithChange(this, this.inputRef.current, this.value);
-                this.touched = true;
-              }}
-              ariaAttributes={inputAria}
+              onBlur={() =>
+                onTextFieldBlur(this, this.inputRef.current, this.value)
+              }
               form={this.formInternals.form ?? undefined}
               suppressSubmitOnEnter={this.suppressSubmitOnEnter}
               textAlignment={this.textAlignment}

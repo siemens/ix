@@ -3015,7 +3015,7 @@ export namespace Components {
          */
         "invalidText"?: string;
         /**
-          * Returns whether the text field has been touched.
+          * Returns whether the field has been touched.
          */
         "isTouched": () => Promise<boolean>;
         /**
@@ -4002,7 +4002,7 @@ export namespace Components {
          */
         "invalidText"?: string;
         /**
-          * Returns true if the input field has been touched
+          * Returns whether the field has been touched.
          */
         "isTouched": () => Promise<boolean>;
         /**
@@ -5179,7 +5179,7 @@ export namespace Components {
          */
         "invalidText"?: string;
         /**
-          * Check if the textarea field has been touched.
+          * Returns whether the field has been touched.
          */
         "isTouched": () => Promise<boolean>;
         /**

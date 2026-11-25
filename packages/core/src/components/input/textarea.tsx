@@ -15,6 +15,7 @@ import {
   EventEmitter,
   Host,
   Method,
+  Mixin,
   Prop,
   State,
   Watch,
@@ -24,23 +25,18 @@ import {
   HookValidationLifecycle,
   IxInputFieldComponent,
   ValidationResults,
-  revalidate,
 } from '../utils/input';
+import { DefaultMixins } from '../utils/internal/component';
+import { TextFieldMixin } from '../utils/internal/mixins/input/text-field.mixin';
 import { makeRef } from '../utils/make-ref';
 import { TextareaElement } from './input.fc';
 import {
-  getAriaAttributesForInput,
-  resetInputValidation,
   mapValidationResult,
   onInputFocus,
-  onInputBlurWithChange,
-  revalidateAfterPropChange,
-  checkInternalValidity,
+  onTextFieldBlur,
 } from './input.util';
 import { normalizeCssDimension } from '../utils/unit-conversion.util';
 import type { TextareaResizeBehavior } from './textarea.types';
-
-let sequentialInstanceId = 0;
 
 /**
  * Multi-line text input for entering and validating longer text.
@@ -54,9 +50,12 @@ let sequentialInstanceId = 0;
   shadow: true,
   formAssociated: true,
 })
-export class Textarea implements IxInputFieldComponent<string> {
-  @Element() hostElement!: HTMLIxTextareaElement;
-  @AttachInternals() formInternals!: ElementInternals;
+export class Textarea
+  extends Mixin(...DefaultMixins, TextFieldMixin)
+  implements IxInputFieldComponent<string>
+{
+  @Element() override hostElement!: HTMLIxTextareaElement;
+  @AttachInternals() override formInternals!: ElementInternals;
 
   /**
    * The name of the textarea field.
@@ -71,30 +70,22 @@ export class Textarea implements IxInputFieldComponent<string> {
   /**
    * The value of the textarea field.
    */
-  @Prop({ reflect: true, mutable: true }) value: string = '';
+  @Prop({ reflect: true, mutable: true }) override value: string = '';
 
   /**
    * Determines if the textarea field is required.
    */
-  @Prop({ reflect: true }) required: boolean = false;
-
-  private revalidateAfterRender = false;
-
-  @Watch('required')
-  onRequiredChange() {
-    // Native validity reflects `required` only after rendering
-    this.revalidateAfterRender = true;
-  }
+  @Prop({ reflect: true }) override required: boolean = false;
 
   /**
    * Determines if the textarea field is disabled.
    */
-  @Prop() disabled: boolean = false;
+  @Prop({ reflect: true }) disabled: boolean = false;
 
   /**
    * Determines if the textarea field is readonly.
    */
-  @Prop() readonly: boolean = false;
+  @Prop({ reflect: true }) readonly: boolean = false;
 
   /**
    * The helper text for the textarea field.
@@ -179,7 +170,7 @@ export class Textarea implements IxInputFieldComponent<string> {
   /**
    * Event emitted when the validity state of the textarea field changes.
    */
-  @Event() validityStateChange!: EventEmitter<ValidityState>;
+  @Event() override validityStateChange!: EventEmitter<ValidityState>;
 
   /**
    * Event emitted when the textarea field loses focus.
@@ -191,17 +182,9 @@ export class Textarea implements IxInputFieldComponent<string> {
    */
   @Event() ixChange!: EventEmitter<string>;
 
-  @State() isInvalid = false;
-  @State() isValid = false;
-  @State() isInfo = false;
-  @State() isWarning = false;
-  @State() isInvalidByRequired = false;
-
-  private readonly textAreaRef = makeRef<HTMLTextAreaElement>(() => {
+  override readonly inputRef = makeRef<HTMLTextAreaElement>(() => {
     this.initResizeObserver();
   });
-  private readonly inputId = `ix-textarea-${sequentialInstanceId++}`;
-  private touched = false;
   /** @internal */
   public initialValue?: string;
   private resizeObserver?: ResizeObserver;
@@ -236,24 +219,12 @@ export class Textarea implements IxInputFieldComponent<string> {
     this.initResizeObserver();
   }
 
-  componentWillLoad() {
+  override componentWillLoad() {
     this.updateFormInternalValue(this.value);
   }
 
-  componentDidRender() {
-    if (this.revalidateAfterRender) {
-      this.revalidateAfterRender = false;
-      void revalidateAfterPropChange(
-        this,
-        this.textAreaRef.current,
-        this.touched
-      );
-    } else {
-      void revalidate(this);
-    }
-  }
-
-  disconnectedCallback() {
+  override disconnectedCallback() {
+    super.disconnectedCallback();
     this.resizeObserver?.disconnect();
   }
 
@@ -278,7 +249,7 @@ export class Textarea implements IxInputFieldComponent<string> {
   private initResizeObserver() {
     this.resizeObserver?.disconnect();
 
-    const textarea = this.textAreaRef.current;
+    const textarea = this.inputRef.current;
     if (!textarea) return;
 
     if (this.resizeBehavior === 'none') return;
@@ -287,7 +258,7 @@ export class Textarea implements IxInputFieldComponent<string> {
     this.updateLastObservedInlineStyles(textarea);
 
     this.resizeObserver = new ResizeObserver(() => {
-      const textarea = this.textAreaRef.current;
+      const textarea = this.inputRef.current;
 
       if (!textarea) {
         return;
@@ -322,18 +293,7 @@ export class Textarea implements IxInputFieldComponent<string> {
   updateFormInternalValue(value: string) {
     this.formInternals.setFormValue(value);
     this.value = value;
-    if (this.textAreaRef.current && this.touched) {
-      if (this.textAreaRef.current.value !== value) {
-        this.textAreaRef.current.value = value;
-      }
-      checkInternalValidity(this, this.textAreaRef.current);
-    }
-  }
-
-  /** @internal */
-  @Method()
-  async getAssociatedFormElement(): Promise<HTMLFormElement | null> {
-    return this.formInternals.form;
+    this.syncTouchedNativeValue(value);
   }
 
   /** @internal */
@@ -347,7 +307,7 @@ export class Textarea implements IxInputFieldComponent<string> {
    */
   @Method()
   getNativeInputElement(): Promise<HTMLTextAreaElement> {
-    return this.textAreaRef.waitForCurrent();
+    return this.inputRef.waitForCurrent();
   }
 
   /**
@@ -355,26 +315,8 @@ export class Textarea implements IxInputFieldComponent<string> {
    * @since 6.0.0
    */
   @Method()
-  async getValidityState(): Promise<ValidityState> {
-    const textarea = await this.textAreaRef.waitForCurrent();
-    return textarea.validity;
-  }
-
-  /**
-   * Focuses the input field
-   */
-  @Method()
-  async focusInput(): Promise<void> {
-    return (await this.getNativeInputElement()).focus();
-  }
-
-  /**
-   * Check if the textarea field has been touched.
-   * @internal
-   * */
-  @Method()
-  isTouched(): Promise<boolean> {
-    return Promise.resolve(this.touched);
+  getValidityState(): Promise<ValidityState> {
+    return this.getNativeValidityState();
   }
 
   /**
@@ -384,12 +326,11 @@ export class Textarea implements IxInputFieldComponent<string> {
    */
   @Method()
   async clear(): Promise<void> {
-    const textarea = await this.getNativeInputElement();
-    this.touched = false;
-    this.initialValue = '';
-    resetInputValidation(this, textarea);
-    this.updateFormInternalValue('');
-    this.valueChange.emit('');
+    await this.clearField(() => {
+      this.initialValue = '';
+      this.updateFormInternalValue('');
+      this.valueChange.emit('');
+    });
   }
 
   private getTextareaHeight(): string | undefined {
@@ -408,7 +349,7 @@ export class Textarea implements IxInputFieldComponent<string> {
     return normalizeCssDimension(this.textareaWidth);
   }
 
-  render() {
+  override render() {
     return (
       <Host
         class={{
@@ -429,7 +370,7 @@ export class Textarea implements IxInputFieldComponent<string> {
           isValid={this.isValid}
           isInfo={this.isInfo}
           isWarning={this.isWarning}
-          controlRef={this.textAreaRef}
+          controlRef={this.inputRef}
         >
           {!!this.maxLength && this.maxLength > 0 && (
             <ix-typography
@@ -442,7 +383,7 @@ export class Textarea implements IxInputFieldComponent<string> {
           )}
           <div class="input-wrapper">
             <TextareaElement
-              id={this.inputId}
+              id={this.controlId}
               minLength={this.minLength}
               maxLength={this.maxLength}
               textareaCols={this.textareaCols}
@@ -456,21 +397,15 @@ export class Textarea implements IxInputFieldComponent<string> {
               required={this.required}
               value={this.value}
               placeholder={this.placeholder}
-              textAreaRef={this.textAreaRef}
-              ariaAttributes={getAriaAttributesForInput(this)}
+              textAreaRef={this.inputRef}
               onFocus={() => onInputFocus(this, this.value)}
               valueChange={(value) => this.valueChange.emit(value)}
               updateFormInternalValue={(value) =>
                 this.updateFormInternalValue(value)
               }
-              onBlur={() => {
-                onInputBlurWithChange(
-                  this,
-                  this.textAreaRef.current,
-                  this.value
-                );
-                this.touched = true;
-              }}
+              onBlur={() =>
+                onTextFieldBlur(this, this.inputRef.current, this.value)
+              }
             ></TextareaElement>
           </div>
         </ix-field-wrapper>

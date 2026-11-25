@@ -7,8 +7,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { FunctionalComponent, h } from '@stencil/core';
-import { A11yAttributes } from '../utils/a11y';
-import { handleSubmitOnEnterKeydown } from './input.util';
+import {
+  getAriaAttributesForInput,
+  handleSubmitOnEnterKeydown,
+} from './input.util';
 import { MakeRef } from '../utils/make-ref';
 
 export function TextareaElement(
@@ -32,7 +34,6 @@ export function TextareaElement(
     valueChange: (value: string) => void;
     updateFormInternalValue: (value: string) => void;
     onBlur: () => void;
-    ariaAttributes?: A11yAttributes;
   }>
 ) {
   return (
@@ -63,7 +64,7 @@ export function TextareaElement(
         height: props.textareaHeight,
         width: props.textareaWidth,
       }}
-      {...props.ariaAttributes}
+      {...getAriaAttributesForInput(props)}
     ></textarea>
   );
 }
@@ -95,7 +96,6 @@ export function InputElement(
     valueChange: (value: string) => void;
     updateFormInternalValue: (value: string) => void;
     onBlur: () => void;
-    ariaAttributes?: A11yAttributes;
     form?: HTMLFormElement;
     suppressSubmitOnEnter?: boolean;
   }>
@@ -144,7 +144,7 @@ export function InputElement(
         props.valueChange(target.value);
       }}
       onBlur={() => props.onBlur()}
-      {...props.ariaAttributes}
+      {...getAriaAttributesForInput(props)}
     ></input>
   );
 }

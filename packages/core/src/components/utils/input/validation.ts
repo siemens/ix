@@ -31,9 +31,9 @@ export function isValidationSuppressedByForm(
   return !!form?.noValidate;
 }
 
-export async function shouldSuppressInternalValidation<T>(
-  host: IxFormComponent<T>
-) {
+export async function shouldSuppressInternalValidation(host: {
+  getAssociatedFormElement?(): Promise<HTMLFormElement | null>;
+}) {
   if (
     host.getAssociatedFormElement &&
     typeof host.getAssociatedFormElement === 'function'

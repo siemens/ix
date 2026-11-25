@@ -17,33 +17,28 @@ import {
   h,
   Host,
   Method,
+  Mixin,
   Prop,
-  State,
   Watch,
 } from '@stencil/core';
 import {
   HookValidationLifecycle,
   IxInputFieldComponent,
   ValidationResults,
-  revalidate,
 } from '../utils/input';
+import { DefaultMixins } from '../utils/internal/component';
+import { InputSlotPaddingMixin } from '../utils/internal/mixins/input/input-slot-padding.mixin';
+import { TextFieldMixin } from '../utils/internal/mixins/input/text-field.mixin';
 import { makeRef } from '../utils/make-ref';
 import { InputElement, SlotEnd, SlotStart } from './input.fc';
 import {
-  addDisposableChangesAndVisibilityObservers,
-  adjustPaddingForStartAndEnd,
   checkAllowedKeys,
   checkInternalValidity,
-  resetInputValidation,
-  DisposableChangesAndVisibilityObservers,
   mapValidationResult,
-  onInputFocus,
-  onInputBlurWithChange,
-  revalidateAfterPropChange,
   onEnterKeyChangeEmit,
+  onInputFocus,
+  onTextFieldBlur,
 } from './input.util';
-
-let numberInputIds = 0;
 
 const INVALID_NUMBER_INPUT_REGEX = /[^\dEe+\-.,]/;
 
@@ -67,9 +62,12 @@ const INVALID_NUMBER_INPUT_REGEX = /[^\dEe+\-.,]/;
   shadow: true,
   formAssociated: true,
 })
-export class NumberInput implements IxInputFieldComponent<number> {
-  @Element() hostElement!: HTMLIxNumberInputElement;
-  @AttachInternals() formInternals!: ElementInternals;
+export class NumberInput
+  extends Mixin(...DefaultMixins, TextFieldMixin, InputSlotPaddingMixin)
+  implements IxInputFieldComponent<number>
+{
+  @Element() override hostElement!: HTMLIxNumberInputElement;
+  @AttachInternals() override formInternals!: ElementInternals;
 
   /**
    * name of the input element
@@ -84,30 +82,22 @@ export class NumberInput implements IxInputFieldComponent<number> {
   /**
    * The value of the input field. Supports numeric values, scientific notation (1E6, 1E-6), or undefined for empty.
    */
-  @Prop({ reflect: true, mutable: true }) value?: number = 0;
+  @Prop({ reflect: true, mutable: true }) override value?: number = 0;
 
   /**
    * Indicates if the field is required. When required, empty values (undefined) are not accepted.
    */
-  @Prop({ reflect: true }) required: boolean = false;
-
-  private revalidateAfterRender = false;
-
-  @Watch('required')
-  onRequiredChange() {
-    // Native validity reflects `required` only after rendering
-    this.revalidateAfterRender = true;
-  }
+  @Prop({ reflect: true }) override required: boolean = false;
 
   /**
    * Disables the input field
    */
-  @Prop() disabled: boolean = false;
+  @Prop({ reflect: true }) disabled: boolean = false;
 
   /**
    * Indicates if the field is read-only
    */
-  @Prop() readonly: boolean = false;
+  @Prop({ reflect: true }) readonly: boolean = false;
 
   /**
    * The helper text for the input field
@@ -200,7 +190,7 @@ export class NumberInput implements IxInputFieldComponent<number> {
   /**
    * Event emitted when the validity state of the input field changes
    */
-  @Event() validityStateChange!: EventEmitter<ValidityState>;
+  @Event() override validityStateChange!: EventEmitter<ValidityState>;
 
   /**
    * Event emitted when the input field loses focus
@@ -212,21 +202,11 @@ export class NumberInput implements IxInputFieldComponent<number> {
    */
   @Event() ixChange!: EventEmitter<number>;
 
-  @State() isInvalid = false;
-  @State() isValid = false;
-  @State() isInfo = false;
-  @State() isWarning = false;
-  @State() isInvalidByRequired = false;
-
-  private readonly inputRef = makeRef<HTMLInputElement>();
-  private readonly slotEndRef = makeRef<HTMLDivElement>();
-  private readonly slotStartRef = makeRef<HTMLDivElement>();
-  private readonly numberInputId = `number-input-${numberInputIds++}`;
-  private touched = false;
+  override readonly inputRef = makeRef<HTMLInputElement>();
+  override readonly slotEndRef = makeRef<HTMLDivElement>();
+  override readonly slotStartRef = makeRef<HTMLDivElement>();
   /** @internal */
   public initialValue?: number;
-
-  private disposableChangesAndVisibilityObservers?: DisposableChangesAndVisibilityObservers;
 
   @Watch('value')
   onValueChange(newValue: number | undefined) {
@@ -238,37 +218,8 @@ export class NumberInput implements IxInputFieldComponent<number> {
     mapValidationResult(this, result);
   }
 
-  componentWillLoad() {
+  override componentWillLoad() {
     this.updateOptionalFormInternalValue(this.value);
-  }
-
-  connectedCallback() {
-    this.disposableChangesAndVisibilityObservers =
-      addDisposableChangesAndVisibilityObservers(
-        this.hostElement,
-        this.updatePaddings.bind(this)
-      );
-  }
-
-  componentDidRender() {
-    if (this.revalidateAfterRender) {
-      this.revalidateAfterRender = false;
-      void revalidateAfterPropChange(this, this.inputRef.current, this.touched);
-    } else {
-      void revalidate(this);
-    }
-  }
-
-  disconnectedCallback() {
-    this.disposableChangesAndVisibilityObservers?.();
-  }
-
-  private updatePaddings() {
-    adjustPaddingForStartAndEnd(
-      this.slotStartRef.current,
-      this.slotEndRef.current,
-      this.inputRef.current
-    );
   }
 
   private convertNumberStringToFloat(input: string): number | undefined {
@@ -307,14 +258,10 @@ export class NumberInput implements IxInputFieldComponent<number> {
       value !== undefined && value !== null ? value.toString() : '';
     this.formInternals.setFormValue(formValue);
     this.value = value;
-    if (this.inputRef.current && this.touched) {
-      if (
-        this.convertNumberStringToFloat(this.inputRef.current.value) !== value
-      ) {
-        this.inputRef.current.value = formValue;
-      }
-      checkInternalValidity(this, this.inputRef.current);
-    }
+    this.syncTouchedNativeValue(
+      formValue,
+      (nativeValue) => this.convertNumberStringToFloat(nativeValue) === value
+    );
   }
 
   private readonly handleInputChange = (inputValue: string) => {
@@ -336,13 +283,11 @@ export class NumberInput implements IxInputFieldComponent<number> {
     const parsedValue = this.convertNumberStringToFloat(inputValue);
 
     this.updateOptionalFormInternalValue(parsedValue);
-    if (parsedValue !== undefined && this.inputRef.current) {
+    if (parsedValue !== undefined) {
       this.inputRef.current.value = this.formatValue(parsedValue);
     }
 
-    this.updateOptionalFormInternalValue(parsedValue);
-    onInputBlurWithChange(this, this.inputRef.current, parsedValue);
-    this.touched = true;
+    onTextFieldBlur(this, this.inputRef.current, parsedValue);
   };
 
   private readonly handleKeyDown = (event: KeyboardEvent) => {
@@ -455,12 +400,6 @@ export class NumberInput implements IxInputFieldComponent<number> {
 
   /** @internal */
   @Method()
-  async getAssociatedFormElement(): Promise<HTMLFormElement | null> {
-    return this.formInternals.form;
-  }
-
-  /** @internal */
-  @Method()
   async hasValidValue(): Promise<boolean> {
     const nativeInput = await this.getNativeInputElement();
     if (nativeInput.value === '') {
@@ -480,23 +419,6 @@ export class NumberInput implements IxInputFieldComponent<number> {
   }
 
   /**
-   * Focuses the input field
-   */
-  @Method()
-  async focusInput(): Promise<void> {
-    return (await this.getNativeInputElement()).focus();
-  }
-
-  /**
-   * Returns true if the input field has been touched
-   * @internal
-   */
-  @Method()
-  isTouched(): Promise<boolean> {
-    return Promise.resolve(this.touched);
-  }
-
-  /**
    * Clears the input field value and resets validation state.
    * Sets the value to empty and removes touched state to suppress validation.
    * Emits 0 unless allowEmptyValueChange is enabled, in which case it emits undefined.
@@ -504,12 +426,11 @@ export class NumberInput implements IxInputFieldComponent<number> {
    */
   @Method()
   async clear(): Promise<void> {
-    const input = await this.getNativeInputElement();
-    this.touched = false;
-    this.initialValue = undefined;
-    resetInputValidation(this, input);
-    this.updateOptionalFormInternalValue(undefined);
-    this.handleValueChangeEvent(undefined);
+    await this.clearField(() => {
+      this.initialValue = undefined;
+      this.updateOptionalFormInternalValue(undefined);
+      this.handleValueChangeEvent(undefined);
+    });
   }
 
   /**
@@ -517,12 +438,11 @@ export class NumberInput implements IxInputFieldComponent<number> {
    * @since 6.0.0
    */
   @Method()
-  async getValidityState(): Promise<ValidityState> {
-    const input = await this.inputRef.waitForCurrent();
-    return input.validity;
+  getValidityState(): Promise<ValidityState> {
+    return this.getNativeValidityState();
   }
 
-  render() {
+  override render() {
     const showStepperButtons =
       this.showStepperButtons && (this.disabled || this.readonly) === false;
 
@@ -534,7 +454,6 @@ export class NumberInput implements IxInputFieldComponent<number> {
         }}
       >
         <ix-field-wrapper
-          id={this.numberInputId}
           required={this.required}
           label={this.label}
           helperText={this.helperText}
@@ -561,7 +480,7 @@ export class NumberInput implements IxInputFieldComponent<number> {
             ></SlotStart>
 
             <InputElement
-              id={this.numberInputId}
+              id={this.controlId}
               readonly={this.readonly}
               disabled={this.disabled}
               step={this.step}
