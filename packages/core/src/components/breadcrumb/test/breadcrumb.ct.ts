@@ -145,6 +145,31 @@ regressionTest.describe('hidden items with href', () => {
   );
 
   regressionTest(
+    'should update a hidden item when its link changes',
+    async ({ mount, page }) => {
+      await mount(mountWithHiddenItems('href="#home"'));
+      const breadcrumb = page.locator('ix-breadcrumb');
+      await expect(breadcrumb).toHaveAttribute('hydrated');
+
+      await page
+        .locator('ix-breadcrumb-item[breadcrumb-key="home"]')
+        .evaluate((item: HTMLIxBreadcrumbItemElement) => {
+          item.href = '#start';
+          item.target = '_blank';
+          item.rel = 'noopener';
+        });
+
+      const previousButton = await openPreviousItems(breadcrumb);
+      const anchor = previousButton
+        .getByRole('menuitem', { name: 'Home' })
+        .locator('a.dropdown-item');
+      await expect(anchor).toHaveAttribute('href', '#start');
+      await expect(anchor).toHaveAttribute('target', '_blank');
+      await expect(anchor).toHaveAttribute('rel', 'noopener');
+    }
+  );
+
+  regressionTest(
     'should navigate to the href with the keyboard',
     async ({ mount, page }) => {
       await mount(mountWithHiddenItems('href="#home"'));

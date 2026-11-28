@@ -15313,6 +15313,9 @@ declare namespace LocalJSX {
         "hover": boolean;
         "disabled": boolean;
         "checked": boolean;
+        "href": string;
+        "target": AnchorTarget;
+        "rel": string;
         "itemRole": IxDropdownItemRole;
         "isSubMenu": boolean;
         "suppressChecked": boolean;
