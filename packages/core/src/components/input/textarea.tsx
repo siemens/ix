@@ -44,6 +44,7 @@ import {
   onInputBlurWithChange,
   revalidateAfterPropChange,
   checkInternalValidity,
+  syncNativeControlValue,
 } from './input.util';
 import { normalizeCssDimension } from '../utils/unit-conversion.util';
 import type { TextareaResizeBehavior } from './textarea.types';
@@ -90,6 +91,12 @@ export class Textarea
   @Prop({ reflect: true }) required: boolean = false;
 
   private revalidateAfterRender = false;
+
+  @Watch('value')
+  onValueChange(value: string) {
+    syncNativeControlValue(this.textAreaRef.current, value);
+    this.syncFormInternals(value);
+  }
 
   @Watch('required')
   onRequiredChange() {
@@ -199,7 +206,6 @@ export class Textarea
 
   /**
    * Event emitted when the textarea field loses focus and the value has changed.
-   *@since 4.4.0
    */
   @Event() ixChange!: EventEmitter<string>;
 
@@ -223,11 +229,6 @@ export class Textarea
   private isProgrammaticResize = false;
   private lastObservedInlineHeight?: string;
   private lastObservedInlineWidth?: string;
-
-  @Watch('value')
-  onValueChange(newValue: string) {
-    this.updateFormInternalValue(newValue);
-  }
 
   @HookValidationLifecycle({ useTouchedForAria: true })
   updateClassMappings(result: ValidationResults) {
@@ -254,7 +255,7 @@ export class Textarea
 
   override componentWillLoad() {
     super.componentWillLoad();
-    this.updateFormInternalValue(this.value);
+    this.syncFormInternals(this.value);
   }
 
   override componentDidRender() {
@@ -338,12 +339,14 @@ export class Textarea
   }
 
   updateFormInternalValue(value: string) {
-    this.formInternals.setFormValue(value);
+    // Form value and validity are synced in `onValueChange`
     this.value = value;
+  }
+
+  private syncFormInternals(value: string) {
+    this.formInternals.setFormValue(value);
+
     if (this.textAreaRef.current && this.touched) {
-      if (this.textAreaRef.current.value !== value) {
-        this.textAreaRef.current.value = value;
-      }
       checkInternalValidity(this, this.textAreaRef.current);
     }
   }
