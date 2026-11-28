@@ -40,7 +40,6 @@ import {
 import { menuController } from '../utils/menu-service/menu-service';
 import { CustomCloseEvent } from '../utils/menu-tabs/menu-tabs-utils';
 import { requestAnimationFrameNoNgZone } from '../utils/requestAnimationFrame';
-import { convertToRemString } from '../utils/rwd.util';
 import { themeSwitcher } from '../utils/theme-switcher';
 import { Disposable } from '../utils/typed-event';
 
@@ -274,11 +273,11 @@ export class Menu {
     return this.hostElement.shadowRoot!.querySelector('.menu');
   }
 
-  get menuItemsContainer(): HTMLDivElement {
+  get menuItemsContainer(): HTMLDivElement | null {
     const menuItemsContainer = this.menu?.querySelector('.tabs');
 
     if (!menuItemsContainer) {
-      throw new Error('Menu items container not found');
+      return null;
     }
 
     return menuItemsContainer as HTMLDivElement;
@@ -528,7 +527,7 @@ export class Menu {
     const offset =
       window.innerHeight -
       (rectAbout.bottom - rectAbout.height / 2 + heightArrow / 2 + offsetArrow);
-    return convertToRemString(offset);
+    return `${offset}px`;
   }
 
   private appendAboutNewsPopover() {
@@ -704,7 +703,13 @@ export class Menu {
 
   @Listen('resize', { target: 'window' })
   private handleOverflowIndicator() {
-    const { clientHeight, scrollTop, scrollHeight } = this.menuItemsContainer;
+    const menuItemsContainer = this.menuItemsContainer;
+
+    if (!menuItemsContainer) {
+      return;
+    }
+
+    const { clientHeight, scrollTop, scrollHeight } = menuItemsContainer;
     this.itemsScrollShadowTop = scrollTop > 0;
     this.itemsScrollShadowBottom =
       Math.round(scrollTop + clientHeight) < scrollHeight;
@@ -769,11 +774,11 @@ export class Menu {
         [
           {
             backdropFilter: 'blur(0)',
-            transform: 'translateX(-4rem)',
+            transform: 'translateX(-64px)',
             opacity: 0,
           },
           {
-            backdropFilter: 'blur(1rem)',
+            backdropFilter: 'blur(16px)',
             transform: 'translateX(0)',
             opacity: 1,
           },
@@ -816,13 +821,13 @@ export class Menu {
         overlayContainer,
         [
           {
-            backdropFilter: 'blur(1rem)',
+            backdropFilter: 'blur(16px)',
             transform: 'translateX(0)',
             opacity: 1,
           },
           {
             backdropFilter: 'blur(0)',
-            transform: 'translateX(-4rem)',
+            transform: 'translateX(-64px)',
             opacity: 0,
           },
         ],
