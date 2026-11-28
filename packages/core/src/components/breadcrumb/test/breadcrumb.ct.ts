@@ -118,6 +118,58 @@ regressionTest.describe('hidden items with href', () => {
   };
 
   regressionTest(
+    'should render a real anchor for hidden items',
+    async ({ mount, page, makeAxeBuilder }) => {
+      await mount(
+        mountWithHiddenItems('href="#home" target="_blank" rel="noopener"')
+      );
+      const breadcrumb = page.locator('ix-breadcrumb');
+      await expect(breadcrumb).toHaveAttribute('hydrated');
+
+      const previousButton = await openPreviousItems(breadcrumb);
+      const anchor = previousButton
+        .getByRole('menuitem', { name: 'Home' })
+        .locator('a.dropdown-item');
+      await expect(anchor).toHaveAttribute('href', '#home');
+      await expect(anchor).toHaveAttribute('target', '_blank');
+      await expect(anchor).toHaveAttribute('rel', 'noopener');
+      await expect(
+        previousButton
+          .getByRole('menuitem', { name: 'Products' })
+          .locator('a')
+      ).toHaveCount(0);
+
+      const results = await makeAxeBuilder().analyze();
+      expect(results.violations).toEqual([]);
+    }
+  );
+
+  regressionTest(
+    'should navigate to the href with the keyboard',
+    async ({ mount, page }) => {
+      await mount(mountWithHiddenItems('href="#home"'));
+      const breadcrumb = page.locator('ix-breadcrumb');
+      await expect(breadcrumb).toHaveAttribute('hydrated');
+      const events = await recordEvents(breadcrumb, ['itemClick']);
+
+      const previousButton = breadcrumb.getByRole('button', {
+        name: 'Show previous breadcrumb items',
+      });
+      await previousButton.focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(
+        previousButton.getByRole('menuitem', { name: 'Home' })
+      ).toHaveClass(/ix-focused/);
+      await page.keyboard.press('Enter');
+
+      await expect(page).toHaveURL(/#home$/);
+      expect(await events()).toEqual([
+        { type: 'itemClick', detail: { breadcrumbKey: 'home', label: 'Home' } },
+      ]);
+    }
+  );
+
+  regressionTest(
     'should emit itemClick and navigate to the href',
     async ({ mount, page }) => {
       await mount(mountWithHiddenItems('href="#home"'));
@@ -208,8 +260,6 @@ regressionTest.describe('hidden items with href', () => {
           detail: { breadcrumbKey: 'home', label: 'Home' },
         },
       ]);
-      // Let the deferred navigation check run before asserting the URL.
-      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
       expect(page.url()).toBe(initialUrl);
     }
   );

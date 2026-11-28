@@ -2357,6 +2357,11 @@ export namespace Components {
          */
         "hover": boolean;
         /**
+          * URL of the link. When set, the item renders a native anchor covering the whole item, so the browser handles the link (status bar preview, context menu, modifier and middle clicks). A disabled item does not render the `href`.
+          * @since 6.1.0
+         */
+        "href"?: string;
+        /**
           * Icon of dropdown item
          */
         "icon"?: string;
@@ -2379,9 +2384,19 @@ export namespace Components {
          */
         "label"?: string;
         /**
+          * Specifies the relationship between the current document and the linked document when `href` is provided.
+          * @since 6.1.0
+         */
+        "rel"?: string;
+        /**
           * @default false
          */
         "suppressChecked": boolean;
+        /**
+          * Specifies where to open the linked document when `href` is provided.
+          * @since 6.1.0
+         */
+        "target"?: AnchorTarget;
     }
     /**
      * Container for quick action buttons displayed within a dropdown.
@@ -10983,6 +10998,11 @@ declare namespace LocalJSX {
          */
         "hover"?: boolean;
         /**
+          * URL of the link. When set, the item renders a native anchor covering the whole item, so the browser handles the link (status bar preview, context menu, modifier and middle clicks). A disabled item does not render the `href`.
+          * @since 6.1.0
+         */
+        "href"?: string;
+        /**
           * Icon of dropdown item
          */
         "icon"?: string;
@@ -11006,9 +11026,19 @@ declare namespace LocalJSX {
         "label"?: string;
         "onItemClick"?: (event: IxDropdownItemCustomEvent<HTMLIxDropdownItemElement>) => void;
         /**
+          * Specifies the relationship between the current document and the linked document when `href` is provided.
+          * @since 6.1.0
+         */
+        "rel"?: string;
+        /**
           * @default false
          */
         "suppressChecked"?: boolean;
+        /**
+          * Specifies where to open the linked document when `href` is provided.
+          * @since 6.1.0
+         */
+        "target"?: AnchorTarget;
     }
     /**
      * Container for quick action buttons displayed within a dropdown.

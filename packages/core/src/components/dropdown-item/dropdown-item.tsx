@@ -18,10 +18,12 @@ import {
   EventEmitter,
   h,
   Host,
+  Listen,
   Method,
   Mixin,
   Prop,
 } from '@stencil/core';
+import { AnchorInterface, AnchorTarget } from '../button/button.interface';
 import { DropdownItemWrapper } from '../dropdown/dropdown-controller';
 import { A11yAttributes, a11yBoolean } from '../utils/a11y';
 import { IX_FOCUS_VISIBLE } from '../utils/focus/focus-utilities';
@@ -51,7 +53,7 @@ import type { IxDropdownItemRole } from './dropdown-item.types';
 })
 export class DropdownItem
   extends Mixin(...DefaultMixins, ComponentIdMixin, FocusVisibleMixin)
-  implements DropdownItemWrapper, ComponentIdMixinContract
+  implements DropdownItemWrapper, ComponentIdMixinContract, AnchorInterface
 {
   @Element() override hostElement!: HTMLIxDropdownItemElement;
 
@@ -92,6 +94,29 @@ export class DropdownItem
   @Prop({ reflect: true }) checked = false;
 
   /**
+   * URL of the link. When set, the item renders a native anchor covering the whole item,
+   * so the browser handles the link (status bar preview, context menu, modifier and middle clicks).
+   * A disabled item does not render the `href`.
+   *
+   * @since 6.1.0
+   */
+  @Prop() href?: string;
+
+  /**
+   * Specifies where to open the linked document when `href` is provided.
+   *
+   * @since 6.1.0
+   */
+  @Prop() target?: AnchorTarget;
+
+  /**
+   * Specifies the relationship between the current document and the linked document when `href` is provided.
+   *
+   * @since 6.1.0
+   */
+  @Prop() rel?: string;
+
+  /**
    * Role of the host surface.
    * Use `option` when the item represents a listbox option (e.g. inside select); use `menuitem` in menus.
    *
@@ -110,6 +135,24 @@ export class DropdownItem
 
   /** @internal */
   @Event() itemClick!: EventEmitter<HTMLIxDropdownItemElement>;
+
+  private anchorElement?: HTMLAnchorElement;
+
+  /**
+   * Activations that do not come from the anchor (keyboard handling of a dropdown
+   * calls `click()` on the host) are forwarded to the anchor, so the browser follows
+   * the link and listeners still receive exactly one click, which they can cancel.
+   */
+  @Listen('click', { capture: true })
+  onClickCapture(event: MouseEvent) {
+    const anchor = this.anchorElement;
+    if (this.disabled || !anchor || event.composedPath().includes(anchor)) {
+      return;
+    }
+
+    event.stopImmediatePropagation();
+    anchor.click();
+  }
 
   /** @internal */
   @Method()
@@ -144,6 +187,51 @@ export class DropdownItem
       };
     }
 
+    if (!this.href) {
+      this.anchorElement = undefined;
+    }
+
+    const itemClasses = {
+      'dropdown-item': true,
+      'no-checked-field': this.suppressChecked,
+      disabled: this.disabled,
+    };
+
+    const itemContent = [
+      !this.suppressChecked ? (
+        <div class="dropdown-item-checked">
+          {this.checked ? (
+            <ix-icon
+              aria-hidden="true"
+              class="checkmark"
+              name={iconSingleCheck}
+              size="16"
+            ></ix-icon>
+          ) : null}
+        </div>
+      ) : null,
+      this.icon ? (
+        <ix-icon
+          class="dropdown-item-icon"
+          name={this.icon}
+          aria-label={this.ariaLabelIcon}
+        ></ix-icon>
+      ) : null,
+      <div class="dropdown-item-text">
+        {this.label}
+        <slot></slot>
+      </div>,
+      <div class="dropdown-item-end">
+        <slot name="end"></slot>
+        {this.isSubMenu ? (
+          <ix-icon
+            name={iconChevronRightSmall}
+            class={'submenu-icon'}
+          ></ix-icon>
+        ) : null}
+      </div>,
+    ];
+
     return (
       <Host
         id={id}
@@ -165,52 +253,40 @@ export class DropdownItem
           }
         }}
         onKeyDown={(event: KeyboardEvent) => {
-          if (!this.disabled && (event.key === 'Enter' || event.key === ' ')) {
-            this.emitItemClick();
+          if (this.disabled || (event.key !== 'Enter' && event.key !== ' ')) {
+            return;
           }
+          if (this.anchorElement) {
+            // A focused anchor follows its link on Enter by itself
+            if (
+              event.key === 'Enter' &&
+              event.composedPath()[0] === this.anchorElement
+            ) {
+              return;
+            }
+            event.preventDefault();
+            this.anchorElement.click();
+            return;
+          }
+          this.emitItemClick();
         }}
         {...submenuAriaAttributes}
       >
-        <div
-          class={{
-            'dropdown-item': true,
-            'no-checked-field': this.suppressChecked,
-            disabled: this.disabled,
-          }}
-        >
-          {!this.suppressChecked ? (
-            <div class="dropdown-item-checked">
-              {this.checked ? (
-                <ix-icon
-                  aria-hidden="true"
-                  class="checkmark"
-                  name={iconSingleCheck}
-                  size="16"
-                ></ix-icon>
-              ) : null}
-            </div>
-          ) : null}
-          {this.icon ? (
-            <ix-icon
-              class="dropdown-item-icon"
-              name={this.icon}
-              aria-label={this.ariaLabelIcon}
-            ></ix-icon>
-          ) : null}
-          <div class="dropdown-item-text">
-            {this.label}
-            <slot></slot>
-          </div>
-          <div class="dropdown-item-end">
-            <slot name="end"></slot>
-            {this.isSubMenu ? (
-              <ix-icon
-                name={iconChevronRightSmall}
-                class={'submenu-icon'}
-              ></ix-icon>
-            ) : null}
-          </div>
-        </div>
+        {this.href ? (
+          <a
+            class={itemClasses}
+            href={this.disabled ? undefined : this.href}
+            target={this.target}
+            rel={this.rel}
+            // Focus stays on the host, which carries the item role
+            tabIndex={-1}
+            ref={(anchor) => (this.anchorElement = anchor)}
+          >
+            {itemContent}
+          </a>
+        ) : (
+          <div class={itemClasses}>{itemContent}</div>
+        )}
       </Host>
     );
   }
