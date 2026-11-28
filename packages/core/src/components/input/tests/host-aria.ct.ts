@@ -80,6 +80,35 @@ controls.forEach(({ tag, control }) => {
     );
 
     regressionTest(
+      'keeps an aria-label added after hydration when the label changes',
+      async ({ mount, page }) => {
+        await mount(`<${tag}></${tag}>`);
+        const host = page.locator(tag);
+        await expect(host).toHaveAttribute('hydrated');
+        const nativeControl = host.locator(control);
+
+        await host.evaluate((element) => {
+          element.setAttribute('aria-label', 'Location');
+        });
+        await expect(nativeControl).toHaveAttribute('aria-label', 'Location');
+
+        await host.evaluate((element) => {
+          (element as HTMLIxInputElement).label = 'City';
+        });
+        await expect(host.locator('ix-field-label')).toContainText('City');
+        await page.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(resolve))
+        );
+        await expect(nativeControl).toHaveAttribute('aria-label', 'Location');
+
+        await host.evaluate((element) => {
+          element.removeAttribute('aria-label');
+        });
+        await expect(nativeControl).toHaveAttribute('aria-label', 'City');
+      }
+    );
+
+    regressionTest(
       'uses the label when the host aria-label is blank',
       async ({ mount, page }) => {
         await mount(`<${tag} label="City" aria-label="  "></${tag}>`);
