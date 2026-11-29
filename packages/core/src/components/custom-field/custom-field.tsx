@@ -7,7 +7,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, Host, Prop, State, h, Element } from '@stencil/core';
+import { Component, Host, Prop, State, h, Element, Mixin } from '@stencil/core';
+import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
 import {
   FieldWrapperInterface,
   HookValidationLifecycle,
@@ -30,48 +34,14 @@ import { IxComponentInterface } from '../utils/internal';
   shadow: true,
 })
 export class CustomField
+  extends Mixin(FieldWrapperPropsMixin)
   implements FieldWrapperInterface, IxFormValidationState, IxComponentInterface
 {
-  @Element() hostElement!: HTMLIxCustomFieldElement;
+  @Element() override hostElement!: HTMLIxCustomFieldElement;
   /**
    * A value is required or must be checked for the form to be submittable
    */
   @Prop() required: boolean = false;
-
-  /**
-   * Label for the field component
-   */
-  @Prop() label?: string;
-
-  /**
-   * Show text below the field component which show additional information
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * Info text for the field component
-   */
-  @Prop() infoText?: string;
-
-  /**
-   * Warning text for the field component
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * Error text for the field component
-   */
-  @Prop() invalidText?: string;
-
-  /**
-   * Valid text for the field component
-   */
-  @Prop() validText?: string;
-
-  /**
-   * Show helper, info, warning, error and valid text as tooltip
-   */
-  @Prop() showTextAsTooltip?: boolean;
 
   @State() isInvalid = false;
   @State() isValid = false;
@@ -93,21 +63,11 @@ export class CustomField
     this.isWarning = isWarning;
   }
 
-  render() {
+  override render() {
     return (
       <Host>
         <ix-field-wrapper
-          label={this.label}
-          helperText={this.helperText}
-          infoText={this.infoText}
-          warningText={this.warningText}
-          invalidText={this.invalidText}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
-          isInvalid={this.isInvalid}
-          isValid={this.isValid}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
+          {...getFieldWrapperProps(this)}
           required={this.required}
         >
           <slot></slot>

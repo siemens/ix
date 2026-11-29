@@ -23,6 +23,10 @@ import {
   h,
 } from '@stencil/core';
 import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
+import {
   HookValidationLifecycle,
   IxInputFieldComponent,
   ValidationResults,
@@ -62,7 +66,12 @@ import {
   formAssociated: true,
 })
 export class Input
-  extends Mixin(...DefaultMixins, TextFieldMixin, InputSlotPaddingMixin)
+  extends Mixin(
+    ...DefaultMixins,
+    FieldWrapperPropsMixin,
+    TextFieldMixin,
+    InputSlotPaddingMixin
+  )
   implements IxInputFieldComponent<string>
 {
   @Element() override hostElement!: HTMLIxInputElement;
@@ -102,41 +111,6 @@ export class Input
    * Specifies whether the text field is readonly.
    */
   @Prop({ reflect: true }) readonly: boolean = false;
-
-  /**
-   * The helper text for the text field.
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * The info text for the text field.
-   */
-  @Prop() infoText?: string;
-
-  /**
-   * Specifies whether to show the text as a tooltip.
-   */
-  @Prop() showTextAsTooltip?: boolean;
-
-  /**
-   * The valid text for the text field.
-   */
-  @Prop() validText?: string;
-
-  /**
-   * The warning text for the text field.
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * The label for the text field.
-   */
-  @Prop({ reflect: true }) label?: string;
-
-  /**
-   * The error text for the text field.
-   */
-  @Prop() invalidText?: string;
 
   /**
    * The pattern for the text field.
@@ -269,18 +243,8 @@ export class Input
         }}
       >
         <ix-field-wrapper
+          {...getFieldWrapperProps(this)}
           required={this.required}
-          label={this.label}
-          helperText={this.helperText}
-          invalidText={this.invalidText}
-          infoText={this.infoText}
-          warningText={this.warningText}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
-          isInvalid={this.isInvalid}
-          isValid={this.isValid}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
           controlRef={this.inputRef}
         >
           <div class="input-wrapper">

@@ -22,6 +22,10 @@ import {
   Watch,
 } from '@stencil/core';
 import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
+import {
   HookValidationLifecycle,
   IxInputFieldComponent,
   ValidationResults,
@@ -63,7 +67,12 @@ const INVALID_NUMBER_INPUT_REGEX = /[^\dEe+\-.,]/;
   formAssociated: true,
 })
 export class NumberInput
-  extends Mixin(...DefaultMixins, TextFieldMixin, InputSlotPaddingMixin)
+  extends Mixin(
+    ...DefaultMixins,
+    FieldWrapperPropsMixin,
+    TextFieldMixin,
+    InputSlotPaddingMixin
+  )
   implements IxInputFieldComponent<number>
 {
   @Element() override hostElement!: HTMLIxNumberInputElement;
@@ -98,41 +107,6 @@ export class NumberInput
    * Indicates if the field is read-only
    */
   @Prop({ reflect: true }) readonly: boolean = false;
-
-  /**
-   * The helper text for the input field
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * The info text for the input field
-   */
-  @Prop() infoText?: string;
-
-  /**
-   * Indicates if the text should be shown as a tooltip
-   */
-  @Prop() showTextAsTooltip?: boolean;
-
-  /**
-   * The valid text for the input field
-   */
-  @Prop() validText?: string;
-
-  /**
-   * The warning text for the input field
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * The label for the input field
-   */
-  @Prop({ reflect: true }) label?: string;
-
-  /**
-   * The error text for the input field
-   */
-  @Prop() invalidText?: string;
 
   /**
    * The pattern for the input field
@@ -454,18 +428,8 @@ export class NumberInput
         }}
       >
         <ix-field-wrapper
+          {...getFieldWrapperProps(this)}
           required={this.required}
-          label={this.label}
-          helperText={this.helperText}
-          invalidText={this.invalidText}
-          infoText={this.infoText}
-          warningText={this.warningText}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
-          isInvalid={this.isInvalid}
-          isValid={this.isValid}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
           controlRef={this.inputRef}
         >
           <div

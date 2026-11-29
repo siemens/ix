@@ -29,6 +29,10 @@ import {
   State,
   Watch,
 } from '@stencil/core';
+import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
 import { IxSelectItemLabelChangeEvent } from '../select-item/events';
 import { a11yBoolean } from '../utils/a11y';
 import {
@@ -81,7 +85,12 @@ let selectId = 0;
   formAssociated: true,
 })
 export class Select
-  extends Mixin(...DefaultMixins, ComponentIdMixin, AriaActiveDescendantMixin)
+  extends Mixin(
+    ...DefaultMixins,
+    FieldWrapperPropsMixin,
+    ComponentIdMixin,
+    AriaActiveDescendantMixin
+  )
   implements
     IxInputFieldComponent<string | string[]>,
     AriaActiveDescendantMixinContract,
@@ -107,11 +116,6 @@ export class Select
   }
 
   /**
-   * Label for the select component
-   */
-  @Prop() label?: string;
-
-  /**
    * ARIA label for the clear icon button
    * Will be set as aria-label on the nested HTML button element
    */
@@ -132,36 +136,6 @@ export class Select
    * @since 5.1.0
    */
   @Prop({ attribute: 'i18n-more-items' }) i18nMoreItems = '{count} more';
-
-  /**
-   * Warning text for the select component
-   **/
-  @Prop() warningText?: string;
-
-  /**
-   * Info text for the select component
-   **/
-  @Prop() infoText?: string;
-
-  /**
-   * Error text for the select component
-   **/
-  @Prop() invalidText?: string;
-
-  /**
-   * Valid text for the select component
-   **/
-  @Prop() validText?: string;
-
-  /**
-   * Helper text for the select component
-   **/
-  @Prop() helperText?: string;
-
-  /**
-   * Show helper, error, info, warning text as tooltip
-   */
-  @Prop() showTextAsTooltip?: boolean;
 
   /**
    * Current selected value.
@@ -1486,18 +1460,8 @@ export class Select
         tabIndex={this.disabled ? -1 : 0}
       >
         <ix-field-wrapper
+          {...getFieldWrapperProps(this)}
           required={this.required}
-          label={this.label}
-          helperText={this.helperText}
-          invalidText={this.invalidText}
-          infoText={this.infoText}
-          warningText={this.warningText}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
-          isInvalid={this.isInvalid}
-          isValid={this.isValid}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
           controlRef={this.inputRef}
         >
           <div

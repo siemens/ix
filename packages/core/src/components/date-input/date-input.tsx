@@ -22,6 +22,10 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
 import { parseWithLocale } from '../utils/datetime/date-time-locale';
 import { DateDisplayFormat } from '../utils/datetime/date-display-format';
 import { SlotEnd, SlotStart } from '../input/input.fc';
@@ -83,7 +87,7 @@ import { a11yBoolean, forceTabIndex } from '../utils/a11y';
   formAssociated: true,
 })
 export class DateInput
-  extends Mixin(...DefaultMixins, InputPickerMixin)
+  extends Mixin(...DefaultMixins, FieldWrapperPropsMixin, InputPickerMixin)
   implements IxInputFieldComponent<string | undefined>, InputPickerMixinContract
 {
   @Element() override hostElement!: HTMLIxDateInputElement;
@@ -177,25 +181,10 @@ export class DateInput
   }
 
   /**
-   * Helper text below the input field.
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * Label of the input field.
-   */
-  @Prop() label?: string;
-
-  /**
    * ARIA label for the calendar icon button.
    * Will be set as aria-label on the nested HTML button element.
    */
   @Prop() ariaLabelCalendarButton?: string = 'Open calendar';
-
-  /**
-   * Error text below the input field.
-   */
-  @Prop({ reflect: true }) invalidText?: string;
 
   /**
    * Readonly attribute.
@@ -206,26 +195,6 @@ export class DateInput
    * Disabled attribute.
    */
   @Prop() disabled: boolean = false;
-
-  /**
-   * Info text below the input field.
-   */
-  @Prop() infoText?: string;
-
-  /**
-   * Warning text below the input field.
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * Valid text below the input field.
-   */
-  @Prop() validText?: string;
-
-  /**
-   * Show text as tooltip.
-   */
-  @Prop() showTextAsTooltip?: boolean;
 
   /**
    * I18n string for the error message when the date is not parsable.
@@ -712,17 +681,8 @@ export class DateInput
         }}
       >
         <ix-field-wrapper
-          label={this.label}
-          helperText={this.helperText}
-          isInvalid={this.isInvalid}
+          {...getFieldWrapperProps(this)}
           invalidText={invalidText}
-          infoText={this.infoText}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
-          warningText={this.warningText}
-          isValid={this.isValid}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
           required={this.required}
           controlRef={this.inputElementRef}
         >

@@ -7,13 +7,13 @@ import type { JSX } from '@siemens/ix';
 import { defineCustomElement as defineIxCheckboxGroup } from '@siemens/ix/components/ix-checkbox-group.js';
 
 export const IxCheckboxGroup: StencilVueComponent<JSX.IxCheckboxGroup> = /*@__PURE__*/ defineContainer<JSX.IxCheckboxGroup>('ix-checkbox-group', defineIxCheckboxGroup, [
-  'helperText',
   'label',
-  'direction',
-  'invalidText',
+  'helperText',
   'infoText',
-  'validText',
   'warningText',
+  'invalidText',
+  'validText',
   'showTextAsTooltip',
+  'direction',
   'required'
 ]);

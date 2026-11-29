@@ -7,11 +7,11 @@ import type { JSX } from '@siemens/ix';
 import { defineCustomElement as defineIxSlider } from '@siemens/ix/components/ix-slider.js';
 
 export const IxSlider: StencilVueComponent<JSX.IxSlider> = /*@__PURE__*/ defineContainer<JSX.IxSlider>('ix-slider', defineIxSlider, [
-  'helperText',
   'label',
-  'invalidText',
+  'helperText',
   'infoText',
   'warningText',
+  'invalidText',
   'validText',
   'showTextAsTooltip',
   'step',

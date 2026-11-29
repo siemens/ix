@@ -22,6 +22,10 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
 import { DateTime } from 'luxon';
 import { IxTimePickerCustomEvent } from '../../components';
 import { SlotEnd, SlotStart } from '../input/input.fc';
@@ -83,7 +87,7 @@ import { a11yBoolean, forceTabIndex } from '../utils/a11y';
   formAssociated: true,
 })
 export class TimeInput
-  extends Mixin(...DefaultMixins, InputPickerMixin)
+  extends Mixin(...DefaultMixins, FieldWrapperPropsMixin, InputPickerMixin)
   implements IxInputFieldComponent<string>, InputPickerMixinContract
 {
   @Element() override hostElement!: HTMLIxTimeInputElement;
@@ -149,21 +153,6 @@ export class TimeInput
   }
 
   /**
-   * Helper text below the input field.
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * Label of the input field.
-   */
-  @Prop() label?: string;
-
-  /**
-   * Error text below the input field.
-   */
-  @Prop({ reflect: true }) invalidText?: string;
-
-  /**
    * Readonly attribute.
    */
   @Prop() readonly: boolean = false;
@@ -172,26 +161,6 @@ export class TimeInput
    * Disabled attribute.
    */
   @Prop() disabled: boolean = false;
-
-  /**
-   * Info text below the input field.
-   */
-  @Prop() infoText?: string;
-
-  /**
-   * Warning text below the input field.
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * Valid text below the input field.
-   */
-  @Prop() validText?: string;
-
-  /**
-   * Show text as tooltip.
-   */
-  @Prop() showTextAsTooltip?: boolean;
 
   /**
    * I18n string for the error message when the time is not parsable.
@@ -716,17 +685,8 @@ export class TimeInput
         }}
       >
         <ix-field-wrapper
-          label={this.label}
-          helperText={this.helperText}
-          isInvalid={this.isInvalid}
+          {...getFieldWrapperProps(this)}
           invalidText={invalidText}
-          infoText={this.infoText}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
-          warningText={this.warningText}
-          isValid={this.isValid}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
           required={this.required}
           controlRef={this.inputElementRef}
         >

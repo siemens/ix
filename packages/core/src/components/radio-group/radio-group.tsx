@@ -18,7 +18,12 @@ import {
   h,
   Watch,
   Method,
+  Mixin,
 } from '@stencil/core';
+import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
 import {
   ValidationResults,
   HookValidationLifecycle,
@@ -42,48 +47,15 @@ import { makeRef } from '../utils/make-ref';
   shadow: true,
 })
 export class RadiobuttonGroup
+  extends Mixin(FieldWrapperPropsMixin)
   implements FieldWrapperInterface, IxFormValidationState
 {
-  @Element() hostElement!: HTMLIxRadioGroupElement;
-  /**
-   * Show text below the field component
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * Label for the field component
-   */
-  @Prop() label?: string;
+  @Element() override hostElement!: HTMLIxRadioGroupElement;
 
   /**
    * Value of the radiobutton group component
    */
   @Prop() value?: string;
-
-  /**
-   * Error text for the field component
-   */
-  @Prop() invalidText?: string;
-
-  /**
-   * Info text for the field component
-   */
-  @Prop() infoText?: string;
-
-  /**
-   * Warning text for the field component
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * Valid text for the field component
-   */
-  @Prop() validText?: string;
-
-  /**
-   * Show helper, info, warning, error and valid text as tooltip
-   */
-  @Prop() showTextAsTooltip?: boolean;
 
   /**
    * Alignment of the radio buttons in the group
@@ -119,7 +91,7 @@ export class RadiobuttonGroup
     return Array.from(this.hostElement.querySelectorAll('ix-radio'));
   }
 
-  connectedCallback(): void {
+  override connectedCallback(): void {
     this.observer.observe(this.hostElement, {
       childList: true,
       subtree: true,
@@ -128,13 +100,13 @@ export class RadiobuttonGroup
     });
   }
 
-  componentWillLoad(): void | Promise<void> {
+  override componentWillLoad(): void | Promise<void> {
     this.selectInitialValue();
     this.ensureOnlyLastRadioChecked();
     this.hasNestedRequiredRadio();
   }
 
-  disconnectedCallback(): void {
+  override disconnectedCallback(): void {
     if (this.observer) {
       this.observer.disconnect();
     }
@@ -262,7 +234,7 @@ export class RadiobuttonGroup
     nextRadio.focus();
   }
 
-  render() {
+  override render() {
     return (
       <Host
         onIxBlur={() => (this.touched = true)}
@@ -270,17 +242,7 @@ export class RadiobuttonGroup
         role="radiogroup"
       >
         <ix-field-wrapper
-          label={this.label}
-          helperText={this.helperText}
-          invalidText={this.invalidText}
-          infoText={this.infoText}
-          warningText={this.warningText}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
-          isValid={this.isValid}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
-          isInvalid={this.isInvalid}
+          {...getFieldWrapperProps(this)}
           controlRef={this.groupRef}
         >
           <div

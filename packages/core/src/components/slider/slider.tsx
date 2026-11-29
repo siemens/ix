@@ -19,7 +19,12 @@ import {
   Prop,
   State,
   Watch,
+  Mixin,
 } from '@stencil/core';
+import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
 import { A11yAttributes, a11yHostAttributes } from '../utils/a11y';
 import { OnListener } from '../utils/listener';
 import { makeRef } from '../utils/make-ref';
@@ -56,44 +61,12 @@ function between(min: number, value: number, max: number) {
   shadow: true,
   formAssociated: true,
 })
-export class Slider implements FieldWrapperInterface, IxFormValidationState {
+export class Slider
+  extends Mixin(FieldWrapperPropsMixin)
+  implements FieldWrapperInterface, IxFormValidationState
+{
   @AttachInternals() formInternals!: ElementInternals;
-  @Element() hostElement!: HTMLIxSliderElement;
-
-  /**
-   * Show text below the field component
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * Label for the field component
-   */
-  @Prop() label?: string;
-
-  /**
-   * Error text for the field component
-   */
-  @Prop() invalidText?: string;
-
-  /**
-   * Info text for the field component
-   */
-  @Prop() infoText?: string;
-
-  /**
-   * Warning text for the field component
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * Valid text for the field component
-   */
-  @Prop() validText?: string;
-
-  /**
-   * Show helper, info, warning, error and valid text as tooltip
-   */
-  @Prop() showTextAsTooltip: boolean = false;
+  @Element() override hostElement!: HTMLIxSliderElement;
 
   /**
    * Legal number intervals
@@ -204,7 +177,7 @@ export class Slider implements FieldWrapperInterface, IxFormValidationState {
     this.isWarning = isWarning;
   }
 
-  componentWillLoad() {
+  override componentWillLoad() {
     this.a11yAttributes = a11yHostAttributes(this.hostElement, [
       'role',
       'aria-valuemin',
@@ -296,7 +269,7 @@ export class Slider implements FieldWrapperInterface, IxFormValidationState {
     return Promise.resolve(this.touched);
   }
 
-  render() {
+  override render() {
     const range = this.rangeMax - this.rangeMin;
 
     const traceReferenceInPercentage =
@@ -327,17 +300,7 @@ export class Slider implements FieldWrapperInterface, IxFormValidationState {
         onPointerDown={() => setTimeout(() => (this.showTooltip = true))}
       >
         <ix-field-wrapper
-          label={this.label}
-          helperText={this.helperText}
-          invalidText={this.invalidText}
-          infoText={this.infoText}
-          warningText={this.warningText}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
-          isValid={this.isValid}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
-          isInvalid={this.isInvalid}
+          {...getFieldWrapperProps(this)}
           controlRef={this.controlRef}
         >
           <div class="slider-container">

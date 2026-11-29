@@ -7,6 +7,13 @@ import type { JSX } from '@siemens/ix';
 import { defineCustomElement as defineIxDatetimeInput } from '@siemens/ix/components/ix-datetime-input.js';
 
 export const IxDatetimeInput: StencilVueComponent<JSX.IxDatetimeInput> = /*@__PURE__*/ defineContainer<JSX.IxDatetimeInput>('ix-datetime-input', defineIxDatetimeInput, [
+  'label',
+  'helperText',
+  'infoText',
+  'warningText',
+  'invalidText',
+  'validText',
+  'showTextAsTooltip',
   'name',
   'placeholder',
   'value',
@@ -20,13 +27,6 @@ export const IxDatetimeInput: StencilVueComponent<JSX.IxDatetimeInput> = /*@__PU
   'maxDate',
   'minTime',
   'maxTime',
-  'label',
-  'helperText',
-  'invalidText',
-  'infoText',
-  'warningText',
-  'validText',
-  'showTextAsTooltip',
   'i18nErrorDateTimeUnparsable',
   'i18nDone',
   'i18nConfirm',

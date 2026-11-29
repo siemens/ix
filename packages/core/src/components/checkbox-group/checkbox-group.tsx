@@ -6,7 +6,12 @@ import {
   Prop,
   State,
   h,
+  Mixin,
 } from '@stencil/core';
+import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
 import {
   FieldWrapperInterface,
   HookValidationLifecycle,
@@ -32,46 +37,15 @@ import { makeRef } from '../utils/make-ref';
   shadow: true,
 })
 export class CheckboxGroup
+  extends Mixin(FieldWrapperPropsMixin)
   implements FieldWrapperInterface, IxFormValidationState, IxComponentInterface
 {
-  @Element() hostElement!: HTMLIxCheckboxGroupElement;
-  /**
-   * Optional helper text displayed below the checkbox group
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * Label for the checkbox group
-   */
-  @Prop() label?: string;
+  @Element() override hostElement!: HTMLIxCheckboxGroupElement;
 
   /**
    * Alignment of the checkboxes in the group
    */
   @Prop() direction: 'row' | 'column' = 'column';
-
-  /**
-   * Error text for the checkbox group
-   */
-  @Prop() invalidText?: string;
-
-  /**
-   * Info text for the checkbox group
-   */
-  @Prop() infoText?: string;
-  /**
-   * Valid text for the checkbox group
-   */
-  @Prop() validText?: string;
-  /**
-   * Warning text for the checkbox group
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * Show helper, info, warning, error and valid text as tooltip
-   */
-  @Prop() showTextAsTooltip = false;
 
   /**
    * @internal
@@ -98,7 +72,7 @@ export class CheckboxGroup
     this.required = this.checkboxElements.some((checkbox) => checkbox.required);
   }
 
-  connectedCallback(): void {
+  override connectedCallback(): void {
     this.observer.observe(this.hostElement, {
       childList: true,
       subtree: true,
@@ -107,11 +81,11 @@ export class CheckboxGroup
     });
   }
 
-  componentWillLoad(): void | Promise<void> {
+  override componentWillLoad(): void | Promise<void> {
     this.checkForRequiredCheckbox();
   }
 
-  disconnectedCallback(): void {
+  override disconnectedCallback(): void {
     if (this.observer) {
       this.observer.disconnect();
     }
@@ -151,21 +125,11 @@ export class CheckboxGroup
     );
   }
 
-  render() {
+  override render() {
     return (
       <Host ref={this.groupRef} onIxBlur={() => (this.touched = true)}>
         <ix-field-wrapper
-          label={this.label}
-          helperText={this.helperText}
-          invalidText={this.invalidText}
-          infoText={this.infoText}
-          validText={this.validText}
-          warningText={this.warningText}
-          showTextAsTooltip={this.showTextAsTooltip}
-          isInvalid={this.isInvalid}
-          isInfo={this.isInfo}
-          isValid={this.isValid}
-          isWarning={this.isWarning}
+          {...getFieldWrapperProps(this)}
           controlRef={this.groupRef}
         >
           <div

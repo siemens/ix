@@ -2070,11 +2070,10 @@
         {
           "name": "showTextAsTooltip",
           "attribute": "show-text-as-tooltip",
-          "type": "boolean",
+          "type": "boolean | undefined",
           "mutable": false,
           "reflectToAttribute": false,
-          "default": "false",
-          "optional": false,
+          "optional": true,
           "required": false,
           "deprecated": false
         },
@@ -2902,7 +2901,7 @@
           "attribute": "invalid-text",
           "type": "string | undefined",
           "mutable": false,
-          "reflectToAttribute": true,
+          "reflectToAttribute": false,
           "optional": true,
           "required": false,
           "deprecated": false
@@ -3555,7 +3554,7 @@
           "attribute": "invalid-text",
           "type": "string | undefined",
           "mutable": false,
-          "reflectToAttribute": true,
+          "reflectToAttribute": false,
           "optional": true,
           "required": false,
           "deprecated": false
@@ -3676,11 +3675,10 @@
         {
           "name": "showTextAsTooltip",
           "attribute": "show-text-as-tooltip",
-          "type": "boolean",
+          "type": "boolean | undefined",
           "mutable": false,
           "reflectToAttribute": false,
-          "default": "false",
-          "optional": false,
+          "optional": true,
           "required": false,
           "deprecated": false
         },
@@ -5817,7 +5815,7 @@
           "attribute": "label",
           "type": "string | undefined",
           "mutable": false,
-          "reflectToAttribute": true,
+          "reflectToAttribute": false,
           "optional": true,
           "required": false,
           "deprecated": false
@@ -7985,7 +7983,7 @@
           "attribute": "label",
           "type": "string | undefined",
           "mutable": false,
-          "reflectToAttribute": true,
+          "reflectToAttribute": false,
           "optional": true,
           "required": false,
           "deprecated": false
@@ -10004,11 +10002,10 @@
         {
           "name": "showTextAsTooltip",
           "attribute": "show-text-as-tooltip",
-          "type": "boolean",
+          "type": "boolean | undefined",
           "mutable": false,
           "reflectToAttribute": false,
-          "default": "false",
-          "optional": false,
+          "optional": true,
           "required": false,
           "deprecated": false
         },
@@ -10541,7 +10538,7 @@
           "attribute": "label",
           "type": "string | undefined",
           "mutable": false,
-          "reflectToAttribute": true,
+          "reflectToAttribute": false,
           "optional": true,
           "required": false,
           "deprecated": false
@@ -10995,7 +10992,7 @@
           "attribute": "invalid-text",
           "type": "string | undefined",
           "mutable": false,
-          "reflectToAttribute": true,
+          "reflectToAttribute": false,
           "optional": true,
           "required": false,
           "deprecated": false

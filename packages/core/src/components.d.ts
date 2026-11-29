@@ -1062,20 +1062,20 @@ export namespace Components {
         "direction": 'row' | 'column';
         "hasValidValue": () => Promise<boolean>;
         /**
-          * Optional helper text displayed below the checkbox group
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * Info text for the checkbox group
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the checkbox group
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         "isTouched": () => Promise<boolean>;
         /**
-          * Label for the checkbox group
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -1083,16 +1083,15 @@ export namespace Components {
          */
         "required": boolean;
         /**
-          * Show helper, info, warning, error and valid text as tooltip
-          * @default false
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
-        "showTextAsTooltip": boolean;
+        "showTextAsTooltip"?: boolean;
         /**
-          * Valid text for the checkbox group
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
-          * Warning text for the checkbox group
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -1250,19 +1249,19 @@ export namespace Components {
      */
     interface IxCustomField {
         /**
-          * Show text below the field component which show additional information
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * Info text for the field component
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the field component
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label for the field component
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -1271,15 +1270,15 @@ export namespace Components {
          */
         "required": boolean;
         /**
-          * Show helper, info, warning, error and valid text as tooltip
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
-          * Valid text for the field component
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
-          * Warning text for the field component
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -1466,7 +1465,7 @@ export namespace Components {
         "getValidityState": () => Promise<ValidityState>;
         "hasValidValue": () => Promise<boolean>;
         /**
-          * Helper text below the input field.
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
@@ -1487,11 +1486,11 @@ export namespace Components {
          */
         "i18nErrorDateUnparsable": string;
         /**
-          * Info text below the input field.
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text below the input field.
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
@@ -1499,7 +1498,7 @@ export namespace Components {
          */
         "isTouched": () => Promise<boolean>;
         /**
-          * Label of the input field.
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -1542,7 +1541,7 @@ export namespace Components {
          */
         "required"?: boolean;
         /**
-          * Show text as tooltip.
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -1561,7 +1560,7 @@ export namespace Components {
          */
         "textAlignment": 'start' | 'end';
         /**
-          * Valid text below the input field.
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -1570,7 +1569,7 @@ export namespace Components {
          */
         "value"?: string;
         /**
-          * Warning text below the input field.
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
         /**
@@ -1799,7 +1798,7 @@ export namespace Components {
          */
         "hasValidValue": () => Promise<boolean>;
         /**
-          * Helper text displayed below the input
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
@@ -1831,11 +1830,11 @@ export namespace Components {
          */
         "i18nTime": string;
         /**
-          * Informational message
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Validation message for invalid state
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
@@ -1843,7 +1842,7 @@ export namespace Components {
          */
         "isTouched": () => Promise<boolean>;
         /**
-          * Label text displayed above the input
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -1894,10 +1893,9 @@ export namespace Components {
          */
         "required": boolean;
         /**
-          * Show helper text as tooltip instead of below input
-          * @default false
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
-        "showTextAsTooltip": boolean;
+        "showTextAsTooltip"?: boolean;
         /**
           * Show week numbers in date picker
           * @default false
@@ -1914,7 +1912,7 @@ export namespace Components {
          */
         "textAlignment": 'start' | 'end';
         /**
-          * Success/valid message
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -1923,7 +1921,7 @@ export namespace Components {
          */
         "value"?: string;
         /**
-          * Warning message
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
         /**
@@ -3003,15 +3001,15 @@ export namespace Components {
         "getValidityState": () => Promise<ValidityState>;
         "hasValidValue": () => Promise<boolean>;
         /**
-          * The helper text for the text field.
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * The info text for the text field.
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * The error text for the text field.
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
@@ -3019,7 +3017,7 @@ export namespace Components {
          */
         "isTouched": () => Promise<boolean>;
         /**
-          * The label for the text field.
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -3053,7 +3051,7 @@ export namespace Components {
          */
         "required": boolean;
         /**
-          * Specifies whether to show the text as a tooltip.
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -3072,7 +3070,7 @@ export namespace Components {
          */
         "type": 'text' | 'email' | 'password' | 'tel' | 'url';
         /**
-          * The valid text for the text field.
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -3081,7 +3079,7 @@ export namespace Components {
          */
         "value": string;
         /**
-          * The warning text for the text field.
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -3990,15 +3988,15 @@ export namespace Components {
         "getValidityState": () => Promise<ValidityState>;
         "hasValidValue": () => Promise<boolean>;
         /**
-          * The helper text for the input field
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * The info text for the input field
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * The error text for the input field
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
@@ -4006,7 +4004,7 @@ export namespace Components {
          */
         "isTouched": () => Promise<boolean>;
         /**
-          * The label for the input field
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -4044,7 +4042,7 @@ export namespace Components {
          */
         "showStepperButtons"?: boolean;
         /**
-          * Indicates if the text should be shown as a tooltip
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -4063,7 +4061,7 @@ export namespace Components {
          */
         "textAlignment": 'start' | 'end';
         /**
-          * The valid text for the input field
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -4072,7 +4070,7 @@ export namespace Components {
          */
         "value"?: number;
         /**
-          * The warning text for the input field
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -4592,20 +4590,20 @@ export namespace Components {
         "direction": 'column' | 'row';
         "hasValidValue": () => Promise<boolean>;
         /**
-          * Show text below the field component
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * Info text for the field component
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the field component
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         "isTouched": () => Promise<boolean>;
         /**
-          * Label for the field component
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -4615,11 +4613,11 @@ export namespace Components {
         "required"?: boolean;
         "setCheckedToNextItem": (currentRadio: HTMLIxRadioElement, forward?: boolean) => Promise<void>;
         /**
-          * Show helper, info, warning, error and valid text as tooltip
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
-          * Valid text for the field component
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -4627,7 +4625,7 @@ export namespace Components {
          */
         "value"?: string;
         /**
-          * Warning text for the field component
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -4713,7 +4711,7 @@ export namespace Components {
         "getNativeInputElement": () => Promise<HTMLInputElement>;
         "hasValidValue": () => Promise<boolean>;
         /**
-          * Helper text for the select component
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
@@ -4759,11 +4757,11 @@ export namespace Components {
          */
         "i18nSelectListHeader": string;
         /**
-          * Info text for the select component
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the select component
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
@@ -4771,7 +4769,7 @@ export namespace Components {
          */
         "isTouched": () => Promise<boolean>;
         /**
-          * Label for the select component
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -4794,11 +4792,11 @@ export namespace Components {
          */
         "required": boolean;
         /**
-          * Show helper, error, info, warning text as tooltip
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
-          * Valid text for the select component
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -4807,7 +4805,7 @@ export namespace Components {
          */
         "value": string | string[];
         /**
-          * Warning text for the select component
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -4864,20 +4862,20 @@ export namespace Components {
         "disabled": boolean;
         "hasValidValue": () => Promise<boolean>;
         /**
-          * Show text below the field component
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * Info text for the field component
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the field component
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         "isTouched": () => Promise<boolean>;
         /**
-          * Label for the field component
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -4895,10 +4893,9 @@ export namespace Components {
          */
         "min": number;
         /**
-          * Show helper, info, warning, error and valid text as tooltip
-          * @default false
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
-        "showTextAsTooltip": boolean;
+        "showTextAsTooltip"?: boolean;
         /**
           * Legal number intervals  {@link https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/range#step}
           * @default 1
@@ -4915,7 +4912,7 @@ export namespace Components {
          */
         "traceReference": number;
         /**
-          * Valid text for the field component
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -4924,7 +4921,7 @@ export namespace Components {
          */
         "value": number;
         /**
-          * Warning text for the field component
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -5167,15 +5164,15 @@ export namespace Components {
         "getValidityState": () => Promise<ValidityState>;
         "hasValidValue": () => Promise<boolean>;
         /**
-          * The helper text for the textarea field.
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * The info text for the textarea field.
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * The error text for the textarea field.
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
@@ -5183,7 +5180,7 @@ export namespace Components {
          */
         "isTouched": () => Promise<boolean>;
         /**
-          * The label for the textarea field.
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -5218,7 +5215,7 @@ export namespace Components {
          */
         "resizeBehavior": TextareaResizeBehavior;
         /**
-          * Determines if the text should be displayed as a tooltip.
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -5238,7 +5235,7 @@ export namespace Components {
          */
         "textareaWidth"?: string;
         /**
-          * The valid text for the textarea field.
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -5247,7 +5244,7 @@ export namespace Components {
          */
         "value": string;
         /**
-          * The warning text for the textarea field.
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -5303,7 +5300,7 @@ export namespace Components {
         "getValidityState": () => Promise<ValidityState>;
         "hasValidValue": () => Promise<boolean>;
         /**
-          * Helper text below the input field.
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
@@ -5370,11 +5367,11 @@ export namespace Components {
          */
         "i18nTime": string;
         /**
-          * Info text below the input field.
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text below the input field.
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
@@ -5382,7 +5379,7 @@ export namespace Components {
          */
         "isTouched": () => Promise<boolean>;
         /**
-          * Label of the input field.
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -5434,7 +5431,7 @@ export namespace Components {
          */
         "secondInterval": number;
         /**
-          * Show text as tooltip.
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -5448,7 +5445,7 @@ export namespace Components {
          */
         "textAlignment": 'start' | 'end';
         /**
-          * Valid text below the input field.
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -5457,7 +5454,7 @@ export namespace Components {
          */
         "value": string;
         /**
-          * Warning text below the input field.
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -9654,19 +9651,19 @@ declare namespace LocalJSX {
          */
         "direction"?: 'row' | 'column';
         /**
-          * Optional helper text displayed below the checkbox group
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * Info text for the checkbox group
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the checkbox group
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label for the checkbox group
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -9674,16 +9671,15 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Show helper, info, warning, error and valid text as tooltip
-          * @default false
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
-          * Valid text for the checkbox group
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
-          * Warning text for the checkbox group
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -9849,19 +9845,19 @@ declare namespace LocalJSX {
      */
     interface IxCustomField {
         /**
-          * Show text below the field component which show additional information
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * Info text for the field component
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the field component
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label for the field component
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -9870,15 +9866,15 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Show helper, info, warning, error and valid text as tooltip
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
-          * Valid text for the field component
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
-          * Warning text for the field component
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -10059,7 +10055,7 @@ declare namespace LocalJSX {
          */
         "format"?: string;
         /**
-          * Helper text below the input field.
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
@@ -10080,15 +10076,15 @@ declare namespace LocalJSX {
          */
         "i18nErrorDateUnparsable"?: string;
         /**
-          * Info text below the input field.
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text below the input field.
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label of the input field.
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -10145,7 +10141,7 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Show text as tooltip.
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -10164,7 +10160,7 @@ declare namespace LocalJSX {
          */
         "textAlignment"?: 'start' | 'end';
         /**
-          * Valid text below the input field.
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -10173,7 +10169,7 @@ declare namespace LocalJSX {
          */
         "value"?: string;
         /**
-          * Warning text below the input field.
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
         /**
@@ -10393,7 +10389,7 @@ declare namespace LocalJSX {
          */
         "format"?: string;
         /**
-          * Helper text displayed below the input
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
@@ -10425,15 +10421,15 @@ declare namespace LocalJSX {
          */
         "i18nTime"?: string;
         /**
-          * Informational message
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Validation message for invalid state
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label text displayed above the input
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -10505,8 +10501,7 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Show helper text as tooltip instead of below input
-          * @default false
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -10525,7 +10520,7 @@ declare namespace LocalJSX {
          */
         "textAlignment"?: 'start' | 'end';
         /**
-          * Success/valid message
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -10534,7 +10529,7 @@ declare namespace LocalJSX {
          */
         "value"?: string;
         /**
-          * Warning message
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
         /**
@@ -11653,19 +11648,19 @@ declare namespace LocalJSX {
          */
         "form"?: string;
         /**
-          * The helper text for the text field.
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * The info text for the text field.
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * The error text for the text field.
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * The label for the text field.
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -11715,7 +11710,7 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Specifies whether to show the text as a tooltip.
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -11734,7 +11729,7 @@ declare namespace LocalJSX {
          */
         "type"?: 'text' | 'email' | 'password' | 'tel' | 'url';
         /**
-          * The valid text for the text field.
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -11743,7 +11738,7 @@ declare namespace LocalJSX {
          */
         "value"?: string;
         /**
-          * The warning text for the text field.
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -12694,19 +12689,19 @@ declare namespace LocalJSX {
          */
         "form"?: string;
         /**
-          * The helper text for the input field
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * The info text for the input field
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * The error text for the input field
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * The label for the input field
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -12760,7 +12755,7 @@ declare namespace LocalJSX {
          */
         "showStepperButtons"?: boolean;
         /**
-          * Indicates if the text should be shown as a tooltip
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -12779,7 +12774,7 @@ declare namespace LocalJSX {
          */
         "textAlignment"?: 'start' | 'end';
         /**
-          * The valid text for the input field
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -12788,7 +12783,7 @@ declare namespace LocalJSX {
          */
         "value"?: number;
         /**
-          * The warning text for the input field
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -13347,19 +13342,19 @@ declare namespace LocalJSX {
          */
         "direction"?: 'column' | 'row';
         /**
-          * Show text below the field component
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * Info text for the field component
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the field component
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label for the field component
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -13372,11 +13367,11 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Show helper, info, warning, error and valid text as tooltip
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
-          * Valid text for the field component
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -13384,7 +13379,7 @@ declare namespace LocalJSX {
          */
         "value"?: string;
         /**
-          * Warning text for the field component
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -13464,7 +13459,7 @@ declare namespace LocalJSX {
          */
         "form"?: string;
         /**
-          * Helper text for the select component
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
@@ -13510,15 +13505,15 @@ declare namespace LocalJSX {
          */
         "i18nSelectListHeader"?: string;
         /**
-          * Info text for the select component
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the select component
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label for the select component
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -13557,11 +13552,11 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Show helper, error, info, warning text as tooltip
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
-          * Valid text for the select component
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -13570,7 +13565,7 @@ declare namespace LocalJSX {
          */
         "value"?: string | string[];
         /**
-          * Warning text for the select component
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -13633,19 +13628,19 @@ declare namespace LocalJSX {
          */
         "form"?: string;
         /**
-          * Show text below the field component
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * Info text for the field component
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text for the field component
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label for the field component
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -13671,8 +13666,7 @@ declare namespace LocalJSX {
          */
         "onValueChange"?: (event: IxSliderCustomEvent<number>) => void;
         /**
-          * Show helper, info, warning, error and valid text as tooltip
-          * @default false
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -13691,7 +13685,7 @@ declare namespace LocalJSX {
          */
         "traceReference"?: number;
         /**
-          * Valid text for the field component
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -13700,7 +13694,7 @@ declare namespace LocalJSX {
          */
         "value"?: number;
         /**
-          * Warning text for the field component
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -13949,19 +13943,19 @@ declare namespace LocalJSX {
          */
         "form"?: string;
         /**
-          * The helper text for the textarea field.
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
-          * The info text for the textarea field.
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * The error text for the textarea field.
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * The label for the textarea field.
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -14012,7 +14006,7 @@ declare namespace LocalJSX {
          */
         "resizeBehavior"?: TextareaResizeBehavior;
         /**
-          * Determines if the text should be displayed as a tooltip.
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -14032,7 +14026,7 @@ declare namespace LocalJSX {
          */
         "textareaWidth"?: string;
         /**
-          * The valid text for the textarea field.
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -14041,7 +14035,7 @@ declare namespace LocalJSX {
          */
         "value"?: string;
         /**
-          * The warning text for the textarea field.
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -14090,7 +14084,7 @@ declare namespace LocalJSX {
          */
         "format"?: string;
         /**
-          * Helper text below the input field.
+          * Helper text displayed below the field.
          */
         "helperText"?: string;
         /**
@@ -14157,15 +14151,15 @@ declare namespace LocalJSX {
          */
         "i18nTime"?: string;
         /**
-          * Info text below the input field.
+          * Info text displayed below the field.
          */
         "infoText"?: string;
         /**
-          * Error text below the input field.
+          * Error text displayed below the field.
          */
         "invalidText"?: string;
         /**
-          * Label of the input field.
+          * Label of the field.
          */
         "label"?: string;
         /**
@@ -14230,7 +14224,7 @@ declare namespace LocalJSX {
          */
         "secondInterval"?: number;
         /**
-          * Show text as tooltip.
+          * Show the helper, info, warning, error and valid text as a tooltip instead of below the field.
          */
         "showTextAsTooltip"?: boolean;
         /**
@@ -14244,7 +14238,7 @@ declare namespace LocalJSX {
          */
         "textAlignment"?: 'start' | 'end';
         /**
-          * Valid text below the input field.
+          * Valid text displayed below the field.
          */
         "validText"?: string;
         /**
@@ -14253,7 +14247,7 @@ declare namespace LocalJSX {
          */
         "value"?: string;
         /**
-          * Warning text below the input field.
+          * Warning text displayed below the field.
          */
         "warningText"?: string;
     }
@@ -15034,14 +15028,14 @@ declare namespace LocalJSX {
         "required": boolean;
     }
     interface IxCheckboxGroupAttributes {
-        "helperText": string;
         "label": string;
-        "direction": 'row' | 'column';
-        "invalidText": string;
+        "helperText": string;
         "infoText": string;
-        "validText": string;
         "warningText": string;
+        "invalidText": string;
+        "validText": string;
         "showTextAsTooltip": boolean;
+        "direction": 'row' | 'column';
         "required": boolean;
     }
     interface IxChipAttributes {
@@ -15075,7 +15069,6 @@ declare namespace LocalJSX {
         "itemName": string;
     }
     interface IxCustomFieldAttributes {
-        "required": boolean;
         "label": string;
         "helperText": string;
         "infoText": string;
@@ -15083,6 +15076,7 @@ declare namespace LocalJSX {
         "invalidText": string;
         "validText": string;
         "showTextAsTooltip": boolean;
+        "required": boolean;
     }
     interface IxDateDropdownAttributes {
         "disabled": boolean;
@@ -15108,6 +15102,13 @@ declare namespace LocalJSX {
         "enableTopLayer": boolean;
     }
     interface IxDateInputAttributes {
+        "label": string;
+        "helperText": string;
+        "infoText": string;
+        "warningText": string;
+        "invalidText": string;
+        "validText": string;
+        "showTextAsTooltip": boolean;
         "name": string;
         "placeholder": string;
         "value": string;
@@ -15117,16 +15118,9 @@ declare namespace LocalJSX {
         "format": string;
         "displayFormat": string;
         "required": boolean;
-        "helperText": string;
-        "label": string;
         "ariaLabelCalendarButton": string;
-        "invalidText": string;
         "readonly": boolean;
         "disabled": boolean;
-        "infoText": string;
-        "warningText": string;
-        "validText": string;
-        "showTextAsTooltip": boolean;
         "i18nErrorDateUnparsable": string;
         "showWeekNumbers": boolean;
         "weekStartIndex": number;
@@ -15171,6 +15165,13 @@ declare namespace LocalJSX {
         "noPadding": boolean;
     }
     interface IxDatetimeInputAttributes {
+        "label": string;
+        "helperText": string;
+        "infoText": string;
+        "warningText": string;
+        "invalidText": string;
+        "validText": string;
+        "showTextAsTooltip": boolean;
         "name": string;
         "placeholder": string;
         "value": string;
@@ -15184,13 +15185,6 @@ declare namespace LocalJSX {
         "maxDate": string;
         "minTime": string;
         "maxTime": string;
-        "label": string;
-        "helperText": string;
-        "invalidText": string;
-        "infoText": string;
-        "warningText": string;
-        "validText": string;
-        "showTextAsTooltip": boolean;
         "i18nErrorDateTimeUnparsable": string;
         "i18nDone": string;
         "i18nConfirm": string;
@@ -15414,6 +15408,13 @@ declare namespace LocalJSX {
         "description": string;
     }
     interface IxInputAttributes {
+        "label": string;
+        "helperText": string;
+        "infoText": string;
+        "warningText": string;
+        "invalidText": string;
+        "validText": string;
+        "showTextAsTooltip": boolean;
         "type": 'text' | 'email' | 'password' | 'tel' | 'url';
         "name": string;
         "placeholder": string;
@@ -15421,13 +15422,6 @@ declare namespace LocalJSX {
         "required": boolean;
         "disabled": boolean;
         "readonly": boolean;
-        "helperText": string;
-        "infoText": string;
-        "showTextAsTooltip": boolean;
-        "validText": string;
-        "warningText": string;
-        "label": string;
-        "invalidText": string;
         "pattern": string;
         "maxLength": number;
         "minLength": number;
@@ -15611,19 +15605,19 @@ declare namespace LocalJSX {
         "iconColor": string;
     }
     interface IxNumberInputAttributes {
+        "label": string;
+        "helperText": string;
+        "infoText": string;
+        "warningText": string;
+        "invalidText": string;
+        "validText": string;
+        "showTextAsTooltip": boolean;
         "name": string;
         "placeholder": string;
         "value": number;
         "required": boolean;
         "disabled": boolean;
         "readonly": boolean;
-        "helperText": string;
-        "infoText": string;
-        "showTextAsTooltip": boolean;
-        "validText": string;
-        "warningText": string;
-        "label": string;
-        "invalidText": string;
         "pattern": string;
         "min": string;
         "max": string;
@@ -15743,14 +15737,14 @@ declare namespace LocalJSX {
         "required": boolean;
     }
     interface IxRadioGroupAttributes {
-        "helperText": string;
         "label": string;
-        "value": string;
-        "invalidText": string;
+        "helperText": string;
         "infoText": string;
         "warningText": string;
+        "invalidText": string;
         "validText": string;
         "showTextAsTooltip": boolean;
+        "value": string;
         "direction": 'column' | 'row';
         "required": boolean;
     }
@@ -15759,18 +15753,18 @@ declare namespace LocalJSX {
         "hideArrow": boolean;
     }
     interface IxSelectAttributes {
+        "label": string;
+        "helperText": string;
+        "infoText": string;
+        "warningText": string;
+        "invalidText": string;
+        "validText": string;
+        "showTextAsTooltip": boolean;
         "name": string;
         "required": boolean;
-        "label": string;
         "ariaLabelClearIconButton": string;
         "ariaLabelAddItem": string;
         "i18nMoreItems": string;
-        "warningText": string;
-        "infoText": string;
-        "invalidText": string;
-        "validText": string;
-        "helperText": string;
-        "showTextAsTooltip": boolean;
         "value": string | string[];
         "allowClear": boolean;
         "mode": 'single' | 'multiple';
@@ -15799,11 +15793,11 @@ declare namespace LocalJSX {
         "hover": boolean;
     }
     interface IxSliderAttributes {
-        "helperText": string;
         "label": string;
-        "invalidText": string;
+        "helperText": string;
         "infoText": string;
         "warningText": string;
+        "invalidText": string;
         "validText": string;
         "showTextAsTooltip": boolean;
         "step": number;
@@ -15860,19 +15854,19 @@ declare namespace LocalJSX {
         "keyboardNavigation": 'automatic' | 'manual';
     }
     interface IxTextareaAttributes {
+        "label": string;
+        "helperText": string;
+        "infoText": string;
+        "warningText": string;
+        "invalidText": string;
+        "validText": string;
+        "showTextAsTooltip": boolean;
         "name": string;
         "placeholder": string;
         "value": string;
         "required": boolean;
         "disabled": boolean;
         "readonly": boolean;
-        "helperText": string;
-        "infoText": string;
-        "showTextAsTooltip": boolean;
-        "validText": string;
-        "warningText": string;
-        "label": string;
-        "invalidText": string;
         "textareaHeight": string;
         "textareaWidth": string;
         "textareaRows": number;
@@ -15885,6 +15879,13 @@ declare namespace LocalJSX {
         "size": 'small' | 'medium' | 'big';
     }
     interface IxTimeInputAttributes {
+        "label": string;
+        "helperText": string;
+        "infoText": string;
+        "warningText": string;
+        "invalidText": string;
+        "validText": string;
+        "showTextAsTooltip": boolean;
         "name": string;
         "placeholder": string;
         "value": string;
@@ -15892,15 +15893,8 @@ declare namespace LocalJSX {
         "minTime": string;
         "maxTime": string;
         "required": boolean;
-        "helperText": string;
-        "label": string;
-        "invalidText": string;
         "readonly": boolean;
         "disabled": boolean;
-        "infoText": string;
-        "warningText": string;
-        "validText": string;
-        "showTextAsTooltip": boolean;
         "i18nErrorTimeUnparsable": string;
         "hourInterval": number;
         "minuteInterval": number;

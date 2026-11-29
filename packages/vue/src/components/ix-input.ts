@@ -7,6 +7,13 @@ import type { JSX } from '@siemens/ix';
 import { defineCustomElement as defineIxInput } from '@siemens/ix/components/ix-input.js';
 
 export const IxInput: StencilVueComponent<JSX.IxInput, JSX.IxInput["value"]> = /*@__PURE__*/ defineContainer<JSX.IxInput, JSX.IxInput["value"]>('ix-input', defineIxInput, [
+  'label',
+  'helperText',
+  'infoText',
+  'warningText',
+  'invalidText',
+  'validText',
+  'showTextAsTooltip',
   'type',
   'name',
   'placeholder',
@@ -14,13 +21,6 @@ export const IxInput: StencilVueComponent<JSX.IxInput, JSX.IxInput["value"]> = /
   'required',
   'disabled',
   'readonly',
-  'helperText',
-  'infoText',
-  'showTextAsTooltip',
-  'validText',
-  'warningText',
-  'label',
-  'invalidText',
   'pattern',
   'maxLength',
   'minLength',

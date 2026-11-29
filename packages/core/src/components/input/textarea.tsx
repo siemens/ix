@@ -22,6 +22,10 @@ import {
   h,
 } from '@stencil/core';
 import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
+import {
   HookValidationLifecycle,
   IxInputFieldComponent,
   ValidationResults,
@@ -51,7 +55,7 @@ import type { TextareaResizeBehavior } from './textarea.types';
   formAssociated: true,
 })
 export class Textarea
-  extends Mixin(...DefaultMixins, TextFieldMixin)
+  extends Mixin(...DefaultMixins, FieldWrapperPropsMixin, TextFieldMixin)
   implements IxInputFieldComponent<string>
 {
   @Element() override hostElement!: HTMLIxTextareaElement;
@@ -86,41 +90,6 @@ export class Textarea
    * Determines if the textarea field is readonly.
    */
   @Prop({ reflect: true }) readonly: boolean = false;
-
-  /**
-   * The helper text for the textarea field.
-   */
-  @Prop() helperText?: string;
-
-  /**
-   * The info text for the textarea field.
-   */
-  @Prop() infoText?: string;
-
-  /**
-   * Determines if the text should be displayed as a tooltip.
-   */
-  @Prop() showTextAsTooltip?: boolean;
-
-  /**
-   * The valid text for the textarea field.
-   */
-  @Prop() validText?: string;
-
-  /**
-   * The warning text for the textarea field.
-   */
-  @Prop() warningText?: string;
-
-  /**
-   * The label for the textarea field.
-   */
-  @Prop({ reflect: true }) label?: string;
-
-  /**
-   * The error text for the textarea field.
-   */
-  @Prop() invalidText?: string;
 
   /**
    * The height of the textarea field (e.g. "52px").
@@ -358,18 +327,8 @@ export class Textarea
         }}
       >
         <ix-field-wrapper
+          {...getFieldWrapperProps(this)}
           required={this.required}
-          label={this.label}
-          helperText={this.helperText}
-          invalidText={this.invalidText}
-          infoText={this.infoText}
-          warningText={this.warningText}
-          validText={this.validText}
-          showTextAsTooltip={this.showTextAsTooltip}
-          isInvalid={this.isInvalid}
-          isValid={this.isValid}
-          isInfo={this.isInfo}
-          isWarning={this.isWarning}
           controlRef={this.inputRef}
         >
           {!!this.maxLength && this.maxLength > 0 && (

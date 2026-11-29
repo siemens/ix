@@ -18,6 +18,10 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import {
+  FieldWrapperPropsMixin,
+  getFieldWrapperProps,
+} from '../utils/internal/mixins/input/field-wrapper-props.mixin';
 import { DateTime } from 'luxon';
 import { formatWithLocale } from '../utils/datetime/date-time-locale';
 import { DateDisplayFormat } from '../utils/datetime/date-display-format';
@@ -86,7 +90,7 @@ import {
   formAssociated: true,
 })
 export class DatetimeInput
-  extends Mixin(...DefaultMixins, InputPickerMixin)
+  extends Mixin(...DefaultMixins, FieldWrapperPropsMixin, InputPickerMixin)
   implements IxInputFieldComponent<string | undefined>, InputPickerMixinContract
 {
   @Element() override hostElement!: HTMLIxDatetimeInputElement;
@@ -176,27 +180,6 @@ export class DatetimeInput
    * @since 5.0.0
    */
   @Prop() maxTime?: string;
-
-  /** Label text displayed above the input */
-  @Prop() label?: string;
-
-  /** Helper text displayed below the input */
-  @Prop() helperText?: string;
-
-  /** Validation message for invalid state */
-  @Prop({ reflect: true }) invalidText?: string;
-
-  /** Informational message */
-  @Prop() infoText?: string;
-
-  /** Warning message */
-  @Prop() warningText?: string;
-
-  /** Success/valid message */
-  @Prop() validText?: string;
-
-  /** Show helper text as tooltip instead of below input */
-  @Prop() showTextAsTooltip: boolean = false;
 
   /** Error message when datetime cannot be parsed */
   @Prop() i18nErrorDateTimeUnparsable: string = 'Date time is not valid';
@@ -912,19 +895,10 @@ export class DatetimeInput
         }}
       >
         <ix-field-wrapper
+          {...getFieldWrapperProps(this)}
           controlRef={this.inputElementRef}
-          helperText={this.helperText}
-          infoText={this.infoText}
           invalidText={invalidText}
-          isInfo={this.isInfo}
-          isInvalid={this.isInvalid}
-          isValid={this.isValid}
-          isWarning={this.isWarning}
-          label={this.label}
           required={this.required}
-          showTextAsTooltip={this.showTextAsTooltip}
-          validText={this.validText}
-          warningText={this.warningText}
         >
           {this.renderInput()}
         </ix-field-wrapper>
