@@ -76,6 +76,9 @@ regressionTest(
       <ix-textarea helper-text="Textarea helper" max-length="30"></ix-textarea>
     `);
 
+    await expect(page.locator('ix-input')).toHaveAttribute('hydrated');
+    await expect(page.locator('ix-textarea')).toHaveAttribute('hydrated');
+
     const pairs = [
       [
         page.locator('ix-typography', { hasText: 'Input helper' }),

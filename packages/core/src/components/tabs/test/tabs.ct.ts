@@ -872,6 +872,7 @@ regressionTest.describe('counter', () => {
         <ix-tab-item>None</ix-tab-item>
       </ix-tabs>
     `);
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
 
       const twelve = page.getByRole('tab', { name: 'Twelve' });
       const badge = twelve.locator('ix-badge');
@@ -904,6 +905,7 @@ regressionTest.describe('counter', () => {
     `,
         { icons: { iconRocket } }
       );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
 
       const many = page.getByRole('tab', { name: 'Many' });
       const badge = many.locator('ix-badge');
@@ -928,6 +930,7 @@ regressionTest.describe('counter', () => {
         `<ix-tabs rounded><ix-tab-item icon="rocket" counter="7" aria-label="Seven"></ix-tab-item></ix-tabs>`,
         { icons: { iconRocket } }
       );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
 
       const tab = page.getByRole('tab', { name: 'Seven' });
       const circle = tab.locator('.circle');
@@ -975,6 +978,7 @@ regressionTest.describe('counter', () => {
         `<ix-tabs rounded><ix-tab-item icon="rocket" counter="7" aria-label="Seven"></ix-tab-item></ix-tabs>`,
         { icons: { iconRocket } }
       );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
 
       const indicator = page
         .getByRole('tab', { name: 'Seven' })
@@ -1001,6 +1005,9 @@ regressionTest.describe('counter', () => {
     `,
         { icons: { iconRocket } }
       );
+      const tabSets = page.locator('ix-tabs');
+      await expect(tabSets.nth(0)).toHaveAttribute('hydrated');
+      await expect(tabSets.nth(1)).toHaveAttribute('hydrated');
 
       const resolveColor = (token: string) =>
         page.evaluate((name) => {
