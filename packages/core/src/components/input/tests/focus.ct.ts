@@ -9,7 +9,7 @@
 import { expect, regressionTest } from '@utils/test';
 
 regressionTest(
-  'text fields keep the focus background when the pointer leaves',
+  'text fields use the focus background while focused and not hovered',
   async ({ mount, page }) => {
     await mount(`
       <ix-input label="Input"></ix-input>
@@ -17,22 +17,35 @@ regressionTest(
       <ix-number-input label="Number"></ix-number-input>
     `);
 
-    const focusBackground = await page.evaluate(() => {
-      const probe = document.createElement('div');
-      probe.style.backgroundColor = 'var(--si-sys-color-background-4)';
-      document.body.appendChild(probe);
-      const value = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return value;
-    });
+    const resolveBackground = (token: string) =>
+      page.evaluate((value) => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = `var(${value})`;
+        document.body.appendChild(probe);
+        const color = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return color;
+      }, token);
+
+    const restBackground = await resolveBackground(
+      '--si-sys-color-background-1'
+    );
+    const focusBackground = await resolveBackground(
+      '--si-sys-color-background-4'
+    );
+    expect(restBackground).not.toBe(focusBackground);
 
     for (const field of [
       page.getByRole('textbox', { name: 'Input' }),
       page.getByRole('textbox', { name: 'Textarea' }),
       page.getByRole('spinbutton', { name: 'Number' }),
     ]) {
-      await field.focus();
+      await expect(field).toHaveCSS('background-color', restBackground);
+
+      await field.click();
       await page.mouse.move(0, 0);
+
+      await expect(field).toBeFocused();
       await expect(field).toHaveCSS('background-color', focusBackground);
     }
   }
