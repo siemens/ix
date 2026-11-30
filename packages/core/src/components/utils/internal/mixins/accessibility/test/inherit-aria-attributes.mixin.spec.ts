@@ -81,7 +81,7 @@ const createMutationRecord = (
     attributeName,
     target,
     type: 'attributes',
-  }) as unknown as MutationRecord;
+  } as unknown as MutationRecord);
 
 describe('InheritAriaAttributesMixin', () => {
   let mixinModule: InheritAriaAttributesMixinModule;
@@ -392,8 +392,14 @@ describe('InheritAriaAttributesMixin', () => {
   });
 
   it.each([
-    ['removeAttribute', (host: HTMLElement) => host.removeAttribute('ARIA-LABEL')],
-    ['toggleAttribute', (host: HTMLElement) => host.toggleAttribute('aria-label', false)],
+    [
+      'removeAttribute',
+      (host: HTMLElement) => host.removeAttribute('ARIA-LABEL'),
+    ],
+    [
+      'toggleAttribute',
+      (host: HTMLElement) => host.toggleAttribute('aria-label', false),
+    ],
   ])('clears the forwarded attribute through %s', (_, remove) => {
     const { component, hostElement } = createComponent();
     component.componentWillLoad();

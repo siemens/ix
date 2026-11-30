@@ -180,7 +180,11 @@ const patchAriaRemovalOnPrototype = (prototype: object) => {
   Object.defineProperty(prototype, 'toggleAttribute', {
     configurable: true,
     writable: true,
-    value: function (this: HTMLElement, attributeName: string, force?: boolean) {
+    value: function (
+      this: HTMLElement,
+      attributeName: string,
+      force?: boolean
+    ) {
       const result =
         force === undefined
           ? toggleAttribute.call(this, attributeName)
