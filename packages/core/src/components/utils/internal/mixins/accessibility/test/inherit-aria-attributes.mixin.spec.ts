@@ -391,6 +391,24 @@ describe('InheritAriaAttributesMixin', () => {
     component.disconnectedCallback();
   });
 
+  it.each([
+    ['removeAttribute', (host: HTMLElement) => host.removeAttribute('ARIA-LABEL')],
+    ['toggleAttribute', (host: HTMLElement) => host.toggleAttribute('aria-label', false)],
+  ])('clears the forwarded attribute through %s', (_, remove) => {
+    const { component, hostElement } = createComponent();
+    component.componentWillLoad();
+    const [observer] = MutationObserverMock.instances;
+
+    hostElement.setAttribute('aria-label', 'Updated');
+    observer.notify(createMutationRecord(hostElement, 'aria-label'));
+    expect(component.inheritAriaAttributes['aria-label']).toBe('Updated');
+
+    remove(hostElement);
+    expect(component.inheritAriaAttributes).not.toHaveProperty('aria-label');
+
+    component.disconnectedCallback();
+  });
+
   it('reconciles a removed and reapplied attribute after reconnect', () => {
     const { component, hostElement } = createComponent();
     hostElement.setAttribute('aria-label', 'Initial');

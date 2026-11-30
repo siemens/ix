@@ -151,7 +151,18 @@ const removalHandlers = new WeakMap<HTMLElement, AriaRemovalHandler>();
 const patchedPrototypes = new WeakSet<object>();
 
 const patchAriaRemovalOnPrototype = (prototype: object) => {
-  const { removeAttribute } = Element.prototype;
+  const { removeAttribute, toggleAttribute } = Element.prototype;
+
+  const notifyRemoval = (host: HTMLElement, attributeName: string) => {
+    // HTML attribute names are matched case-insensitively.
+    const normalizedName = String(attributeName).toLowerCase();
+    if (
+      a11yAttributes.includes(normalizedName as A11yAttributeName) &&
+      !host.hasAttribute(normalizedName)
+    ) {
+      removalHandlers.get(host)?.(normalizedName as A11yAttributeName);
+    }
+  };
 
   // ARIA attributes are moved from the host to the internal element during
   // initialization. When Angular later calls removeAttribute(), the host
@@ -162,9 +173,22 @@ const patchAriaRemovalOnPrototype = (prototype: object) => {
     writable: true,
     value: function (this: HTMLElement, attributeName: string) {
       removeAttribute.call(this, attributeName);
-      if (a11yAttributes.includes(attributeName as A11yAttributeName)) {
-        removalHandlers.get(this)?.(attributeName as A11yAttributeName);
+      notifyRemoval(this, attributeName);
+    },
+  });
+
+  Object.defineProperty(prototype, 'toggleAttribute', {
+    configurable: true,
+    writable: true,
+    value: function (this: HTMLElement, attributeName: string, force?: boolean) {
+      const result =
+        force === undefined
+          ? toggleAttribute.call(this, attributeName)
+          : toggleAttribute.call(this, attributeName, force);
+      if (!result) {
+        notifyRemoval(this, attributeName);
       }
+      return result;
     },
   });
 
