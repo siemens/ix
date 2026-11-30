@@ -81,7 +81,7 @@ const createMutationRecord = (
     attributeName,
     target,
     type: 'attributes',
-  } as unknown as MutationRecord);
+  }) as unknown as MutationRecord;
 
 describe('InheritAriaAttributesMixin', () => {
   let mixinModule: InheritAriaAttributesMixinModule;
