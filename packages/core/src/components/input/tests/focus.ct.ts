@@ -8,45 +8,53 @@
  */
 import { expect, regressionTest } from '@utils/test';
 
-regressionTest(
-  'text fields use the focus background while focused and not hovered',
-  async ({ mount, page }) => {
-    await mount(`
-      <ix-input label="Input"></ix-input>
-      <ix-textarea label="Textarea"></ix-textarea>
-      <ix-number-input label="Number"></ix-number-input>
-    `);
+const validationStates = [
+  { name: 'default', className: '' },
+  { name: 'invalid', className: 'ix-invalid' },
+  { name: 'warning', className: 'ix-warning' },
+];
 
-    const resolveBackground = (token: string) =>
-      page.evaluate((value) => {
-        const probe = document.createElement('div');
-        probe.style.backgroundColor = `var(${value})`;
-        document.body.appendChild(probe);
-        const color = getComputedStyle(probe).backgroundColor;
-        probe.remove();
-        return color;
-      }, token);
+for (const { name, className } of validationStates) {
+  regressionTest(
+    `${name} text fields use the focus background while focused and not hovered`,
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-input label="Input" class="${className}"></ix-input>
+        <ix-textarea label="Textarea" class="${className}"></ix-textarea>
+        <ix-number-input label="Number" class="${className}"></ix-number-input>
+      `);
 
-    const restBackground = await resolveBackground(
-      '--si-sys-color-background-1'
-    );
-    const focusBackground = await resolveBackground(
-      '--si-sys-color-background-4'
-    );
-    expect(restBackground).not.toBe(focusBackground);
+      const resolveBackground = (token: string) =>
+        page.evaluate((value) => {
+          const probe = document.createElement('div');
+          probe.style.backgroundColor = `var(${value})`;
+          document.body.appendChild(probe);
+          const color = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return color;
+        }, token);
 
-    for (const field of [
-      page.getByRole('textbox', { name: 'Input' }),
-      page.getByRole('textbox', { name: 'Textarea' }),
-      page.getByRole('spinbutton', { name: 'Number' }),
-    ]) {
-      await expect(field).toHaveCSS('background-color', restBackground);
+      const restBackground = await resolveBackground(
+        '--si-sys-color-background-1'
+      );
+      const focusBackground = await resolveBackground(
+        '--si-sys-color-background-4'
+      );
+      expect(restBackground).not.toBe(focusBackground);
 
-      await field.click();
-      await page.mouse.move(0, 0);
+      for (const field of [
+        page.getByRole('textbox', { name: 'Input' }),
+        page.getByRole('textbox', { name: 'Textarea' }),
+        page.getByRole('spinbutton', { name: 'Number' }),
+      ]) {
+        await expect(field).toHaveCSS('background-color', restBackground);
 
-      await expect(field).toBeFocused();
-      await expect(field).toHaveCSS('background-color', focusBackground);
+        await field.click();
+        await page.mouse.move(0, 0);
+
+        await expect(field).toBeFocused();
+        await expect(field).toHaveCSS('background-color', focusBackground);
+      }
     }
-  }
-);
+  );
+}

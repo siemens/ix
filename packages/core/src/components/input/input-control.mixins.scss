@@ -248,6 +248,10 @@
       ) !important;
     }
 
+    &:focus {
+      background-color: cv.get-var('input--background--warning--focus');
+    }
+
     &:hover {
       background-color: cv.get-var('input--background--warning--hover');
       border-color: cv.get-var(
@@ -266,6 +270,10 @@
     & {
       background-color: cv.get-var('input--background--invalid');
       border-color: cv.get-var('input--border-color--invalid') !important;
+    }
+
+    &:focus {
+      background-color: cv.get-var('input--background--invalid--focus');
     }
 
     &:hover {
