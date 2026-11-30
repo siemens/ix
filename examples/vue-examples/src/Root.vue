@@ -59,6 +59,7 @@ import CategoryFilter from './preview-examples/category-filter.vue';
 import Chat from './preview-examples/chat.vue';
 import ChatActivityTrace from './preview-examples/chat-activity-trace.vue';
 import ChatAiMessage from './preview-examples/chat-ai-message.vue';
+import ChatDemo from './preview-examples/chat-demo.vue';
 import ChatInput from './preview-examples/chat-input.vue';
 import ChatMessageActions from './preview-examples/chat-message-actions.vue';
 import ChatUserMessage from './preview-examples/chat-user-message.vue';
@@ -359,6 +360,7 @@ const routes: IxPreviewRoutes = {
   '/preview/chat': Chat,
   '/preview/chat-activity-trace': ChatActivityTrace,
   '/preview/chat-ai-message': ChatAiMessage,
+  '/preview/chat-demo': ChatDemo,
   '/preview/chat-input': ChatInput,
   '/preview/chat-message-actions': ChatMessageActions,
   '/preview/chat-user-message': ChatUserMessage,

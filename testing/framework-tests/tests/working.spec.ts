@@ -81,6 +81,7 @@ import './generated/info-page-illustration.spec';
 import './generated/chat.spec';
 import './generated/chat-activity-trace.spec';
 import './generated/chat-ai-message.spec';
+import './generated/chat-demo.spec';
 import './generated/chat-input.spec';
 import './generated/chat-message-actions.spec';
 import './generated/chat-user-message.spec';

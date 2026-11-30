@@ -1,0 +1,1025 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="classic" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat demo example</title>
+    <script type="module">
+      import { addIcons } from '@siemens/ix-icons';
+      import {
+        iconAdd,
+        iconAi,
+        iconAlarm,
+        iconAttach,
+        iconBulb,
+        iconCalculator,
+        iconCode,
+        iconCogwheel,
+        iconContextMenu,
+        iconCopy,
+        iconDocument,
+        iconError,
+        iconGlobe,
+        iconImage,
+        iconInfo,
+        iconListText,
+        iconMaintenance,
+        iconMicrophone,
+        iconMoreMenu,
+        iconPdfDocument,
+        iconPen,
+        iconRefresh,
+        iconSearch,
+        iconShare,
+        iconSuccess,
+        iconThumbDown,
+        iconThumbDownFilled,
+        iconThumbUp,
+        iconThumbUpFilled,
+        iconTrend,
+        iconWarning,
+      } from '@siemens/ix-icons/icons';
+
+      addIcons({
+        iconAdd,
+        iconAi,
+        iconAlarm,
+        iconAttach,
+        iconBulb,
+        iconCalculator,
+        iconCode,
+        iconCogwheel,
+        iconContextMenu,
+        iconCopy,
+        iconDocument,
+        iconError,
+        iconGlobe,
+        iconImage,
+        iconInfo,
+        iconListText,
+        iconMaintenance,
+        iconMicrophone,
+        iconMoreMenu,
+        iconPdfDocument,
+        iconPen,
+        iconRefresh,
+        iconSearch,
+        iconShare,
+        iconSuccess,
+        iconThumbDown,
+        iconThumbDownFilled,
+        iconThumbUp,
+        iconThumbUpFilled,
+        iconTrend,
+        iconWarning,
+      });
+    </script>
+  </head>
+  <body>
+    <ix-chat class="chat-example__chat" style="height: 36rem">
+      <ix-chat-welcome slot="welcome" heading="How can I help you today?">
+        <p>
+          This demo answers with mocked responses. Your prompt is not processed
+          and never leaves the page.
+        </p>
+        <ix-button
+          id="showcaseSuggestion"
+          slot="suggestions"
+          variant="secondary"
+        >
+          Show everything you can render
+        </ix-button>
+      </ix-chat-welcome>
+      <ix-chat-input
+        slot="prompt"
+        placeholder="Ask about alarms, maintenance or the line status..."
+        character-limit="500"
+        interruptible
+      >
+        <ix-icon-button
+          id="attachButton"
+          slot="start"
+          aria-label="Attach file"
+          icon="attach"
+          size="24"
+          variant="subtle-tertiary"
+        ></ix-icon-button>
+        <ix-icon-button
+          slot="end"
+          aria-label="Record voice input"
+          icon="microphone"
+          size="24"
+          variant="subtle-tertiary"
+        ></ix-icon-button>
+      </ix-chat-input>
+    </ix-chat>
+
+    <script type="module" src="./init.js"></script>
+    <script type="module">
+      await window.ixInitPromise;
+
+      const tokenPattern =
+        /(\/\/.*$)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(import|from|export|class|const|let|return|await|new|if|else)\b|\b(\d+(?:\.\d+)?)\b/gm;
+
+      const tokenColors = [
+        'var(--si-sys-color-text-secondary)',
+        'var(--si-sys-color-code-6)',
+        'var(--si-sys-color-code-7)',
+        'var(--si-sys-color-code-4)',
+      ];
+
+      // Minimal highlighter for comments, strings, keywords and numbers.
+      // Real applications plug in a library such as highlight.js or Shiki.
+      function demoHighlight(code) {
+        const fragment = document.createDocumentFragment();
+        let lastIndex = 0;
+
+        for (const match of code.matchAll(tokenPattern)) {
+          fragment.append(code.slice(lastIndex, match.index));
+          const group = match
+            .slice(1)
+            .findIndex((value) => value !== undefined);
+          const token = document.createElement('span');
+          token.style.color = tokenColors[group];
+          token.textContent = match[0];
+          fragment.append(token);
+          lastIndex = match.index + match[0].length;
+        }
+
+        fragment.append(code.slice(lastIndex));
+        return fragment;
+      }
+
+      const markdownOptions = { highlight: demoHighlight };
+
+      const showcasePrompt = 'Show everything you can render';
+
+      const suggestions = [
+        { label: 'Summarize the open alarms', icon: 'alarm' },
+        { label: 'Which assets need maintenance first?', icon: 'maintenance' },
+        {
+          label: 'Draft a status update',
+          prompt: 'Draft a status update for the plant manager',
+          icon: 'pen',
+        },
+      ];
+
+      const mockFiles = [
+        { fileName: 'shift_report.pdf', icon: 'pdf-document', fails: false },
+        { fileName: 'vibration_trend.csv', icon: 'document', fails: false },
+        { fileName: 'press_13.jpg', icon: 'image', fails: true },
+      ];
+
+      const markdownActionPrompts = {
+        'create-work-order': 'Create a work order for press 13',
+        'show-trend': 'Show the vibration trend of press 13',
+        'send-update': 'Send the update to the plant manager',
+      };
+
+      const thinkingStep = {
+        icon: 'bulb',
+        running: 'Thinking…',
+        done: 'Planned the answer',
+        stopped: 'Stopped thinking',
+      };
+
+      const writingStep = {
+        icon: 'ai',
+        running: 'Writing the answer',
+        done: 'Wrote the answer',
+        stopped: 'Stopped writing the answer',
+      };
+
+      const answers = {
+        alarms: {
+          summary: 'Analyzed the open alarms',
+          steps: [
+            {
+              icon: 'search',
+              running: 'Searching the alarm log',
+              done: 'Searched the alarm log',
+              stopped: 'Stopped searching the alarm log',
+              detail: {
+                input: 'Open alarms of line 7 in the last 24 hours',
+                entities: ['Press 13', 'Conveyor 4', 'Robot 2'],
+                output: 'Found 5 open alarms on 3 assets.',
+              },
+            },
+            {
+              icon: 'pdf-document',
+              running: 'Reading shift_report.pdf',
+              done: 'Could not read shift_report.pdf',
+              stopped: 'Stopped reading shift_report.pdf',
+              state: 'failed',
+              detail: {
+                output:
+                  'The file is password protected. The answer is based on the alarm log only.',
+              },
+            },
+          ],
+          markdown: [
+            '## Open alarms on line 7',
+            '',
+            'There are **5 open alarms** on 3 assets. Press 13 needs attention first.',
+            '',
+            '| Asset | Alarm | Severity | Since |',
+            '| :---- | :---- | :------- | ----: |',
+            '| Press 13 | Hydraulic pressure low | High | 06:12 |',
+            '| Press 13 | Oil temperature high | Medium | 06:40 |',
+            '| Conveyor 4 | Belt slip detected | Medium | 07:05 |',
+            '| Robot 2 | Gripper torque warning | Low | 07:30 |',
+            '| Robot 2 | Cycle time deviation | Low | 08:15 |',
+            '',
+            ':::callout{type=danger heading="Press 13"}',
+            'Hydraulic pressure dropped below 180 bar twice in the last hour. Stop the press if it drops below 160 bar.',
+            ':::',
+            '',
+            '### Recommended order',
+            '',
+            '1. Inspect the hydraulic unit of **press 13**.',
+            '2. Re-tension the belt of *conveyor 4* during the next break.',
+            '3. Recalibrate the gripper of robot 2 at the end of the shift.',
+            '',
+            '> The shift report could not be read, so the notes of the last shift are not included.',
+            '',
+            '::button[Create work order]{variant=primary icon=add action=create-work-order}',
+          ].join('\n'),
+          followUps: [
+            'Create a work order for press 13',
+            'Who is on call for line 7?',
+            'Show the vibration trend of press 13',
+            'Draft a status update',
+          ],
+        },
+        maintenance: {
+          summary: 'Prioritized the maintenance plans',
+          steps: [
+            {
+              icon: 'search',
+              running: 'Searching the maintenance plans',
+              done: 'Searched the maintenance plans',
+              stopped: 'Stopped searching the maintenance plans',
+              detail: {
+                input: 'Assets of line 7 with due or overdue maintenance',
+                entities: ['Press 13', 'Compressor C-12', 'Pump P-102'],
+                output: 'Found 3 assets with due maintenance.',
+              },
+            },
+            {
+              icon: 'calculator',
+              running: 'Calculating the remaining useful life',
+              done: 'Calculated the remaining useful life',
+              stopped: 'Stopped calculating the remaining useful life',
+              detail: {
+                code: {
+                  code: [
+                    '// Average wear in percent per day',
+                    'const wearPerDay = 0.8;',
+                    '',
+                    'export const remainingLife = (wear: number, limit = 100) =>',
+                    '  Math.floor((limit - wear) / wearPerDay);',
+                  ].join('\n'),
+                  language: 'ts',
+                  filename: 'remaining-life.ts',
+                },
+                output:
+                  'Press 13: 6 days, compressor C-12: 18 days, pump P-102: 41 days',
+              },
+            },
+            {
+              icon: 'cogwheel',
+              running: 'Checking spare parts in the ERP system',
+              done: 'Skipped the spare parts check',
+              stopped: 'Stopped checking spare parts',
+              state: 'warning',
+              detail: {
+                output:
+                  'The ERP system did not answer within 5 s. Check the spare parts manually.',
+              },
+            },
+          ],
+          markdown: [
+            '## Maintenance priorities',
+            '',
+            'Based on the remaining useful life, service the assets in this order:',
+            '',
+            '1. **Press 13** :pill[6 days]{variant=alarm icon=error}',
+            '   Replace the hydraulic seals and check the pressure accumulator.',
+            '2. **Compressor C-12** :pill[18 days]{variant=warning icon=warning}',
+            '   Vibration increased by 12 % in the last week.',
+            '3. **Pump P-102** :pill[41 days]{variant=success icon=success}',
+            '   No action needed before the next regular service.',
+            '',
+            '### Checklist for press 13',
+            '',
+            '- [x] Order hydraulic seals',
+            '- [x] Book the service technician',
+            '- [ ] Plan the downtime with production',
+            '- [ ] Update the maintenance log',
+            '',
+            ':::callout{type=warning heading="Spare parts not checked"}',
+            'The ERP system did not answer. Check the stock of hydraulic seals before you plan the downtime.',
+            ':::',
+            '',
+            ':::callout{type=tip heading="Recommendation"}',
+            'Combine the service of press 13 with the tool change on Thursday to save one hour of downtime.',
+            ':::',
+            '',
+            ':button[Create work order]{variant=primary icon=add action=create-work-order} :button[Show trend]{variant=secondary icon=trend action=show-trend}',
+          ].join('\n'),
+          followUps: [
+            'Create a work order for press 13',
+            'Show the spare parts of press 13',
+            'Summarize the open alarms',
+            'Draft a status update',
+          ],
+        },
+        status: {
+          summary: 'Drafted the status update',
+          steps: [
+            {
+              icon: 'document',
+              running: 'Reading the KPI dashboard',
+              done: 'Read the KPI dashboard',
+              stopped: 'Stopped reading the KPI dashboard',
+              detail: {
+                input: 'KPI dashboard of line 7, current week',
+                output: 'OEE 84 %, scrap rate 2.1 %, 2 unplanned stops',
+              },
+            },
+            {
+              icon: 'list-text',
+              running: 'Summarizing the shift notes',
+              done: 'Summarized the shift notes',
+              stopped: 'Stopped summarizing the shift notes',
+              detail: {
+                entities: ['Early shift', 'Late shift', 'Night shift'],
+                output: '3 shift notes, 2 of them mention press 13.',
+              },
+            },
+          ],
+          markdown: [
+            '# Status update: line 7',
+            '',
+            'Hello Anna, here is the status of **line 7** for this week.',
+            '',
+            '## Key figures',
+            '',
+            '| KPI | This week | Target |',
+            '| :-- | --------: | -----: |',
+            '| OEE | 84 % | 85 % |',
+            '| Scrap rate | 2.1 % | 2.5 % |',
+            '| Unplanned stops | 2 | 0 |',
+            '',
+            '## Highlights',
+            '',
+            '- The scrap rate is below the target for the *third week* in a row :icon{name=success label="On target"}',
+            '- Press 13 had two unplanned stops because of low hydraulic pressure',
+            '- The new tool change procedure saves 40 minutes per change',
+            '',
+            '## Next steps',
+            '',
+            '1. Service press 13 on Thursday',
+            '2. Review the tool change procedure with the late shift',
+            '',
+            '> The line is stable. Press 13 is the only open topic.',
+            '',
+            'Questions? Write to [line7@example.com](mailto:line7@example.com).',
+            '',
+            '::button[Send update]{variant=primary icon=share action=send-update}',
+          ].join('\n'),
+          followUps: [
+            'Make the update shorter',
+            'Add the open alarms',
+            'Which assets need maintenance first?',
+            'Translate the update to German',
+          ],
+        },
+        showcase: {
+          summary: 'Prepared the line 7 health report',
+          steps: [
+            {
+              icon: 'search',
+              running: 'Searching the line 7 telemetry',
+              done: 'Searched the line 7 telemetry',
+              stopped: 'Stopped searching the line 7 telemetry',
+              detail: {
+                input: 'Vibration and OEE of line 7 in the last 24 hours',
+                entities: [
+                  'Press 13',
+                  'Pump P-102',
+                  'Compressor C-12',
+                  'Robot 2',
+                ],
+                output: 'Read 4 time series with 5,760 values.',
+              },
+            },
+            {
+              icon: 'code',
+              running: 'Reading check.ts',
+              done: 'Read check.ts',
+              stopped: 'Stopped reading check.ts',
+              detail: {
+                code: {
+                  code: [
+                    '// Vibration limit in mm/s',
+                    'const limit = 6.5;',
+                    '',
+                    'export const isCritical = (value: number) => value > limit;',
+                  ].join('\n'),
+                  language: 'ts',
+                  filename: 'check.ts',
+                },
+              },
+            },
+            {
+              icon: 'document',
+              running: 'Reading archive_2025.xlsx',
+              done: 'Could not read archive_2025.xlsx',
+              stopped: 'Stopped reading archive_2025.xlsx',
+              state: 'failed',
+              detail: { output: 'The file format is not supported.' },
+            },
+            {
+              icon: 'calculator',
+              running: 'Calculating the OEE',
+              done: 'Calculated the OEE',
+              stopped: 'Stopped calculating the OEE',
+              detail: {
+                input: 'Availability 92 %, performance 95 %, quality 96 %',
+                output: 'OEE = 0.92 × 0.95 × 0.96 = 84 %',
+              },
+            },
+          ],
+          markdown: [
+            '# Line 7 health report',
+            '',
+            'This is a **mocked answer**. The demo does not process your prompt, but it shows *every* element the chat can render. ~~Live data~~ Sample data is used.',
+            '',
+            '## Summary',
+            '',
+            'Line 7 runs at **84 % OEE**. Use `isCritical()` to compare vibration values with the limit of `6.5 mm/s`. :pill[2 warnings]{variant=warning icon=warning}',
+            '',
+            '### Assets',
+            '',
+            '| Asset | Status | Vibration (mm/s) | OEE |',
+            '| :---- | :----- | ---------------: | --: |',
+            '| Press 13 | Warning | 7.4 | 78 % |',
+            '| Pump P-102 | Warning | 6.9 | 82 % |',
+            '| Compressor C-12 | Normal | 3.2 | 88 % |',
+            '| Robot 2 | Normal | 2.1 | 91 % |',
+            '',
+            '### Findings',
+            '',
+            '- Vibration',
+            '  - Press 13 is above the limit',
+            '  - Pump P-102 is close to the limit',
+            '- Throughput is stable :icon{name=info label="Information"}',
+            '',
+            '1. Inspect press 13',
+            '2. Check the bearings of pump P-102',
+            '   1. Measure the temperature',
+            '   2. Compare it with the last service',
+            '',
+            '#### Tasks',
+            '',
+            '- [x] Collect sensor data',
+            '- [x] Calculate the OEE',
+            '- [ ] Schedule the maintenance window',
+            '',
+            '> Vibration above the limit for more than 24 hours shortens the bearing life by up to 30 %.[^1]',
+            '',
+            '### Check function',
+            '',
+            '```ts [check.ts]',
+            '// Vibration limit in mm/s',
+            'const limit = 6.5;',
+            '',
+            'export const isCritical = (value: number) => value > limit;',
+            "export const label = (value: number) => (isCritical(value) ? 'critical' : 'normal');",
+            '```',
+            '',
+            ':::callout{type=info heading="Data source"}',
+            'The values come from the mocked telemetry of the last 24 hours.',
+            ':::',
+            '',
+            ':::callout{type=success}',
+            'Robot 2 and compressor C-12 run within the expected range.',
+            ':::',
+            '',
+            ':::callout{type=warning heading="Archive not read"}',
+            'archive_2025.xlsx could not be read, so the yearly comparison is missing.',
+            ':::',
+            '',
+            ':::callout{type=danger heading="Press 13"}',
+            'Plan an inspection within the next 24 hours.',
+            ':::',
+            '',
+            '---',
+            '',
+            'Read more in the [iX documentation](https://ix.siemens.io) or write to [maintenance@example.com](mailto:maintenance@example.com).',
+            '',
+            ':button[Create work order]{variant=primary icon=add action=create-work-order} :button[Show trend]{variant=secondary icon=trend action=show-trend}',
+            '',
+            '[^1]: Based on mocked bearing data. Real values depend on the asset.',
+          ].join('\n'),
+          followUps: [
+            'Which assets need maintenance first?',
+            'Summarize the open alarms',
+            'Draft a status update for the plant manager',
+            'Explain the OEE calculation',
+          ],
+        },
+      };
+
+      // The demo never processes the prompt, it only picks a mocked answer.
+      function pickAnswer(prompt) {
+        if (/alarm/i.test(prompt)) {
+          return answers.alarms;
+        }
+        if (/maint|service|inspect|work order|spare/i.test(prompt)) {
+          return answers.maintenance;
+        }
+        if (/status|update|draft|report/i.test(prompt)) {
+          return answers.status;
+        }
+        return answers.showcase;
+      }
+
+      const chat = document.querySelector('ix-chat');
+      const welcome = document.querySelector('ix-chat-welcome');
+      const chatInput = document.querySelector('ix-chat-input');
+
+      welcome.promptSuggestions = suggestions;
+
+      let nextId = 1;
+      let uploadCount = 0;
+      let chatState = 'input';
+      let answerTimer;
+      let activeRun;
+      let draftAttachments = [];
+      let followUps = [];
+      let followUpOffset = 0;
+      let followUpElements = [];
+      const aiMessages = [];
+
+      function createIconButton(label, icon, onClick) {
+        const button = document.createElement('ix-icon-button');
+        button.setAttribute('aria-label', label);
+        button.icon = icon;
+        button.size = '24';
+        button.variant = 'subtle-tertiary';
+        if (onClick) {
+          button.addEventListener('click', onClick);
+        }
+        return button;
+      }
+
+      function createDropdown(trigger, labels) {
+        const dropdown = document.createElement('ix-dropdown');
+        dropdown.trigger = trigger;
+        for (const label of labels) {
+          const item = document.createElement('ix-dropdown-item');
+          item.label = label;
+          dropdown.append(item);
+        }
+        return dropdown;
+      }
+
+      function createSection(heading, content, collapsible = false) {
+        const section = document.createElement('ix-chat-trace-item-section');
+        section.heading = heading;
+        section.collapsible = collapsible;
+        section.append(content);
+        return section;
+      }
+
+      function createParagraph(text) {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        return paragraph;
+      }
+
+      function createDetailSections(detail) {
+        const sections = [];
+
+        if (detail.input) {
+          sections.push(createSection('Input', createParagraph(detail.input)));
+        }
+
+        if (detail.entities) {
+          const entities = document.createElement('div');
+          entities.style.cssText =
+            'display: flex; flex-wrap: wrap; gap: 0.25rem';
+          for (const entity of detail.entities) {
+            const pill = document.createElement('ix-pill');
+            pill.variant = 'neutral';
+            pill.outline = true;
+            pill.textContent = entity;
+            entities.append(pill);
+          }
+          sections.push(createSection('Entities', entities));
+        }
+
+        if (detail.code) {
+          const codeBlock = document.createElement('ix-code-block');
+          Object.assign(codeBlock, detail.code, { highlight: demoHighlight });
+          sections.push(createSection('Code', codeBlock, true));
+        }
+
+        if (detail.output) {
+          sections.push(
+            createSection('Output', createParagraph(detail.output), true)
+          );
+        }
+
+        return sections;
+      }
+
+      function copyText(text) {
+        navigator.clipboard?.writeText(text).catch(() => {});
+      }
+
+      function editPrompt(text) {
+        chatInput.value = text;
+        chatInput.focusInput();
+      }
+
+      function setChatState(state) {
+        chatState = state;
+        chatInput.state = state;
+        for (const ai of aiMessages) {
+          if (ai.regenerateButton) {
+            ai.regenerateButton.disabled = state !== 'input';
+          }
+        }
+      }
+
+      function addUserMessage(text, attachments) {
+        const id = nextId++;
+        const message = document.createElement('ix-chat-user-message');
+        message.message = text;
+
+        for (const { fileName, icon } of attachments) {
+          const attachment = document.createElement('ix-chat-attachment');
+          attachment.slot = 'attachments';
+          attachment.fileName = fileName;
+          attachment.icon = icon;
+          attachment.hideRemoveButton = true;
+          message.append(attachment);
+        }
+
+        const moreButton = createIconButton('Show more actions', 'more-menu');
+        moreButton.id = `user-more-${id}`;
+
+        const actions = [
+          createIconButton('Copy message', 'copy', () => copyText(text)),
+          createIconButton('Edit message', 'pen', () => editPrompt(text)),
+          moreButton,
+        ];
+        for (const action of actions) {
+          action.slot = 'actions';
+          message.append(action);
+        }
+
+        chat.append(message);
+        document.body.append(
+          createDropdown(moreButton.id, ['Share', 'Save as prompt template'])
+        );
+      }
+
+      function addAiMessage(prompt) {
+        const element = document.createElement('ix-chat-ai-message');
+        const trace = document.createElement('ix-chat-activity-trace');
+        trace.slot = 'trace';
+        element.append(trace);
+        chat.append(element);
+
+        const ai = { id: nextId++, prompt, element, trace, meta: [] };
+        aiMessages.push(ai);
+        return ai;
+      }
+
+      function updateRating(ai) {
+        const { up, down } = ai.ratingButtons;
+        up.icon = ai.rating === 'up' ? 'thumb-up-filled' : 'thumb-up';
+        up.setAttribute('aria-pressed', String(ai.rating === 'up'));
+        down.icon = ai.rating === 'down' ? 'thumb-down-filled' : 'thumb-down';
+        down.setAttribute('aria-pressed', String(ai.rating === 'down'));
+      }
+
+      function rate(ai, rating) {
+        ai.rating = ai.rating === rating ? undefined : rating;
+        updateRating(ai);
+      }
+
+      function showAiActions(ai, completed) {
+        const moreButton = createIconButton('More actions', 'context-menu');
+        moreButton.id = `ai-more-${ai.id}`;
+
+        ai.ratingButtons = {
+          up: createIconButton('Good response', 'thumb-up', () =>
+            rate(ai, 'up')
+          ),
+          down: createIconButton('Bad response', 'thumb-down', () =>
+            rate(ai, 'down')
+          ),
+        };
+        ai.regenerateButton = createIconButton('Regenerate', 'refresh', () =>
+          regenerate(ai)
+        );
+        ai.rating = undefined;
+        updateRating(ai);
+
+        const actions = [
+          createIconButton('Copy', 'copy', () =>
+            copyText(ai.content?.markdown ?? '')
+          ),
+          ai.regenerateButton,
+          ai.ratingButtons.up,
+          ai.ratingButtons.down,
+          moreButton,
+        ];
+        for (const action of actions) {
+          action.slot = 'actions';
+        }
+        ai.meta = [...actions];
+
+        if (completed) {
+          const sources = document.createElement('ix-chip');
+          sources.slot = 'sources';
+          sources.icon = 'globe';
+          sources.outline = true;
+          sources.variant = 'neutral';
+          sources.setAttribute('aria-label', 'Show sources');
+          sources.textContent = 'Sources';
+          ai.meta.push(sources);
+        }
+
+        ai.element.append(...ai.meta);
+
+        const dropdown = createDropdown(moreButton.id, ['Share', 'Report']);
+        document.body.append(dropdown);
+        ai.meta.push(dropdown);
+      }
+
+      function resetAiMessage(ai) {
+        ai.trace.replaceChildren();
+        ai.trace.summary = undefined;
+        ai.trace.expanded = false;
+        ai.content?.remove();
+        ai.content = undefined;
+        ai.meta.forEach((element) => element.remove());
+        ai.meta = [];
+        ai.regenerateButton = undefined;
+      }
+
+      function renderFollowUps() {
+        followUpElements.forEach((element) => element.remove());
+        followUpElements = [];
+
+        if (followUps.length === 0) {
+          return;
+        }
+
+        const refreshButton = document.createElement('ix-icon-button');
+        refreshButton.slot = 'follow-up';
+        refreshButton.setAttribute('aria-label', 'Refresh follow-up prompts');
+        refreshButton.icon = 'refresh';
+        refreshButton.variant = 'secondary';
+        refreshButton.addEventListener('click', () => {
+          followUpOffset = (followUpOffset + 2) % followUps.length;
+          updateFollowUpLabels();
+        });
+
+        const promptButtons = [0, 1].map(() => {
+          const button = document.createElement('ix-button');
+          button.slot = 'follow-up';
+          button.variant = 'secondary';
+          button.addEventListener('click', () =>
+            sendPrompt(button.textContent)
+          );
+          return button;
+        });
+
+        followUpElements = [refreshButton, ...promptButtons];
+        chatInput.append(...followUpElements);
+        updateFollowUpLabels();
+      }
+
+      function updateFollowUpLabels() {
+        followUpElements.slice(1).forEach((button, index) => {
+          button.textContent =
+            followUps[(followUpOffset + index) % followUps.length];
+        });
+      }
+
+      function setFollowUps(prompts) {
+        followUps = prompts;
+        followUpOffset = 0;
+        renderFollowUps();
+      }
+
+      function startAnswer(ai) {
+        const answer = pickAnswer(ai.prompt);
+        resetAiMessage(ai);
+
+        activeRun = {
+          ai,
+          answer,
+          plan: [thinkingStep, ...answer.steps, writingStep],
+          tokens: answer.markdown.match(/\s*\S+/g) ?? [],
+          items: [],
+          startedAt: Date.now(),
+        };
+
+        setFollowUps([]);
+        setChatState('processing');
+        runStep(0);
+      }
+
+      function runStep(index) {
+        const { ai, plan, items } = activeRun;
+        const step = plan[index];
+
+        const item = document.createElement('ix-chat-trace-item');
+        item.label = step.running;
+        item.icon = step.icon;
+        item.state = 'running';
+        ai.trace.append(item);
+        items.push(item);
+
+        if (index === plan.length - 1) {
+          streamAnswer(0);
+          return;
+        }
+
+        answerTimer = setTimeout(
+          () => {
+            finishStep(item, step);
+            runStep(index + 1);
+          },
+          index === 0 ? 1200 : 900
+        );
+      }
+
+      function finishStep(item, step) {
+        item.label = step.done;
+        item.state = step.state ?? 'completed';
+        if (step.detail) {
+          item.append(...createDetailSections(step.detail));
+        }
+      }
+
+      function streamAnswer(count) {
+        const { ai, tokens } = activeRun;
+
+        if (count >= tokens.length) {
+          completeAnswer();
+          return;
+        }
+
+        if (!ai.content) {
+          ai.content = document.createElement('ix-markdown');
+          ai.content.options = markdownOptions;
+          ai.content.streaming = true;
+          ai.element.append(ai.content);
+        }
+
+        const next = count + 3;
+        ai.content.markdown = tokens.slice(0, next).join('');
+        answerTimer = setTimeout(() => streamAnswer(next), 40);
+      }
+
+      function completeAnswer() {
+        const { ai, answer, plan, items, startedAt } = activeRun;
+        const seconds = Math.max(
+          1,
+          Math.round((Date.now() - startedAt) / 1000)
+        );
+
+        finishStep(items[items.length - 1], plan[plan.length - 1]);
+        ai.content.markdown = answer.markdown;
+        ai.content.streaming = false;
+
+        const summaryMeta = document.createElement('span');
+        summaryMeta.slot = 'summary-meta';
+        summaryMeta.textContent = `${items.length} steps, ${seconds} s`;
+        ai.trace.append(summaryMeta);
+        ai.trace.summary = answer.summary;
+
+        showAiActions(ai, true);
+        activeRun = undefined;
+        setFollowUps(answer.followUps);
+        setChatState('input');
+      }
+
+      function interruptAnswer() {
+        if (!activeRun) {
+          return;
+        }
+
+        clearTimeout(answerTimer);
+        const { ai, plan, items } = activeRun;
+        const index = items.length - 1;
+        items[index].label = plan[index].stopped;
+        items[index].state = 'warning';
+
+        if (ai.content) {
+          ai.content.streaming = false;
+        }
+
+        showAiActions(ai, false);
+        activeRun = undefined;
+        setChatState('interrupting');
+        setTimeout(() => setChatState('input'), 600);
+      }
+
+      function regenerate(ai) {
+        if (chatState === 'input') {
+          startAnswer(ai);
+        }
+      }
+
+      function sendPrompt(text, attachments = []) {
+        const prompt = text.trim();
+
+        if (!prompt || chatState !== 'input') {
+          return;
+        }
+
+        addUserMessage(prompt, attachments);
+        startAnswer(addAiMessage(prompt));
+      }
+
+      function submitInput(value) {
+        if (!value.trim() || chatState !== 'input') {
+          return;
+        }
+
+        const attachments = draftAttachments
+          .filter(({ element }) => element.status === 'default')
+          .map(({ fileName, icon }) => ({ fileName, icon }));
+
+        draftAttachments.forEach(({ element }) => element.remove());
+        draftAttachments = [];
+        chatInput.value = '';
+        sendPrompt(value, attachments);
+      }
+
+      function attachFile() {
+        const file = mockFiles[uploadCount++ % mockFiles.length];
+        const element = document.createElement('ix-chat-attachment');
+        element.slot = 'attachments';
+        element.fileName = file.fileName;
+        element.icon = file.icon;
+        element.status = 'loading';
+
+        const attachment = { ...file, element };
+        element.addEventListener('removeClick', () => {
+          element.remove();
+          draftAttachments = draftAttachments.filter(
+            (draft) => draft !== attachment
+          );
+        });
+
+        draftAttachments.push(attachment);
+        chatInput.append(element);
+
+        // Simulate the upload
+        setTimeout(() => {
+          element.status = file.fails ? 'failed' : 'default';
+        }, 1200);
+      }
+
+      chatInput.addEventListener('promptSubmit', ({ detail }) =>
+        submitInput(detail)
+      );
+      chatInput.addEventListener('promptInterrupt', () => interruptAnswer());
+      welcome.addEventListener('suggestionSelect', ({ detail }) =>
+        sendPrompt(detail.prompt ?? detail.label)
+      );
+      chat.addEventListener('actionClick', ({ detail }) => {
+        const prompt = markdownActionPrompts[detail.name];
+        if (prompt) {
+          sendPrompt(prompt);
+        }
+      });
+      document
+        .getElementById('showcaseSuggestion')
+        .addEventListener('click', () => sendPrompt(showcasePrompt));
+      document
+        .getElementById('attachButton')
+        .addEventListener('click', () => attachFile());
+    </script>
+  </body>
+</html>

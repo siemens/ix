@@ -245,6 +245,7 @@ export const testIds = [
   "chat-user-message",
   "chat-message-actions",
   "chat-input",
+  "chat-demo",
   "chat-ai-message",
   "chat-activity-trace",
   "category-filter",
