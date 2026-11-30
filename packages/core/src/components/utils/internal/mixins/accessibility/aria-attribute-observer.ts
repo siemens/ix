@@ -138,3 +138,84 @@ export const flushAriaAttributeMutations = () => {
     dispatchMutations(observer.takeRecords(), observer);
   }
 };
+
+type AriaRemovalHandler = (attributeName: A11yAttributeName) => void;
+
+const ariaPropertyAttributes = new Map(
+  a11yAttributes.map((attributeName) => [
+    attributeName.replace('-', ''),
+    attributeName,
+  ])
+);
+const removalHandlers = new WeakMap<HTMLElement, AriaRemovalHandler>();
+const patchedPrototypes = new WeakSet<object>();
+
+const patchAriaRemovalOnPrototype = (prototype: object) => {
+  const { removeAttribute } = Element.prototype;
+
+  // ARIA attributes are moved from the host to the internal element during
+  // initialization. When Angular later calls removeAttribute(), the host
+  // attribute is already absent, so no MutationObserver record is created.
+  // Intercept the call to also clear the forwarded internal attribute.
+  Object.defineProperty(prototype, 'removeAttribute', {
+    configurable: true,
+    writable: true,
+    value: function (this: HTMLElement, attributeName: string) {
+      removeAttribute.call(this, attributeName);
+      if (a11yAttributes.includes(attributeName as A11yAttributeName)) {
+        removalHandlers.get(this)?.(attributeName as A11yAttributeName);
+      }
+    },
+  });
+
+  const visitedProperties = new Set<string>();
+  for (
+    let current: object | null = Object.getPrototypeOf(prototype);
+    current;
+    current = Object.getPrototypeOf(current)
+  ) {
+    for (const propertyName of Object.getOwnPropertyNames(current)) {
+      const attributeName = ariaPropertyAttributes.get(
+        propertyName.toLowerCase()
+      );
+      if (!attributeName || visitedProperties.has(propertyName)) {
+        continue;
+      }
+      visitedProperties.add(propertyName);
+
+      const descriptor = Object.getOwnPropertyDescriptor(current, propertyName);
+      if (!descriptor?.get || !descriptor.set) {
+        continue;
+      }
+      const { get, set } = descriptor;
+
+      // Native reflected setters do not call the patched removeAttribute.
+      Object.defineProperty(prototype, propertyName, {
+        configurable: true,
+        enumerable: descriptor.enumerable,
+        get,
+        set(this: HTMLElement, value: string | null) {
+          set.call(this, value);
+          if (!this.hasAttribute(attributeName)) {
+            removalHandlers.get(this)?.(attributeName);
+          }
+        },
+      });
+    }
+  }
+};
+
+// Patches are applied once per component prototype and dispatch to the
+// per-host handler, so instances do not define own accessors.
+export const patchAriaAttributeRemoval = (
+  hostElement: HTMLElement,
+  handler: AriaRemovalHandler
+) => {
+  removalHandlers.set(hostElement, handler);
+
+  const prototype = Object.getPrototypeOf(hostElement);
+  if (!patchedPrototypes.has(prototype)) {
+    patchedPrototypes.add(prototype);
+    patchAriaRemovalOnPrototype(prototype);
+  }
+};

@@ -18,16 +18,10 @@ import {
 import {
   flushAriaAttributeMutations,
   observeAriaAttributes,
+  patchAriaAttributeRemoval,
   runWithoutAriaAttributeObservation,
   unobserveAriaAttributes,
 } from './aria-attribute-observer';
-
-const ariaPropertyAttributes = new Map(
-  a11yAttributes.map((attributeName) => [
-    attributeName.replace('-', ''),
-    attributeName,
-  ])
-);
 
 export interface InheritAriaAttributesMixinContract {
   inheritAriaAttributes: A11yAttributes;
@@ -169,64 +163,9 @@ export const InheritAriaAttributesMixin = <
         return;
       }
 
-      const hostElement = this.#getHostElement();
-      const removeAttribute = hostElement.removeAttribute.bind(hostElement);
-
-      // ARIA attributes are moved from the host to the internal element during
-      // initialization. When Angular later calls removeAttribute(), the host
-      // attribute is already absent, so no MutationObserver record is created.
-      // Intercept the call to also clear the forwarded internal attribute.
-      hostElement.removeAttribute = (attributeName) => {
-        removeAttribute(attributeName);
-
-        if (a11yAttributes.includes(attributeName as A11yAttributeName)) {
-          this.#handleAriaAttributeRemoval(attributeName as A11yAttributeName);
-        }
-      };
-
-      const visitedProperties = new Set<string>();
-      for (
-        let prototype: object | null = Object.getPrototypeOf(hostElement);
-        prototype;
-        prototype = Object.getPrototypeOf(prototype)
-      ) {
-        for (const propertyName of Object.getOwnPropertyNames(prototype)) {
-          const attributeName = ariaPropertyAttributes.get(
-            propertyName.toLowerCase()
-          );
-          if (
-            !attributeName ||
-            visitedProperties.has(propertyName) ||
-            Object.getOwnPropertyDescriptor(hostElement, propertyName)
-          ) {
-            continue;
-          }
-          visitedProperties.add(propertyName);
-
-          const descriptor = Object.getOwnPropertyDescriptor(
-            prototype,
-            propertyName
-          );
-          if (!descriptor?.get || !descriptor.set) {
-            continue;
-          }
-          const setProperty = descriptor.set;
-
-          // Native reflected setters do not call the patched removeAttribute.
-          Object.defineProperty(hostElement, propertyName, {
-            configurable: true,
-            enumerable: descriptor.enumerable,
-            get: descriptor.get,
-            set: (value: string | null) => {
-              setProperty.call(hostElement, value);
-              if (!hostElement.hasAttribute(attributeName)) {
-                this.#handleAriaAttributeRemoval(attributeName);
-              }
-            },
-          });
-        }
-      }
-
+      patchAriaAttributeRemoval(this.#getHostElement(), (attributeName) =>
+        this.#handleAriaAttributeRemoval(attributeName)
+      );
       this.#ariaAttributeRemovalPatched = true;
     }
 
