@@ -8,6 +8,7 @@
  */
 
 import { Component } from '@angular/core';
+import type { ChatPromptSuggestion } from '@siemens/ix';
 
 @Component({
   standalone: false,
@@ -15,11 +16,19 @@ import { Component } from '@angular/core';
   templateUrl: './chat-welcome.html',
 })
 export default class ChatWelcome {
-  suggestions = [
-    'Summarize the open alarms',
-    'Which assets need maintenance first?',
-    'Draft a status update for the plant manager',
+  suggestions: ChatPromptSuggestion[] = [
+    { label: 'Summarize the open alarms' },
+    { label: 'Which assets need maintenance first?' },
+    {
+      label: 'Draft a status update',
+      prompt: 'Draft a status update for the plant manager',
+    },
   ];
 
   messages: string[] = [];
+
+  selectSuggestion({ detail }: CustomEvent<ChatPromptSuggestion>) {
+    this.messages.push(detail.prompt ?? detail.label);
+  }
 }
+

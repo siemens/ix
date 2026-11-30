@@ -21,15 +21,6 @@ LICENSE file in the root directory of this source tree.
           Ask about asset status, alarms or maintenance plans, or start with one
           of the suggestions below.
         </p>
-        <ix-chat-prompt-suggestion slot="suggestions">
-          Summarize the open alarms
-        </ix-chat-prompt-suggestion>
-        <ix-chat-prompt-suggestion slot="suggestions">
-          Which assets need maintenance first?
-        </ix-chat-prompt-suggestion>
-        <ix-chat-prompt-suggestion slot="suggestions">
-          Draft a status update for the plant manager
-        </ix-chat-prompt-suggestion>
       </ix-chat-welcome>
       <ix-chat-input slot="prompt"></ix-chat-input>
     </ix-chat>
@@ -39,6 +30,16 @@ LICENSE file in the root directory of this source tree.
       await window.ixInitPromise;
 
       const chat = document.querySelector('ix-chat');
+      const welcome = document.querySelector('ix-chat-welcome');
+
+      welcome.promptSuggestions = [
+        { label: 'Summarize the open alarms' },
+        { label: 'Which assets need maintenance first?' },
+        {
+          label: 'Draft a status update',
+          prompt: 'Draft a status update for the plant manager',
+        },
+      ];
 
       function addUserMessage(message) {
         const userMessage = document.createElement('ix-chat-user-message');
@@ -47,7 +48,7 @@ LICENSE file in the root directory of this source tree.
       }
 
       chat.addEventListener('suggestionSelect', ({ detail }) =>
-        addUserMessage(detail)
+        addUserMessage(detail.prompt ?? detail.label)
       );
     </script>
   </body>

@@ -9,10 +9,10 @@
 
 import { Component } from '@angular/core';
 import {
+  IxButton,
   IxChat,
   IxChatAiMessage,
   IxChatInput,
-  IxChatPromptSuggestion,
   IxChatUserMessage,
   IxDropdown,
   IxDropdownItem,
@@ -31,10 +31,10 @@ import {
   selector: 'app-example',
   templateUrl: './chat-message-actions.html',
   imports: [
+    IxButton,
     IxChat,
     IxChatAiMessage,
     IxChatInput,
-    IxChatPromptSuggestion,
     IxChatUserMessage,
     IxDropdown,
     IxDropdownItem,

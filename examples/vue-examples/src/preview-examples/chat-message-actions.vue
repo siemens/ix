@@ -9,10 +9,10 @@
 
 <script setup lang="ts">
 import {
+  IxButton,
   IxChat,
   IxChatAiMessage,
   IxChatInput,
-  IxChatPromptSuggestion,
   IxChatUserMessage,
   IxDropdown,
   IxDropdownItem,
@@ -83,12 +83,12 @@ import {
     </IxChatAiMessage>
 
     <IxChatInput slot="prompt">
-      <IxChatPromptSuggestion slot="follow-up">
+      <IxButton slot="follow-up" variant="secondary">
         Show the vibration trend of C-12
-      </IxChatPromptSuggestion>
-      <IxChatPromptSuggestion slot="follow-up">
+      </IxButton>
+      <IxButton slot="follow-up" variant="secondary">
         Create a work order for Friday
-      </IxChatPromptSuggestion>
+      </IxButton>
     </IxChatInput>
   </IxChat>
 

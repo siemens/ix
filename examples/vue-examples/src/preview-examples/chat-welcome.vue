@@ -8,39 +8,43 @@
 -->
 
 <script setup lang="ts">
+import type { ChatPromptSuggestion } from '@siemens/ix';
 import {
   IxChat,
   IxChatInput,
-  IxChatPromptSuggestion,
   IxChatUserMessage,
   IxChatWelcome,
 } from '@siemens/ix-vue';
 import { ref } from 'vue';
 
-const suggestions = [
-  'Summarize the open alarms',
-  'Which assets need maintenance first?',
-  'Draft a status update for the plant manager',
+const suggestions: ChatPromptSuggestion[] = [
+  { label: 'Summarize the open alarms' },
+  { label: 'Which assets need maintenance first?' },
+  {
+    label: 'Draft a status update',
+    prompt: 'Draft a status update for the plant manager',
+  },
 ];
 
 const messages = ref<string[]>([]);
+
+function selectSuggestion({ detail }: CustomEvent<ChatPromptSuggestion>) {
+  messages.value.push(detail.prompt ?? detail.label);
+}
 </script>
 
 <template>
   <IxChat class="chat-example__chat" style="height: 30rem">
-    <IxChatWelcome slot="welcome" heading="How can I help you today?">
+    <IxChatWelcome
+      slot="welcome"
+      heading="How can I help you today?"
+      :promptSuggestions="suggestions"
+      @suggestionSelect="selectSuggestion"
+    >
       <p>
         Ask about asset status, alarms or maintenance plans, or start with one
         of the suggestions below.
       </p>
-      <IxChatPromptSuggestion
-        v-for="suggestion in suggestions"
-        :key="suggestion"
-        slot="suggestions"
-        @suggestionSelect="messages.push($event.detail)"
-      >
-        {{ suggestion }}
-      </IxChatPromptSuggestion>
     </IxChatWelcome>
     <IxChatUserMessage
       v-for="(message, index) in messages"

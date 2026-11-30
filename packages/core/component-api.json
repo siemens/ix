@@ -1984,28 +1984,6 @@
       "cssStates": []
     },
     {
-      "tag": "ix-chat-prompt-suggestion",
-      "deprecated": false,
-      "properties": [],
-      "methods": [],
-      "events": [
-        {
-          "name": "suggestionSelect",
-          "detail": "string",
-          "bubbles": true,
-          "cancelable": true,
-          "composed": true,
-          "deprecated": false
-        }
-      ],
-      "cssProperties": [],
-      "slots": [
-        "default"
-      ],
-      "cssParts": [],
-      "cssStates": []
-    },
-    {
       "tag": "ix-chat-trace-item",
       "deprecated": false,
       "properties": [
@@ -2208,10 +2186,28 @@
           "optional": true,
           "required": false,
           "deprecated": false
+        },
+        {
+          "name": "promptSuggestions",
+          "type": "ChatPromptSuggestion[] | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
         }
       ],
       "methods": [],
-      "events": [],
+      "events": [
+        {
+          "name": "suggestionSelect",
+          "detail": "{ label: string; prompt?: string | undefined; icon?: string | undefined; }",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
       "cssProperties": [],
       "slots": [
         "default",

@@ -37,14 +37,13 @@ function createIconButton(label: string, icon: string, id?: string) {
 
 function createFollowUpPrompt(text: string) {
   return (
-    <ix-chat-prompt-suggestion
+    <ix-button
       slot="follow-up"
-      onSuggestionSelect={(event: CustomEvent<string>) =>
-        action('suggestionSelect')(event.detail)
-      }
+      variant="secondary"
+      onClick={() => action('followUpClick')(text)}
     >
       {text}
-    </ix-chat-prompt-suggestion>
+    </ix-button>
   );
 }
 
@@ -86,7 +85,7 @@ function renderMessageActions(args: Partial<Element>) {
 /**
  * Message actions are icon buttons in the `actions` slot of `ix-chat-user-message`
  * and `ix-chat-ai-message`. Put rarely used actions into an `ix-dropdown` opened by
- * an overflow icon button. Follow-up prompts are `ix-chat-prompt-suggestion`s in the
+ * an overflow icon button. Follow-up prompts are secondary `ix-button`s in the
  * `follow-up` slot of `ix-chat-input`.
  */
 const meta = {

@@ -11,7 +11,7 @@ import { regressionTest } from '@utils/test';
 
 const welcome = `
   <ix-chat-welcome slot="welcome" heading="How can I help you today?">
-    <ix-chat-prompt-suggestion slot="suggestions">Summarize open alarms</ix-chat-prompt-suggestion>
+    <ix-button slot="suggestions" variant="secondary">Summarize open alarms</ix-button>
   </ix-chat-welcome>
 `;
 

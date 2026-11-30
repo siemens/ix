@@ -6,6 +6,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
+import type { ChatPromptSuggestion } from '@siemens/ix';
 import type { Components } from '@siemens/ix/components';
 import { h } from '@stencil/core';
 import type { ArgTypes, Meta, StoryObj } from '@storybook/web-components-vite';
@@ -15,30 +16,29 @@ import { makeArgTypes } from './utils/generic-render';
 
 type Element = Components.IxChatWelcome;
 
-const suggestions = [
-  'Summarize the open alarms',
-  'Which assets need maintenance first?',
-  'Draft a status update for the plant manager',
+const suggestions: ChatPromptSuggestion[] = [
+  { label: 'Summarize the open alarms' },
+  { label: 'Which assets need maintenance first?' },
+  {
+    label: 'Draft a status update',
+    prompt: 'Draft a status update for the plant manager',
+  },
 ];
 
 function renderWelcome(args: Partial<Element>) {
   return (
     <ix-chat style={{ height: '30rem' }}>
-      <ix-chat-welcome slot="welcome" {...args}>
+      <ix-chat-welcome
+        slot="welcome"
+        {...args}
+        onSuggestionSelect={(event: CustomEvent<ChatPromptSuggestion>) =>
+          action('suggestionSelect')(event.detail)
+        }
+      >
         <p>
           Ask about asset status, alarms or maintenance plans, or start with one
           of the suggestions below.
         </p>
-        {suggestions.map((suggestion) => (
-          <ix-chat-prompt-suggestion
-            slot="suggestions"
-            onSuggestionSelect={(event: CustomEvent<string>) =>
-              action('suggestionSelect')(event.detail)
-            }
-          >
-            {suggestion}
-          </ix-chat-prompt-suggestion>
-        ))}
       </ix-chat-welcome>
       <ix-chat-input slot="prompt"></ix-chat-input>
     </ix-chat>
@@ -50,6 +50,7 @@ const meta = {
   tags: [],
   args: {
     heading: 'How can I help you today?',
+    promptSuggestions: suggestions,
   },
   render: stencil((args) => renderWelcome(args)),
   argTypes: makeArgTypes<Partial<ArgTypes<Element>>>('ix-chat-welcome'),

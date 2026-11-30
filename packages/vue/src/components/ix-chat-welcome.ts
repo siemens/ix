@@ -7,5 +7,9 @@ import type { JSX } from '@siemens/ix';
 import { defineCustomElement as defineIxChatWelcome } from '@siemens/ix/components/ix-chat-welcome.js';
 
 export const IxChatWelcome: StencilVueComponent<JSX.IxChatWelcome> = /*@__PURE__*/ defineContainer<JSX.IxChatWelcome>('ix-chat-welcome', defineIxChatWelcome, [
-  'heading'
+  'heading',
+  'promptSuggestions',
+  'suggestionSelect'
+], [
+  'suggestionSelect'
 ]);

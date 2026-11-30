@@ -102,6 +102,7 @@ regressionTest.describe('chat', () => {
     await page.setViewportSize({ width: 720, height: 520 });
     await page.goto('chat/welcome');
 
+    await page.getByRole('button', { name: 'Summarize open alarms' }).waitFor();
     await page
       .getByRole('button', { name: 'Create a weekly status report' })
       .waitFor();

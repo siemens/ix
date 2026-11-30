@@ -52,19 +52,20 @@ SPDX-License-Identifier: MIT
             Ask about alarms, assets or maintenance plans of your production
             lines.
           </p>
-          <ix-chat-prompt-suggestion slot="suggestions">
-            Summarize open alarms
-          </ix-chat-prompt-suggestion>
-          <ix-chat-prompt-suggestion slot="suggestions">
-            Which assets need maintenance first?
-          </ix-chat-prompt-suggestion>
-          <ix-chat-prompt-suggestion slot="suggestions">
+          <ix-button slot="suggestions" variant="secondary">
             Create a weekly status report
-          </ix-chat-prompt-suggestion>
+          </ix-button>
         </ix-chat-welcome>
         <ix-chat-input slot="prompt"></ix-chat-input>
       </ix-chat>
     </main>
     <script src="./../../utils/test/runtime/main.ts" type="module"></script>
+    <script type="module">
+      await customElements.whenDefined('ix-chat-welcome');
+      document.querySelector('ix-chat-welcome').promptSuggestions = [
+        { label: 'Summarize open alarms' },
+        { label: 'Which assets need maintenance first?' },
+      ];
+    </script>
   </body>
 </html>

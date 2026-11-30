@@ -45,6 +45,12 @@
     margin-top: cv.get-var('chat-welcome-suggestions--margin-top');
   }
 
+  .suggestion,
+  .suggestions ::slotted(ix-button) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   [hidden] {
     display: none;
   }

@@ -20,6 +20,7 @@ import { LogicalFilterOperator } from "./components/category-filter/logical-filt
 import { InputState } from "./components/category-filter/input-state";
 import { ChatAttachmentStatus } from "./components/chat-attachment/chat-attachment.types";
 import { ChatTraceItemState } from "./components/chat-trace-item/chat-trace-item.types";
+import { ChatPromptSuggestion } from "./components/chat-welcome/chat-welcome.types";
 import { ChipVariant } from "./components/chip/chip.types";
 import { CodeBlockHighlight } from "./components/code-block/code-block.types";
 import { ColumnSize } from "./components/col/col.types";
@@ -86,6 +87,7 @@ export { LogicalFilterOperator } from "./components/category-filter/logical-filt
 export { InputState } from "./components/category-filter/input-state";
 export { ChatAttachmentStatus } from "./components/chat-attachment/chat-attachment.types";
 export { ChatTraceItemState } from "./components/chat-trace-item/chat-trace-item.types";
+export { ChatPromptSuggestion } from "./components/chat-welcome/chat-welcome.types";
 export { ChipVariant } from "./components/chip/chip.types";
 export { CodeBlockHighlight } from "./components/code-block/code-block.types";
 export { ColumnSize } from "./components/col/col.types";
@@ -1064,16 +1066,6 @@ export namespace Components {
         "value": string;
     }
     /**
-     * A Prompt suggestion the user can pick instead of typing a prompt.
-     * Rendered as a button whose text is its accessible name.
-     * Place it in the `suggestions` slot of `ix-chat-welcome` or, as a Follow-up prompt,
-     * in the `follow-up` slot of `ix-chat-input`.
-     * Listen to `suggestionSelect` to fill the input or submit the prompt directly.
-     * @since 6.1.0
-     */
-    interface IxChatPromptSuggestion {
-    }
-    /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
      * Place it inside `ix-chat-activity-trace`.
      * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
@@ -1169,6 +1161,10 @@ export namespace Components {
           * Greeting displayed as heading, e.g. "How can I help you today?"
          */
         "heading"?: string;
+        /**
+          * Prompt suggestions rendered as secondary buttons before the `suggestions` slot
+         */
+        "promptSuggestions"?: ChatPromptSuggestion[];
     }
     /**
      * Lets users select an option or toggle a single value on or off.
@@ -6308,10 +6304,6 @@ export interface IxChatInputCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatInputElement;
 }
-export interface IxChatPromptSuggestionCustomEvent<T> extends CustomEvent<T> {
-    detail: T;
-    target: HTMLIxChatPromptSuggestionElement;
-}
 export interface IxChatTraceItemCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatTraceItemElement;
@@ -6319,6 +6311,10 @@ export interface IxChatTraceItemCustomEvent<T> extends CustomEvent<T> {
 export interface IxChatTraceItemSectionCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatTraceItemSectionElement;
+}
+export interface IxChatWelcomeCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxChatWelcomeElement;
 }
 export interface IxCheckboxCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -6934,31 +6930,6 @@ declare global {
         prototype: HTMLIxChatInputElement;
         new (): HTMLIxChatInputElement;
     };
-    interface HTMLIxChatPromptSuggestionElementEventMap {
-        "suggestionSelect": string;
-    }
-    /**
-     * A Prompt suggestion the user can pick instead of typing a prompt.
-     * Rendered as a button whose text is its accessible name.
-     * Place it in the `suggestions` slot of `ix-chat-welcome` or, as a Follow-up prompt,
-     * in the `follow-up` slot of `ix-chat-input`.
-     * Listen to `suggestionSelect` to fill the input or submit the prompt directly.
-     * @since 6.1.0
-     */
-    interface HTMLIxChatPromptSuggestionElement extends Components.IxChatPromptSuggestion, HTMLStencilElement {
-        addEventListener<K extends keyof HTMLIxChatPromptSuggestionElementEventMap>(type: K, listener: (this: HTMLIxChatPromptSuggestionElement, ev: IxChatPromptSuggestionCustomEvent<HTMLIxChatPromptSuggestionElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
-        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
-        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
-        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
-        removeEventListener<K extends keyof HTMLIxChatPromptSuggestionElementEventMap>(type: K, listener: (this: HTMLIxChatPromptSuggestionElement, ev: IxChatPromptSuggestionCustomEvent<HTMLIxChatPromptSuggestionElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
-        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
-        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
-        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
-    }
-    var HTMLIxChatPromptSuggestionElement: {
-        prototype: HTMLIxChatPromptSuggestionElement;
-        new (): HTMLIxChatPromptSuggestionElement;
-    };
     interface HTMLIxChatTraceItemElementEventMap {
         "expandedChange": boolean;
     }
@@ -7023,12 +6994,23 @@ declare global {
         prototype: HTMLIxChatUserMessageElement;
         new (): HTMLIxChatUserMessageElement;
     };
+    interface HTMLIxChatWelcomeElementEventMap {
+        "suggestionSelect": ChatPromptSuggestion;
+    }
     /**
      * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
      * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
      * @since 6.1.0
      */
     interface HTMLIxChatWelcomeElement extends Components.IxChatWelcome, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxChatWelcomeElementEventMap>(type: K, listener: (this: HTMLIxChatWelcomeElement, ev: IxChatWelcomeCustomEvent<HTMLIxChatWelcomeElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxChatWelcomeElementEventMap>(type: K, listener: (this: HTMLIxChatWelcomeElement, ev: IxChatWelcomeCustomEvent<HTMLIxChatWelcomeElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
     }
     var HTMLIxChatWelcomeElement: {
         prototype: HTMLIxChatWelcomeElement;
@@ -8931,7 +8913,6 @@ declare global {
         "ix-chat-ai-message": HTMLIxChatAiMessageElement;
         "ix-chat-attachment": HTMLIxChatAttachmentElement;
         "ix-chat-input": HTMLIxChatInputElement;
-        "ix-chat-prompt-suggestion": HTMLIxChatPromptSuggestionElement;
         "ix-chat-trace-item": HTMLIxChatTraceItemElement;
         "ix-chat-trace-item-section": HTMLIxChatTraceItemSectionElement;
         "ix-chat-user-message": HTMLIxChatUserMessageElement;
@@ -10048,20 +10029,6 @@ declare namespace LocalJSX {
         "value"?: string;
     }
     /**
-     * A Prompt suggestion the user can pick instead of typing a prompt.
-     * Rendered as a button whose text is its accessible name.
-     * Place it in the `suggestions` slot of `ix-chat-welcome` or, as a Follow-up prompt,
-     * in the `follow-up` slot of `ix-chat-input`.
-     * Listen to `suggestionSelect` to fill the input or submit the prompt directly.
-     * @since 6.1.0
-     */
-    interface IxChatPromptSuggestion {
-        /**
-          * Emitted when the user selects the suggestion, with the suggestion text as detail.
-         */
-        "onSuggestionSelect"?: (event: IxChatPromptSuggestionCustomEvent<string>) => void;
-    }
-    /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
      * Place it inside `ix-chat-activity-trace`.
      * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
@@ -10165,6 +10132,14 @@ declare namespace LocalJSX {
           * Greeting displayed as heading, e.g. "How can I help you today?"
          */
         "heading"?: string;
+        /**
+          * Emitted when the user selects an item of `promptSuggestions`, with the item as detail
+         */
+        "onSuggestionSelect"?: (event: IxChatWelcomeCustomEvent<ChatPromptSuggestion>) => void;
+        /**
+          * Prompt suggestions rendered as secondary buttons before the `suggestions` slot
+         */
+        "promptSuggestions"?: ChatPromptSuggestion[];
     }
     /**
      * Lets users select an option or toggle a single value on or off.
@@ -16747,7 +16722,6 @@ declare namespace LocalJSX {
         "ix-chat-ai-message": IxChatAiMessage;
         "ix-chat-attachment": Omit<IxChatAttachment, keyof IxChatAttachmentAttributes> & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes]?: IxChatAttachment[K] } & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes as `attr:${K}`]?: IxChatAttachmentAttributes[K] } & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes as `prop:${K}`]?: IxChatAttachment[K] };
         "ix-chat-input": Omit<IxChatInput, keyof IxChatInputAttributes> & { [K in keyof IxChatInput & keyof IxChatInputAttributes]?: IxChatInput[K] } & { [K in keyof IxChatInput & keyof IxChatInputAttributes as `attr:${K}`]?: IxChatInputAttributes[K] } & { [K in keyof IxChatInput & keyof IxChatInputAttributes as `prop:${K}`]?: IxChatInput[K] };
-        "ix-chat-prompt-suggestion": IxChatPromptSuggestion;
         "ix-chat-trace-item": Omit<IxChatTraceItem, keyof IxChatTraceItemAttributes> & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes]?: IxChatTraceItem[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `attr:${K}`]?: IxChatTraceItemAttributes[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `prop:${K}`]?: IxChatTraceItem[K] };
         "ix-chat-trace-item-section": Omit<IxChatTraceItemSection, keyof IxChatTraceItemSectionAttributes> & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes]?: IxChatTraceItemSection[K] } & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes as `attr:${K}`]?: IxChatTraceItemSectionAttributes[K] } & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes as `prop:${K}`]?: IxChatTraceItemSection[K] };
         "ix-chat-user-message": Omit<IxChatUserMessage, keyof IxChatUserMessageAttributes> & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes]?: IxChatUserMessage[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `attr:${K}`]?: IxChatUserMessageAttributes[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `prop:${K}`]?: IxChatUserMessage[K] };
@@ -17007,15 +16981,6 @@ declare module "@stencil/core" {
              * @form-ready 
              */
             "ix-chat-input": LocalJSX.IntrinsicElements["ix-chat-input"] & JSXBase.HTMLAttributes<HTMLIxChatInputElement>;
-            /**
-             * A Prompt suggestion the user can pick instead of typing a prompt.
-             * Rendered as a button whose text is its accessible name.
-             * Place it in the `suggestions` slot of `ix-chat-welcome` or, as a Follow-up prompt,
-             * in the `follow-up` slot of `ix-chat-input`.
-             * Listen to `suggestionSelect` to fill the input or submit the prompt directly.
-             * @since 6.1.0
-             */
-            "ix-chat-prompt-suggestion": LocalJSX.IntrinsicElements["ix-chat-prompt-suggestion"] & JSXBase.HTMLAttributes<HTMLIxChatPromptSuggestionElement>;
             /**
              * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
              * Place it inside `ix-chat-activity-trace`.

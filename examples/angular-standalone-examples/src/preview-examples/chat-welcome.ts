@@ -8,10 +8,10 @@
  */
 
 import { Component } from '@angular/core';
+import type { ChatPromptSuggestion } from '@siemens/ix';
 import {
   IxChat,
   IxChatInput,
-  IxChatPromptSuggestion,
   IxChatUserMessage,
   IxChatWelcome,
 } from '@siemens/ix-angular/standalone';
@@ -19,20 +19,22 @@ import {
 @Component({
   selector: 'app-example',
   templateUrl: './chat-welcome.html',
-  imports: [
-    IxChat,
-    IxChatInput,
-    IxChatPromptSuggestion,
-    IxChatUserMessage,
-    IxChatWelcome,
-  ],
+  imports: [IxChat, IxChatInput, IxChatUserMessage, IxChatWelcome],
 })
 export default class ChatWelcome {
-  suggestions = [
-    'Summarize the open alarms',
-    'Which assets need maintenance first?',
-    'Draft a status update for the plant manager',
+  suggestions: ChatPromptSuggestion[] = [
+    { label: 'Summarize the open alarms' },
+    { label: 'Which assets need maintenance first?' },
+    {
+      label: 'Draft a status update',
+      prompt: 'Draft a status update for the plant manager',
+    },
   ];
 
   messages: string[] = [];
+
+  selectSuggestion({ detail }: CustomEvent<ChatPromptSuggestion>) {
+    this.messages.push(detail.prompt ?? detail.label);
+  }
 }
+
