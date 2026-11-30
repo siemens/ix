@@ -163,7 +163,7 @@ const directivesContent = `Built-in Directives let an LLM ask for iX components.
 
 Buttons raise a Markdown action: :button[Retry]{variant=primary icon=refresh action=retry} :button[Show details]{variant=secondary action=details}
 
-Pills show statuses and tags: :pill[Running]{variant=success icon=success} :pill[Maintenance due]{variant=warning icon=warning} :pill[Stopped]{variant=alarm icon=error}
+Pills show statuses and tags: :pill[Running]{variant=success icon=success} :pill[Maintenance due]{variant=warning icon=warning} :pill[Stopped]{variant=danger icon=error}
 
 Icons can be placed inline :icon{name=star} and get an accessible name with \`label\` :icon{name=info label="Information"}.
 
@@ -180,7 +180,7 @@ The **warning** and **caution** types map to a warning message bar.
 :::
 
 :::callout{type=danger heading="Danger"}
-The **danger** type maps to an alarm message bar.
+The **danger** type maps to a danger message bar.
 :::
 
 :::callout{type=critical}
@@ -259,7 +259,7 @@ const machineStates: Record<
 > = {
   ok: { variant: 'success', icon: 'success', card: 'success' },
   warning: { variant: 'warning', icon: 'warning', card: 'warning' },
-  alarm: { variant: 'alarm', icon: 'error', card: 'danger' },
+  alarm: { variant: 'danger', icon: 'error', card: 'danger' },
 };
 
 /**
