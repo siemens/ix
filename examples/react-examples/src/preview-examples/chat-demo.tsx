@@ -70,36 +70,13 @@ import {
 } from '@siemens/ix-react';
 import { useEffect, useRef, useState } from 'react';
 
+// Icons referenced by name in markdown directives (e.g. `icon=add`) must be registered.
 addIcons({
   iconAdd,
-  iconAi,
-  iconAlarm,
-  iconAttach,
-  iconBulb,
-  iconCalculator,
-  iconCode,
-  iconCogwheel,
-  iconContextMenu,
-  iconCopy,
-  iconDocument,
   iconError,
-  iconGlobe,
-  iconImage,
   iconInfo,
-  iconListText,
-  iconMaintenance,
-  iconMicrophone,
-  iconMoreMenu,
-  iconPdfDocument,
-  iconPen,
-  iconRefresh,
-  iconSearch,
   iconShare,
   iconSuccess,
-  iconThumbDown,
-  iconThumbDownFilled,
-  iconThumbUp,
-  iconThumbUpFilled,
   iconTrend,
   iconWarning,
 });
@@ -210,19 +187,19 @@ const markdownOptions: MarkdownOptions = { highlight: demoHighlight };
 const showcasePrompt = 'Show everything you can render';
 
 const suggestions: ChatPromptSuggestion[] = [
-  { label: 'Summarize the open alarms', icon: 'alarm' },
-  { label: 'Which assets need maintenance first?', icon: 'maintenance' },
+  { label: 'Summarize the open alarms', icon: iconAlarm },
+  { label: 'Which assets need maintenance first?', icon: iconMaintenance },
   {
     label: 'Draft a status update',
     prompt: 'Draft a status update for the plant manager',
-    icon: 'pen',
+    icon: iconPen,
   },
 ];
 
 const mockFiles = [
-  { fileName: 'shift_report.pdf', icon: 'pdf-document', fails: false },
-  { fileName: 'vibration_trend.csv', icon: 'document', fails: false },
-  { fileName: 'press_13.jpg', icon: 'image', fails: true },
+  { fileName: 'shift_report.pdf', icon: iconPdfDocument, fails: false },
+  { fileName: 'vibration_trend.csv', icon: iconDocument, fails: false },
+  { fileName: 'press_13.jpg', icon: iconImage, fails: true },
 ];
 
 const markdownActionPrompts: Record<string, string> = {
@@ -232,14 +209,14 @@ const markdownActionPrompts: Record<string, string> = {
 };
 
 const thinkingStep: Step = {
-  icon: 'bulb',
+  icon: iconBulb,
   running: 'Thinking…',
   done: 'Planned the answer',
   stopped: 'Stopped thinking',
 };
 
 const writingStep: Step = {
-  icon: 'ai',
+  icon: iconAi,
   running: 'Writing the answer',
   done: 'Wrote the answer',
   stopped: 'Stopped writing the answer',
@@ -253,7 +230,7 @@ const answers: Record<
     summary: 'Analyzed the open alarms',
     steps: [
       {
-        icon: 'search',
+        icon: iconSearch,
         running: 'Searching the alarm log',
         done: 'Searched the alarm log',
         stopped: 'Stopped searching the alarm log',
@@ -264,7 +241,7 @@ const answers: Record<
         },
       },
       {
-        icon: 'pdf-document',
+        icon: iconPdfDocument,
         running: 'Reading shift_report.pdf',
         done: 'Could not read shift_report.pdf',
         stopped: 'Stopped reading shift_report.pdf',
@@ -313,7 +290,7 @@ const answers: Record<
     summary: 'Prioritized the maintenance plans',
     steps: [
       {
-        icon: 'search',
+        icon: iconSearch,
         running: 'Searching the maintenance plans',
         done: 'Searched the maintenance plans',
         stopped: 'Stopped searching the maintenance plans',
@@ -324,7 +301,7 @@ const answers: Record<
         },
       },
       {
-        icon: 'calculator',
+        icon: iconCalculator,
         running: 'Calculating the remaining useful life',
         done: 'Calculated the remaining useful life',
         stopped: 'Stopped calculating the remaining useful life',
@@ -345,7 +322,7 @@ const answers: Record<
         },
       },
       {
-        icon: 'cogwheel',
+        icon: iconCogwheel,
         running: 'Checking spare parts in the ERP system',
         done: 'Skipped the spare parts check',
         stopped: 'Stopped checking spare parts',
@@ -396,7 +373,7 @@ const answers: Record<
     summary: 'Drafted the status update',
     steps: [
       {
-        icon: 'document',
+        icon: iconDocument,
         running: 'Reading the KPI dashboard',
         done: 'Read the KPI dashboard',
         stopped: 'Stopped reading the KPI dashboard',
@@ -406,7 +383,7 @@ const answers: Record<
         },
       },
       {
-        icon: 'list-text',
+        icon: iconListText,
         running: 'Summarizing the shift notes',
         done: 'Summarized the shift notes',
         stopped: 'Stopped summarizing the shift notes',
@@ -457,7 +434,7 @@ const answers: Record<
     summary: 'Prepared the line 7 health report',
     steps: [
       {
-        icon: 'search',
+        icon: iconSearch,
         running: 'Searching the line 7 telemetry',
         done: 'Searched the line 7 telemetry',
         stopped: 'Stopped searching the line 7 telemetry',
@@ -468,7 +445,7 @@ const answers: Record<
         },
       },
       {
-        icon: 'code',
+        icon: iconCode,
         running: 'Reading check.ts',
         done: 'Read check.ts',
         stopped: 'Stopped reading check.ts',
@@ -486,7 +463,7 @@ const answers: Record<
         },
       },
       {
-        icon: 'document',
+        icon: iconDocument,
         running: 'Reading archive_2025.xlsx',
         done: 'Could not read archive_2025.xlsx',
         stopped: 'Stopped reading archive_2025.xlsx',
@@ -494,7 +471,7 @@ const answers: Record<
         detail: { output: 'The file format is not supported.' },
       },
       {
-        icon: 'calculator',
+        icon: iconCalculator,
         running: 'Calculating the OEE',
         done: 'Calculated the OEE',
         stopped: 'Stopped calculating the OEE',
@@ -950,7 +927,7 @@ export default () => {
               <IxIconButton
                 slot="actions"
                 aria-label="Copy message"
-                icon="copy"
+                icon={iconCopy}
                 size="24"
                 variant="subtle-tertiary"
                 onClick={() => copyText(message.text)}
@@ -958,7 +935,7 @@ export default () => {
               <IxIconButton
                 slot="actions"
                 aria-label="Edit message"
-                icon="pen"
+                icon={iconPen}
                 size="24"
                 variant="subtle-tertiary"
                 onClick={() => editPrompt(message.text)}
@@ -967,7 +944,7 @@ export default () => {
                 id={`user-more-${message.id}`}
                 slot="actions"
                 aria-label="Show more actions"
-                icon="more-menu"
+                icon={iconMoreMenu}
                 size="24"
                 variant="subtle-tertiary"
               ></IxIconButton>
@@ -1011,7 +988,7 @@ export default () => {
                   <IxIconButton
                     slot="actions"
                     aria-label="Copy"
-                    icon="copy"
+                    icon={iconCopy}
                     size="24"
                     variant="subtle-tertiary"
                     onClick={() => copyText(message.markdown)}
@@ -1019,7 +996,7 @@ export default () => {
                   <IxIconButton
                     slot="actions"
                     aria-label="Regenerate"
-                    icon="refresh"
+                    icon={iconRefresh}
                     size="24"
                     variant="subtle-tertiary"
                     disabled={chatState !== 'input'}
@@ -1030,7 +1007,7 @@ export default () => {
                     aria-label="Good response"
                     aria-pressed={message.rating === 'up' ? 'true' : 'false'}
                     icon={
-                      message.rating === 'up' ? 'thumb-up-filled' : 'thumb-up'
+                      message.rating === 'up' ? iconThumbUpFilled : iconThumbUp
                     }
                     size="24"
                     variant="subtle-tertiary"
@@ -1042,8 +1019,8 @@ export default () => {
                     aria-pressed={message.rating === 'down' ? 'true' : 'false'}
                     icon={
                       message.rating === 'down'
-                        ? 'thumb-down-filled'
-                        : 'thumb-down'
+                        ? iconThumbDownFilled
+                        : iconThumbDown
                     }
                     size="24"
                     variant="subtle-tertiary"
@@ -1053,7 +1030,7 @@ export default () => {
                     id={`ai-more-${message.id}`}
                     slot="actions"
                     aria-label="More actions"
-                    icon="context-menu"
+                    icon={iconContextMenu}
                     size="24"
                     variant="subtle-tertiary"
                   ></IxIconButton>
@@ -1063,7 +1040,7 @@ export default () => {
               {message.status === 'completed' && (
                 <IxChip
                   slot="sources"
-                  icon="globe"
+                  icon={iconGlobe}
                   outline
                   variant="neutral"
                   aria-label="Show sources"
@@ -1100,7 +1077,7 @@ export default () => {
           <IxIconButton
             slot="start"
             aria-label="Attach file"
-            icon="attach"
+            icon={iconAttach}
             size="24"
             variant="subtle-tertiary"
             onClick={() => attachFile()}
@@ -1108,7 +1085,7 @@ export default () => {
           <IxIconButton
             slot="end"
             aria-label="Record voice input"
-            icon="microphone"
+            icon={iconMicrophone}
             size="24"
             variant="subtle-tertiary"
           ></IxIconButton>
@@ -1118,7 +1095,7 @@ export default () => {
               <IxIconButton
                 slot="follow-up"
                 aria-label="Refresh follow-up prompts"
-                icon="refresh"
+                icon={iconRefresh}
                 variant="secondary"
                 onClick={() =>
                   setFollowUpOffset((offset) => (offset + 2) % followUps.length)
