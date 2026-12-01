@@ -156,15 +156,15 @@ regressionTest(
 );
 
 const calloutTypes: [string, string][] = [
-  ['info', 'info'],
-  ['note', 'info'],
+  ['info', 'information'],
+  ['note', 'information'],
   ['success', 'success'],
   ['tip', 'success'],
   ['warning', 'warning'],
   ['caution', 'warning'],
-  ['danger', 'alarm'],
+  ['danger', 'danger'],
   ['critical', 'critical'],
-  ['whatever', 'info'],
+  ['whatever', 'information'],
 ];
 
 for (const [type, expected] of calloutTypes) {
