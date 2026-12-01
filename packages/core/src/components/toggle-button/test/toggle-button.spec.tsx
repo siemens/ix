@@ -33,6 +33,14 @@ describe('toggle-button a11y', () => {
     expect(button).not.toHaveAttribute('aria-label');
   });
 
+  it('should derive the aria-label from the icon for icon-only buttons', async () => {
+    const { root } = await render(<ix-toggle-button icon="star" />);
+
+    const button = queryButton(root as HTMLIxToggleButtonElement);
+
+    expect(button?.getAttribute('aria-label')).toBe('Star');
+  });
+
   it('should keep an explicit aria-label', async () => {
     const { root } = await render(
       <ix-toggle-button icon="star" aria-label="some label">

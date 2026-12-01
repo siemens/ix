@@ -20,7 +20,7 @@ import {
 import { BaseButton, BaseButtonProps } from '../button/base-button';
 import { BaseButtonVariant } from '../button/base-button.types';
 import { ButtonVariant } from '../button/button';
-import { a11yBoolean } from '../utils/a11y';
+import { a11yBoolean, getFallbackLabelFromIconName } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
   InheritAriaAttributesMixin,
@@ -90,6 +90,10 @@ export class ToggleButton
     this.pressedChange.emit(!this.pressed);
   }
 
+  private hasText() {
+    return !!this.hostElement.textContent?.trim();
+  }
+
   override render() {
     const baseButtonProps: BaseButtonProps = {
       variant: this.variant,
@@ -105,6 +109,11 @@ export class ToggleButton
       ariaAttributes: {
         ...this.inheritAriaAttributes,
         'aria-pressed': a11yBoolean(this.pressed),
+        'aria-label':
+          this.inheritAriaAttributes['aria-label'] ??
+          (this.hasText()
+            ? undefined
+            : getFallbackLabelFromIconName(this.icon)),
       },
     };
 
