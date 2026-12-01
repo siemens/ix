@@ -7,99 +7,47 @@ This source code is licensed under the MIT license found in the
 LICENSE file in the root directory of this source tree.
 -->
 
-<section class="advanced-search" aria-labelledby="advanced-search-title">
-  <header>
-    <h2 id="advanced-search-title">Advanced search</h2>
-    <ix-icon-button
-      icon="close"
-      variant="subtle-tertiary"
-      aria-label="Close advanced search"
-    ></ix-icon-button>
-  </header>
-
-  <p>
-    Find files and folders using metadata. Combine conditions with AND or OR,
-    and group related conditions.
-  </p>
-
-  <ix-list
-    draggable
-    variant="ghost"
-    class="condition-group"
-    aria-label="OR conditions"
-  >
-    <ng-container
-      *ngTemplateOutlet="condition; context: { $implicit: 'sensor_data' }"
-    ></ng-container>
-    <select class="operator" aria-label="Operator within the first group">
-      <option>OR</option>
-      <option>AND</option>
-    </select>
-    <ng-container
-      *ngTemplateOutlet="condition; context: { $implicit: 'validation_data' }"
-    ></ng-container>
-  </ix-list>
-
-  <select class="operator between-groups" aria-label="Operator between groups">
-    <option>AND</option>
-    <option>OR</option>
-  </select>
-
-  <ix-list
-    draggable
-    variant="ghost"
-    class="condition-group"
-    aria-label="AND conditions"
-  >
-    <ng-container
-      *ngTemplateOutlet="condition; context: { $implicit: '2022-05-22', date: true }"
-    ></ng-container>
-  </ix-list>
-
-  <ix-button class="add-condition" variant="secondary" icon="plus">
-    Add condition
-  </ix-button>
-
-  <footer>
-    <ix-button variant="subtle-tertiary">Clear all conditions</ix-button>
-    <div>
-      <ix-button variant="secondary">Cancel</ix-button>
-      <ix-button>Search</ix-button>
-    </div>
-  </footer>
-</section>
-
-<ng-template #condition let-value let-date="date">
-  <ix-list-item
-    [attr.aria-label]="date ? 'Last modified before ' + value : 'File name equals ' + value"
-    [ariaLabelDragGripper]="'Drag condition ' + value"
-  >
-    <div slot="action" class="condition-controls">
-      <select aria-label="Metadata field">
-        <option>{{ date ? 'Last modified' : 'File name' }}</option>
-        <option>{{ date ? 'File name' : 'Last modified' }}</option>
-      </select>
-      <select aria-label="Comparison">
-        <option>{{ date ? 'before' : 'equals' }}</option>
-        <option>{{ date ? 'after' : 'contains' }}</option>
-      </select>
-      @if (date) {
-      <input type="date" aria-label="Date" [value]="value" />
-      } @else {
-      <select aria-label="File name">
-        <option>{{ value }}</option>
-      </select>
-      }
+<ix-list action-on-hover>
+  <ix-list-item icon="project" label="Item 1">
+    <div slot="action">
+      <ix-icon-button
+        icon="edit-document"
+        variant="subtle-tertiary"
+        aria-label="Edit Item 1"
+      ></ix-icon-button>
       <ix-icon-button
         icon="trashcan"
         variant="subtle-tertiary"
-        [attr.aria-label]="'Delete condition ' + value"
-      ></ix-icon-button>
-      <ix-icon-button
-        icon="plus"
-        variant="subtle-tertiary"
-        [attr.aria-label]="'Add condition after ' + value"
+        aria-label="Delete Item 1"
       ></ix-icon-button>
     </div>
   </ix-list-item>
-</ng-template>
+  <ix-list-item icon="project" label="Item 2">
+    <div slot="action">
+      <ix-icon-button
+        icon="edit-document"
+        variant="subtle-tertiary"
+        aria-label="Edit Item 2"
+      ></ix-icon-button>
+      <ix-icon-button
+        icon="trashcan"
+        variant="subtle-tertiary"
+        aria-label="Delete Item 2"
+      ></ix-icon-button>
+    </div>
+  </ix-list-item>
+  <ix-list-item icon="project" label="Item 3">
+    <div slot="action">
+      <ix-icon-button
+        icon="edit-document"
+        variant="subtle-tertiary"
+        aria-label="Edit Item 3"
+      ></ix-icon-button>
+      <ix-icon-button
+        icon="trashcan"
+        variant="subtle-tertiary"
+        aria-label="Delete Item 3"
+      ></ix-icon-button>
+    </div>
+  </ix-list-item>
+</ix-list>
