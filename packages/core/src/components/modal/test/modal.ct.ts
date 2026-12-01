@@ -981,6 +981,21 @@ regressionTest.describe('accessible name', () => {
     await waitForModalDialogOpen(page);
   }
 
+  async function close(page: Page) {
+    // The native `close` event fires after closeModal resolves and would
+    // dismiss a modal that was reopened in the meantime
+    await page.evaluate(() => {
+      const modal = document.querySelector('ix-modal') as HTMLIxModalElement;
+      const nativeClose = new Promise((resolve) =>
+        modal
+          .shadowRoot!.querySelector('dialog')!
+          .addEventListener('close', resolve, { once: true })
+      );
+      return Promise.all([modal.closeModal('done'), nativeClose]);
+    });
+    await expect(modalPanel(page)).toBeHidden();
+  }
+
   regressionTest('uses host aria-label', async ({ mount, page }) => {
     await mount(
       `<ix-modal aria-label="Save changes"><ix-modal-content>Body</ix-modal-content></ix-modal>`
@@ -1147,4 +1162,164 @@ regressionTest.describe('accessible name', () => {
 
     await expect(modalPanel(page)).not.toHaveAttribute('aria-label');
   });
+
+  regressionTest(
+    'ignores whitespace-only sources and falls through',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">   </h2>
+        <ix-modal aria-label="   " aria-labelledby="t"><ix-modal-header>
+          Header   title
+        </ix-modal-header></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Header title' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'uses text of nested elements in the header',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-header><span>Nested</span> <b>title</b></ix-modal-header></ix-modal>`
+      );
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Nested title' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'aria-labelledby may reference the ix-modal-header itself',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal aria-labelledby="h"><ix-modal-header id="h">Self reference</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Self reference' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'picks up a header added after the modal was opened',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+      await page.evaluate(() => {
+        const header = document.createElement('ix-modal-header');
+        header.textContent = 'Late header';
+        document.querySelector('ix-modal')!.prepend(header);
+      });
+
+      await expect(
+        page.getByRole('dialog', { name: 'Late header' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'reflects changes made while closed on the next open',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal disable-animation><ix-modal-header>First</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+      await close(page);
+
+      await page.evaluate(() => {
+        document.querySelector('ix-modal-header')!.textContent = 'Second';
+      });
+      await open(page);
+
+      await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'does not react to header changes after the modal was closed',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-header>Open title</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+      await close(page);
+      await page.evaluate(() => {
+        document.querySelector('ix-modal-header')!.textContent = 'Closed edit';
+      });
+
+      const label = await page.evaluate(() =>
+        document
+          .querySelector('ix-modal')!
+          .shadowRoot!.querySelector('dialog')!
+          .getAttribute('aria-label')
+      );
+      expect(label).toBe('Open title');
+    }
+  );
+
+  regressionTest(
+    'does not throw when the modal is removed while open',
+    async ({ mount, page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await mount(
+        `<ix-modal><ix-modal-header>Title</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+      await page.evaluate(() => document.querySelector('ix-modal')!.remove());
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
+
+      expect(errors).toEqual([]);
+    }
+  );
+
+  regressionTest(
+    'non-blocking modal is named by aria-label',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal is-non-blocking aria-label="Non blocking"><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Non blocking' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'showMessage dialog is named by its title',
+    async ({ mount, page }) => {
+      await mount(``);
+      await setupModalEnvironment(page);
+      await page.evaluate(() => {
+        globalThis.showMessage.information('Message title', 'Message body');
+      });
+      await waitForModalDialogOpen(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Message title' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'has no axe violations with each naming strategy',
+    async ({ mount, page, makeAxeBuilder }) => {
+      await mount(`<h2 id="t">Delete item</h2>
+        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+
+      const results = await makeAxeBuilder().analyze();
+      expect(results.violations).toEqual([]);
+    }
+  );
 });
