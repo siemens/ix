@@ -8,6 +8,7 @@
  */
 
 import type { Nodes, Parent } from 'mdast';
+import type { MessageBarType } from '../message-bar/message-bar.types';
 import { textOf } from './markdown-text';
 
 export type DirectiveNode = Extract<
@@ -28,14 +29,14 @@ export interface DirectiveEnvironment {
   emitAction?: (name: string, attributes: Record<string, string>) => void;
 }
 
-const CALLOUT_TYPES: Record<string, string> = {
-  info: 'info',
-  note: 'info',
+const CALLOUT_TYPES: Record<string, MessageBarType> = {
+  info: 'information',
+  note: 'information',
   success: 'success',
   tip: 'success',
   warning: 'warning',
   caution: 'warning',
-  danger: 'alarm',
+  danger: 'danger',
   critical: 'critical',
 };
 
@@ -80,7 +81,7 @@ const renderCallout = (
     'type',
     Object.hasOwn(CALLOUT_TYPES, attributes.type)
       ? CALLOUT_TYPES[attributes.type]
-      : 'info'
+      : 'information'
   );
   bar.setAttribute('persistent', '');
   if (attributes.heading) {
