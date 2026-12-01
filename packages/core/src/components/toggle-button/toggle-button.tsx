@@ -16,6 +16,7 @@ import {
   Host,
   Mixin,
   Prop,
+  State,
 } from '@stencil/core';
 import { BaseButton, BaseButtonProps } from '../button/base-button';
 import { BaseButtonVariant } from '../button/base-button.types';
@@ -90,8 +91,45 @@ export class ToggleButton
     this.pressedChange.emit(!this.pressed);
   }
 
-  private hasText() {
-    return !!this.hostElement.textContent?.trim();
+  @State() private hasText = false;
+
+  private textObserver?: MutationObserver;
+
+  private readHasText() {
+    const hasVisibleText = (node: Node): boolean => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        return !!node.textContent?.trim();
+      }
+      if (node instanceof HTMLElement && node.hidden) {
+        return false;
+      }
+      return Array.from(node.childNodes).some(hasVisibleText);
+    };
+
+    return hasVisibleText(this.hostElement);
+  }
+
+  private updateHasText() {
+    this.hasText = this.readHasText();
+  }
+
+  override connectedCallback() {
+    super.connectedCallback?.();
+    this.updateHasText();
+    this.textObserver = new MutationObserver(() => this.updateHasText());
+    this.textObserver.observe(this.hostElement, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden'],
+    });
+  }
+
+  override disconnectedCallback() {
+    this.textObserver?.disconnect();
+    this.textObserver = undefined;
+    super.disconnectedCallback?.();
   }
 
   override render() {
@@ -111,9 +149,7 @@ export class ToggleButton
         'aria-pressed': a11yBoolean(this.pressed),
         'aria-label':
           this.inheritAriaAttributes['aria-label'] ??
-          (this.hasText()
-            ? undefined
-            : getFallbackLabelFromIconName(this.icon)),
+          (this.hasText ? undefined : getFallbackLabelFromIconName(this.icon)),
       },
     };
 

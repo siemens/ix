@@ -11,6 +11,42 @@ import { expect } from '@playwright/test';
 import { iconStar } from '@siemens/ix-icons/icons';
 import { regressionTest } from '@utils/test';
 
+regressionTest('renders', async ({ mount, page }) => {
+  await mount(`<ix-toggle-button>Dark</ix-toggle-button>`);
+
+  await expect(page.locator('ix-toggle-button')).toHaveAttribute('hydrated');
+});
+
+regressionTest(
+  'restores icon name when text is removed',
+  async ({ mount, page }) => {
+    await mount(
+      `<ix-toggle-button icon="star"><span>Favorites</span></ix-toggle-button>`,
+      { icons: { iconStar } }
+    );
+    await expect(
+      page.getByRole('button', { name: 'Favorites', exact: true })
+    ).toHaveCount(1);
+
+    await page.locator('ix-toggle-button span').evaluate((el) => el.remove());
+
+    await expect(
+      page.getByRole('button', { name: 'Star', exact: true })
+    ).toHaveCount(1);
+  }
+);
+
+regressionTest('hidden text keeps icon name', async ({ mount, page }) => {
+  await mount(
+    `<ix-toggle-button icon="star"><span hidden>Favorites</span></ix-toggle-button>`,
+    { icons: { iconStar } }
+  );
+
+  await expect(
+    page.getByRole('button', { name: 'Star', exact: true })
+  ).toHaveCount(1);
+});
+
 regressionTest('accessible name', async ({ mount, page }) => {
   await mount(
     `
