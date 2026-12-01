@@ -821,6 +821,48 @@ regressionTest(
   }
 );
 
+for (const key of ['Enter', ' ']) {
+  for (const expanded of [false, true]) {
+    const mode = expanded ? 'expanded menu' : 'collapsed menu';
+
+    regressionTest(
+      `should open category without activating the first item when "${key}" is held on the header in ${mode}`,
+      async ({ mount, page }) => {
+        if (expanded) {
+          await page.setViewportSize({ width: 1920, height: 1080 });
+        }
+        await mount(
+          menuWithCategory(
+            `
+            <ix-menu-item>Item 1</ix-menu-item>
+            <ix-menu-item>Item 2</ix-menu-item>
+          `,
+            { expanded }
+          )
+        );
+        const category = page.locator('ix-menu-category');
+        const item1 = category.getByRole('menuitem', { name: 'Item 1' });
+        await trackMenuItemClicks(page);
+
+        await focusCategoryParent(page);
+        await page.keyboard.down(key);
+        await expect(item1).toBeFocused();
+
+        // Auto-repeated keydowns (`repeat: true`) and the keyup now reach the first item
+        await page.keyboard.down(key);
+        await waitForAnimationFrames(page);
+        await page.keyboard.down(key);
+        await waitForAnimationFrames(page);
+        await page.keyboard.up(key);
+        await waitForAnimationFrames(page);
+
+        expect(await getClickedMenuItems(page)).toEqual([]);
+        await expect(item1).toBeFocused();
+      }
+    );
+  }
+}
+
 test('should adjust height when items are added dynamically', async ({
   mount,
   page,

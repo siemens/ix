@@ -230,24 +230,28 @@ export class MenuItem
     }
   }
 
-  private handleAnchorKeyDown(event: KeyboardEvent) {
-    // Native anchors only activate on Enter. Anchors announced as `menuitem`
-    // (inside the menu or a category) are expected to activate on Space too.
+  private handleKeyDown(event: KeyboardEvent) {
     const isMenuItemRole =
       this.getEffectiveRole(this.inheritAriaAttributes.role) === 'menuitem';
 
-    if (event.key !== ' ' || !isMenuItemRole) {
+    if ((event.key !== 'Enter' && event.key !== ' ') || !isMenuItemRole) {
       return;
     }
 
-    event.preventDefault();
-
-    // Activate once per key press, like a native button, not on auto-repeat.
+    // Activate once per key press. A key held on the category header keeps
+    // repeating on the first item once the category opens and focuses it;
+    // without this, Enter activates it on every repeat and Space on keyup.
     if (event.repeat) {
+      event.preventDefault();
       return;
     }
 
-    this.buttonRef.current?.click();
+    // Native anchors only activate on Enter. Anchors announced as `menuitem`
+    // (inside the menu or a category) are expected to activate on Space too.
+    if (event.key === ' ' && this.href) {
+      event.preventDefault();
+      this.buttonRef.current?.click();
+    }
   }
 
   private getAriaLabel() {
@@ -353,7 +357,7 @@ export class MenuItem
                 : undefined
             }
             ref={this.buttonRef}
-            onKeyDown={(e: KeyboardEvent) => this.handleAnchorKeyDown(e)}
+            onKeyDown={(e: KeyboardEvent) => this.handleKeyDown(e)}
             aria-disabled={a11yBoolean(this.disabled)}
             aria-label={ariaLabel}
             aria-current={this.active ? 'page' : undefined}
@@ -370,6 +374,7 @@ export class MenuItem
                 : undefined
             }
             ref={this.buttonRef}
+            onKeyDown={(e: KeyboardEvent) => this.handleKeyDown(e)}
             aria-disabled={a11yBoolean(this.disabled)}
             aria-label={ariaLabel}
             aria-current={this.active ? 'page' : undefined}

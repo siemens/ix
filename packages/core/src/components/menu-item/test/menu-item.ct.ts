@@ -448,6 +448,55 @@ regressionTest(
 );
 
 regressionTest(
+  'activates top-level item once when Enter is held down',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu>
+          <ix-menu-item>Item 1</ix-menu-item>
+          <ix-menu-item>Item 2</ix-menu-item>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    const menuItem = page.locator('ix-menu-item').nth(1);
+    const item = menuItem.getByRole('menuitem', { name: 'Item 2' });
+
+    await page.evaluate(() => {
+      const clicks: string[] = [];
+      (window as unknown as { __clicks: string[] }).__clicks = clicks;
+      document
+        .querySelectorAll('ix-menu-item')
+        .forEach((element) =>
+          element.addEventListener('click', () =>
+            clicks.push(element.textContent?.trim() ?? '')
+          )
+        );
+    });
+
+    // ix-menu sets the item position while initializing its roving tabindex;
+    // focusing before that can be dropped.
+    await expect(menuItem).toHaveAttribute('aria-posinset', '2');
+    await item.focus();
+    await expect(item).toBeFocused();
+    await expect(item).toHaveAttribute('tabindex', '0');
+
+    // Repeated keydown without keyup is sent with `repeat: true`
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+
+    // Button activation on Enter is synchronous with the keydown
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __clicks: string[] }).__clicks
+      )
+    ).toEqual(['Item 2']);
+  }
+);
+
+regressionTest(
   'keeps native link keyboard behavior outside of a menu',
   async ({ mount, page }) => {
     await mount(`<ix-menu-item href="#item">Item</ix-menu-item>`);
