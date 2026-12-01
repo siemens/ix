@@ -61,7 +61,6 @@ import CategoryFilterSuggestions from './preview-examples/category-filter-sugges
 import Chat from './preview-examples/chat';
 import ChatActivityTrace from './preview-examples/chat-activity-trace';
 import ChatAiMessage from './preview-examples/chat-ai-message';
-import ChatDemo from './preview-examples/chat-demo';
 import ChatInput from './preview-examples/chat-input';
 import ChatMessageActions from './preview-examples/chat-message-actions';
 import ChatUserMessage from './preview-examples/chat-user-message';
@@ -363,7 +362,6 @@ const routes: IxPreviewRoutes = {
   '/preview/chat': Chat,
   '/preview/chat-activity-trace': ChatActivityTrace,
   '/preview/chat-ai-message': ChatAiMessage,
-  '/preview/chat-demo': ChatDemo,
   '/preview/chat-input': ChatInput,
   '/preview/chat-message-actions': ChatMessageActions,
   '/preview/chat-user-message': ChatUserMessage,

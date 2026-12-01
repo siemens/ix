@@ -65,7 +65,6 @@ import CategoryFilterSuggestions from '../preview-examples/category-filter-sugge
 import Chat from '../preview-examples/chat';
 import ChatActivityTrace from '../preview-examples/chat-activity-trace';
 import ChatAiMessage from '../preview-examples/chat-ai-message';
-import ChatDemo from '../preview-examples/chat-demo';
 import ChatInput from '../preview-examples/chat-input';
 import ChatMessageActions from '../preview-examples/chat-message-actions';
 import ChatUserMessage from '../preview-examples/chat-user-message';
@@ -366,7 +365,6 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     Chat,
     ChatActivityTrace,
     ChatAiMessage,
-    ChatDemo,
     ChatInput,
     ChatMessageActions,
     ChatUserMessage,

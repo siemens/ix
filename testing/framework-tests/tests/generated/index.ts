@@ -89,8 +89,6 @@ import './chat-activity-trace.spec.ts';
 import './chat-ai-message-axe.spec.ts';
 import './chat-ai-message.spec.ts';
 import './chat-axe.spec.ts';
-import './chat-demo-axe.spec.ts';
-import './chat-demo.spec.ts';
 import './chat-input-axe.spec.ts';
 import './chat-input.spec.ts';
 import './chat-message-actions-axe.spec.ts';

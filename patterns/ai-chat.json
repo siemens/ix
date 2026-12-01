@@ -1,0 +1,42 @@
+{
+  "$schema": "./../tooling/registry/schemas/authored-pattern.schema.json",
+  "name": "ai-chat",
+  "description": "Interactive AI chat with welcome screen, prompt suggestions, attachments, activity trace, streamed markdown answers, message actions, follow-up prompts and interrupt.",
+  "keywords": [
+    "ai",
+    "chat",
+    "assistant",
+    "conversation",
+    "markdown",
+    "streaming",
+    "activity trace",
+    "prompt"
+  ],
+  "preview": "react-patterns/dist/ix/ai-chat",
+  "variants": {
+    "react": {
+      "files": [
+        {
+          "sourcePath": "react-patterns/src/routes/ai-chat/ai-chat.tsx"
+        }
+      ]
+    },
+    "angular": {
+      "files": [
+        {
+          "sourcePath": "angular-standalone-patterns/src/routes/ai-chat/ai-chat.ts"
+        },
+        {
+          "sourcePath": "angular-standalone-patterns/src/routes/ai-chat/ai-chat.html"
+        }
+      ]
+    },
+    "vue": {
+      "files": [
+        {
+          "sourcePath": "vue-patterns/src/routes/ai-chat/ai-chat.vue"
+        }
+      ]
+    }
+  }
+}
