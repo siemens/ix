@@ -94,6 +94,9 @@ export class Modal {
   @Event() dialogDismiss!: EventEmitter;
 
   @State() modalVisible = false;
+  @State() accessibleName?: string;
+
+  private nameObserver?: MutationObserver;
 
   get dialog() {
     return this.hostElement.shadowRoot!.querySelector('dialog');
@@ -160,6 +163,54 @@ export class Modal {
     );
   }
 
+  private getReferencedElements() {
+    const ids = (this.ariaAttributes['aria-labelledby'] ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    const root = this.hostElement.getRootNode() as Document | ShadowRoot;
+
+    return ids
+      .map((id) => root.getElementById?.(id) ?? null)
+      .filter((element): element is HTMLElement => element !== null);
+  }
+
+  private getTextContent(elements: Element[]) {
+    return elements
+      .map((element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  /**
+   * The dialog lives in the shadow root, so IDREFs of the host cannot be
+   * resolved there. Resolve the name in the host scope instead.
+   */
+  private updateAccessibleName() {
+    const header = this.hostElement.querySelector('ix-modal-header');
+
+    this.accessibleName =
+      this.getTextContent(this.getReferencedElements()) ||
+      this.ariaAttributes['aria-label']?.trim() ||
+      this.getTextContent(header ? [header] : []) ||
+      undefined;
+  }
+
+  private observeAccessibleName() {
+    this.nameObserver?.disconnect();
+    this.nameObserver = new MutationObserver(() => this.updateAccessibleName());
+
+    const options = { childList: true, characterData: true, subtree: true };
+    this.nameObserver.observe(this.hostElement, options);
+    this.getReferencedElements().forEach((element) =>
+      this.nameObserver!.observe(element, options)
+    );
+  }
+
+  private stopObservingAccessibleName() {
+    this.nameObserver?.disconnect();
+    this.nameObserver = undefined;
+  }
+
   private closeDialog<T = unknown>(
     type: 'dismiss' | 'close',
     reason: T,
@@ -167,6 +218,7 @@ export class Modal {
   ) {
     this.slideOutModal(() => {
       this.modalVisible = false;
+      this.stopObservingAccessibleName();
       this.getDialogElement().close(JSON.stringify({ type, reason }, null, 2));
       emitter.emit(reason);
     });
@@ -242,6 +294,8 @@ export class Modal {
         this.hostElement.shadowRoot
       );
       this.modalVisible = true;
+      this.updateAccessibleName();
+      this.observeAccessibleName();
 
       if (this.isNonBlocking) {
         dialog.show();
@@ -292,6 +346,11 @@ export class Modal {
 
   componentWillLoad() {
     this.ariaAttributes = a11yHostAttributes(this.hostElement);
+    this.updateAccessibleName();
+  }
+
+  disconnectedCallback() {
+    this.stopObservingAccessibleName();
   }
 
   render() {
@@ -308,7 +367,7 @@ export class Modal {
           <dialog
             aria-modal={a11yBoolean(!this.isNonBlocking)}
             aria-describedby={this.ariaAttributes['aria-describedby']}
-            aria-labelledby={this.ariaAttributes['aria-labelledby']}
+            aria-label={this.accessibleName}
             class={{
               modal: true,
               [`modal-size-${this.size}`]: true,
