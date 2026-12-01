@@ -11,6 +11,31 @@ import { expect } from '@playwright/test';
 import { iconStar } from '@siemens/ix-icons/icons';
 import { regressionTest } from '@utils/test';
 
+regressionTest('accessible name', async ({ mount, page }) => {
+  await mount(
+    `
+    <ix-toggle-button>Dark</ix-toggle-button>
+    <ix-toggle-button icon="star">Favorites</ix-toggle-button>
+    <ix-toggle-button icon="star" aria-label="Pin">Starred</ix-toggle-button>
+    <ix-toggle-button icon="star"></ix-toggle-button>
+  `,
+    { icons: { iconStar } }
+  );
+
+  await expect(
+    page.getByRole('button', { name: 'Dark', exact: true })
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Favorites', exact: true })
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Pin', exact: true })
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Star', exact: true })
+  ).toHaveCount(1);
+});
+
 regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   await mount(
     `
