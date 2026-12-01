@@ -25,15 +25,10 @@ const applyThemeFromQueryParams = () => {
 
   document.documentElement.setAttribute('data-ix-theme', resolvedTheme);
 
-  if (rawColorSchema) {
-    document.documentElement.setAttribute(
-      'data-ix-color-schema',
-      rawColorSchema
-    );
-    return;
-  }
-
-  document.documentElement.removeAttribute('data-ix-color-schema');
+  document.documentElement.setAttribute(
+    'data-ix-color-schema',
+    rawColorSchema ?? 'system'
+  );
 };
 
 const ensureCorporateThemeLoaded = () => {
