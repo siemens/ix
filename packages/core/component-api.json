@@ -10379,7 +10379,8 @@
       ],
       "cssProperties": [],
       "slots": [
-        "default"
+        "default",
+        "host-description"
       ],
       "cssParts": [],
       "cssStates": []

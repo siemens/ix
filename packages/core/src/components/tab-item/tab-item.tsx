@@ -19,7 +19,12 @@ import {
   Prop,
 } from '@stencil/core';
 import type { TabClickDetail } from './tab-item.types';
-import { a11yBoolean } from '../utils/a11y';
+import {
+  a11yBoolean,
+  getHostTextContent,
+  HOST_DESCRIPTION_SLOT,
+  syncDescription,
+} from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
   ComponentIdMixin,
@@ -117,6 +122,22 @@ export class TabItem
    */
   @Event() tabClose!: EventEmitter<TabClickDetail>;
 
+  private getCounterLabel() {
+    if (this.counter === undefined || this.counter === null) {
+      return null;
+    }
+
+    return formatBadgeLabel('counter', String(this.counter));
+  }
+
+  override componentDidRender() {
+    // The attached badge describes the non-focusable circle
+    syncDescription(
+      this.hostElement,
+      this.rounded ? this.getCounterLabel() : null
+    );
+  }
+
   private onTabSelect(event: Event) {
     if (event.defaultPrevented) {
       return;
@@ -139,7 +160,7 @@ export class TabItem
 
   override render() {
     let variant: 'normal' | 'icon-only' | 'rounded' = 'normal';
-    const label = this.label || this.hostElement.textContent?.trim();
+    const label = this.label || getHostTextContent(this.hostElement).trim();
 
     if (this.rounded) {
       variant = 'rounded';
@@ -149,20 +170,14 @@ export class TabItem
       variant = 'normal';
     }
 
-    const hasCounter = this.counter !== undefined && this.counter !== null;
-    const counterLabel = hasCounter ? String(this.counter) : undefined;
+    const counterLabel = this.getCounterLabel();
+    const hasCounter = counterLabel !== null;
     const counterBadgeProps = {
       type: 'counter' as const,
       variant: 'accent' as const,
-      label: counterLabel,
+      label: counterLabel ?? undefined,
       outline: true,
     };
-    // The attached badge describes the circle, which is not the focusable tab,
-    // so expose the count on the tab itself.
-    const roundedCounterDescription =
-      variant === 'rounded'
-        ? (formatBadgeLabel('counter', counterLabel) ?? undefined)
-        : undefined;
     const circle = (
       <div class="circle">
         {this.icon && <ix-icon name={this.icon} size="32"></ix-icon>}
@@ -174,7 +189,6 @@ export class TabItem
       <Host
         id={this.getHostElementId()}
         role="tab"
-        aria-description={roundedCounterDescription}
         aria-selected={a11yBoolean(this.selected)}
         tabIndex={this.selected && !this.disabled ? 0 : -1}
         class={{
@@ -251,6 +265,7 @@ export class TabItem
             }}
           ></ix-icon-button>
         )}
+        <slot name={HOST_DESCRIPTION_SLOT}></slot>
       </Host>
     );
   }

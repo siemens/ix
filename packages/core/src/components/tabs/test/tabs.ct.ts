@@ -881,7 +881,7 @@ regressionTest.describe('counter', () => {
       await expect(badge).toHaveAttribute('outline', '');
       await expect(badge).not.toHaveClass(/attached/);
       await expect(twelve).toHaveAccessibleName('Twelve 12');
-      await expect(twelve).not.toHaveAttribute('aria-description');
+      await expect(twelve).not.toHaveAttribute('aria-describedby');
 
       const zero = page.getByRole('tab', { name: 'Zero' });
       await expect(zero.locator('ix-badge')).toHaveAttribute('label', '0');
@@ -919,7 +919,67 @@ regressionTest.describe('counter', () => {
       const none = page.getByRole('tab', { name: 'None' });
       await expect(none.locator('ix-badge')).toHaveCount(0);
       await expect(none.locator('.circle')).toBeVisible();
-      await expect(none).not.toHaveAttribute('aria-description');
+      await expect(none).not.toHaveAttribute('aria-describedby');
+    }
+  );
+
+  regressionTest(
+    'keeps a consumer description and removes the count when the counter is unset',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <span id="hint">Hint</span>
+      <ix-tabs rounded>
+        <ix-tab-item icon="rocket" counter="3" aria-label="Three" aria-describedby="hint"></ix-tab-item>
+      </ix-tabs>
+    `,
+        { icons: { iconRocket } }
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab', { name: 'Three' });
+      await expect(tab).toHaveAccessibleDescription('Hint 3');
+
+      await tab.evaluate((el: HTMLIxTabItemElement) => {
+        el.counter = 8;
+      });
+      await expect(tab).toHaveAccessibleDescription('Hint 8');
+
+      await tab.evaluate((el: HTMLIxTabItemElement) => {
+        el.counter = undefined;
+      });
+      await expect(tab.locator('ix-badge')).toHaveCount(0);
+      await expect(tab).toHaveAttribute('aria-describedby', 'hint');
+      await expect(tab).toHaveAccessibleDescription('Hint');
+    }
+  );
+
+  regressionTest(
+    'does not render a badge for an invalid counter',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs>
+        <ix-tab-item counter="abc">Normal</ix-tab-item>
+      </ix-tabs>
+      <ix-tabs rounded>
+        <ix-tab-item icon="rocket" counter="abc" aria-label="Rounded"></ix-tab-item>
+      </ix-tabs>
+    `,
+        { icons: { iconRocket } }
+      );
+      const tabSets = page.locator('ix-tabs');
+      await expect(tabSets.nth(0)).toHaveAttribute('hydrated');
+      await expect(tabSets.nth(1)).toHaveAttribute('hydrated');
+
+      for (const name of ['Normal', 'Rounded']) {
+        const tab = page.getByRole('tab', { name });
+        await expect(tab.locator('ix-badge')).toHaveCount(0);
+        await expect(tab).not.toHaveAttribute('aria-describedby');
+      }
+      await expect(
+        page.getByRole('tab', { name: 'Rounded' }).locator('.circle')
+      ).toBeVisible();
     }
   );
 
@@ -936,7 +996,7 @@ regressionTest.describe('counter', () => {
       const circle = tab.locator('.circle');
       const indicator = tab.locator('ix-badge').locator('.indicator');
 
-      // Badge counter default offset (-10px) minus the 45° curve inset of the circle.
+      // Badge offset (-10px) minus the circle's 45° inset
       const expectOnCurve = async (diameter: number) => {
         await expect(circle).toHaveCSS('height', `${diameter}px`);
         const expectedOverhang = 10 - diameter * 0.1464;

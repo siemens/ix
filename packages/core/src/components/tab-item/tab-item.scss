@@ -9,6 +9,7 @@
 
 @use 'mixins/text-truncation';
 @use 'mixins/shadow-dom/component';
+@use 'mixins/a11y';
 
 @use './tab-item.vars' as *;
 @use 'mixins/component-vars' as cv;
@@ -112,17 +113,14 @@
   }
 
   .rounded-counter {
-    // Outline badges are transparent; give the attached counter a solid fill
-    // so the circle's border doesn't show through it.
+    // Solid fill so the circle border doesn't show through
     @include cv.set-var(
       'badge--background--outline',
       cv.get-var('tab-item-counter--background--rounded'),
       $external: true
     );
 
-    // The badge aligns its counter with the bottom-end corner of the anchor's
-    // box. Letting the circle overflow the badge by the inset moves that corner
-    // onto the curve; the matching margin keeps the outer footprint unchanged.
+    // Moves the badge corner onto the circle curve, footprint unchanged
     margin-block-end: cv.get-var('tab-item-counter--inset--rounded');
     margin-inline-end: cv.get-var('tab-item-counter--inset--rounded');
 
@@ -237,6 +235,7 @@
     cursor: default;
   }
 
+  // TODO: remove once ix-badge supports a disabled state
   .tab-counter,
   .rounded-counter {
     @include cv.set-var(
@@ -251,6 +250,8 @@
     );
   }
 }
+
+@include a11y.host-description;
 
 :host(.icon-only) {
   display: flex;

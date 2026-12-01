@@ -87,8 +87,7 @@
   );
   @include cv.define-vars(
     (
-      // Distance from the corner of the circle's bounding box to its curve at
-      // 45°: r × (1 − 1/√2) ≈ 0.1464 × diameter.
+      // Corner-to-curve inset at 45°: r × (1 − 1/√2)
       'tab-item-counter--inset--rounded':
         calc(#{cv.get-var('tab-item-circle--width')} * 0.1464),
     )
