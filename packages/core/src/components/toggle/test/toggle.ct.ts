@@ -74,6 +74,7 @@ regressionTest(
   async ({ mount, page }) => {
     await mount(`<ix-toggle aria-label="Case B"></ix-toggle>`);
     const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
 
     await toggle.evaluate((element) => {
       element.addEventListener('checkedChange', (event) => {
@@ -95,6 +96,7 @@ regressionTest(
   async ({ mount, page }) => {
     await mount(`<ix-toggle aria-label="Case B"></ix-toggle>`);
     const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
 
     await toggle.evaluate((element) => {
       element.addEventListener('checkedChange', (event) => {
@@ -116,6 +118,7 @@ regressionTest(
       `<ix-toggle indeterminate aria-label="Mixed switch"></ix-toggle>`
     );
     const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
 
     await toggle.evaluate((element) => {
       element.addEventListener('checkedChange', (event) => {
@@ -140,6 +143,7 @@ regressionTest(
     );
     const form = page.locator('form');
     const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
     await preventFormSubmission(form);
 
     await toggle.evaluate((element) => {
@@ -161,6 +165,7 @@ regressionTest(
   async ({ mount, page }) => {
     await mount(`<ix-toggle aria-label="Case C"></ix-toggle>`);
     const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
 
     await toggle.evaluate((element) => {
       element.addEventListener('checkedChange', (event) => {
