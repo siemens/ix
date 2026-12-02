@@ -43,7 +43,6 @@ function renderInMessage(
   return (
     <ix-chat-ai-message>
       <ix-chat-activity-trace slot="trace" {...args}>
-        {args.summary ? <span slot="summary-meta">4 steps, 12 s</span> : null}
         {items}
       </ix-chat-activity-trace>
       {content}
@@ -148,5 +147,54 @@ export const Completed: Story = {
       ],
       answer
     )
+  ),
+};
+
+/**
+ * Use the `summary` slot for custom summary content, e.g. metadata such as the duration.
+ */
+export const CustomSummary: Story = {
+  args: { summary: undefined, expanded: false },
+  render: stencil((args) => (
+    <ix-chat-ai-message>
+      <ix-chat-activity-trace slot="trace" {...args}>
+        <span slot="summary">Analyzed compressor data · 2 steps · 12 s</span>
+        {createDetailedItem()}
+        <ix-chat-trace-item
+          label="Read vibration-trend.csv"
+          icon={iconDocument}
+        ></ix-chat-trace-item>
+      </ix-chat-activity-trace>
+      {answer}
+    </ix-chat-ai-message>
+  )),
+};
+
+/**
+ * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary
+ * in the detail of a Trace item.
+ */
+export const Nested: Story = {
+  args: { summary: undefined, expanded: false },
+  render: stencil((args) =>
+    renderInMessage(args, [
+      <ix-chat-trace-item label="Explored 2 files" icon={iconSearch} expanded>
+        <ix-chat-activity-trace>
+          <ix-chat-trace-item
+            label="Read vibration-trend.csv"
+            icon={iconDocument}
+          ></ix-chat-trace-item>
+          <ix-chat-trace-item
+            label="Read alarm-history.csv"
+            icon={iconDocument}
+          ></ix-chat-trace-item>
+        </ix-chat-activity-trace>
+      </ix-chat-trace-item>,
+      <ix-chat-trace-item
+        label="Stopped checking spare parts"
+        icon={iconCogwheel}
+        state="warning"
+      ></ix-chat-trace-item>,
+    ])
   ),
 };

@@ -31,12 +31,8 @@ LICENSE file in the root directory of this source tree.
   <body>
     <ix-chat class="chat-example__chat">
       <ix-chat-ai-message>
-        <ix-chat-activity-trace
-          slot="trace"
-          summary="Analyzed compressor data"
-          expanded
-        >
-          <span slot="summary-meta">4 steps, 12 s</span>
+        <ix-chat-activity-trace slot="trace" expanded>
+          <span slot="summary">Analyzed compressor data · 4 steps · 12 s</span>
           <ix-chat-trace-item label="Searched maintenance logs" icon="search">
             <ix-chat-trace-item-section heading="Asset">
               <ix-pill variant="neutral" outline>Compressor C-12</ix-pill>
@@ -45,10 +41,18 @@ LICENSE file in the root directory of this source tree.
               <p>Found 3 vibration alarms in the last 7 days.</p>
             </ix-chat-trace-item-section>
           </ix-chat-trace-item>
-          <ix-chat-trace-item
-            label="Read vibration-trend.csv"
-            icon="document"
-          ></ix-chat-trace-item>
+          <ix-chat-trace-item label="Explored 2 files" icon="search" expanded>
+            <ix-chat-activity-trace>
+              <ix-chat-trace-item
+                label="Read vibration-trend.csv"
+                icon="document"
+              ></ix-chat-trace-item>
+              <ix-chat-trace-item
+                label="Read alarm-history.csv"
+                icon="document"
+              ></ix-chat-trace-item>
+            </ix-chat-activity-trace>
+          </ix-chat-trace-item>
           <ix-chat-trace-item
             label="Read service-schedule.xlsx"
             icon="document"

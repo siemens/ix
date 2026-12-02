@@ -135,6 +135,8 @@ regressionTest(
         element.expanded = false;
       });
 
-    await expect(page.getByRole('button', { name: 'Output' })).toBeFocused();
+    await expect(
+      page.getByRole('button', { name: 'Output', exact: true })
+    ).toBeFocused();
   }
 );
