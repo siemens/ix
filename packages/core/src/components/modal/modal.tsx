@@ -263,7 +263,14 @@ export class Modal {
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['aria-label', 'alt'],
+      attributeFilter: [
+        'aria-label',
+        'alt',
+        'hidden',
+        'aria-hidden',
+        'class',
+        'style',
+      ],
       subtree: true,
     };
     observer.observe(this.hostElement, options);

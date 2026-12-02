@@ -1146,6 +1146,30 @@ regressionTest.describe('accessible name', () => {
   );
 
   regressionTest(
+    'follows visibility changes of label descendants while open',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">Delete<span id="s" hidden> item</span></h2>
+        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+      await expect(page.getByRole('dialog', { name: 'Delete' })).toBeVisible();
+
+      await page.evaluate(() => {
+        document.querySelector('#s')!.removeAttribute('hidden');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Delete item' })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document.querySelector('#s')!.setAttribute('style', 'display: none');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Delete', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
     'follows replacement of a referenced element while open',
     async ({ mount, page }) => {
       await mount(`<h2 id="t">Before</h2>
