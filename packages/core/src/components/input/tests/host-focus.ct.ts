@@ -19,9 +19,14 @@ const fields = [
 ] as const;
 
 test.describe('host focus()', () => {
-  test('accessibility', async ({ mount, makeAxeBuilder }) => {
+  test('accessibility', async ({ mount, page, makeAxeBuilder }) => {
     await mount(
       fields.map(({ tag }) => `<${tag} label="${tag}"></${tag}>`).join('')
+    );
+    await Promise.all(
+      fields.map(({ tag }) =>
+        expect(page.locator(tag)).toHaveAttribute('hydrated')
+      )
     );
 
     const results = await makeAxeBuilder().analyze();
