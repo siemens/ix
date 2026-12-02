@@ -917,7 +917,7 @@ regressionTest.describe('counter', () => {
       await expect(many).toHaveAccessibleDescription('99+');
 
       const none = page.getByRole('tab', { name: 'None' });
-      await expect(none.locator('ix-badge')).toHaveCount(0);
+      await expect(none.locator('.indicator')).toHaveCount(0);
       await expect(none.locator('.circle')).toBeVisible();
       await expect(none).not.toHaveAttribute('aria-describedby');
     }
@@ -948,7 +948,7 @@ regressionTest.describe('counter', () => {
       await tab.evaluate((el: HTMLIxTabItemElement) => {
         el.counter = undefined;
       });
-      await expect(tab.locator('ix-badge')).toHaveCount(0);
+      await expect(tab.locator('.indicator')).toHaveCount(0);
       await expect(tab).toHaveAttribute('aria-describedby', 'hint');
       await expect(tab).toHaveAccessibleDescription('Hint');
     }
@@ -974,12 +974,87 @@ regressionTest.describe('counter', () => {
 
       for (const name of ['Normal', 'Rounded']) {
         const tab = page.getByRole('tab', { name });
-        await expect(tab.locator('ix-badge')).toHaveCount(0);
+        await expect(tab.locator('.indicator')).toHaveCount(0);
         await expect(tab).not.toHaveAttribute('aria-describedby');
       }
       await expect(
         page.getByRole('tab', { name: 'Rounded' }).locator('.circle')
       ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'announces the count once on a rounded tab named by its content',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs rounded>
+        <ix-tab-item counter="3">Home</ix-tab-item>
+      </ix-tabs>
+    `
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab');
+      await expect(tab).toHaveAccessibleName('Home');
+      await expect(tab).toHaveAccessibleDescription('3');
+    }
+  );
+
+  regressionTest(
+    'restores the count description when a framework replaces the tab content',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs rounded>
+        <ix-tab-item counter="3">Home</ix-tab-item>
+      </ix-tabs>
+    `
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab');
+      await expect(tab).toHaveAccessibleDescription('3');
+
+      // React updates a lone text child like this, dropping injected nodes
+      await tab.evaluate((el) => {
+        el.textContent = 'Inbox';
+      });
+      await expect(tab).toHaveAccessibleName('Inbox');
+      await expect(tab).toHaveAccessibleDescription('3');
+    }
+  );
+
+  regressionTest(
+    'keeps the circle element when the counter toggles',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs rounded>
+        <ix-tab-item icon="rocket" aria-label="Item"></ix-tab-item>
+      </ix-tabs>
+    `,
+        { icons: { iconRocket } }
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab', { name: 'Item' });
+      const circle = await tab.locator('.circle').elementHandle();
+
+      await tab.evaluate((el: HTMLIxTabItemElement) => {
+        el.counter = 1;
+      });
+      await expect(tab.locator('.indicator')).toHaveText('1');
+      await tab.evaluate((el: HTMLIxTabItemElement) => {
+        el.counter = undefined;
+      });
+      await expect(tab.locator('.indicator')).toHaveCount(0);
+
+      expect(
+        await tab
+          .locator('.circle')
+          .evaluate((el, original) => el === original, circle)
+      ).toBe(true);
     }
   );
 

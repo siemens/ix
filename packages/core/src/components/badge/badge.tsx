@@ -18,11 +18,7 @@ import {
   VNode,
   Watch,
 } from '@stencil/core';
-import {
-  a11yBoolean,
-  setAriaReference,
-  syncDescription,
-} from '../utils/a11y';
+import { a11yBoolean, setAriaReference, syncDescription } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
   InheritAriaAttributesMixin,
@@ -587,7 +583,10 @@ export class Badge
             : {}),
         }}
       >
-        <slot name={BADGE_DESCRIPTION_SLOT}></slot>
+        <slot
+          name={BADGE_DESCRIPTION_SLOT}
+          onSlotchange={() => this.hasAnchor && this.syncAnchorDescribedBy()}
+        ></slot>
         <div class="anchor">
           <slot ref={this.setSlotRef} onSlotchange={this.onSlotChange}></slot>
         </div>

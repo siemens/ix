@@ -22,7 +22,7 @@ import type { TabClickDetail } from './tab-item.types';
 import {
   a11yBoolean,
   getHostTextContent,
-  HOST_DESCRIPTION_SLOT,
+  renderHostDescriptionSlot,
   syncDescription,
 } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
@@ -130,12 +130,15 @@ export class TabItem
     return formatBadgeLabel('counter', String(this.counter));
   }
 
-  override componentDidRender() {
-    // The attached badge describes the non-focusable circle
+  // The attached badge describes the non-focusable circle, so describe the tab instead
+  private readonly syncCounterDescription = () =>
     syncDescription(
       this.hostElement,
       this.rounded ? this.getCounterLabel() : null
     );
+
+  override componentDidRender() {
+    this.syncCounterDescription();
   }
 
   private onTabSelect(event: Event) {
@@ -178,12 +181,6 @@ export class TabItem
       label: counterLabel ?? undefined,
       outline: true,
     };
-    const circle = (
-      <div class="circle">
-        {this.icon && <ix-icon name={this.icon} size="32"></ix-icon>}
-        <slot></slot>
-      </div>
-    );
 
     return (
       <Host
@@ -215,14 +212,17 @@ export class TabItem
           }
         }}
       >
-        {variant === 'rounded' && !hasCounter && circle}
-        {variant === 'rounded' && hasCounter && (
+        {/* Always wrapped so toggling the counter keeps the circle node */}
+        {variant === 'rounded' && (
           <ix-badge
             class="rounded-counter"
             {...counterBadgeProps}
             position="bottom-after"
           >
-            {circle}
+            <div class="circle">
+              {this.icon && <ix-icon name={this.icon} size="32"></ix-icon>}
+              <slot></slot>
+            </div>
           </ix-badge>
         )}
         {this.icon && variant === 'icon-only' && (
@@ -265,7 +265,7 @@ export class TabItem
             }}
           ></ix-icon-button>
         )}
-        <slot name={HOST_DESCRIPTION_SLOT}></slot>
+        {renderHostDescriptionSlot(this.syncCounterDescription)}
       </Host>
     );
   }

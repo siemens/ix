@@ -7,6 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { h } from '@stencil/core';
 import { isHttpUrl, isSvgDataUrl } from './condition-checks';
 
 export const a11yBoolean = (value: boolean | undefined) =>
@@ -251,8 +252,14 @@ export const setAriaReference = (
   }
 };
 
-/** Render this slot and include the `a11y.host-description` SCSS mixin. */
 export const HOST_DESCRIPTION_SLOT = 'host-description';
+
+/**
+ * Slot for the {@link syncDescription} element; pair with the `a11y.host-description` SCSS mixin.
+ * Rendered here so Stencil doesn't list it as public API. `onChange` re-syncs if a framework removes it.
+ */
+export const renderHostDescriptionSlot = (onChange: () => void) =>
+  h('slot', { name: HOST_DESCRIPTION_SLOT, onSlotchange: onChange });
 
 let descriptionId = 0;
 
@@ -277,6 +284,8 @@ export const syncDescription = (
   if (!element) {
     element = document.createElement('span');
     element.slot = slot;
+    // Keeps it out of ancestors' name from content; describedby still reads it
+    element.setAttribute('aria-hidden', 'true');
     owner.appendChild(element);
   }
   if (!element.id) {
