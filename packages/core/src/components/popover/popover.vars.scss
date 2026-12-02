@@ -14,6 +14,8 @@
 @use 'tokens/system' as sys;
 @use 'mixins/component-vars' as cv;
 
+$shadow-black: var(--si-ref-color-main-brand-black);
+
 :host {
   @include cv.define-vars(
     (
@@ -21,20 +23,14 @@
       'popover--background': sys.$si-sys-color-background-3,
       'popover--border-color': transparent,
       'popover--color': sys.$si-sys-color-text-primary,
-      // The "spike" (arrow) shape disables box-shadow (it doesn't follow the
-      // rotated element) in favor of a filter: drop-shadow() chain, which does
-      // follow the rendered shape. drop-shadow() cannot consume a multi-layer
-      // shadow token, so each layer of --si-sys-color-effects-shadow-30 is
-      // applied as its own drop-shadow(). The layer geometry is the same in
-      // every theme, only the opacity differs between light and dark.
-      // drop-shadow() takes a standard deviation, so the blur is half the
-      // box-shadow blur radius.
+      // Spike uses drop-shadow() per shadow-30 layer (box-shadow ignores its
+      // shape); blur is halved since drop-shadow() takes a std deviation.
       'popover--elevation-filter':
-        drop-shadow(0px 2px 3px rgb(from var(--si-ref-color-main-brand-black) r g b / 0.14))
-        drop-shadow(0px -0.25px 1px rgb(from var(--si-ref-color-main-brand-black) r g b / 0.08)),
+        drop-shadow(0px 2px 3px rgb(from $shadow-black r g b / 0.14))
+        drop-shadow(0px -0.25px 1px rgb(from $shadow-black r g b / 0.08)),
       'popover--elevation-filter--dark':
-        drop-shadow(0px 2px 3px rgb(from var(--si-ref-color-main-brand-black) r g b / 0.6))
-        drop-shadow(0px -0.25px 1px rgb(from var(--si-ref-color-main-brand-black) r g b / 0.2)),
+        drop-shadow(0px 2px 3px rgb(from $shadow-black r g b / 0.6))
+        drop-shadow(0px -0.25px 1px rgb(from $shadow-black r g b / 0.2)),
       'popover-close--color': sys.$si-sys-color-text-secondary,
       'popover-close-button--background': transparent,
       'popover-close-button--background--active':

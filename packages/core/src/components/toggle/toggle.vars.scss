@@ -218,12 +218,11 @@
       'toggle-switch--opacity': 0.5,
     )
   );
-  // Thumb positions derived from the switch geometry so the thumb keeps the
-  // same inset on every side in each density.
+  // Derived from track geometry for an equal thumb inset in every density.
+  // prettier-ignore
   @include cv.define-vars(
     (
-      // The thumb sits inside the track border, so subtract its width to get
-      // an inset of (track height - thumb height) / 2 from the outer edge.
+      // Minus border: the thumb is positioned inside the track border.
       'toggle-slider--left':
         calc(
           (
@@ -232,7 +231,7 @@
             ) /
             2 - #{cv.get-var('toggle-slider--border-width')}
         ),
-      // Centres the thumb: (track width - thumb width) / 2 - inset.
+      // Centres the indeterminate thumb.
       'toggle-slider--transform':
         translateX(
           calc(
