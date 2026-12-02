@@ -116,7 +116,12 @@ export class ToggleButton
   override connectedCallback() {
     super.connectedCallback?.();
     this.updateHasText();
-    this.textObserver = new MutationObserver(() => this.updateHasText());
+
+    if (typeof MutationObserver === 'undefined') {
+      return;
+    }
+
+    this.textObserver ??= new MutationObserver(() => this.updateHasText());
     this.textObserver.observe(this.hostElement, {
       childList: true,
       characterData: true,
@@ -128,7 +133,6 @@ export class ToggleButton
 
   override disconnectedCallback() {
     this.textObserver?.disconnect();
-    this.textObserver = undefined;
     super.disconnectedCallback?.();
   }
 
