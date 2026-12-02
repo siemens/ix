@@ -7,7 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { h } from '@stencil/core';
+import { h, type VNode } from '@stencil/core';
 import { isHttpUrl, isSvgDataUrl } from './condition-checks';
 
 export const a11yBoolean = (value: boolean | undefined) =>
@@ -258,7 +258,7 @@ export const HOST_DESCRIPTION_SLOT = 'host-description';
  * Slot for the {@link syncDescription} element; pair with the `a11y.host-description` SCSS mixin.
  * Rendered here so Stencil doesn't list it as public API. `onChange` re-syncs if a framework removes it.
  */
-export const renderHostDescriptionSlot = (onChange: () => void) =>
+export const renderHostDescriptionSlot = (onChange: () => void): VNode =>
   h('slot', { name: HOST_DESCRIPTION_SLOT, onSlotchange: onChange });
 
 let descriptionId = 0;
