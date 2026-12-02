@@ -12,11 +12,20 @@
 @use './chat-trace-item.vars';
 @use 'mixins/component-vars' as cv;
 
+@mixin show-chevron {
+  .state-icon {
+    opacity: 0;
+  }
+
+  .chevron {
+    opacity: 1;
+  }
+}
+
 :host {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: cv.get-var('chat-trace-item--gap');
   min-width: 0;
   color: cv.get-var('chat-trace-item--color');
   font: cv.get-var('chat-trace-item--font');
@@ -43,33 +52,32 @@
   .toggle {
     cursor: pointer;
 
-    @include hover.hover {
-      color: cv.get-var('chat-trace-item--color--hover');
-
-      .chevron {
-        opacity: 1;
-      }
-    }
-
     @include hover.focus-visible {
       outline: cv.get-var('chat-trace-item--outline-width--focus') solid
         cv.get-var('chat-trace-item--outline-color--focus');
       outline-offset: cv.get-var('chat-trace-item--outline-offset--focus');
-
-      .chevron {
-        opacity: 1;
-      }
     }
   }
 
   .marker {
-    display: inline-flex;
+    display: inline-grid;
     flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
+    place-items: center;
     width: cv.get-var('chat-trace-item-marker--size');
     height: cv.get-var('chat-trace-item-marker--size');
     color: cv.get-var('chat-trace-item-marker--color');
+  }
+
+  .state-icon,
+  .chevron {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    transition: opacity var(--theme-default-time) ease-in-out,
+      transform var(--theme-default-time) ease-in-out;
+  }
+
+  .chevron {
+    opacity: 0;
   }
 
   .label {
@@ -89,31 +97,39 @@
     border: 0;
   }
 
-  .chevron {
-    flex: 0 0 auto;
-    opacity: 0;
-    transition: opacity var(--theme-default-time) ease-in-out,
-      transform var(--theme-default-time) ease-in-out;
-  }
-
-  .chevron.expanded {
-    transform: rotate(90deg);
-  }
-
   .detail {
     display: flex;
     flex-direction: column;
     gap: cv.get-var('chat-trace-item-detail--gap');
     min-width: 0;
+    padding-block-start: cv.get-var(
+      'chat-trace-item-detail--padding-block-start'
+    );
     padding-inline-start: calc(
       #{cv.get-var('chat-trace-item-marker--size')} + #{cv.get-var(
           'chat-trace-item-summary--gap'
         )}
     );
+    padding-inline-end: cv.get-var(
+      'chat-trace-item-detail--padding-inline-end'
+    );
   }
 
   .detail[hidden] {
     display: none;
+  }
+}
+
+:host(.is-expanded) .chevron {
+  transform: rotate(90deg);
+}
+
+// The chevron replaces the marker icon on hover and on keyboard focus.
+// A running item keeps its spinner as progress indicator.
+:host(:not(.state-running)) {
+  .toggle:hover,
+  .toggle:focus-visible {
+    @include show-chevron;
   }
 }
 
@@ -150,16 +166,19 @@
   color: cv.get-var('chat-trace-item--color--running');
 }
 
-:host(.state-warning) .marker {
-  color: cv.get-var('chat-trace-item-marker--color--warning');
+:host(:not(.state-warning):not(.state-failed)) .toggle:hover {
+  color: cv.get-var('chat-trace-item--color--hover');
 }
 
+:host(.state-warning) .summary {
+  color: cv.get-var('chat-trace-item--color--warning');
+}
+
+:host(.state-failed) .summary {
+  color: cv.get-var('chat-trace-item--color--failed');
+}
+
+:host(.state-warning) .marker,
 :host(.state-failed) .marker {
-  color: cv.get-var('chat-trace-item-marker--color--failed');
-}
-
-@media (hover: none) {
-  :host .chevron {
-    opacity: 1;
-  }
+  color: inherit;
 }

@@ -28,8 +28,8 @@ regressionTest(
   'accessibility with summary',
   async ({ mount, page, makeAxeBuilder }) => {
     await mount(`
-      <ix-chat-activity-trace summary="Answer generated from 3 sources" expanded>
-        <span slot="summary-meta">12s</span>
+      <ix-chat-activity-trace expanded>
+        <span slot="summary">Answer generated from 3 sources · 12s</span>
         ${items}
       </ix-chat-activity-trace>
     `);
@@ -63,7 +63,6 @@ regressionTest(
   async ({ mount, page }) => {
     await mount(`
       <ix-chat-activity-trace summary="Answer generated from 3 sources">
-        <span slot="summary-meta">12s</span>
         ${items}
       </ix-chat-activity-trace>
     `);
@@ -78,7 +77,7 @@ regressionTest(
       });
 
     const summary = page.getByRole('button', {
-      name: 'Answer generated from 3 sources 12s',
+      name: 'Answer generated from 3 sources',
     });
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('listitem')).toHaveCount(0);
@@ -205,5 +204,77 @@ regressionTest(
           - button "Read page.tsx, completed"
         - listitem: Generate answer, running
     `);
+  }
+);
+
+regressionTest(
+  'uses the summary slot instead of the summary property',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-chat-activity-trace summary="Fallback">${items}</ix-chat-activity-trace>
+    `);
+    await expect(page.getByRole('button', { name: 'Fallback' })).toBeVisible();
+
+    await page
+      .locator('ix-chat-activity-trace')
+      .evaluate((element: HTMLIxChatActivityTraceElement) => {
+        element.summary = undefined;
+        const summary = document.createElement('span');
+        summary.slot = 'summary';
+        summary.innerHTML = '<strong>2 files updated</strong> · 12 seconds';
+        element.prepend(summary);
+      });
+
+    const toggle = page.getByRole('button', {
+      name: '2 files updated · 12 seconds',
+    });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('listitem')).toHaveCount(0);
+
+    await toggle.click();
+    await expect(page.getByRole('listitem')).toHaveCount(3);
+
+    await page
+      .locator('[slot="summary"]')
+      .evaluate((element) => element.remove());
+    await expect(toggle).toBeHidden();
+    await expect(page.getByRole('listitem')).toHaveCount(3);
+  }
+);
+
+regressionTest(
+  'supports nested Trace items',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`
+      <ix-chat-activity-trace>
+        <ix-chat-trace-item label="Explore files" expanded>
+          <ix-chat-activity-trace>
+            <ix-chat-trace-item label="Read globals.css"></ix-chat-trace-item>
+            <ix-chat-trace-item label="Read page.tsx"></ix-chat-trace-item>
+          </ix-chat-activity-trace>
+        </ix-chat-trace-item>
+        <ix-chat-trace-item label="Generate answer"></ix-chat-trace-item>
+      </ix-chat-activity-trace>
+    `);
+
+    await expect(page.getByRole('list')).toHaveCount(2);
+    await expect(page.getByRole('listitem')).toHaveCount(4);
+    await expect(
+      page.getByRole('button', { name: /Explore files/ })
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    const connectors = await page
+      .locator('ix-chat-trace-item')
+      .evaluateAll((elements) =>
+        elements.map(
+          (element) => getComputedStyle(element, '::after').content !== 'none'
+        )
+      );
+    expect(connectors).toEqual([true, true, false, false]);
+
+    const results = await makeAxeBuilder()
+      .include('ix-chat-activity-trace')
+      .analyze();
+    expect(results.violations).toEqual([]);
   }
 );

@@ -119,7 +119,9 @@ regressionTest(
         - listitem: Read page.tsx, failed
     `);
     await expect(page.getByRole('button')).toHaveCount(0);
-    await expect(page.locator('[aria-expanded]')).toHaveCount(0);
+    await expect(
+      page.locator('ix-chat-trace-item').locator('[aria-expanded]')
+    ).toHaveCount(0);
     await expect(
       page.locator('ix-chat-trace-item').locator('.chevron')
     ).toHaveCount(0);
@@ -245,7 +247,7 @@ regressionTest(
 );
 
 regressionTest(
-  'shows the chevron on hover and keyboard focus only',
+  'replaces the marker icon with the chevron on hover and keyboard focus only',
   async ({ mount, page }) => {
     await mount(`
       <ix-chat-activity-trace>
@@ -253,19 +255,46 @@ regressionTest(
       </ix-chat-activity-trace>
     `);
     const toggle = page.getByRole('button', { name: 'Read page.tsx' });
-    const chevron = page.locator('ix-chat-trace-item').locator('.chevron');
+    const item = page.locator('ix-chat-trace-item');
+    const icon = item.locator('.state-icon');
+    const chevron = item.locator('.chevron');
 
+    await expect(icon).toHaveCSS('opacity', '1');
     await expect(chevron).toHaveCSS('opacity', '0');
 
     await toggle.hover();
+    await expect(icon).toHaveCSS('opacity', '0');
     await expect(chevron).toHaveCSS('opacity', '1');
 
     await page.mouse.move(0, 400);
+    await expect(icon).toHaveCSS('opacity', '1');
     await expect(chevron).toHaveCSS('opacity', '0');
 
     await page.keyboard.press('Tab');
     await expect(toggle).toBeFocused();
     await expect(chevron).toHaveCSS('opacity', '1');
+
+    await page.keyboard.press('Enter');
+    await toggle.blur();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(icon).toHaveCSS('opacity', '1');
+    await expect(chevron).toHaveCSS('opacity', '0');
+  }
+);
+
+regressionTest(
+  'keeps the spinner of a running Trace item on hover and while expanded',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-chat-activity-trace>
+        <ix-chat-trace-item label="Reading page.tsx" state="running" expanded><p>Detail</p></ix-chat-trace-item>
+      </ix-chat-activity-trace>
+    `);
+    const item = page.locator('ix-chat-trace-item');
+
+    await page.getByRole('button', { name: 'Reading page.tsx' }).hover();
+    await expect(item.locator('.state-icon')).toHaveCSS('opacity', '1');
+    await expect(item.locator('.chevron')).toHaveCSS('opacity', '0');
   }
 );
 

@@ -31,11 +31,10 @@ const expanded = ref(true);
     <IxChatAiMessage>
       <IxChatActivityTrace
         slot="trace"
-        summary="Analyzed compressor data"
         :expanded="expanded"
         @expandedChange="expanded = $event.detail"
       >
-        <span slot="summary-meta">4 steps, 12 s</span>
+        <span slot="summary">Analyzed compressor data · 4 steps · 12 s</span>
         <IxChatTraceItem label="Searched maintenance logs" :icon="iconSearch">
           <IxChatTraceItemSection heading="Asset">
             <IxPill variant="neutral" outline>Compressor C-12</IxPill>
@@ -44,10 +43,18 @@ const expanded = ref(true);
             <p>Found 3 vibration alarms in the last 7 days.</p>
           </IxChatTraceItemSection>
         </IxChatTraceItem>
-        <IxChatTraceItem
-          label="Read vibration-trend.csv"
-          :icon="iconDocument"
-        ></IxChatTraceItem>
+        <IxChatTraceItem label="Explored 2 files" :icon="iconSearch" expanded>
+          <IxChatActivityTrace>
+            <IxChatTraceItem
+              label="Read vibration-trend.csv"
+              :icon="iconDocument"
+            ></IxChatTraceItem>
+            <IxChatTraceItem
+              label="Read alarm-history.csv"
+              :icon="iconDocument"
+            ></IxChatTraceItem>
+          </IxChatActivityTrace>
+        </IxChatTraceItem>
         <IxChatTraceItem
           label="Read service-schedule.xlsx"
           :icon="iconDocument"

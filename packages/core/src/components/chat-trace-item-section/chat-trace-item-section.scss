@@ -41,7 +41,7 @@
     text-align: start;
 
     @include hover.hover {
-      color: cv.get-var('chat-trace-item-section--color');
+      color: cv.get-var('chat-trace-item-section--color--hover');
     }
 
     @include hover.focus-visible {

@@ -17,14 +17,14 @@
 :host {
   @include cv.define-vars(
     (
-      'chat-trace-item-section--color': sys.$si-sys-color-text-primary,
+      'chat-trace-item-section--color': sys.$si-sys-color-text-secondary,
+      'chat-trace-item-section--color--hover': sys.$si-sys-color-text-primary,
       'chat-trace-item-section-heading--color': sys.$si-sys-color-text-secondary,
       'chat-trace-item-section--outline-color--focus':
         sys.$si-sys-color-effects-focus,
-      'chat-trace-item-section--gap': sys.$si-sys-sizing-spacing-y-20,
-      'chat-trace-item-section--font': sys.$si-sys-typography-body,
-      'chat-trace-item-section-heading--font':
-        sys.$si-sys-typography-body-sm-sbold,
+      'chat-trace-item-section--gap': sys.$si-sys-sizing-spacing-y-40,
+      'chat-trace-item-section--font': sys.$si-sys-typography-body-paragraph,
+      'chat-trace-item-section-heading--font': sys.$si-sys-typography-h6,
       'chat-trace-item-section-heading--gap': sys.$si-sys-sizing-spacing-x-20,
       'chat-trace-item-section-heading--border-radius':
         sys.$si-sys-sizing-border-radius-xs,

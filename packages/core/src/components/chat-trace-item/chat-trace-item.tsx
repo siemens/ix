@@ -39,7 +39,10 @@ import {
  * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
  *
  * Without detail content the item is rendered as static text. With detail content the label becomes a
- * toggle button that shows and hides the detail.
+ * toggle button that shows and hides the detail. On hover and on keyboard focus, a
+ * chevron replaces the marker icon (a running item keeps its spinner).
+ *
+ * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
  * If the detail is hidden while it has focus, focus moves to the toggle button.
  *
  * While the AI works and nothing specific is running, show a single running Trace item with a generic
@@ -47,7 +50,8 @@ import {
  * explanatory label such as "Stopped".
  *
  * @since 6.1.0
- * @slot - Detail of the step. Use one `ix-chat-trace-item-section` per unit of data (each input, the output, key findings).
+ * @slot - Detail of the step. Use one `ix-chat-trace-item-section` per unit of data (each input, the output, key findings),
+ * or a nested `ix-chat-activity-trace` for sub-steps.
  */
 @Component({
   tag: 'ix-chat-trace-item',
@@ -182,7 +186,7 @@ export class ChatTraceItem {
     }
   }
 
-  private renderMarker() {
+  private renderStateIcon() {
     if (this.state === 'running') {
       return <ix-spinner class="spinner" size="xs"></ix-spinner>;
     }
@@ -194,13 +198,20 @@ export class ChatTraceItem {
           ? iconError
           : (this.icon ?? iconCircleDot);
 
-    return <ix-icon class="icon" name={name} size="16"></ix-icon>;
+    return <ix-icon class="icon" name={name} size="20"></ix-icon>;
   }
 
   private renderSummary() {
     return [
       <span class="marker" aria-hidden="true">
-        {this.renderMarker()}
+        <span class="state-icon">{this.renderStateIcon()}</span>
+        {this.hasDetail && (
+          <ix-icon
+            class="chevron"
+            name={iconChevronRightSmall}
+            size="20"
+          ></ix-icon>
+        )}
       </span>,
       <span class="label" aria-hidden="true">
         {this.label}
@@ -221,6 +232,7 @@ export class ChatTraceItem {
         class={{
           [`state-${this.state}`]: true,
           'has-detail': this.hasDetail,
+          'is-expanded': isExpanded,
         }}
       >
         {this.hasDetail ? (
@@ -233,12 +245,6 @@ export class ChatTraceItem {
             onClick={() => this.toggle()}
           >
             {this.renderSummary()}
-            <ix-icon
-              class={{ chevron: true, expanded: isExpanded }}
-              name={iconChevronRightSmall}
-              size="16"
-              aria-hidden="true"
-            ></ix-icon>
           </button>
         ) : (
           <div class="summary">{this.renderSummary()}</div>

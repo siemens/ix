@@ -15,20 +15,26 @@ import {
   EventEmitter,
   Host,
   Prop,
+  State,
   h,
 } from '@stencil/core';
 import { a11yBoolean } from '../utils/a11y';
-import { hasFocusInDefaultSlot } from '../utils/shadow-dom';
+import {
+  hasFocusInDefaultSlot,
+  hasNamedSlotContent,
+  isContentNode,
+} from '../utils/shadow-dom';
 
 /**
  * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
  * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
  *
- * Without `summary` the Trace items are shown flat without a header (e.g. while the response is running).
- * Once `summary` is set, a toggle header shows the Trace summary and controls the visibility of the
- * Trace items, e.g. set `summary` and `expanded="false"` when the response is complete.
+ * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
+ * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
+ * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+ * `expanded="false"` when the response is complete.
  * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
- * (e.g. a header from the start of the response), set `expanded` together with `summary`.
+ * (e.g. a header from the start of the response), set `expanded` together with the summary.
  * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
  *
  * The component is controlled and has no orchestration logic: the application decides when to show the
@@ -39,9 +45,13 @@ import { hasFocusInDefaultSlot } from '../utils/shadow-dom';
  * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
  * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
  *
+ * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+ * detail of an `ix-chat-trace-item`.
+ *
  * @since 6.1.0
  * @slot - Trace items (`ix-chat-trace-item`)
- * @slot summary-meta - Optional metadata shown next to the summary, e.g. the duration or number of steps
+ * @slot summary - Custom Trace summary content, e.g. text with metadata such as the duration or number of steps.
+ * Replaces the `summary` property. The content is part of the toggle button, so do not place interactive elements in it.
  */
 @Component({
   tag: 'ix-chat-activity-trace',
@@ -52,7 +62,8 @@ export class ChatActivityTrace {
   /**
    * Trace summary, e.g. "Answer generated from 3 sources".
    * If set, a toggle header is shown that controls the visibility of the Trace items.
-   * If not set, the Trace items are always shown without a header.
+   * If neither this property nor the `summary` slot is set, the Trace items are always shown without a header.
+   * Content in the `summary` slot takes precedence.
    */
   @Prop() summary?: string;
 
@@ -70,12 +81,29 @@ export class ChatActivityTrace {
 
   @Element() hostElement!: HTMLIxChatActivityTraceElement;
 
+  @State() hasSummarySlot = false;
+
   private toggleButton?: HTMLButtonElement;
   private itemsContainer?: HTMLDivElement;
   private moveFocusToToggle = false;
 
+  componentWillLoad() {
+    this.hasSummarySlot = hasNamedSlotContent(this.hostElement, 'summary');
+  }
+
+  private hasSummary() {
+    return !!this.summary || this.hasSummarySlot;
+  }
+
   private isListVisible() {
-    return !this.summary || this.expanded;
+    return !this.hasSummary() || this.expanded;
+  }
+
+  private handleSummarySlotChange(event: Event) {
+    const slot = event.target as HTMLSlotElement;
+    this.hasSummarySlot = slot
+      .assignedNodes()
+      .some((node) => isContentNode(node));
   }
 
   componentWillRender() {
@@ -103,33 +131,35 @@ export class ChatActivityTrace {
   }
 
   render() {
-    const hasSummary = !!this.summary;
+    const hasSummary = this.hasSummary();
     const isListVisible = this.isListVisible();
 
     return (
       <Host class={{ 'has-summary': hasSummary }}>
         <div class="header" hidden={!hasSummary}>
-          {hasSummary && (
-            <button
-              type="button"
-              class="toggle"
-              ref={(ref) => (this.toggleButton = ref)}
-              aria-expanded={a11yBoolean(this.expanded)}
-              aria-controls="items"
-              onClick={() => this.toggle()}
-            >
-              <ix-icon
-                class={{ chevron: true, expanded: this.expanded }}
-                name={iconChevronRightSmall}
-                size="16"
-                aria-hidden="true"
-              ></ix-icon>
-              <span class="summary">{this.summary}</span>{' '}
-              <span class="meta">
-                <slot name="summary-meta"></slot>
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            class="toggle"
+            ref={(ref) => (this.toggleButton = ref)}
+            aria-expanded={a11yBoolean(this.expanded)}
+            aria-controls="items"
+            onClick={() => this.toggle()}
+          >
+            <ix-icon
+              class={{ chevron: true, expanded: this.expanded }}
+              name={iconChevronRightSmall}
+              size="20"
+              aria-hidden="true"
+            ></ix-icon>
+            <span class="summary">
+              <slot
+                name="summary"
+                onSlotchange={(event) => this.handleSummarySlotChange(event)}
+              >
+                {this.summary}
+              </slot>
+            </span>
+          </button>
         </div>
         <div
           id="items"
