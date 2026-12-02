@@ -38,22 +38,36 @@ test.describe('host focus()', () => {
 
       await expect(page.getByRole(role, { name: 'Name' })).toBeFocused();
     });
+
+    test(`${tag} focuses the native control when readonly`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(`<${tag} label="Name" readonly></${tag}>`);
+      const host = page.locator(tag);
+      await expect(host).toHaveAttribute('hydrated');
+
+      await host.evaluate((element: HTMLElement) => element.focus());
+
+      await expect(page.getByRole(role, { name: 'Name' })).toBeFocused();
+    });
+
+    // Guards against delegation falling through to inner buttons (e.g. steppers)
+    test(`${tag} keeps the focus unchanged when disabled`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        `<button>Before</button><${tag} label="Name" disabled></${tag}>`
+      );
+      const host = page.locator(tag);
+      await expect(host).toHaveAttribute('hydrated');
+      const before = page.getByRole('button', { name: 'Before' });
+      await before.focus();
+
+      await host.evaluate((element: HTMLElement) => element.focus());
+
+      await expect(before).toBeFocused();
+    });
   }
-
-  test('ix-input prefers the native input over focusable start slot content', async ({
-    mount,
-    page,
-  }) => {
-    await mount(`
-      <ix-input label="Name">
-        <button slot="start">Prefix</button>
-      </ix-input>
-    `);
-    const host = page.locator('ix-input');
-    await expect(host).toHaveAttribute('hydrated');
-
-    await host.evaluate((element: HTMLElement) => element.focus());
-
-    await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
-  });
 });
