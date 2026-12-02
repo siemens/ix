@@ -1117,6 +1117,91 @@ regressionTest.describe('accessible name', () => {
   );
 
   regressionTest(
+    'uses aria-label and img alt of referenced elements',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="a" aria-label="Delete item"></h2>
+        <h2 id="b"><img alt="Logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /> App</h2>
+        <ix-modal aria-labelledby="a b"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Delete item Logo App' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'follows replacement of a referenced element while open',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">Before</h2>
+        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+      await page.evaluate(() => {
+        const next = document.createElement('h2');
+        next.id = 't';
+        next.textContent = 'Replaced';
+        document.querySelector('#t')!.replaceWith(next);
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Replaced' })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document.querySelector('#t')!.textContent = 'Edited';
+      });
+      await expect(page.getByRole('dialog', { name: 'Edited' })).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'has the current name on the dialog when native show is called',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-header>Old</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+      await close(page);
+
+      const nameAtShow = await page.evaluate(async () => {
+        const modal = document.querySelector('ix-modal') as HTMLIxModalElement;
+        modal.querySelector('ix-modal-header')!.textContent = 'New';
+        const dialog = modal.shadowRoot!.querySelector('dialog')!;
+        let name: string | null = null;
+        const original = dialog.showModal.bind(dialog);
+        dialog.showModal = () => {
+          name = dialog.getAttribute('aria-label');
+          original();
+        };
+        await modal.showModal();
+        return name;
+      });
+
+      expect(nameAtShow).toBe('New');
+    }
+  );
+
+  regressionTest(
+    'keeps following header changes after an open modal is moved',
+    async ({ mount, page }) => {
+      await mount(
+        `<div id="a"></div><div id="b"></div>
+         <div id="a2"><ix-modal is-non-blocking><ix-modal-header>Before</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal></div>`
+      );
+      await open(page);
+      await page.evaluate(() => {
+        document
+          .querySelector('#b')!
+          .appendChild(document.querySelector('ix-modal')!);
+      });
+      await page.evaluate(() => {
+        document.querySelector('ix-modal-header')!.textContent = 'After';
+      });
+
+      await expect(page.getByRole('dialog', { name: 'After' })).toBeVisible();
+    }
+  );
+
+  regressionTest(
     'resolves ariaLabelledby passed to showModal',
     async ({ mount, page }) => {
       await mount(`<h2 id="t">Configured title</h2>`);

@@ -97,6 +97,7 @@ export class Modal {
   @State() accessibleName?: string;
 
   private nameObserver?: MutationObserver;
+  private observedLabels: Element[] = [];
 
   get dialog() {
     return this.hostElement.shadowRoot!.querySelector('dialog');
@@ -174,9 +175,38 @@ export class Modal {
       .filter((element): element is HTMLElement => element !== null);
   }
 
+  private getTextAlternative(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent ?? '';
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return '';
+    }
+
+    const element = node as Element;
+    const label = element.getAttribute('aria-label')?.trim();
+    if (label) {
+      return label;
+    }
+
+    if (element.matches('img, area, input[type="image"]')) {
+      const alt = element.getAttribute('alt')?.trim();
+      if (alt) {
+        return alt;
+      }
+    }
+
+    return Array.from(element.childNodes)
+      .map((child) => this.getTextAlternative(child))
+      .join(' ');
+  }
+
   private getTextContent(elements: Element[]) {
     return elements
-      .map((element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim())
+      .map((element) =>
+        this.getTextAlternative(element).replace(/\s+/g, ' ').trim()
+      )
       .filter(Boolean)
       .join(' ');
   }
@@ -197,14 +227,42 @@ export class Modal {
 
   private observeAccessibleName() {
     this.nameObserver?.disconnect();
-    const observer = new MutationObserver(() => this.updateAccessibleName());
+    const observer = new MutationObserver(() => {
+      this.updateAccessibleName();
+
+      // Referenced labels may have been inserted or replaced
+      const current = this.getReferencedElements();
+      const changed =
+        current.length !== this.observedLabels.length ||
+        current.some((element, i) => element !== this.observedLabels[i]);
+      if (changed) {
+        this.observeAccessibleName();
+      }
+    });
     this.nameObserver = observer;
 
-    const options = { childList: true, characterData: true, subtree: true };
+    const options = {
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['aria-label', 'alt'],
+      subtree: true,
+    };
     observer.observe(this.hostElement, options);
-    this.getReferencedElements().forEach((element) =>
+
+    this.observedLabels = this.getReferencedElements();
+    this.observedLabels.forEach((element) =>
       observer.observe(element, options)
     );
+
+    if (this.ariaAttributes['aria-labelledby']) {
+      observer.observe(this.hostElement.getRootNode(), {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['id'],
+      });
+    }
   }
 
   private stopObservingAccessibleName() {
@@ -298,6 +356,13 @@ export class Modal {
       this.updateAccessibleName();
       this.observeAccessibleName();
 
+      // Render is async; set the name now so it is current when focus moves
+      if (this.accessibleName) {
+        dialog.setAttribute('aria-label', this.accessibleName);
+      } else {
+        dialog.removeAttribute('aria-label');
+      }
+
       if (this.isNonBlocking) {
         dialog.show();
       } else {
@@ -348,6 +413,13 @@ export class Modal {
   componentWillLoad() {
     this.ariaAttributes = a11yHostAttributes(this.hostElement);
     this.updateAccessibleName();
+  }
+
+  connectedCallback() {
+    if (this.modalVisible) {
+      this.updateAccessibleName();
+      this.observeAccessibleName();
+    }
   }
 
   disconnectedCallback() {
