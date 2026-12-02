@@ -204,6 +204,10 @@ regressionTest(
       <ix-toggle id="indeterminate" indeterminate></ix-toggle>
     `);
 
+    for (const id of ['off', 'on', 'indeterminate']) {
+      await expect(page.locator(`#${id}`)).toHaveAttribute('hydrated');
+    }
+
     const insets = (id: string) =>
       page.locator(`#${id}`).evaluate((host) => {
         const track = host.shadowRoot!.querySelector('.switch')!;

@@ -14,15 +14,47 @@ const validationStates = [
   { name: 'warning', className: 'ix-warning' },
 ];
 
+const fieldsMarkup = (className: string, suffix = '') => `
+  <ix-input label="Input${suffix}" class="${className}"></ix-input>
+  <ix-textarea label="Textarea${suffix}" class="${className}"></ix-textarea>
+  <ix-number-input label="Number${suffix}" class="${className}"></ix-number-input>
+`;
+
+const statesMarkup = (states: typeof validationStates) =>
+  states
+    .map(({ name, className }) => fieldsMarkup(className, ` ${name}`))
+    .join('');
+
+regressionTest('renders', async ({ mount, page }) => {
+  await mount(statesMarkup(validationStates));
+
+  for (const tag of ['ix-input', 'ix-textarea', 'ix-number-input']) {
+    const hosts = page.locator(tag);
+    await expect(hosts).toHaveCount(validationStates.length);
+    for (const host of await hosts.all()) {
+      await expect(host).toHaveAttribute('hydrated');
+    }
+  }
+});
+
+regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+  // Invalid skipped: aria-errormessage references a hidden element (tracked separately).
+  await mount(
+    statesMarkup(validationStates.filter(({ name }) => name !== 'invalid'))
+  );
+  await expect(page.locator('ix-number-input').last()).toHaveAttribute(
+    'hydrated'
+  );
+
+  const results = await makeAxeBuilder().analyze();
+  expect(results.violations).toEqual([]);
+});
+
 for (const { name, className } of validationStates) {
   regressionTest(
     `${name} text fields use the focus background while focused and not hovered`,
     async ({ mount, page }) => {
-      await mount(`
-        <ix-input label="Input" class="${className}"></ix-input>
-        <ix-textarea label="Textarea" class="${className}"></ix-textarea>
-        <ix-number-input label="Number" class="${className}"></ix-number-input>
-      `);
+      await mount(fieldsMarkup(className));
 
       const resolveBackground = (token: string) =>
         page.evaluate((value) => {

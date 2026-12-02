@@ -7,6 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+@use 'tokens/system' as sys;
 @use 'mixins/text-truncation';
 @use 'mixins/fonts';
 @use 'mixins/shadow-dom/component';
@@ -58,6 +59,11 @@
 
     .icon-toggle {
       display: flex;
+      align-items: center;
+      justify-content: center;
+      // Keeps the 24px click target with the 20px chevron.
+      min-width: #{sys.$si-sys-sizing-icon-lg};
+      min-height: #{sys.$si-sys-sizing-icon-lg};
       outline: none;
 
       &:focus-visible {
