@@ -48,12 +48,8 @@ SPDX-License-Identifier: MIT
   <body>
     <main class="chat-visual-page">
       <ix-chat-ai-message>
-        <ix-chat-activity-trace
-          slot="trace"
-          summary="Analyzed compressor data"
-          expanded
-        >
-          <span slot="summary-meta">4 steps, 12 s</span>
+        <ix-chat-activity-trace slot="trace" expanded>
+          <span slot="summary">Analyzed compressor data · 5 steps · 12 s</span>
           <ix-chat-trace-item
             label="Searched maintenance logs"
             icon="search"
@@ -65,6 +61,18 @@ SPDX-License-Identifier: MIT
             <ix-chat-trace-item-section heading="Output" collapsible expanded>
               <p>Found 3 vibration alarms in the last 7 days.</p>
             </ix-chat-trace-item-section>
+          </ix-chat-trace-item>
+          <ix-chat-trace-item label="Explored 2 files" icon="search" expanded>
+            <ix-chat-activity-trace>
+              <ix-chat-trace-item
+                label="Read alarm-history.csv"
+                icon="document"
+              ></ix-chat-trace-item>
+              <ix-chat-trace-item
+                label="Read pump-history.csv"
+                icon="document"
+              ></ix-chat-trace-item>
+            </ix-chat-activity-trace>
           </ix-chat-trace-item>
           <ix-chat-trace-item
             label="Reading vibration-trend.csv"

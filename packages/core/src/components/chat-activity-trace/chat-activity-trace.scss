@@ -42,6 +42,10 @@
     text-align: start;
     cursor: pointer;
 
+    @include hover.hover {
+      color: cv.get-var('chat-activity-trace-header--color--hover');
+    }
+
     @include hover.focus-visible {
       outline: cv.get-var('chat-activity-trace--outline-width--focus') solid
         cv.get-var('chat-activity-trace--outline-color--focus');
@@ -52,13 +56,6 @@
   .summary {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-
-  .meta {
-    display: inline-flex;
-    align-items: center;
-    gap: cv.get-var('chat-activity-trace-header--gap');
-    color: cv.get-var('chat-activity-trace-meta--color');
   }
 
   .chevron {

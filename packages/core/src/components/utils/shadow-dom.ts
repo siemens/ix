@@ -72,6 +72,16 @@ export function hasDefaultSlotContent(host: Element) {
 }
 
 /**
+ * Whether the host has light DOM elements for the named slot.
+ * Use it before the first render, when no `slotchange` has fired yet.
+ */
+export function hasNamedSlotContent(host: Element, name: string) {
+  return Array.from(host.children).some(
+    (child) => child.getAttribute('slot') === name
+  );
+}
+
+/**
  * Whether focus is inside light DOM content assigned to the host's default slot.
  */
 export function hasFocusInDefaultSlot(host: Element) {
