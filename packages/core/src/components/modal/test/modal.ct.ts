@@ -973,7 +973,7 @@ regressionTest.describe('accessible name', () => {
       const scope =
         rootName === 'document'
           ? document
-          : document.getElementById('host')!.shadowRoot!;
+          : document.querySelector('#host')!.shadowRoot!;
       return (
         scope.querySelector('ix-modal') as HTMLIxModalElement
       ).showModal();
@@ -1109,7 +1109,7 @@ regressionTest.describe('accessible name', () => {
         <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
       await open(page);
       await page.evaluate(() => {
-        document.getElementById('t')!.textContent = 'After';
+        document.querySelector('#t')!.textContent = 'After';
       });
 
       await expect(page.getByRole('dialog', { name: 'After' })).toBeVisible();
@@ -1142,7 +1142,7 @@ regressionTest.describe('accessible name', () => {
       await mount(`<div id="host"></div>`);
       await page.evaluate(() => {
         const root = document
-          .getElementById('host')!
+          .querySelector('#host')!
           .attachShadow({ mode: 'open' });
         root.innerHTML = `<h2 id="t">Shadow title</h2><ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`;
       });

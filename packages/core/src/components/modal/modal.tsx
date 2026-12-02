@@ -197,12 +197,13 @@ export class Modal {
 
   private observeAccessibleName() {
     this.nameObserver?.disconnect();
-    this.nameObserver = new MutationObserver(() => this.updateAccessibleName());
+    const observer = new MutationObserver(() => this.updateAccessibleName());
+    this.nameObserver = observer;
 
     const options = { childList: true, characterData: true, subtree: true };
-    this.nameObserver.observe(this.hostElement, options);
+    observer.observe(this.hostElement, options);
     this.getReferencedElements().forEach((element) =>
-      this.nameObserver!.observe(element, options)
+      observer.observe(element, options)
     );
   }
 
