@@ -1131,6 +1131,21 @@ regressionTest.describe('accessible name', () => {
   );
 
   regressionTest(
+    'keeps inline word boundaries and skips hidden descendants',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="a">Up<strong>date</strong></h2>
+        <h2 id="b">Delete<span aria-hidden="true"> obsolete</span></h2>
+        <h2 id="c" hidden>Hidden label</h2>
+        <ix-modal aria-labelledby="a b c"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Update Delete Hidden label' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
     'follows replacement of a referenced element while open',
     async ({ mount, page }) => {
       await mount(`<h2 id="t">Before</h2>

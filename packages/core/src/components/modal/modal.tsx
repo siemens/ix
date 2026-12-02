@@ -175,7 +175,16 @@ export class Modal {
       .filter((element): element is HTMLElement => element !== null);
   }
 
-  private getTextAlternative(node: Node): string {
+  private isHiddenDescendant(element: Element) {
+    if (element.matches('[aria-hidden="true"], [hidden]')) {
+      return true;
+    }
+    const style = getComputedStyle(element);
+    return style.display === 'none' || style.visibility === 'hidden';
+  }
+
+  // Referenced roots are used even if hidden; hidden descendants are skipped
+  private getTextAlternative(node: Node, isRoot = true): string {
     if (node.nodeType === Node.TEXT_NODE) {
       return node.textContent ?? '';
     }
@@ -185,6 +194,10 @@ export class Modal {
     }
 
     const element = node as Element;
+    if (!isRoot && this.isHiddenDescendant(element)) {
+      return '';
+    }
+
     const label = element.getAttribute('aria-label')?.trim();
     if (label) {
       return label;
@@ -197,9 +210,14 @@ export class Modal {
       }
     }
 
-    return Array.from(element.childNodes)
-      .map((child) => this.getTextAlternative(child))
-      .join(' ');
+    const text = Array.from(element.childNodes)
+      .map((child) => this.getTextAlternative(child, false))
+      .join('');
+
+    // Only non-inline elements introduce a word boundary
+    return !isRoot && getComputedStyle(element).display !== 'inline'
+      ? ` ${text} `
+      : text;
   }
 
   private getTextContent(elements: Element[]) {
