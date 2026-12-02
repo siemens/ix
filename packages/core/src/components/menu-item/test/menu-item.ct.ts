@@ -8,7 +8,7 @@
  */
 
 import { expect, Locator, Page } from '@playwright/test';
-import { regressionTest } from '@utils/test';
+import { recordClicks, regressionTest } from '@utils/test';
 
 regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
   await mount(`
@@ -398,6 +398,23 @@ for (const [variant, attributes] of [
   );
 }
 
+function getUrlHash(page: Page) {
+  return new URL(page.url()).hash;
+}
+
+async function focusMenuItem(page: Page, name: string) {
+  const item = page.getByRole('menuitem', { name, exact: true });
+  const menuItem = page.locator('ix-menu-item').filter({ has: item });
+
+  // ix-menu sets the item position while initializing its roving tabindex;
+  // focusing before that can be dropped.
+  await expect(menuItem).toHaveAttribute('aria-posinset');
+  await item.focus();
+  await expect(item).toBeFocused();
+  // ix-menu moves the roving tabindex to the focused item
+  await expect(item).toHaveAttribute('tabindex', '0');
+}
+
 regressionTest(
   'activates top-level href item once with Space',
   async ({ mount, page }) => {
@@ -410,40 +427,16 @@ regressionTest(
       </ix-application>
     `);
 
-    const menuItem = page.locator('ix-menu-item').nth(1);
-    const item = menuItem.getByRole('menuitem', { name: 'Item 2' });
-
-    await page.evaluate(() => {
-      const clicks: string[] = [];
-      (window as unknown as { __clicks: string[] }).__clicks = clicks;
-      document
-        .querySelectorAll('ix-menu-item')
-        .forEach((element) =>
-          element.addEventListener('click', () =>
-            clicks.push(element.textContent?.trim() ?? '')
-          )
-        );
-    });
-
-    // ix-menu sets the item position while initializing its roving tabindex;
-    // focusing before that can be dropped.
-    await expect(menuItem).toHaveAttribute('aria-posinset', '2');
-    await item.focus();
-    await expect(item).toBeFocused();
-    // ix-menu moves the roving tabindex to the focused item
-    await expect(item).toHaveAttribute('tabindex', '0');
+    const getClicks = await recordClicks(page.locator('ix-menu-item'));
+    await focusMenuItem(page, 'Item 2');
 
     // Repeated keydown without keyup is sent with `repeat: true`
     await page.keyboard.down(' ');
     await page.keyboard.down(' ');
     await page.keyboard.up(' ');
 
-    await expect.poll(() => new URL(page.url()).hash).toBe('#item-2');
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { __clicks: string[] }).__clicks
-      )
-    ).toEqual(['Item 2']);
+    await expect.poll(() => getUrlHash(page)).toBe('#item-2');
+    expect(await getClicks()).toEqual(['Item 2']);
   }
 );
 
@@ -459,27 +452,8 @@ regressionTest(
       </ix-application>
     `);
 
-    const menuItem = page.locator('ix-menu-item').nth(1);
-    const item = menuItem.getByRole('menuitem', { name: 'Item 2' });
-
-    await page.evaluate(() => {
-      const clicks: string[] = [];
-      (window as unknown as { __clicks: string[] }).__clicks = clicks;
-      document
-        .querySelectorAll('ix-menu-item')
-        .forEach((element) =>
-          element.addEventListener('click', () =>
-            clicks.push(element.textContent?.trim() ?? '')
-          )
-        );
-    });
-
-    // ix-menu sets the item position while initializing its roving tabindex;
-    // focusing before that can be dropped.
-    await expect(menuItem).toHaveAttribute('aria-posinset', '2');
-    await item.focus();
-    await expect(item).toBeFocused();
-    await expect(item).toHaveAttribute('tabindex', '0');
+    const getClicks = await recordClicks(page.locator('ix-menu-item'));
+    await focusMenuItem(page, 'Item 2');
 
     // Repeated keydown without keyup is sent with `repeat: true`
     await page.keyboard.down('Enter');
@@ -488,11 +462,7 @@ regressionTest(
     await page.keyboard.up('Enter');
 
     // Button activation on Enter is synchronous with the keydown
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { __clicks: string[] }).__clicks
-      )
-    ).toEqual(['Item 2']);
+    expect(await getClicks()).toEqual(['Item 2']);
   }
 );
 
@@ -504,13 +474,7 @@ regressionTest(
     const menuItem = page.locator('ix-menu-item');
     await expect(menuItem).toHaveAttribute('hydrated');
 
-    await page.evaluate(() => {
-      const clicks: string[] = [];
-      (window as unknown as { __clicks: string[] }).__clicks = clicks;
-      document
-        .querySelector('ix-menu-item')!
-        .addEventListener('click', () => clicks.push('host'));
-    });
+    const getClicks = await recordClicks(menuItem);
 
     const link = menuItem.getByRole('link', { name: 'Item' });
     await link.focus();
@@ -520,11 +484,7 @@ regressionTest(
     // Enter is the native link activation; a single click proves Space did not activate
     await page.keyboard.press('Enter');
 
-    await expect.poll(() => new URL(page.url()).hash).toBe('#item');
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { __clicks: string[] }).__clicks
-      )
-    ).toEqual(['host']);
+    await expect.poll(() => getUrlHash(page)).toBe('#item');
+    expect(await getClicks()).toEqual(['Item']);
   }
 );

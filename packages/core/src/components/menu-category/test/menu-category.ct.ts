@@ -7,7 +7,13 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { Page } from '@playwright/test';
-import { regressionTest, test, expect } from '@utils/test';
+import {
+  expect,
+  recordClicks,
+  regressionTest,
+  test,
+  viewPorts,
+} from '@utils/test';
 
 const collapsedMenuWithCategory = `
   <ix-application>
@@ -67,20 +73,23 @@ function menuWithCategory(items: string, { expanded = false } = {}) {
   `;
 }
 
+function getCategoryHeader(page: Page) {
+  return page
+    .locator('ix-menu-category')
+    .getByRole('menuitem', { name: 'Category label' });
+}
+
 async function focusCategoryParent(page: Page) {
   const category = page.locator('ix-menu-category');
-  const categoryParent = category.locator('.category-parent');
+  const categoryHeader = getCategoryHeader(page);
 
   // ix-menu sets the item position while initializing its roving tabindex;
   // focusing before that can be dropped.
   await expect(category).toHaveAttribute('aria-posinset', '1');
-  await categoryParent.focus();
-  await expect(categoryParent).toBeFocused();
+  await categoryHeader.focus();
+  await expect(categoryHeader).toBeFocused();
   // ix-menu moves the roving tabindex to the focused category header
-  await expect(categoryParent.getByRole('menuitem')).toHaveAttribute(
-    'tabindex',
-    '0'
-  );
+  await expect(categoryHeader).toHaveAttribute('tabindex', '0');
 }
 
 async function openCategoryAndFocusSecondItem(page: Page) {
@@ -99,24 +108,8 @@ async function openCategoryAndFocusSecondItem(page: Page) {
   return item2;
 }
 
-async function trackMenuItemClicks(page: Page) {
-  await page.evaluate(() => {
-    const clicked: string[] = [];
-    (window as unknown as { clickedItems: string[] }).clickedItems = clicked;
-    document
-      .querySelectorAll('ix-menu-category ix-menu-item')
-      .forEach((item) =>
-        item.addEventListener('click', () =>
-          clicked.push(item.textContent?.trim() ?? '')
-        )
-      );
-  });
-}
-
-function getClickedMenuItems(page: Page) {
-  return page.evaluate(
-    () => (window as unknown as { clickedItems: string[] }).clickedItems
-  );
+function recordMenuItemClicks(page: Page) {
+  return recordClicks(page.locator('ix-menu-category ix-menu-item'));
 }
 
 function getUrlHash(page: Page) {
@@ -587,23 +580,23 @@ for (const key of ['Enter', ' ']) {
         `)
       );
       const category = page.locator('ix-menu-category');
-      await trackMenuItemClicks(page);
+      const getClicks = await recordMenuItemClicks(page);
 
       await openCategoryAndFocusSecondItem(page);
       await page.keyboard.press(key);
 
-      await expect.poll(() => getClickedMenuItems(page)).toEqual(['Item 2']);
+      await expect.poll(() => getClicks()).toEqual(['Item 2']);
       await expect(category.locator('ix-dropdown')).not.toBeVisible();
-      await expect(category.locator('.category-parent')).toBeFocused();
+      await expect(getCategoryHeader(page)).toBeFocused();
       // Checked again after the dropdown closed to rule out a second activation
-      expect(await getClickedMenuItems(page)).toEqual(['Item 2']);
+      expect(await getClicks()).toEqual(['Item 2']);
     }
   );
 
   regressionTest(
     `should activate item in expanded category with "${key}"`,
     async ({ mount, page }) => {
-      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.setViewportSize(viewPorts.lg);
       await mount(
         menuWithCategory(
           `
@@ -614,18 +607,18 @@ for (const key of ['Enter', ' ']) {
         )
       );
       const category = page.locator('ix-menu-category');
-      await trackMenuItemClicks(page);
+      const getClicks = await recordMenuItemClicks(page);
 
       const item2 = await openCategoryAndFocusSecondItem(page);
       await page.keyboard.press(key);
 
-      await expect.poll(() => getClickedMenuItems(page)).toEqual(['Item 2']);
+      await expect.poll(() => getClicks()).toEqual(['Item 2']);
       await expect(category.locator('.menu-items')).toHaveClass(
-        /menu-items--expanded/
+        /\bmenu-items--expanded\b/
       );
       await expect(item2).toBeFocused();
       // Checked again after the category settled to rule out a second activation
-      expect(await getClickedMenuItems(page)).toEqual(['Item 2']);
+      expect(await getClicks()).toEqual(['Item 2']);
     }
   );
 
@@ -636,7 +629,7 @@ for (const key of ['Enter', ' ']) {
       `should follow item href in ${mode} with "${key}"`,
       async ({ mount, page }) => {
         if (expanded) {
-          await page.setViewportSize({ width: 1920, height: 1080 });
+          await page.setViewportSize(viewPorts.lg);
         }
         await mount(
           menuWithCategory(
@@ -709,15 +702,15 @@ regressionTest(
         <ix-menu-item>Item 2</ix-menu-item>
       `)
     );
-    await trackMenuItemClicks(page);
+    const getClicks = await recordMenuItemClicks(page);
 
     const { category, dropdown } = await openCollapsedCategoryDropdown(page);
     await category.getByRole('menuitem', { name: 'Item 2' }).click();
 
-    await expect.poll(() => getClickedMenuItems(page)).toEqual(['Item 2']);
+    await expect.poll(() => getClicks()).toEqual(['Item 2']);
     await expect(dropdown).not.toBeVisible();
     // Checked again after the dropdown closed to rule out a second activation
-    expect(await getClickedMenuItems(page)).toEqual(['Item 2']);
+    expect(await getClicks()).toEqual(['Item 2']);
   }
 );
 
@@ -765,7 +758,7 @@ regressionTest(
 regressionTest(
   'should activate href item once when Space is held down',
   async ({ mount, page }) => {
-    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.setViewportSize(viewPorts.lg);
     await mount(
       menuWithCategory(
         `
@@ -775,7 +768,7 @@ regressionTest(
         { expanded: true }
       )
     );
-    await trackMenuItemClicks(page);
+    const getClicks = await recordMenuItemClicks(page);
 
     await openCategoryAndFocusSecondItem(page);
     // Repeated keydown without keyup is sent with `repeat: true`
@@ -785,7 +778,7 @@ regressionTest(
     await page.keyboard.up(' ');
 
     await expect.poll(() => getUrlHash(page)).toBe('#item-2');
-    expect(await getClickedMenuItems(page)).toEqual(['Item 2']);
+    expect(await getClicks()).toEqual(['Item 2']);
   }
 );
 
@@ -800,13 +793,13 @@ regressionTest(
     );
     const category = page.locator('ix-menu-category');
     const dropdown = category.locator('ix-dropdown');
-    const categoryParent = category.locator('.category-parent');
-    await trackMenuItemClicks(page);
+    const categoryHeader = getCategoryHeader(page);
+    const getClicks = await recordMenuItemClicks(page);
 
     await openCategoryAndFocusSecondItem(page);
     await page.keyboard.down('Enter');
     await expect(dropdown).not.toBeVisible();
-    await expect(categoryParent).toBeFocused();
+    await expect(categoryHeader).toBeFocused();
 
     // Auto-repeated keydowns (`repeat: true`) now reach the category header
     await page.keyboard.down('Enter');
@@ -816,8 +809,8 @@ regressionTest(
     await page.keyboard.up('Enter');
 
     await expect(dropdown).not.toBeVisible();
-    await expect(categoryParent).toBeFocused();
-    expect(await getClickedMenuItems(page)).toEqual(['Item 2']);
+    await expect(categoryHeader).toBeFocused();
+    expect(await getClicks()).toEqual(['Item 2']);
   }
 );
 
@@ -829,7 +822,7 @@ for (const key of ['Enter', ' ']) {
       `should open category without activating the first item when "${key}" is held on the header in ${mode}`,
       async ({ mount, page }) => {
         if (expanded) {
-          await page.setViewportSize({ width: 1920, height: 1080 });
+          await page.setViewportSize(viewPorts.lg);
         }
         await mount(
           menuWithCategory(
@@ -842,7 +835,7 @@ for (const key of ['Enter', ' ']) {
         );
         const category = page.locator('ix-menu-category');
         const item1 = category.getByRole('menuitem', { name: 'Item 1' });
-        await trackMenuItemClicks(page);
+        const getClicks = await recordMenuItemClicks(page);
 
         await focusCategoryParent(page);
         await page.keyboard.down(key);
@@ -856,7 +849,7 @@ for (const key of ['Enter', ' ']) {
         await page.keyboard.up(key);
         await waitForAnimationFrames(page);
 
-        expect(await getClickedMenuItems(page)).toEqual([]);
+        expect(await getClicks()).toEqual([]);
         await expect(item1).toBeFocused();
       }
     );
