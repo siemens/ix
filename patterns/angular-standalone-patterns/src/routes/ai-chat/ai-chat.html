@@ -72,7 +72,7 @@ LICENSE file in the root directory of this source tree.
       (expandedChange)="setExpanded(message.id, $event.detail)"
     >
       @if (message.summaryMeta) {
-      <span slot="summary-meta">{{ message.summaryMeta }}</span>
+      <span slot="summary">{{ message.summary }} · {{ message.summaryMeta }}</span>
       } @for (step of message.steps; track $index) {
       <ix-chat-trace-item
         [label]="step.label"

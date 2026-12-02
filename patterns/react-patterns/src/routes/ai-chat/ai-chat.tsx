@@ -960,7 +960,9 @@ export default function AiChat() {
                 }
               >
                 {message.summaryMeta && (
-                  <span slot="summary-meta">{message.summaryMeta}</span>
+                  <span slot="summary">
+                    {message.summary} · {message.summaryMeta}
+                  </span>
                 )}
                 {message.steps.map((step, index) => (
                   <IxChatTraceItem

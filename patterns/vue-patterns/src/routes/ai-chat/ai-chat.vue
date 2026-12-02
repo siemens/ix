@@ -899,8 +899,8 @@ function removeAttachment(id: number) {
           :expanded="message.expanded"
           @expandedChange="message.expanded = $event.detail"
         >
-          <span v-if="message.summaryMeta" slot="summary-meta">
-            {{ message.summaryMeta }}
+          <span v-if="message.summaryMeta" slot="summary">
+            {{ message.summary }} · {{ message.summaryMeta }}
           </span>
           <IxChatTraceItem
             v-for="(step, index) in message.steps"
