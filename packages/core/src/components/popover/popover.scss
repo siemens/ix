@@ -10,7 +10,10 @@
 @use './popover.vars' as *;
 @use 'mixins/component-vars' as cv;
 
-$spike-shadow-bleed: -16px;
+// Room for the spike shadow outside the clip. Covers shadows up to
+// shadow-40 (about 4px offset + 12px blur, plus about 2.5px for the corner of
+// the rotated square). Larger `--ix-popover--box-shadow` overrides get cut off.
+$spike-shadow-bleed: -24px;
 
 :host {
   dialog.dialog {
