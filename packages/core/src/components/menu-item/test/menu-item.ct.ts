@@ -8,7 +8,7 @@
  */
 
 import { expect, Locator, Page } from '@playwright/test';
-import { regressionTest } from '@utils/test';
+import { recordClicks, regressionTest } from '@utils/test';
 
 regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
   await mount(`
@@ -397,3 +397,94 @@ for (const [variant, attributes] of [
     }
   );
 }
+
+function getUrlHash(page: Page) {
+  return new URL(page.url()).hash;
+}
+
+async function focusMenuItem(page: Page, name: string) {
+  const item = page.getByRole('menuitem', { name, exact: true });
+  const menuItem = page.locator('ix-menu-item').filter({ has: item });
+
+  // ix-menu sets the item position while initializing its roving tabindex;
+  // focusing before that can be dropped.
+  await expect(menuItem).toHaveAttribute('aria-posinset');
+  await item.focus();
+  await expect(item).toBeFocused();
+  // ix-menu moves the roving tabindex to the focused item
+  await expect(item).toHaveAttribute('tabindex', '0');
+}
+
+regressionTest(
+  'activates top-level href item once with Space',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu>
+          <ix-menu-item href="#item-1">Item 1</ix-menu-item>
+          <ix-menu-item href="#item-2">Item 2</ix-menu-item>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    const getClicks = await recordClicks(page.locator('ix-menu-item'));
+    await focusMenuItem(page, 'Item 2');
+
+    // Repeated keydown without keyup is sent with `repeat: true`
+    await page.keyboard.down(' ');
+    await page.keyboard.down(' ');
+    await page.keyboard.up(' ');
+
+    await expect.poll(() => getUrlHash(page)).toBe('#item-2');
+    expect(await getClicks()).toEqual(['Item 2']);
+  }
+);
+
+regressionTest(
+  'activates top-level item once when Enter is held down',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu>
+          <ix-menu-item>Item 1</ix-menu-item>
+          <ix-menu-item>Item 2</ix-menu-item>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    const getClicks = await recordClicks(page.locator('ix-menu-item'));
+    await focusMenuItem(page, 'Item 2');
+
+    // Repeated keydown without keyup is sent with `repeat: true`
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+
+    // Button activation on Enter is synchronous with the keydown
+    expect(await getClicks()).toEqual(['Item 2']);
+  }
+);
+
+regressionTest(
+  'keeps native link keyboard behavior outside of a menu',
+  async ({ mount, page }) => {
+    await mount(`<ix-menu-item href="#item">Item</ix-menu-item>`);
+
+    const menuItem = page.locator('ix-menu-item');
+    await expect(menuItem).toHaveAttribute('hydrated');
+
+    const getClicks = await recordClicks(menuItem);
+
+    const link = menuItem.getByRole('link', { name: 'Item' });
+    await link.focus();
+    await expect(link).toBeFocused();
+
+    await page.keyboard.press(' ');
+    // Enter is the native link activation; a single click proves Space did not activate
+    await page.keyboard.press('Enter');
+
+    await expect.poll(() => getUrlHash(page)).toBe('#item');
+    expect(await getClicks()).toEqual(['Item']);
+  }
+);
