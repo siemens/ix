@@ -141,6 +141,49 @@ regressionTest('closes on Escape key down', async ({ mount, page }) => {
   await expect(dialog).not.toBeVisible();
 });
 
+for (const isNonBlocking of [false, true]) {
+  regressionTest(
+    `Escape closes open dropdown before modal (isNonBlocking=${isNonBlocking})`,
+    async ({ mount, page }) => {
+      await mount(``);
+      await setupModalEnvironment(page);
+
+      await page.evaluate((isNonBlocking) => {
+        const elm = document.createElement('ix-modal');
+        elm.innerHTML = `
+          <ix-modal-header>Title</ix-modal-header>
+          <ix-modal-content>
+            <ix-button id="menu-trigger">Menu</ix-button>
+            <ix-dropdown trigger="menu-trigger">
+              <ix-dropdown-item label="One"></ix-dropdown-item>
+              <ix-dropdown-item label="Two"></ix-dropdown-item>
+            </ix-dropdown>
+          </ix-modal-content>
+        `;
+        globalThis.showModal({
+          content: elm,
+          isNonBlocking,
+          animation: false,
+        });
+      }, isNonBlocking);
+
+      const dialog = modalPanel(page);
+      await waitForModalDialogOpen(page);
+
+      const dropdown = page.locator('ix-dropdown');
+      await page.locator('#menu-trigger').click();
+      await expect(dropdown).toHaveClass(/\bshow\b/);
+
+      await page.keyboard.press('Escape');
+      await expect(dropdown).not.toHaveClass(/\bshow\b/);
+      await expect(dialog).toBeVisible();
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+    }
+  );
+}
+
 regressionTest.describe('closeOnBackdropClick = true', () => {
   regressionTest(
     'should close modal on backdrop click',

@@ -318,7 +318,11 @@ export class Modal {
             onMouseUp={(event) => this.onMouseUp(event)}
             onKeyDown={(e: KeyboardEvent) => {
               // Non-blocking uses dialog.show(); Escape is not guaranteed to fire cancel like showModal().
-              if (this.isNonBlocking && e.key === 'Escape') {
+              if (
+                this.isNonBlocking &&
+                e.key === 'Escape' &&
+                !e.defaultPrevented
+              ) {
                 e.preventDefault();
                 void this.dismissModal();
               }

@@ -73,7 +73,13 @@ export class OverlayCoordinator {
       return;
     }
 
-    this.getTopmost()?.dismiss('escape');
+    const topmost = this.getTopmost();
+    if (!topmost) {
+      return;
+    }
+
+    event.preventDefault();
+    topmost.dismiss('escape');
   };
 
   connect(entry: CoordinatedOverlay) {
