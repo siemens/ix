@@ -229,11 +229,22 @@ export class Modal {
       .join(' ');
   }
 
+  // Host aria attributes are moved into ariaAttributes; capture later updates
+  private syncNamingAttributes() {
+    (['aria-label', 'aria-labelledby'] as const).forEach((attr) => {
+      if (this.hostElement.hasAttribute(attr)) {
+        this.ariaAttributes[attr] = this.hostElement.getAttribute(attr) ?? '';
+        this.hostElement.removeAttribute(attr);
+      }
+    });
+  }
+
   /**
    * The dialog lives in the shadow root, so IDREFs of the host cannot be
    * resolved there. Resolve the name in the host scope instead.
    */
   private updateAccessibleName() {
+    this.syncNamingAttributes();
     const header = this.hostElement.querySelector('ix-modal-header');
 
     this.accessibleName =
@@ -265,6 +276,7 @@ export class Modal {
       attributes: true,
       attributeFilter: [
         'aria-label',
+        'aria-labelledby',
         'alt',
         'hidden',
         'aria-hidden',

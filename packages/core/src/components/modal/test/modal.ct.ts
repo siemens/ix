@@ -1170,6 +1170,36 @@ regressionTest.describe('accessible name', () => {
   );
 
   regressionTest(
+    'follows host aria-label and aria-labelledby changes while open',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">Title</h2>
+        <ix-modal aria-label="First"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+      await expect(
+        page.getByRole('dialog', { name: 'First', exact: true })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document
+          .querySelector('ix-modal')!
+          .setAttribute('aria-label', 'Second');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Second', exact: true })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document
+          .querySelector('ix-modal')!
+          .setAttribute('aria-labelledby', 't');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Title', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
     'follows replacement of a referenced element while open',
     async ({ mount, page }) => {
       await mount(`<h2 id="t">Before</h2>
