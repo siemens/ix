@@ -330,7 +330,7 @@ export class Avatar
             variant="subtle-tertiary"
             extraClasses={{ active: this.dropdownShow }}
             ariaAttributes={{
-              role: 'menu',
+              'aria-label': ariaLabel || this.username,
               'aria-controls': `${this.getHostElementId()}-proxy-listbox`,
               'aria-expanded': a11yBoolean(this.dropdownShow),
               'aria-haspopup': 'menu',
