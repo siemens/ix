@@ -18,7 +18,7 @@ import {
   VNode,
   Watch,
 } from '@stencil/core';
-import { a11yBoolean } from '../utils/a11y';
+import { a11yBoolean, setAriaReference, syncDescription } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
   InheritAriaAttributesMixin,
@@ -209,8 +209,6 @@ export class Badge
 
   @State() hasAnchor = false;
 
-  private descriptionId = '';
-
   private anchorElements: HTMLElement[] = [];
 
   private slotElement?: HTMLSlotElement;
@@ -222,7 +220,6 @@ export class Badge
   override componentWillLoad() {
     // Mixin strips host ARIA into `inheritAriaAttributes` and removes them from the host.
     super.componentWillLoad();
-    this.descriptionId = `${this.getHostElementId()}-description`;
     const hasAnchor = this.detectHasAnchor();
 
     if (hasAnchor) {
@@ -284,10 +281,7 @@ export class Badge
   };
 
   private isDescriptionElement(element: Element): boolean {
-    return (
-      element.getAttribute('slot') === BADGE_DESCRIPTION_SLOT ||
-      (!!this.descriptionId && element.id === this.descriptionId)
-    );
+    return element.getAttribute('slot') === BADGE_DESCRIPTION_SLOT;
   }
 
   private getAnchorElements(): HTMLElement[] {
@@ -318,7 +312,6 @@ export class Badge
       // attached mode must not keep role / aria-* on the wrapper.
       this.readAriaAttributesFromHost();
       this.inheritAriaAttributes = {};
-      this.descriptionId = `${this.getHostElementId()}-description`;
       return;
     }
 
@@ -429,84 +422,29 @@ export class Badge
   }
 
   private syncAnchorDescribedBy() {
-    this.clearAnchorDescribedBy();
-
-    if (!this.hasAnchor) {
-      return;
+    const text = this.hasAnchor
+      ? this.getAccessibleText(this.getFormattedLabel(this.getResolvedType()))
+      : undefined;
+    const anchors = text ? this.getAnchorElements() : [];
+    // Update in place to keep the id stable; unlink anchors that went away
+    const id = syncDescription(this.hostElement, text, {
+      slot: BADGE_DESCRIPTION_SLOT,
+      targets: anchors,
+    });
+    for (const stale of this.anchorElements) {
+      if (id && !anchors.includes(stale)) {
+        setAriaReference(stale, 'aria-describedby', id, false);
+      }
     }
-
-    const accessibleText = this.getAccessibleText(
-      this.getFormattedLabel(this.getResolvedType())
-    );
-
-    if (!accessibleText) {
-      return;
-    }
-
-    const descriptionEl = this.ensureLightDomDescription(accessibleText);
-    const anchors = this.getAnchorElements();
-
-    for (const anchor of anchors) {
-      const existing = anchor.getAttribute('aria-describedby');
-      const ids = new Set(
-        existing?.split(/\s+/).filter((id) => id.length > 0) ?? []
-      );
-      ids.add(descriptionEl.id);
-      anchor.setAttribute('aria-describedby', Array.from(ids).join(' '));
-      anchor.dataset.ixBadgeDescribedby = descriptionEl.id;
-    }
-
     this.anchorElements = anchors;
   }
 
-  private ensureLightDomDescription(text: string): HTMLElement {
-    let descriptionEl = Array.from(this.hostElement.children).find(
-      (child): child is HTMLElement =>
-        child instanceof HTMLElement && this.isDescriptionElement(child)
-    );
-
-    if (!descriptionEl) {
-      descriptionEl = document.createElement('span');
-      descriptionEl.slot = BADGE_DESCRIPTION_SLOT;
-      descriptionEl.className = 'description';
-      this.hostElement.appendChild(descriptionEl);
-    }
-
-    descriptionEl.id = this.descriptionId;
-    descriptionEl.textContent = text;
-    return descriptionEl;
-  }
-
-  private removeLightDomDescription() {
-    Array.from(this.hostElement.children)
-      .filter(
-        (child): child is HTMLElement =>
-          child instanceof HTMLElement && this.isDescriptionElement(child)
-      )
-      .forEach((child) => child.remove());
-  }
-
   private clearAnchorDescribedBy() {
-    for (const anchor of this.anchorElements) {
-      if (anchor.dataset.ixBadgeDescribedby !== this.descriptionId) {
-        continue;
-      }
-
-      const existing = anchor.getAttribute('aria-describedby');
-      const ids =
-        existing?.split(/\s+/).filter((id) => id !== this.descriptionId) ?? [];
-
-      delete anchor.dataset.ixBadgeDescribedby;
-
-      if (ids.length > 0) {
-        anchor.setAttribute('aria-describedby', ids.join(' '));
-      } else {
-        anchor.removeAttribute('aria-describedby');
-      }
-    }
-
+    syncDescription(this.hostElement, null, {
+      slot: BADGE_DESCRIPTION_SLOT,
+      targets: this.anchorElements,
+    });
     this.anchorElements = [];
-    this.removeLightDomDescription();
   }
 
   private renderIndicatorShell(
@@ -645,7 +583,10 @@ export class Badge
             : {}),
         }}
       >
-        <slot name={BADGE_DESCRIPTION_SLOT}></slot>
+        <slot
+          name={BADGE_DESCRIPTION_SLOT}
+          onSlotchange={() => this.hasAnchor && this.syncAnchorDescribedBy()}
+        ></slot>
         <div class="anchor">
           <slot ref={this.setSlotRef} onSlotchange={this.onSlotChange}></slot>
         </div>

@@ -7,6 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { expect } from '@playwright/test';
+import { iconRocket } from '@siemens/ix-icons/icons';
 import { regressionTest } from '@utils/test';
 
 regressionTest.describe('accessibility', () => {
@@ -31,6 +32,24 @@ regressionTest.describe('accessibility', () => {
       <ix-tab-item tab-key="tab-3" label="Item 3"></ix-tab-item>
     </ix-tabs>
   `);
+
+    const accessibilityScanResults = await makeAxeBuilder().analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
+  });
+
+  regressionTest('tabs with counters', async ({ mount, makeAxeBuilder }) => {
+    await mount(
+      `
+    <ix-tabs>
+      <ix-tab-item counter="12">Item 1</ix-tab-item>
+      <ix-tab-item icon="rocket" counter="3" aria-label="Item 2"></ix-tab-item>
+    </ix-tabs>
+    <ix-tabs rounded>
+      <ix-tab-item icon="rocket" counter="7" aria-label="Item 3"></ix-tab-item>
+    </ix-tabs>
+  `,
+      { icons: { iconRocket } }
+    );
 
     const accessibilityScanResults = await makeAxeBuilder().analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
@@ -841,3 +860,312 @@ regressionTest(
     );
   }
 );
+
+regressionTest.describe('counter', () => {
+  regressionTest(
+    'shows a standalone badge next to the label, including zero',
+    async ({ mount, page }) => {
+      await mount(`
+      <ix-tabs>
+        <ix-tab-item counter="12">Twelve</ix-tab-item>
+        <ix-tab-item counter="0">Zero</ix-tab-item>
+        <ix-tab-item>None</ix-tab-item>
+      </ix-tabs>
+    `);
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const twelve = page.getByRole('tab', { name: 'Twelve' });
+      const badge = twelve.locator('ix-badge');
+      await expect(badge).toHaveAttribute('type', 'counter');
+      await expect(badge).toHaveAttribute('label', '12');
+      await expect(badge).toHaveAttribute('outline', '');
+      await expect(badge).not.toHaveClass(/attached/);
+      await expect(twelve).toHaveAccessibleName('Twelve 12');
+      await expect(twelve).not.toHaveAttribute('aria-describedby');
+
+      const zero = page.getByRole('tab', { name: 'Zero' });
+      await expect(zero.locator('ix-badge')).toHaveAttribute('label', '0');
+      await expect(zero).toHaveAccessibleName('Zero 0');
+
+      await expect(
+        page.getByRole('tab', { name: 'None' }).locator('ix-badge')
+      ).toHaveCount(0);
+    }
+  );
+
+  regressionTest(
+    'attaches the badge to the circle of a rounded tab',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs rounded>
+        <ix-tab-item icon="rocket" counter="150" aria-label="Many"></ix-tab-item>
+        <ix-tab-item icon="rocket" aria-label="None"></ix-tab-item>
+      </ix-tabs>
+    `,
+        { icons: { iconRocket } }
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const many = page.getByRole('tab', { name: 'Many' });
+      const badge = many.locator('ix-badge');
+      await expect(badge).toHaveAttribute('position', 'bottom-after');
+      await expect(badge).toHaveClass(/attached/);
+      await expect(badge.locator('.circle')).toBeVisible();
+      await expect(badge.locator('.indicator')).toHaveText('99+');
+
+      await expect(many).toHaveAccessibleDescription('99+');
+
+      const none = page.getByRole('tab', { name: 'None' });
+      await expect(none.locator('.indicator')).toHaveCount(0);
+      await expect(none.locator('.circle')).toBeVisible();
+      await expect(none).not.toHaveAttribute('aria-describedby');
+    }
+  );
+
+  regressionTest(
+    'keeps a consumer description and removes the count when the counter is unset',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <span id="hint">Hint</span>
+      <ix-tabs rounded>
+        <ix-tab-item icon="rocket" counter="3" aria-label="Three" aria-describedby="hint"></ix-tab-item>
+      </ix-tabs>
+    `,
+        { icons: { iconRocket } }
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab', { name: 'Three' });
+      await expect(tab).toHaveAccessibleDescription('Hint 3');
+
+      await tab.evaluate((el: HTMLIxTabItemElement) => {
+        el.counter = 8;
+      });
+      await expect(tab).toHaveAccessibleDescription('Hint 8');
+
+      await tab.evaluate((el: HTMLIxTabItemElement) => {
+        el.counter = undefined;
+      });
+      await expect(tab.locator('.indicator')).toHaveCount(0);
+      await expect(tab).toHaveAttribute('aria-describedby', 'hint');
+      await expect(tab).toHaveAccessibleDescription('Hint');
+    }
+  );
+
+  regressionTest(
+    'does not render a badge for an invalid counter',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs>
+        <ix-tab-item counter="abc">Normal</ix-tab-item>
+      </ix-tabs>
+      <ix-tabs rounded>
+        <ix-tab-item icon="rocket" counter="abc" aria-label="Rounded"></ix-tab-item>
+      </ix-tabs>
+    `,
+        { icons: { iconRocket } }
+      );
+      const tabSets = page.locator('ix-tabs');
+      await expect(tabSets.nth(0)).toHaveAttribute('hydrated');
+      await expect(tabSets.nth(1)).toHaveAttribute('hydrated');
+
+      for (const name of ['Normal', 'Rounded']) {
+        const tab = page.getByRole('tab', { name });
+        await expect(tab.locator('.indicator')).toHaveCount(0);
+        await expect(tab).not.toHaveAttribute('aria-describedby');
+      }
+      await expect(
+        page.getByRole('tab', { name: 'Rounded' }).locator('.circle')
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'announces the count once on a rounded tab named by its content',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs rounded>
+        <ix-tab-item counter="3">Home</ix-tab-item>
+      </ix-tabs>
+    `
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab');
+      await expect(tab).toHaveAccessibleName('Home');
+      await expect(tab).toHaveAccessibleDescription('3');
+    }
+  );
+
+  regressionTest(
+    'restores the count description when a framework replaces the tab content',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs rounded>
+        <ix-tab-item counter="3">Home</ix-tab-item>
+      </ix-tabs>
+    `
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab');
+      await expect(tab).toHaveAccessibleDescription('3');
+
+      // React updates a lone text child like this, dropping injected nodes
+      await tab.evaluate((el) => {
+        el.textContent = 'Inbox';
+      });
+      await expect(tab).toHaveAccessibleName('Inbox');
+      await expect(tab).toHaveAccessibleDescription('3');
+    }
+  );
+
+  regressionTest(
+    'keeps the circle element when the counter toggles',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs rounded>
+        <ix-tab-item icon="rocket" aria-label="Item"></ix-tab-item>
+      </ix-tabs>
+    `,
+        { icons: { iconRocket } }
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab', { name: 'Item' });
+      const circle = await tab.locator('.circle').elementHandle();
+
+      await tab.evaluate((el: HTMLIxTabItemElement) => {
+        el.counter = 1;
+      });
+      await expect(tab.locator('.indicator')).toHaveText('1');
+      await tab.evaluate((el: HTMLIxTabItemElement) => {
+        el.counter = undefined;
+      });
+      await expect(tab.locator('.indicator')).toHaveCount(0);
+
+      expect(
+        await tab
+          .locator('.circle')
+          .evaluate((el, original) => el === original, circle)
+      ).toBe(true);
+    }
+  );
+
+  regressionTest(
+    'places the attached badge on the circle curve in both densities',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-tabs rounded><ix-tab-item icon="rocket" counter="7" aria-label="Seven"></ix-tab-item></ix-tabs>`,
+        { icons: { iconRocket } }
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const tab = page.getByRole('tab', { name: 'Seven' });
+      const circle = tab.locator('.circle');
+      const indicator = tab.locator('ix-badge').locator('.indicator');
+
+      // Badge offset (-10px) minus the circle's 45° inset
+      const expectOnCurve = async (diameter: number) => {
+        await expect(circle).toHaveCSS('height', `${diameter}px`);
+        const expectedOverhang = 10 - diameter * 0.1464;
+
+        await expect(async () => {
+          const circleBox = await circle.boundingBox();
+          const indicatorBox = await indicator.boundingBox();
+          if (!circleBox || !indicatorBox) {
+            throw new Error('Expected bounding boxes');
+          }
+
+          expect(
+            indicatorBox.y +
+              indicatorBox.height -
+              (circleBox.y + circleBox.height)
+          ).toBeCloseTo(expectedOverhang, 0);
+          expect(
+            indicatorBox.x +
+              indicatorBox.width -
+              (circleBox.x + circleBox.width)
+          ).toBeCloseTo(expectedOverhang, 0);
+        }).toPass({ timeout: 2000 });
+      };
+
+      await expectOnCurve(48);
+
+      await page.locator('body').evaluate((body) => {
+        body.setAttribute('data-ix-density', 'compact');
+      });
+
+      await expectOnCurve(40);
+    }
+  );
+
+  regressionTest(
+    'gives the attached badge a solid background so the circle border does not show through',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-tabs rounded><ix-tab-item icon="rocket" counter="7" aria-label="Seven"></ix-tab-item></ix-tabs>`,
+        { icons: { iconRocket } }
+      );
+      await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+
+      const indicator = page
+        .getByRole('tab', { name: 'Seven' })
+        .locator('ix-badge')
+        .locator('.indicator');
+      await expect(indicator).not.toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)'
+      );
+    }
+  );
+
+  regressionTest(
+    'uses disabled colours for the badge of a disabled tab',
+    async ({ mount, page }) => {
+      await mount(
+        `
+      <ix-tabs>
+        <ix-tab-item counter="4" disabled>Normal</ix-tab-item>
+      </ix-tabs>
+      <ix-tabs rounded>
+        <ix-tab-item icon="rocket" counter="5" disabled aria-label="Rounded"></ix-tab-item>
+      </ix-tabs>
+    `,
+        { icons: { iconRocket } }
+      );
+      const tabSets = page.locator('ix-tabs');
+      await expect(tabSets.nth(0)).toHaveAttribute('hydrated');
+      await expect(tabSets.nth(1)).toHaveAttribute('hydrated');
+
+      const resolveColor = (token: string) =>
+        page.evaluate((name) => {
+          const probe = document.createElement('div');
+          probe.style.color = `var(${name})`;
+          document.body.appendChild(probe);
+          const value = getComputedStyle(probe).color;
+          probe.remove();
+          return value;
+        }, token);
+      const textDisabled = await resolveColor('--si-sys-color-text-disabled');
+      const borderDisabled = await resolveColor(
+        '--si-sys-color-border-disabled'
+      );
+
+      for (const name of ['Normal', 'Rounded']) {
+        const indicator = page
+          .getByRole('tab', { name })
+          .locator('ix-badge')
+          .locator('.indicator');
+        await expect(indicator).toHaveCSS('color', textDisabled);
+        await expect(indicator).toHaveCSS('border-top-color', borderDisabled);
+      }
+    }
+  );
+});

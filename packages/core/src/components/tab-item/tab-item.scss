@@ -9,6 +9,7 @@
 
 @use 'mixins/text-truncation';
 @use 'mixins/shadow-dom/component';
+@use 'mixins/a11y';
 
 @use './tab-item.vars' as *;
 @use 'mixins/component-vars' as cv;
@@ -111,32 +112,25 @@
     }
   }
 
-  .counter {
-    position: absolute;
-    z-index: 1;
-    height: cv.get-var('tab-item-counter--height');
-    width: auto;
-    background-color: cv.get-var('tab-item-pill--background');
-    border: cv.get-var('tab-item-counter--border-width') solid
-      cv.get-var('tab-item-pill--border-color');
-    border-radius: cv.get-var('tab-item-counter--border-radius');
-    bottom: cv.get-var('tab-item-counter--bottom');
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding-left: cv.get-var('tab-item-counter--padding-left');
-    padding-right: cv.get-var('tab-item-counter--padding-right');
-    font: cv.get-var('tab-item-pill--font');
-    color: cv.get-var('tab-item-pill--color--outline');
-    cursor: pointer;
+  .rounded-counter {
+    // Solid fill so the circle border doesn't show through
+    @include cv.set-var(
+      'badge--background--outline',
+      cv.get-var('tab-item-counter--background--rounded'),
+      $external: true
+    );
 
-    &.selected {
-      border-color: cv.get-var('tab-item-pill--border-color--selected');
-    }
+    // Moves the badge corner onto the circle curve, footprint unchanged
+    margin-block-end: cv.get-var('tab-item-counter--inset--rounded');
+    margin-inline-end: cv.get-var('tab-item-counter--inset--rounded');
 
-    &.disabled {
-      border-color: cv.get-var('tab-item-pill--border-color--disabled');
-      cursor: default;
+    > .circle {
+      margin-block-end: calc(
+        -1 * #{cv.get-var('tab-item-counter--inset--rounded')}
+      );
+      margin-inline-end: calc(
+        -1 * #{cv.get-var('tab-item-counter--inset--rounded')}
+      );
     }
   }
 
@@ -240,7 +234,24 @@
     );
     cursor: default;
   }
+
+  // TODO: remove once ix-badge supports a disabled state
+  .tab-counter,
+  .rounded-counter {
+    @include cv.set-var(
+      'badge--border-color--accent',
+      cv.get-var('tab-item-counter--border-color--disabled'),
+      $external: true
+    );
+    @include cv.set-var(
+      'badge-default--color',
+      cv.get-var('tab-item-counter--color--disabled'),
+      $external: true
+    );
+  }
 }
+
+@include a11y.host-description;
 
 :host(.icon-only) {
   display: flex;

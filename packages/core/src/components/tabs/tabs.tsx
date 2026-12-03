@@ -21,7 +21,7 @@ import {
   State,
   Watch,
 } from '@stencil/core';
-import { A11yAttributeName } from '../utils/a11y';
+import { A11yAttributeName, getHostTextContent } from '../utils/a11y';
 import { makeRef } from '../utils/make-ref';
 import { TabClickDetail } from '../tab-item/tab-item.types';
 import { emitEvent } from '../utils/event';
@@ -243,7 +243,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
 
     this.overflowMenuItems = Array.from(tabItems).map((item) => ({
       tabKey: item.tabKey,
-      label: item.label || item.textContent || '',
+      label: item.label || getHostTextContent(item),
       icon: item.icon,
       disabled: item.disabled,
     }));

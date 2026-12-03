@@ -8,7 +8,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { getFallbackLabelFromIconName } from '../a11y';
+import {
+  getFallbackLabelFromIconName,
+  getHostTextContent,
+  HOST_DESCRIPTION_SLOT,
+  syncDescription,
+} from '../a11y';
 
 const svgDataUrl = (body: string) =>
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -50,5 +55,81 @@ describe('getFallbackLabelFromIconName', () => {
     const start = performance.now();
     expect(getFallbackLabelFromIconName(malicious)).toBe('Unknown');
     expect(performance.now() - start).toBeLessThan(100);
+  });
+});
+
+describe('syncDescription', () => {
+  const getDescription = (host: HTMLElement) =>
+    host.querySelector<HTMLElement>(`[slot="${HOST_DESCRIPTION_SLOT}"]`);
+
+  it('adds, updates and removes a light DOM description', () => {
+    const host = document.createElement('div');
+
+    syncDescription(host, '3');
+    const description = getDescription(host);
+    expect(description?.textContent).toBe('3');
+    expect(host.getAttribute('aria-describedby')).toBe(description?.id);
+
+    syncDescription(host, '99+');
+    expect(getDescription(host)).toBe(description);
+    expect(description?.textContent).toBe('99+');
+
+    syncDescription(host, null);
+    expect(getDescription(host)).toBeNull();
+    expect(host.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('preserves consumer-provided aria-describedby ids', () => {
+    const host = document.createElement('div');
+    host.setAttribute('aria-describedby', 'hint');
+
+    syncDescription(host, '3');
+    const id = getDescription(host)?.id;
+    expect(host.getAttribute('aria-describedby')).toBe(`hint ${id}`);
+
+    syncDescription(host, '3');
+    expect(host.getAttribute('aria-describedby')).toBe(`hint ${id}`);
+
+    syncDescription(host, undefined);
+    expect(host.getAttribute('aria-describedby')).toBe('hint');
+  });
+
+  it('does nothing without text or an existing description', () => {
+    const host = document.createElement('div');
+
+    syncDescription(host, '');
+
+    expect(host.children).toHaveLength(0);
+    expect(host.hasAttribute('aria-describedby')).toBe(false);
+  });
+});
+
+describe('syncDescription with targets', () => {
+  it('describes the targets from a custom slot of the owner', () => {
+    const owner = document.createElement('div');
+    const anchor = document.createElement('button');
+    owner.appendChild(anchor);
+
+    syncDescription(owner, 'New', { slot: 'description', targets: [anchor] });
+    const description = owner.querySelector('[slot="description"]');
+    expect(description?.textContent).toBe('New');
+    expect(anchor.getAttribute('aria-describedby')).toBe(description?.id);
+    expect(owner.hasAttribute('aria-describedby')).toBe(false);
+
+    syncDescription(owner, null, { slot: 'description', targets: [anchor] });
+    expect(owner.querySelector('[slot="description"]')).toBeNull();
+    expect(anchor.hasAttribute('aria-describedby')).toBe(false);
+  });
+});
+
+describe('getHostTextContent', () => {
+  it('excludes the managed description', () => {
+    const host = document.createElement('div');
+    host.textContent = 'Label';
+
+    syncDescription(host, '3');
+
+    expect(host.textContent).toBe('Label3');
+    expect(getHostTextContent(host)).toBe('Label');
   });
 });

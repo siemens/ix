@@ -7,6 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+import { h, type VNode } from '@stencil/core';
 import { isHttpUrl, isSvgDataUrl } from './condition-checks';
 
 export const a11yBoolean = (value: boolean | undefined) =>
@@ -221,3 +222,96 @@ export const forceTabIndex = (
     element.tabIndex = tabIndex;
   }
 };
+
+/** Adds or removes `id` in an IDREF list attribute, keeping other IDs. */
+export const setAriaReference = (
+  element: HTMLElement,
+  attribute: 'aria-describedby' | 'aria-errormessage',
+  id: string,
+  present: boolean
+) => {
+  const current = element.getAttribute(attribute) ?? '';
+  const ids = current
+    .split(/\s+/)
+    .filter((existingId) => existingId !== '' && existingId !== id);
+
+  if (present) {
+    ids.push(id);
+  }
+
+  // Write only on change to avoid triggering mutation observers
+  const next = ids.join(' ');
+  if (next === current) {
+    return;
+  }
+
+  if (next) {
+    element.setAttribute(attribute, next);
+  } else {
+    element.removeAttribute(attribute);
+  }
+};
+
+export const HOST_DESCRIPTION_SLOT = 'host-description';
+
+/**
+ * Slot for the {@link syncDescription} element; pair with the `a11y.host-description` SCSS mixin.
+ * Rendered here so Stencil doesn't list it as public API. `onChange` re-syncs if a framework removes it.
+ */
+export const renderHostDescriptionSlot = (onChange: () => void): VNode =>
+  h('slot', { name: HOST_DESCRIPTION_SLOT, onSlotchange: onChange });
+
+let descriptionId = 0;
+
+/** Describes `targets` via a light DOM child of `owner` (IDREFs can't reach into shadow roots). Returns its id. */
+export const syncDescription = (
+  owner: HTMLElement,
+  text: string | null | undefined,
+  {
+    slot = HOST_DESCRIPTION_SLOT,
+    targets = [owner],
+  }: { slot?: string; targets?: HTMLElement[] } = {}
+) => {
+  let element = Array.from(owner.children).find(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement && child.slot === slot
+  );
+
+  if (!text && !element) {
+    return undefined;
+  }
+
+  if (!element) {
+    element = document.createElement('span');
+    element.slot = slot;
+    // Keeps it out of ancestors' name from content; describedby still reads it
+    element.setAttribute('aria-hidden', 'true');
+    owner.appendChild(element);
+  }
+  if (!element.id) {
+    element.id = `ix-${slot}-${++descriptionId}`;
+  }
+
+  if (text) {
+    if (element.textContent !== text) {
+      element.textContent = text;
+    }
+  } else {
+    element.remove();
+  }
+
+  for (const target of targets) {
+    setAriaReference(target, 'aria-describedby', element.id, !!text);
+  }
+  return element.id;
+};
+
+/** `textContent` without the {@link syncDescription} element. */
+export const getHostTextContent = (host: HTMLElement) =>
+  Array.from(host.childNodes)
+    .filter(
+      (node) =>
+        !(node instanceof HTMLElement && node.slot === HOST_DESCRIPTION_SLOT)
+    )
+    .map((node) => node.textContent ?? '')
+    .join('');
