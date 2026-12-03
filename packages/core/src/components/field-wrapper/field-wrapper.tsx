@@ -150,9 +150,12 @@ export class FieldWrapper
   }
 
   override componentWillLoad(): Promise<void> | void {
+    // `aria-errormessage` must reference an element that is not hidden
+    // (`display: none`), so the container is visually hidden via CSS instead.
     this.errorMessageElement = this.getOrCreateMessageContainer(
       'error-message-container',
-      'errormessage'
+      'errormessage',
+      false
     );
     this.helperMessageElement = this.getOrCreateMessageContainer(
       'helper-message-container',
@@ -166,7 +169,8 @@ export class FieldWrapper
    */
   private getOrCreateMessageContainer(
     className: string,
-    idSuffix: string
+    idSuffix: string,
+    hidden = true
   ): HTMLElement {
     const existing = this.hostElement.querySelector<HTMLElement>(
       `.${className}`
@@ -179,7 +183,7 @@ export class FieldWrapper
     const container = document.createElement('span');
     container.classList.add(className);
     container.id = `${this.getHostElementId()}-${idSuffix}`;
-    container.hidden = true;
+    container.hidden = hidden;
     this.hostElement.appendChild(container);
 
     return container;
@@ -188,8 +192,9 @@ export class FieldWrapper
   override componentWillRender() {
     const { errorMessageElement, helperMessageElement } = this;
 
-    if (this.isInvalid && this.invalidText && errorMessageElement) {
-      errorMessageElement.textContent = this.invalidText;
+    if (errorMessageElement) {
+      errorMessageElement.textContent =
+        this.isInvalid && this.invalidText ? this.invalidText : '';
     }
 
     if (helperMessageElement) {
