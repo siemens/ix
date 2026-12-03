@@ -87,8 +87,6 @@ jobs:
               - pnpm-lock.yaml
               - pnpm-workspace.yaml
 
-  # Fails only when this PR introduces vulnerable dependencies (diff against the base branch),
-  # e.g. after a bad lockfile merge. Pre-existing advisories are handled by Renovate.
   # Accepted advisories are listed in pnpm-workspace.yaml (auditConfig.ignoreGhsas).
   dependency-review:
     if: ${{ needs.changes.outputs.dependencies_any_changed == 'true' }}
