@@ -1,0 +1,16 @@
+packages/core/src/components/field-wrapper/field-wrapper.scss
+  h_c5a773bf2fda8b 35-47
+testing/visual-testing/tests/form-fields/form-fields.e2e.ts
+  h_c5a773bf2fda8b 61,69,79,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8fa23617e0438c16d5c745abdef7ca9c8acc8529",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
