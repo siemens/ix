@@ -8,7 +8,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   assertBranch,
+  createBudget,
   displayPackages,
+  issueFingerprint,
+  parseCache,
   parseChangesetPackages,
   parseClosingIssues,
   parseMarker,
@@ -290,5 +293,86 @@ describe('planIssue', () => {
       ops.map((op) => op.type),
       ['create']
     );
+  });
+});
+
+describe('parseCache', () => {
+  const sha = 'a'.repeat(40);
+  const fingerprint = 'b'.repeat(64);
+
+  it('keeps valid entries and drops anything unexpected', () => {
+    const cache = parseCache(
+      JSON.stringify({
+        v: 1,
+        branch: 'main',
+        prs: {
+          [sha]: { number: 10, issues: [1, 2] },
+          'not-a-sha': { number: 11, issues: [3] },
+          ['c'.repeat(40)]: { number: 12, issues: ['$(rm -rf)'] },
+        },
+        issues: {
+          5: { fingerprint, pending: ['fix-a'] },
+          6: { fingerprint: null, pending: [] },
+          7: { fingerprint: 'evil', pending: [] },
+          8: { fingerprint, pending: ['../x'] },
+        },
+      }),
+      'main'
+    );
+    assert.deepEqual(cache.prs, { [sha]: { number: 10, issues: [1, 2] } });
+    assert.deepEqual(Object.keys(cache.issues), ['5', '6']);
+  });
+
+  it('starts empty for invalid JSON or another branch', () => {
+    const empty = { v: 1, branch: 'main', prs: {}, issues: {} };
+    assert.deepEqual(parseCache('{', 'main'), empty);
+    assert.deepEqual(
+      parseCache(
+        JSON.stringify({ v: 1, branch: 'release-5.3.0', prs: {}, issues: {} }),
+        'main'
+      ),
+      empty
+    );
+  });
+});
+
+describe('issueFingerprint', () => {
+  const pending = {
+    changesets: ['b', 'a'],
+    prs: [2, 1],
+    predicted: [{ name: '@siemens/ix', version: '6.1.0' }],
+    versionPr: 3031,
+  };
+
+  it('ignores ordering and changes with the predicted version', () => {
+    const base = { branch: 'main', released: [], withdrawn: [] };
+    const fingerprint = issueFingerprint({ ...base, pending });
+    assert.equal(
+      issueFingerprint({
+        ...base,
+        pending: { ...pending, changesets: ['a', 'b'], prs: [1, 2] },
+      }),
+      fingerprint
+    );
+    assert.notEqual(
+      issueFingerprint({
+        ...base,
+        pending: {
+          ...pending,
+          predicted: [{ name: '@siemens/ix', version: '7.0.0' }],
+        },
+      }),
+      fingerprint
+    );
+  });
+});
+
+describe('createBudget', () => {
+  it('reports whether a cost still fits', () => {
+    const budget = createBudget(3);
+    budget.spend();
+    budget.spend();
+    assert.equal(budget.has(1), true);
+    assert.equal(budget.has(2), false);
   });
 });

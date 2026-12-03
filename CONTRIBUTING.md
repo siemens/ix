@@ -95,7 +95,7 @@ Once it's filed:
 - A team member will try to reproduce the issue with your provided steps. If there are no reproduction steps or no obvious way to reproduce the issue, the team will ask you for those steps and mark the issue as `needs reproduction`. Bugs with the `needs reproduction` label will not be addressed until the steps to reproduce it have been provided. Ideally you can provide a link to a running example (e.g. StackBlitz).
 - If the team is able to reproduce the issue, it will be marked `type: bug`.
 - When the pull request that resolves the issue is merged, the issue is closed. A bot comment tells you which version the change is predicted to ship in, and the issue is labeled `Status: Pending release`. The predicted version can still change until it is published, for example from a patch to a minor release; the comment is updated in place.
-- Once the release is published, the bot posts a new comment with the released version and a link to the release notes. Changes backported to an LTS release branch get a separate comment for that release.
+- Once the release is published, the bot posts a new comment with the released version and a link to the release notes. Changes backported to an LTS release branch get a separate comment for that release. For large releases these comments can take a few hours, as the bot updates issues in batches to stay within GitHub API limits.
 
 ### Suggesting Enhancements
 
