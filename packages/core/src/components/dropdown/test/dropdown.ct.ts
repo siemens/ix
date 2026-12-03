@@ -2505,20 +2505,7 @@ regressionTest.describe(
 
               const dropdown = panel(page.locator('#select ix-dropdown'));
               await expect(dropdown).toBeVisible();
-              // The top layer dialog slightly overlaps the field, so the vertical
-              // position is checked with a tolerance instead of an exact match.
-              await expect(async () => {
-                const dropdownBox = await dropdown.boundingBox();
-                const selectBox = await page.locator('#select').boundingBox();
-                if (!dropdownBox || !selectBox) {
-                  throw new Error('Expected bounding boxes');
-                }
-                expect(Math.round(dropdownBox.x)).toBe(Math.round(selectBox.x));
-                expect(dropdownBox.y).toBeGreaterThanOrEqual(selectBox.y);
-                expect(dropdownBox.y).toBeLessThanOrEqual(
-                  selectBox.y + selectBox.height + 8
-                );
-              }).toPass({ timeout: 2000 });
+              await expectBelow(dropdown, page.locator('#select .select'));
             }
           );
         });
