@@ -1,0 +1,89 @@
+name: Issue release status
+
+# Tells issue authors in which version the change for their issue ships.
+# Comments "pending release" with the predicted version, then "released in x.y.z" once published.
+# Logic and rationale: .github/scripts/issue-release-status.mjs
+#
+# Security: only runs trusted code from the release branch, with GITHUB_TOKEN limited to issue
+# writes. No dependency install, no build, no untrusted input in shell commands.
+
+on:
+  # After every push to a release branch, see release.yml
+  workflow_call:
+    inputs:
+      branch:
+        type: string
+        required: true
+  # Reconcile: finishes runs that hit the issue limit and catches missed events
+  schedule:
+    - cron: '30 * * * *'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Release branch (main or release-x.y.z)'
+        type: string
+        default: main
+      dry_run:
+        description: 'Only log planned comments and labels'
+        type: boolean
+        default: true
+      max_issues:
+        description: 'Maximum issues to update in this run'
+        type: number
+        default: 50
+
+permissions: {}
+
+jobs:
+  update-issues:
+    if: ${{ github.repository == 'siemens/ix' }}
+    name: Update issues
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    concurrency:
+      group: issue-release-status-${{ inputs.branch || 'main' }}
+      cancel-in-progress: false
+    env:
+      BRANCH: ${{ inputs.branch || 'main' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      MAX_ISSUES: ${{ inputs.max_issues || 50 }}
+    steps:
+      - name: Validate branch
+        run: |
+          if [[ ! "$BRANCH" =~ ^(main|release-[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Unsupported release branch"
+            exit 1
+          fi
+
+      # Full history of the release branch is needed to find the commits that added and consumed
+      # each changeset. The script is loaded from this checkout, i.e. from the release branch.
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ env.BRANCH }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch Version Packages branch
+        run: |
+          git fetch --no-tags origin \
+            "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" \
+            "+refs/heads/changeset-release/${BRANCH}:refs/remotes/origin/changeset-release/${BRANCH}" \
+            || git fetch --no-tags origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+
+      - name: Update issues
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/issue-release-status.mjs`);
+            await run({
+              github,
+              context,
+              core,
+              branch: process.env.BRANCH,
+              dryRun: process.env.DRY_RUN === 'true',
+              maxIssues: Number(process.env.MAX_ISSUES),
+            });

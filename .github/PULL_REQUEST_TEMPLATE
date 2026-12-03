@@ -5,9 +5,10 @@
 
 ## 💡 What is the current behavior?
 
-<!-- Please describe the current behavior that you are modifying, or link to a relevant issue. -->
+<!-- Please describe the current behavior that you are modifying, or link to a relevant issue.
+  Keep "Closes #<ISSUE NUMBER>" for every issue this pull request resolves: the issue is closed on merge and its author is told in which version the change is released. -->
 
-GitHub Issue Number: #<ISSUE NUMBER>
+Closes #<ISSUE NUMBER>
 
 ## 🆕 What is the new behavior?
 

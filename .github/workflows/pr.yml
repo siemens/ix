@@ -43,6 +43,7 @@ jobs:
       visual_testing_any_changed: ${{ steps.changes.outputs.visual_testing_any_changed }}
       memlab_any_changed: ${{ steps.changes.outputs.memlab_any_changed }}
       ci_any_changed: ${{ steps.changes.outputs.ci_any_changed }}
+      scripts_any_changed: ${{ steps.changes.outputs.scripts_any_changed }}
       dependencies_any_changed: ${{ steps.changes.outputs.dependencies_any_changed }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -76,6 +77,8 @@ jobs:
               - testing/visual-testing/**
             memlab:
               - testing/performance-memlab/**
+            scripts:
+              - .github/scripts/**
             ci:
               - .github/workflows/**
               - package.json
@@ -110,6 +113,25 @@ jobs:
 
       - name: Audit dependencies
         run: pnpm audit --audit-level low
+
+  # Unit tests for the dependency-free GitHub workflow scripts in .github/scripts
+  scripts:
+    if: ${{ needs.changes.outputs.scripts_any_changed == 'true' }}
+    needs: [changes]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: './package.json'
+          package-manager-cache: false
+
+      - name: Test
+        run: node --test '.github/scripts/*.test.mjs'
 
   build:
     runs-on: ubuntu-latest

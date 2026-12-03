@@ -1,0 +1,809 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/**
+ * Tells issue authors in which version the change for their issue ships.
+ *
+ * Source of truth are the changeset files on a release branch:
+ * - A changeset present on the branch is pending: the issues closed by the PR that added it get a
+ *   comment with the predicted version (read from the Version Packages branch) and a label.
+ * - A changeset deleted from the branch was consumed by a Version Packages merge: once the GitHub
+ *   release for that version exists, the issues get a new "Released in" comment.
+ *
+ * State between runs lives on the issue (label + hidden marker in the bot comment), so runs are
+ * idempotent and every run reconciles. See .github/workflows/issue-release-status.yml.
+ *
+ * Runs inside actions/github-script and must stay free of dependencies.
+ * Untrusted input (changeset text, PR bodies, comments) is only parsed, never executed.
+ */
+
+import { execFileSync } from 'node:child_process';
+
+export const LABEL = 'Status: Pending release';
+const LABEL_COLOR = 'c5def5';
+const LABEL_DESCRIPTION =
+  'The change for this issue is merged but not yet published to npm';
+const BOT_LOGIN = 'github-actions[bot]';
+const MARKER_PREFIX = '<!-- ix-release-status ';
+const MARKER_SUFFIX = ' -->';
+const BRANCH_PATTERN = /^(main|release-\d+\.\d+\.\d+)$/;
+const CHANGESET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const PACKAGE_NAME_PATTERN =
+  /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+const VERSION_PATTERN = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+const RELEASE_TYPES = new Set(['major', 'minor', 'patch']);
+const CLOSING_KEYWORD_PATTERN =
+  /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:([A-Za-z0-9-]+\/[A-Za-z0-9._-]+))?#(\d+)\b/gi;
+
+export function assertBranch(branch) {
+  if (typeof branch !== 'string' || !BRANCH_PATTERN.test(branch)) {
+    throw new Error(`Unsupported release branch: ${JSON.stringify(branch)}`);
+  }
+  return branch;
+}
+
+/** Returns the package names listed in a changeset's front matter, or [] for an empty changeset. */
+export function parseChangesetPackages(content) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n?---/.exec(content);
+  if (!match) {
+    return [];
+  }
+  const packages = [];
+  for (const line of match[1].split(/\r?\n/)) {
+    const entry = /^\s*["']?([^"':\s]+)["']?\s*:\s*["']?(\w+)["']?\s*$/.exec(
+      line
+    );
+    if (
+      entry &&
+      PACKAGE_NAME_PATTERN.test(entry[1]) &&
+      RELEASE_TYPES.has(entry[2])
+    ) {
+      packages.push(entry[1]);
+    }
+  }
+  return packages;
+}
+
+/** Same-repository issue numbers referenced with a GitHub closing keyword. */
+export function parseClosingIssues(text, repoFullName) {
+  const numbers = new Set();
+  for (const match of (text ?? '').matchAll(CLOSING_KEYWORD_PATTERN)) {
+    if (!match[1] || match[1].toLowerCase() === repoFullName.toLowerCase()) {
+      numbers.add(Number(match[2]));
+    }
+  }
+  return [...numbers];
+}
+
+export function renderMarker(data) {
+  return `${MARKER_PREFIX}${JSON.stringify(data)}${MARKER_SUFFIX}`;
+}
+
+export function parseMarker(body) {
+  if (typeof body !== 'string') {
+    return null;
+  }
+  const start = body.indexOf(MARKER_PREFIX);
+  if (start === -1) {
+    return null;
+  }
+  const end = body.indexOf(MARKER_SUFFIX, start + MARKER_PREFIX.length);
+  if (end === -1) {
+    return null;
+  }
+  try {
+    const data = JSON.parse(body.slice(start + MARKER_PREFIX.length, end));
+    if (
+      data?.v !== 1 ||
+      !['pending', 'released', 'superseded', 'withdrawn'].includes(
+        data.state
+      ) ||
+      !BRANCH_PATTERN.test(data.branch) ||
+      !Array.isArray(data.changesets) ||
+      !data.changesets.every((id) => CHANGESET_ID_PATTERN.test(id))
+    ) {
+      return null;
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Collapses packages of a fixed group to the group's first package, because all of them share
+ * one version. Returns [{ name, version }] sorted by name.
+ */
+export function displayPackages(versions, fixedGroups) {
+  const result = new Map();
+  for (const [name, version] of Object.entries(versions)) {
+    const group = fixedGroups.find((members) => members.includes(name));
+    const displayName = group ? group[0] : name;
+    if (!result.has(displayName)) {
+      result.set(displayName, versions[displayName] ?? version);
+    }
+  }
+  return [...result.entries()]
+    .map(([name, version]) => ({ name, version }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function releaseUrl(repoFullName, { name, version }) {
+  return `https://github.com/${repoFullName}/releases/tag/${encodeURIComponent(
+    `${name}@${version}`
+  )}`;
+}
+
+function formatPrs(prs) {
+  const list = [...prs].sort((a, b) => a - b).map((pr) => `#${pr}`);
+  const joined =
+    list.length > 1
+      ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`
+      : list[0];
+  return `${list.length > 1 ? 'changes' : 'change'} from ${joined}`;
+}
+
+function formatPackageList(packages, repoFullName, withLinks) {
+  return packages
+    .map((pkg) => {
+      const label = `**\`${pkg.name}@${pkg.version}\`**`;
+      return withLinks
+        ? `${label} ([release notes](${releaseUrl(repoFullName, pkg)}))`
+        : label;
+    })
+    .join(', ');
+}
+
+export function renderPendingComment({
+  branch,
+  changesets,
+  prs,
+  predicted,
+  versionPr,
+}) {
+  const marker = renderMarker({
+    v: 1,
+    state: 'pending',
+    branch,
+    changesets: [...changesets].sort(),
+  });
+  const version = predicted.length
+    ? `, currently predicted as ${formatPackageList(
+        predicted,
+        '',
+        false
+      )}. The version may still change until it is published.`
+    : '.';
+  const tracking = versionPr ? ` Tracking: #${versionPr}` : '';
+  return `${marker}\n🤖 The ${formatPrs(
+    prs
+  )} is merged into \`${branch}\` and will be part of the next release${version}${tracking}`;
+}
+
+export function renderReleasedComment({
+  branch,
+  changesets,
+  released,
+  repoFullName,
+}) {
+  const marker = renderMarker({
+    v: 1,
+    state: 'released',
+    branch,
+    changesets: [...changesets].sort(),
+  });
+  return `${marker}\n🤖 Released in ${formatPackageList(
+    released,
+    repoFullName,
+    true
+  )}. Thanks for reporting!`;
+}
+
+export function renderSupersededComment({ branch, changesets, released }) {
+  const marker = renderMarker({
+    v: 1,
+    state: 'superseded',
+    branch,
+    changesets: [...changesets].sort(),
+  });
+  return `${marker}\n🤖 ~~Pending release on \`${branch}\`.~~ Released in ${formatPackageList(
+    released,
+    '',
+    false
+  )}, see the release comment below.`;
+}
+
+export function renderWithdrawnComment({ branch, changesets }) {
+  const marker = renderMarker({
+    v: 1,
+    state: 'withdrawn',
+    branch,
+    changesets: [...changesets].sort(),
+  });
+  return `${marker}\n🤖 ~~Pending release on \`${branch}\`.~~ The change was removed from \`${branch}\` before it was released.`;
+}
+
+function mergePackages(releases) {
+  const byKey = new Map();
+  for (const pkg of releases.flatMap((release) => release.packages)) {
+    byKey.set(`${pkg.name}@${pkg.version}`, pkg);
+  }
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Plans the writes for one issue on one branch. Pure, so it can be unit tested.
+ *
+ * @param {object} input
+ * @param {string} input.branch
+ * @param {string} input.repoFullName
+ * @param {{changesets: string[], prs: number[], predicted: {name: string, version: string}[], versionPr?: number} | null} input.pending
+ *   What should be pending for this issue on the branch, null if nothing.
+ * @param {{changesets: string[], packages: {name: string, version: string}[]}[]} input.released
+ *   Published releases on the branch that contain changes for this issue.
+ * @param {string[]} [input.withdrawn] Changesets removed from the branch without a release.
+ * @param {{id: number, body: string}[]} input.comments Existing bot comments on the issue.
+ * @param {boolean} input.hasLabel
+ * @returns {({type: 'create', body: string} | {type: 'update', id: number, body: string} | {type: 'addLabel' | 'removeLabel'})[]}
+ */
+export function planIssue({
+  branch,
+  repoFullName,
+  pending,
+  released,
+  withdrawn = [],
+  comments,
+  hasLabel,
+}) {
+  const ops = [];
+  const markers = comments
+    .map((comment) => ({ comment, marker: parseMarker(comment.body) }))
+    .filter(({ marker }) => marker);
+  const announced = new Set(
+    markers
+      .filter(
+        ({ marker }) => marker.state === 'released' && marker.branch === branch
+      )
+      .flatMap(({ marker }) => marker.changesets)
+  );
+  const pendingEntry = markers.find(
+    ({ marker }) => marker.state === 'pending' && marker.branch === branch
+  );
+  const otherBranchPending = markers.some(
+    ({ marker }) => marker.state === 'pending' && marker.branch !== branch
+  );
+
+  const newlyReleased = released.filter((release) =>
+    release.changesets.some((id) => !announced.has(id))
+  );
+  const allWithdrawn =
+    Boolean(pendingEntry) &&
+    pendingEntry.marker.changesets.every((id) => withdrawn.includes(id));
+
+  if (pending) {
+    const body = renderPendingComment({ branch, ...pending });
+    if (!pendingEntry) {
+      ops.push({ type: 'create', body });
+    } else if (pendingEntry.comment.body !== body) {
+      ops.push({ type: 'update', id: pendingEntry.comment.id, body });
+    }
+  } else if (pendingEntry && newlyReleased.length) {
+    ops.push({
+      type: 'update',
+      id: pendingEntry.comment.id,
+      body: renderSupersededComment({
+        branch,
+        changesets: pendingEntry.marker.changesets,
+        released: mergePackages(newlyReleased),
+      }),
+    });
+  } else if (allWithdrawn) {
+    ops.push({
+      type: 'update',
+      id: pendingEntry.comment.id,
+      body: renderWithdrawnComment({
+        branch,
+        changesets: pendingEntry.marker.changesets,
+      }),
+    });
+  }
+
+  for (const release of newlyReleased) {
+    ops.push({
+      type: 'create',
+      body: renderReleasedComment({
+        branch,
+        changesets: release.changesets,
+        released: release.packages,
+        repoFullName,
+      }),
+    });
+  }
+
+  const stillPending =
+    Boolean(pending) ||
+    otherBranchPending ||
+    (Boolean(pendingEntry) && !newlyReleased.length && !allWithdrawn);
+  if (stillPending && !hasLabel) {
+    ops.push({ type: 'addLabel' });
+  } else if (!stillPending && hasLabel) {
+    ops.push({ type: 'removeLabel' });
+  }
+  return ops;
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * I/O: git and GitHub API, exercised by the workflow (use dry_run to try it safely).
+ * ---------------------------------------------------------------------------------------------- */
+
+function git(args) {
+  return execFileSync('git', args, {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+}
+
+function gitOrNull(args) {
+  try {
+    return git(args);
+  } catch {
+    return null;
+  }
+}
+
+function changesetIdFromPath(path) {
+  const match = /^\.changeset\/(.+)\.md$/.exec(path);
+  return match && match[1] !== 'README' && CHANGESET_ID_PATTERN.test(match[1])
+    ? match[1]
+    : null;
+}
+
+function listChangesetIds(ref) {
+  return git(['ls-tree', '--name-only', ref, '.changeset/'])
+    .split('\n')
+    .map(changesetIdFromPath)
+    .filter(Boolean);
+}
+
+function readPackageDirectories(ref) {
+  const directories = new Map();
+  const paths = git(['ls-tree', '-r', '--name-only', ref])
+    .split('\n')
+    .filter((path) => /^[^/]+\/[^/]+\/package\.json$/.test(path));
+  for (const path of paths) {
+    try {
+      const name = JSON.parse(gitOrNull(['show', `${ref}:${path}`]))?.name;
+      if (typeof name === 'string' && PACKAGE_NAME_PATTERN.test(name)) {
+        directories.set(name, path);
+      }
+    } catch {
+      // Not a package we can read.
+    }
+  }
+  return directories;
+}
+
+function readVersions(ref, names, directories) {
+  const versions = {};
+  for (const name of names) {
+    const path = directories.get(name);
+    try {
+      const version = path
+        ? JSON.parse(gitOrNull(['show', `${ref}:${path}`]))?.version
+        : undefined;
+      if (typeof version === 'string' && VERSION_PATTERN.test(version)) {
+        versions[name] = version;
+      }
+    } catch {
+      // Unknown version, the package is left out.
+    }
+  }
+  return versions;
+}
+
+function readFixedGroups(ref) {
+  try {
+    const config = JSON.parse(git(['show', `${ref}:.changeset/config.json`]));
+    return Array.isArray(config.fixed) ? config.fixed : [];
+  } catch {
+    return [];
+  }
+}
+
+function lastCommitTouching(ref, filter, id) {
+  return (
+    gitOrNull([
+      'log',
+      '-1',
+      '--format=%H',
+      `--diff-filter=${filter}`,
+      ref,
+      '--',
+      `.changeset/${id}.md`,
+    ]) || null
+  );
+}
+
+/**
+ * @param {object} options
+ * @param {import('@octokit/rest').Octokit & { graphql: Function, paginate: Function }} options.github
+ * @param {{ repo: { owner: string, repo: string } }} options.context
+ * @param {{ info: Function, notice: Function }} options.core
+ * @param {string} options.branch Release branch, e.g. `main` or `release-5.3.0`.
+ * @param {boolean} options.dryRun Only log the planned writes.
+ * @param {number} options.maxIssues Upper bound of issues written per run.
+ */
+export async function run({
+  github,
+  context,
+  core,
+  branch,
+  dryRun,
+  maxIssues,
+}) {
+  assertBranch(branch);
+  const { owner, repo } = context.repo;
+  const repoFullName = `${owner}/${repo}`;
+  const head = `origin/${branch}`;
+  const versionRef = `origin/changeset-release/${branch}`;
+  const hasVersionRef =
+    gitOrNull(['rev-parse', '--verify', `${versionRef}^{commit}`]) !== null;
+
+  const directories = readPackageDirectories(head);
+  const fixedGroups = readFixedGroups(head);
+
+  const prCache = new Map();
+  async function closingIssues(pr) {
+    const numbers = new Set(parseClosingIssues(pr.body, repoFullName));
+    let after = null;
+    do {
+      const response = await github.graphql(
+        `query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+          repository(owner: $owner, name: $repo) {
+            pullRequest(number: $number) {
+              closingIssuesReferences(first: 100, after: $after) {
+                nodes { number repository { nameWithOwner } }
+                pageInfo { hasNextPage endCursor }
+              }
+            }
+          }
+        }`,
+        { owner, repo, number: pr.number, after }
+      );
+      const references =
+        response.repository.pullRequest.closingIssuesReferences;
+      for (const node of references.nodes) {
+        if (
+          node.repository.nameWithOwner.toLowerCase() ===
+          repoFullName.toLowerCase()
+        ) {
+          numbers.add(node.number);
+        }
+      }
+      after = references.pageInfo.hasNextPage
+        ? references.pageInfo.endCursor
+        : null;
+    } while (after);
+    return [...numbers];
+  }
+  /** The merged PR into this branch that introduced the commit, with the issues it closes. */
+  async function resolvePr(sha) {
+    if (!prCache.has(sha)) {
+      const { data } =
+        await github.rest.repos.listPullRequestsAssociatedWithCommit({
+          owner,
+          repo,
+          commit_sha: sha,
+        });
+      const pr = data.find(
+        (candidate) => candidate.merged_at && candidate.base.ref === branch
+      );
+      prCache.set(
+        sha,
+        pr ? { number: pr.number, issues: await closingIssues(pr) } : null
+      );
+    }
+    return prCache.get(sha);
+  }
+
+  /** @type {Map<number, {pending: {changesets: Set<string>, prs: Set<number>, packages: Set<string>} | null, released: Set<string>}>} */
+  const issues = new Map();
+  const entry = (number) => {
+    if (!issues.has(number)) {
+      issues.set(number, { pending: null, released: new Set() });
+    }
+    return issues.get(number);
+  };
+
+  // Pending: changesets present on the branch.
+  const pendingIds = new Set(listChangesetIds(head));
+  for (const id of pendingIds) {
+    const packages = parseChangesetPackages(
+      gitOrNull(['show', `${head}:.changeset/${id}.md`]) ?? ''
+    );
+    const sha = packages.length ? lastCommitTouching(head, 'A', id) : null;
+    const pr = sha ? await resolvePr(sha) : null;
+    for (const number of pr?.issues ?? []) {
+      const item = entry(number);
+      item.pending ??= {
+        changesets: new Set(),
+        prs: new Set(),
+        packages: new Set(),
+      };
+      item.pending.changesets.add(id);
+      item.pending.prs.add(pr.number);
+      packages.forEach((name) => item.pending.packages.add(name));
+    }
+  }
+
+  // Released: changesets consumed by the head commit (a Version Packages merge) ...
+  const deletedByHead = (
+    gitOrNull([
+      'diff',
+      '--name-only',
+      '--diff-filter=D',
+      `${head}^`,
+      head,
+      '--',
+      '.changeset/',
+    ]) ?? ''
+  )
+    .split('\n')
+    .map(changesetIdFromPath)
+    .filter(Boolean);
+  for (const id of deletedByHead) {
+    const sha = lastCommitTouching(`${head}^`, 'A', id);
+    const pr = sha ? await resolvePr(sha) : null;
+    for (const number of pr?.issues ?? []) {
+      entry(number).released.add(id);
+    }
+  }
+
+  // ... and changesets of issues still pending for this branch from earlier runs.
+  const commentsCache = new Map();
+  async function botComments(number) {
+    if (!commentsCache.has(number)) {
+      const comments = await github.paginate(github.rest.issues.listComments, {
+        owner,
+        repo,
+        issue_number: number,
+        per_page: 100,
+      });
+      commentsCache.set(
+        number,
+        comments
+          .filter(
+            (comment) =>
+              comment.user?.login === BOT_LOGIN && parseMarker(comment.body)
+          )
+          .map((comment) => ({ id: comment.id, body: comment.body }))
+      );
+    }
+    return commentsCache.get(number);
+  }
+  const labeled = await github.paginate(github.rest.issues.listForRepo, {
+    owner,
+    repo,
+    labels: LABEL,
+    state: 'all',
+    per_page: 100,
+  });
+  for (const issue of labeled.filter((item) => !item.pull_request)) {
+    for (const comment of await botComments(issue.number)) {
+      const marker = parseMarker(comment.body);
+      if (marker.state === 'pending' && marker.branch === branch) {
+        const item = entry(issue.number);
+        marker.changesets
+          .filter((id) => !pendingIds.has(id))
+          .forEach((id) => item.released.add(id));
+      }
+    }
+  }
+
+  const releaseCache = new Map();
+  async function releaseExists(pkg) {
+    const tag = `${pkg.name}@${pkg.version}`;
+    if (!releaseCache.has(tag)) {
+      try {
+        await github.rest.repos.getReleaseByTag({ owner, repo, tag });
+        releaseCache.set(tag, true);
+      } catch (error) {
+        if (error.status !== 404) {
+          throw error;
+        }
+        releaseCache.set(tag, false);
+      }
+    }
+    return releaseCache.get(tag);
+  }
+  /**
+   * How a changeset left the branch: consumed by a published release, withdrawn (deleted without a
+   * version bump, e.g. a revert), or null while it is still unknown or not published yet.
+   */
+  const releaseByChangeset = new Map();
+  async function resolveRelease(id) {
+    if (!releaseByChangeset.has(id)) {
+      let result = null;
+      const sha = lastCommitTouching(head, 'D', id);
+      if (sha) {
+        const names = parseChangesetPackages(
+          gitOrNull(['show', `${sha}^:.changeset/${id}.md`]) ?? ''
+        );
+        const after = readVersions(sha, names, directories);
+        const before = readVersions(`${sha}^`, names, directories);
+        const bumped =
+          names.length > 0 &&
+          names.every((name) => after[name] && after[name] !== before[name]);
+        if (!bumped) {
+          result = { status: 'withdrawn' };
+        } else {
+          const packages = displayPackages(after, fixedGroups);
+          let published = true;
+          for (const pkg of packages) {
+            published = published && (await releaseExists(pkg));
+          }
+          result = published
+            ? { status: 'released', commit: sha, packages }
+            : null;
+        }
+      }
+      releaseByChangeset.set(id, result);
+    }
+    return releaseByChangeset.get(id);
+  }
+
+  let versionPr;
+  if (hasVersionRef) {
+    const { data } = await github.rest.pulls.list({
+      owner,
+      repo,
+      state: 'open',
+      head: `${owner}:changeset-release/${branch}`,
+      per_page: 1,
+    });
+    versionPr = data[0]?.number;
+  }
+
+  let updated = 0;
+  for (const [number, item] of [...issues.entries()].sort(
+    ([a], [b]) => a - b
+  )) {
+    if (updated >= maxIssues) {
+      core.notice(
+        `Reached the limit of ${maxIssues} issues; the next run continues.`
+      );
+      break;
+    }
+
+    const released = new Map();
+    const withdrawn = [];
+    for (const id of item.released) {
+      const release = await resolveRelease(id);
+      if (release?.status === 'withdrawn') {
+        withdrawn.push(id);
+      } else if (release) {
+        const group = released.get(release.commit) ?? {
+          changesets: [],
+          packages: release.packages,
+        };
+        group.changesets.push(id);
+        released.set(release.commit, group);
+      }
+    }
+
+    const pending = item.pending && {
+      changesets: [...item.pending.changesets],
+      prs: [...item.pending.prs],
+      predicted: hasVersionRef
+        ? displayPackages(
+            readVersions(versionRef, item.pending.packages, directories),
+            fixedGroups
+          )
+        : [],
+      versionPr,
+    };
+
+    let issue;
+    try {
+      ({ data: issue } = await github.rest.issues.get({
+        owner,
+        repo,
+        issue_number: number,
+      }));
+    } catch (error) {
+      if (error.status === 404 || error.status === 410) {
+        continue;
+      }
+      throw error;
+    }
+    if (issue.pull_request || issue.locked) {
+      continue;
+    }
+
+    const ops = planIssue({
+      branch,
+      repoFullName,
+      pending,
+      released: [...released.values()],
+      withdrawn,
+      comments: await botComments(number),
+      hasLabel: issue.labels.some(
+        (label) => (typeof label === 'string' ? label : label.name) === LABEL
+      ),
+    });
+    if (!ops.length) {
+      continue;
+    }
+    updated++;
+
+    for (const op of ops) {
+      core.info(
+        `${dryRun ? '[dry run] ' : ''}#${number}: ${op.type}${
+          'body' in op ? `\n${op.body}` : ''
+        }`
+      );
+      if (dryRun) {
+        continue;
+      }
+      if (op.type === 'create') {
+        await github.rest.issues.createComment({
+          owner,
+          repo,
+          issue_number: number,
+          body: op.body,
+        });
+      } else if (op.type === 'update') {
+        await github.rest.issues.updateComment({
+          owner,
+          repo,
+          comment_id: op.id,
+          body: op.body,
+        });
+      } else if (op.type === 'addLabel') {
+        await ensureLabel(github, owner, repo);
+        await github.rest.issues.addLabels({
+          owner,
+          repo,
+          issue_number: number,
+          labels: [LABEL],
+        });
+      } else if (op.type === 'removeLabel') {
+        await github.rest.issues.removeLabel({
+          owner,
+          repo,
+          issue_number: number,
+          name: LABEL,
+        });
+      }
+    }
+  }
+  core.info(
+    `${dryRun ? '[dry run] ' : ''}Updated ${updated} issue(s) for ${branch}.`
+  );
+}
+
+let labelEnsured = false;
+async function ensureLabel(github, owner, repo) {
+  if (labelEnsured) {
+    return;
+  }
+  try {
+    await github.rest.issues.getLabel({ owner, repo, name: LABEL });
+  } catch (error) {
+    if (error.status !== 404) {
+      throw error;
+    }
+    await github.rest.issues.createLabel({
+      owner,
+      repo,
+      name: LABEL,
+      color: LABEL_COLOR,
+      description: LABEL_DESCRIPTION,
+    });
+  }
+  labelEnsured = true;
+}
