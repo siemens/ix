@@ -248,15 +248,17 @@ regressionTest.describe('hidden items with href', () => {
         const initialUrl = page.url();
 
         const previousButton = await openPreviousItems(breadcrumb);
-        const popupPromise = page.waitForEvent('popup');
+        // The browser opens these in a new tab without an opener, so the
+        // context reports a new page rather than the page reporting a popup
+        const newPagePromise = page.context().waitForEvent('page');
         await previousButton
           .getByRole('menuitem', { name: 'Home' })
           .click(options);
-        const popup = await popupPromise;
+        const newPage = await newPagePromise;
 
-        await expect(popup).toHaveURL(/#home$/);
+        await expect(newPage).toHaveURL(/#home$/);
         expect(page.url()).toBe(initialUrl);
-        await popup.close();
+        await newPage.close();
       }
     );
   }
