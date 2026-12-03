@@ -97,7 +97,7 @@ export class Modal {
   @State() accessibleName?: string;
 
   private nameObserver?: MutationObserver;
-  private observedLabels: Element[] = [];
+  private observedSources: Element[] = [];
 
   get dialog() {
     return this.hostElement.shadowRoot!.querySelector('dialog');
@@ -259,47 +259,46 @@ export class Modal {
     const observer = new MutationObserver(() => {
       this.updateAccessibleName();
 
-      // Referenced labels may have been inserted or replaced
-      const current = this.getReferencedElements();
+      // The header or the referenced labels may have changed
+      const current = this.getNameSources();
       const changed =
-        current.length !== this.observedLabels.length ||
-        current.some((element, i) => element !== this.observedLabels[i]);
+        current.length !== this.observedSources.length ||
+        current.some((element, i) => element !== this.observedSources[i]);
       if (changed) {
         this.observeAccessibleName();
       }
     });
     this.nameObserver = observer;
 
-    const options = {
+    // Only the host's own naming attributes and direct children
+    observer.observe(this.hostElement, {
       childList: true,
-      characterData: true,
       attributes: true,
-      attributeFilter: [
-        'aria-label',
-        'aria-labelledby',
-        'alt',
-        'hidden',
-        'aria-hidden',
-        'class',
-        'style',
-      ],
-      subtree: true,
-    };
-    observer.observe(this.hostElement, options);
+      attributeFilter: ['aria-label', 'aria-labelledby'],
+    });
 
-    this.observedLabels = this.getReferencedElements();
-    this.observedLabels.forEach((element) =>
-      observer.observe(element, options)
-    );
-
-    if (this.ariaAttributes['aria-labelledby']) {
-      observer.observe(this.hostElement.getRootNode(), {
+    this.observedSources = this.getNameSources();
+    this.observedSources.forEach((element) =>
+      observer.observe(element, {
         childList: true,
-        subtree: true,
+        characterData: true,
         attributes: true,
-        attributeFilter: ['id'],
-      });
-    }
+        attributeFilter: [
+          'aria-label',
+          'alt',
+          'hidden',
+          'aria-hidden',
+          'class',
+          'style',
+        ],
+        subtree: true,
+      })
+    );
+  }
+
+  private getNameSources() {
+    const header = this.hostElement.querySelector('ix-modal-header');
+    return [...this.getReferencedElements(), ...(header ? [header] : [])];
   }
 
   private stopObservingAccessibleName() {
@@ -449,7 +448,6 @@ export class Modal {
 
   componentWillLoad() {
     this.ariaAttributes = a11yHostAttributes(this.hostElement);
-    this.updateAccessibleName();
   }
 
   connectedCallback() {

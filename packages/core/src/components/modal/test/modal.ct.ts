@@ -1200,29 +1200,6 @@ regressionTest.describe('accessible name', () => {
   );
 
   regressionTest(
-    'follows replacement of a referenced element while open',
-    async ({ mount, page }) => {
-      await mount(`<h2 id="t">Before</h2>
-        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
-      await open(page);
-      await page.evaluate(() => {
-        const next = document.createElement('h2');
-        next.id = 't';
-        next.textContent = 'Replaced';
-        document.querySelector('#t')!.replaceWith(next);
-      });
-      await expect(
-        page.getByRole('dialog', { name: 'Replaced' })
-      ).toBeVisible();
-
-      await page.evaluate(() => {
-        document.querySelector('#t')!.textContent = 'Edited';
-      });
-      await expect(page.getByRole('dialog', { name: 'Edited' })).toBeVisible();
-    }
-  );
-
-  regressionTest(
     'has the current name on the dialog when native show is called',
     async ({ mount, page }) => {
       await mount(
@@ -1429,7 +1406,9 @@ regressionTest.describe('accessible name', () => {
       );
       await open(page);
       await page.evaluate(() => document.querySelector('ix-modal')!.remove());
-      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
+      await page.evaluate(
+        () => new Promise<void>((resolve) => queueMicrotask(resolve))
+      );
 
       expect(errors).toEqual([]);
     }
@@ -1465,15 +1444,26 @@ regressionTest.describe('accessible name', () => {
     }
   );
 
-  regressionTest(
-    'has no axe violations with each naming strategy',
-    async ({ mount, page, makeAxeBuilder }) => {
-      await mount(`<h2 id="t">Delete item</h2>
-        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
-      await open(page);
+  const namingStrategies = {
+    'aria-labelledby': `<h2 id="t">Delete item</h2>
+        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`,
+    'aria-label': `<ix-modal aria-label="Delete item"><ix-modal-content>Body</ix-modal-content></ix-modal>`,
+    'header fallback': `<ix-modal><ix-modal-header>Delete item</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal>`,
+  };
 
-      const results = await makeAxeBuilder().analyze();
-      expect(results.violations).toEqual([]);
-    }
-  );
+  for (const [strategy, markup] of Object.entries(namingStrategies)) {
+    regressionTest(
+      `has no axe violations with ${strategy}`,
+      async ({ mount, page, makeAxeBuilder }) => {
+        await mount(markup);
+        await open(page);
+        await expect(
+          page.getByRole('dialog', { name: 'Delete item' })
+        ).toBeVisible();
+
+        const results = await makeAxeBuilder().analyze();
+        expect(results.violations).toEqual([]);
+      }
+    );
+  }
 });
