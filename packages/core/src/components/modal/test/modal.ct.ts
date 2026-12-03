@@ -1200,6 +1200,26 @@ regressionTest.describe('accessible name', () => {
   );
 
   regressionTest(
+    'falls back to the header when the host aria-label is set to an empty string',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal aria-label="Label"><ix-modal-header>Header</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+      await expect(
+        page.getByRole('dialog', { name: 'Label', exact: true })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document.querySelector('ix-modal')!.setAttribute('aria-label', '');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Header', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
     'has the current name on the dialog when native show is called',
     async ({ mount, page }) => {
       await mount(

@@ -18,7 +18,12 @@ import {
   State,
 } from '@stencil/core';
 import { animate, Easing } from '../utils/animate';
-import { A11yAttributes, a11yBoolean, a11yHostAttributes } from '../utils/a11y';
+import {
+  A11yAttributes,
+  a11yBoolean,
+  a11yHostAttributes,
+  getAccessibleText,
+} from '../utils/a11y';
 import Animation from '../utils/animation';
 import { focusElementInContext } from '../utils/focus/focus-utilities';
 import { IX_MODAL_AUTOFOCUS_SELECTOR } from '../utils/modal/modal';
@@ -175,61 +180,10 @@ export class Modal {
       .filter((element): element is HTMLElement => element !== null);
   }
 
-  private isHiddenDescendant(element: Element) {
-    if (element.matches('[aria-hidden="true"], [hidden]')) {
-      return true;
-    }
-    const style = getComputedStyle(element);
-    return style.display === 'none' || style.visibility === 'hidden';
-  }
-
-  // Referenced roots are used even if hidden; hidden descendants are skipped
-  private getTextAlternative(node: Node, isRoot = true): string {
-    if (node.nodeType === Node.TEXT_NODE) {
-      return node.textContent ?? '';
-    }
-
-    if (node.nodeType !== Node.ELEMENT_NODE) {
-      return '';
-    }
-
-    const element = node as Element;
-    if (!isRoot && this.isHiddenDescendant(element)) {
-      return '';
-    }
-
-    const label = element.getAttribute('aria-label')?.trim();
-    if (label) {
-      return label;
-    }
-
-    if (element.matches('img, area, input[type="image"]')) {
-      const alt = element.getAttribute('alt')?.trim();
-      if (alt) {
-        return alt;
-      }
-    }
-
-    const text = Array.from(element.childNodes)
-      .map((child) => this.getTextAlternative(child, false))
-      .join('');
-
-    // Only non-inline elements introduce a word boundary
-    return !isRoot && getComputedStyle(element).display !== 'inline'
-      ? ` ${text} `
-      : text;
-  }
-
-  private getTextContent(elements: Element[]) {
-    return elements
-      .map((element) =>
-        this.getTextAlternative(element).replace(/\s+/g, ' ').trim()
-      )
-      .filter(Boolean)
-      .join(' ');
-  }
-
-  // Host aria attributes are moved into ariaAttributes; capture later updates
+  // Host aria attributes are moved into ariaAttributes; capture later updates.
+  // Known limitation: clearing the attribute (removeAttribute) cannot be
+  // detected, because it was already removed from the host. Set an empty
+  // string instead to clear the name and fall back to the header.
   private syncNamingAttributes() {
     (['aria-label', 'aria-labelledby'] as const).forEach((attr) => {
       if (this.hostElement.hasAttribute(attr)) {
@@ -248,9 +202,9 @@ export class Modal {
     const header = this.hostElement.querySelector('ix-modal-header');
 
     this.accessibleName =
-      this.getTextContent(this.getReferencedElements()) ||
+      getAccessibleText(this.getReferencedElements()) ||
       this.ariaAttributes['aria-label']?.trim() ||
-      this.getTextContent(header ? [header] : []) ||
+      getAccessibleText(header ? [header] : []) ||
       undefined;
   }
 
