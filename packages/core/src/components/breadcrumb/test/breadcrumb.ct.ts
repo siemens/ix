@@ -134,9 +134,7 @@ regressionTest.describe('hidden items with href', () => {
       await expect(anchor).toHaveAttribute('target', '_blank');
       await expect(anchor).toHaveAttribute('rel', 'noopener');
       await expect(
-        previousButton
-          .getByRole('menuitem', { name: 'Products' })
-          .locator('a')
+        previousButton.getByRole('menuitem', { name: 'Products' }).locator('a')
       ).toHaveCount(0);
 
       const results = await makeAxeBuilder().analyze();

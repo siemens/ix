@@ -2357,7 +2357,7 @@ export namespace Components {
          */
         "hover": boolean;
         /**
-          * URL of the link. When set, the item renders a native anchor covering the whole item, so the browser handles the link (status bar preview, context menu, modifier and middle clicks). A disabled item does not render the `href`.
+          * URL of the link. When set, the item renders a native anchor covering the whole item, so the browser handles the link (status bar preview, context menu, modifier and middle clicks). A disabled item does not render the `href`. The link is ignored when `itemRole` is `option` or when the item opens a submenu.  The value is forwarded unchanged to the `href` of the native anchor. URL schemes such as `javascript:` or `data:` are not rejected. Do not bind untrusted input; validate destinations against an allowlist (for example `https:` and relative URLs).
           * @since 6.1.0
          */
         "href"?: string;
@@ -10998,7 +10998,7 @@ declare namespace LocalJSX {
          */
         "hover"?: boolean;
         /**
-          * URL of the link. When set, the item renders a native anchor covering the whole item, so the browser handles the link (status bar preview, context menu, modifier and middle clicks). A disabled item does not render the `href`.
+          * URL of the link. When set, the item renders a native anchor covering the whole item, so the browser handles the link (status bar preview, context menu, modifier and middle clicks). A disabled item does not render the `href`. The link is ignored when `itemRole` is `option` or when the item opens a submenu.  The value is forwarded unchanged to the `href` of the native anchor. URL schemes such as `javascript:` or `data:` are not rejected. Do not bind untrusted input; validate destinations against an allowlist (for example `https:` and relative URLs).
           * @since 6.1.0
          */
         "href"?: string;

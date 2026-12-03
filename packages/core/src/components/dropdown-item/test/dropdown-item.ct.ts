@@ -68,7 +68,10 @@ regressionTest(
     // The anchor fills the item, so a click anywhere on the row follows the link
     const itemBox = await home.boundingBox();
     const anchorBox = await homeAnchor.boundingBox();
-    expect(anchorBox?.width).toBeCloseTo(itemBox!.width, 0);
+    if (!itemBox || !anchorBox) {
+      throw new Error('The item is not rendered');
+    }
+    expect(anchorBox.width).toBeCloseTo(itemBox.width, 0);
 
     const results = await makeAxeBuilder().include('ix-dropdown').analyze();
     expect(results.violations).toEqual([]);
@@ -129,11 +132,67 @@ regressionTest(
 
     await page.getByRole('menuitem', { name: 'Home' }).click();
 
-    await expect.poll(() => activations(page)).toEqual({
-      click: 1,
-      itemClick: 1,
-    });
+    await expect
+      .poll(() => activations(page))
+      .toEqual({
+        click: 1,
+        itemClick: 1,
+      });
     expect(page.url()).toBe(initialUrl);
+  }
+);
+
+regressionTest(
+  'follows the link on a programmatic click and emits itemClick once',
+  async ({ mount, page }) => {
+    await mountDropdown(mount);
+    await waitForHydration(page);
+    await countActivations(page, 'Home');
+
+    await page
+      .locator('ix-dropdown-item[label="Home"]')
+      .evaluate((item: HTMLElement) => item.click());
+
+    await expect(page).toHaveURL(/#home$/);
+    expect(await activations(page)).toEqual({ click: 1, itemClick: 1 });
+  }
+);
+
+regressionTest(
+  'does not follow the link on a programmatic click of a disabled item',
+  async ({ mount, page }) => {
+    await mountDropdown(mount);
+    await waitForHydration(page);
+    const initialUrl = page.url();
+    await countActivations(page, 'Disabled');
+
+    await page
+      .locator('ix-dropdown-item[label="Disabled"]')
+      .evaluate((item: HTMLElement) => item.click());
+
+    await expect
+      .poll(() => activations(page))
+      .toEqual({
+        click: 1,
+        itemClick: 0,
+      });
+    expect(page.url()).toBe(initialUrl);
+  }
+);
+
+regressionTest(
+  'renders no anchor for an option or a submenu trigger',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-dropdown-item label="Option" item-role="option" href="#option"></ix-dropdown-item>
+      <ix-dropdown-item label="Submenu" is-sub-menu href="#submenu"></ix-dropdown-item>`);
+
+    for (const label of ['Option', 'Submenu']) {
+      const item = page.locator(`ix-dropdown-item[label="${label}"]`);
+      await expect(item).toHaveAttribute('hydrated');
+      await expect(item.locator('div.dropdown-item')).toHaveCount(1);
+      await expect(item.locator('a')).toHaveCount(0);
+    }
   }
 );
 

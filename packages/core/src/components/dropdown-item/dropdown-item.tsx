@@ -18,7 +18,6 @@ import {
   EventEmitter,
   h,
   Host,
-  Listen,
   Method,
   Mixin,
   Prop,
@@ -97,6 +96,11 @@ export class DropdownItem
    * URL of the link. When set, the item renders a native anchor covering the whole item,
    * so the browser handles the link (status bar preview, context menu, modifier and middle clicks).
    * A disabled item does not render the `href`.
+   * The link is ignored when `itemRole` is `option` or when the item opens a submenu.
+   *
+   * The value is forwarded unchanged to the `href` of the native anchor. URL schemes such as
+   * `javascript:` or `data:` are not rejected. Do not bind untrusted input; validate destinations
+   * against an allowlist (for example `https:` and relative URLs).
    *
    * @since 6.1.0
    */
@@ -136,17 +140,35 @@ export class DropdownItem
   /** @internal */
   @Event() itemClick!: EventEmitter<HTMLIxDropdownItemElement>;
 
-  private anchorElement?: HTMLAnchorElement;
+  /**
+   * An option inside a listbox must not contain an interactive anchor, and a
+   * submenu trigger opens its submenu, so neither renders the link.
+   */
+  private hasLink() {
+    return !!this.href && this.itemRole !== 'option' && !this.isSubMenu;
+  }
+
+  private getAnchor(): HTMLAnchorElement | undefined {
+    return (
+      this.hostElement.shadowRoot?.querySelector<HTMLAnchorElement>(
+        'a.dropdown-item[href]'
+      ) ?? undefined
+    );
+  }
 
   /**
-   * Activations that do not come from the anchor (keyboard handling of a dropdown
-   * calls `click()` on the host) are forwarded to the anchor, so the browser follows
-   * the link and listeners still receive exactly one click, which they can cancel.
+   * When `href` is set, a click that does not come from the anchor follows the link.
+   * Such clicks come from `item.click()`, test tools and keyboard activation by `ix-dropdown`.
+   * The click is stopped and dispatched again on the anchor, so:
+   * - bubbling listeners receive exactly one click, which they can cancel with `preventDefault()`
+   * - capture-phase listeners on ancestors receive both clicks
    */
-  @Listen('click', { capture: true })
-  onClickCapture(event: MouseEvent) {
-    const anchor = this.anchorElement;
-    if (this.disabled || !anchor || event.composedPath().includes(anchor)) {
+  private onClickCapture(event: MouseEvent) {
+    if (this.disabled) {
+      return;
+    }
+    const anchor = this.getAnchor();
+    if (!anchor || event.composedPath().includes(anchor)) {
       return;
     }
 
@@ -185,10 +207,6 @@ export class DropdownItem
         'aria-haspopup': 'menu',
         'aria-expanded': 'false',
       };
-    }
-
-    if (!this.href) {
-      this.anchorElement = undefined;
     }
 
     const itemClasses = {
@@ -247,6 +265,7 @@ export class DropdownItem
           [IX_FOCUS_VISIBLE]: !this.disabled,
           'outline-visible': this.hasVisualFocus,
         }}
+        onClickCapture={(event: MouseEvent) => this.onClickCapture(event)}
         onClick={() => {
           if (!this.disabled) {
             this.emitItemClick();
@@ -256,23 +275,21 @@ export class DropdownItem
           if (this.disabled || (event.key !== 'Enter' && event.key !== ' ')) {
             return;
           }
-          if (this.anchorElement) {
-            // A focused anchor follows its link on Enter by itself
-            if (
-              event.key === 'Enter' &&
-              event.composedPath()[0] === this.anchorElement
-            ) {
-              return;
-            }
-            event.preventDefault();
-            this.anchorElement.click();
+          const anchor = this.getAnchor();
+          if (!anchor) {
+            this.emitItemClick();
             return;
           }
-          this.emitItemClick();
+          // A focused anchor follows its link on Enter by itself
+          if (event.key === 'Enter' && event.composedPath()[0] === anchor) {
+            return;
+          }
+          event.preventDefault();
+          anchor.click();
         }}
         {...submenuAriaAttributes}
       >
-        {this.href ? (
+        {this.hasLink() ? (
           <a
             class={itemClasses}
             href={this.disabled ? undefined : this.href}
@@ -280,7 +297,6 @@ export class DropdownItem
             rel={this.rel}
             // Focus stays on the host, which carries the item role
             tabIndex={-1}
-            ref={(anchor) => (this.anchorElement = anchor)}
           >
             {itemContent}
           </a>
