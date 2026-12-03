@@ -122,6 +122,7 @@ regressionTest('renders', async ({ mount, page }) => {
   await expect(item).toHaveAttribute('role', 'treeitem');
   await expect(item.locator('.icon-toggle')).toHaveCSS('width', '24px');
   await expect(item.locator('.icon-toggle')).toHaveCSS('height', '24px');
+  await expect(item.locator('.icon-toggle ix-icon')).toHaveCSS('width', '20px');
 });
 
 regressionTest(
