@@ -2408,95 +2408,121 @@ regressionTest.describe(
   'inside a containing block for fixed descendants',
   () => {
     for (const { name, style } of containingBlocks) {
-      regressionTest.describe(name, () => {
-        regressionTest(
-          'ix-dropdown opens at its trigger',
-          async ({ mount, page }) => {
-            await mount(html`
-              <div style="height: 300px"></div>
-              <div
-                id="container"
-                style="margin-left: 400px; width: 320px; ${style}"
-              >
-                <ix-button id="trigger">Open</ix-button>
-                <ix-dropdown id="dropdown" trigger="trigger">
-                  <ix-dropdown-item label="Item 1"></ix-dropdown-item>
-                </ix-dropdown>
-              </div>
-            `);
+      for (const topLayer of [false, true]) {
+        // The top layer renders a positioned `<dialog>` inside the host, so
+        // that element is measured instead of the host.
+        const topLayerAttribute = topLayer ? 'enable-top-layer' : '';
+        const panel = (dropdown: Locator) =>
+          topLayer ? dropdown.locator('dialog') : dropdown;
 
-            await expect(page.locator('#dropdown')).toHaveAttribute('hydrated');
-            const trigger = page.getByRole('button', { name: 'Open' });
-            await trigger.click();
+        regressionTest.describe(topLayer ? `${name} (top layer)` : name, () => {
+          regressionTest(
+            'ix-dropdown opens at its trigger',
+            async ({ mount, page }) => {
+              await mount(html`
+                <div style="height: 300px"></div>
+                <div
+                  id="container"
+                  style="margin-left: 400px; width: 320px; ${style}"
+                >
+                  <ix-button id="trigger">Open</ix-button>
+                  <ix-dropdown
+                    id="dropdown"
+                    trigger="trigger"
+                    ${topLayerAttribute}
+                  >
+                    <ix-dropdown-item label="Item 1"></ix-dropdown-item>
+                  </ix-dropdown>
+                </div>
+              `);
 
-            await expect(page.locator('#dropdown')).toBeVisible();
-            await expectBelow(page.locator('#dropdown'), trigger);
-          }
-        );
-
-        regressionTest(
-          'ix-dropdown-button opens at its trigger',
-          async ({ mount, page }) => {
-            await mount(html`
-              <div style="height: 300px"></div>
-              <div
-                id="container"
-                style="margin-left: 400px; width: 320px; ${style}"
-              >
-                <ix-dropdown-button id="button" label="Open">
-                  <ix-dropdown-item label="Item 1"></ix-dropdown-item>
-                  <ix-dropdown-item label="Item 2"></ix-dropdown-item>
-                </ix-dropdown-button>
-              </div>
-            `);
-
-            await expect(page.locator('#button')).toHaveAttribute('hydrated');
-            const trigger = page.getByRole('button', { name: 'Open' });
-            await trigger.click();
-
-            const dropdown = page.locator('#button ix-dropdown');
-            await expect(dropdown).toBeVisible();
-            await expectBelow(dropdown, trigger);
-          }
-        );
-
-        regressionTest(
-          'ix-select opens at its field',
-          async ({ mount, page }) => {
-            await mount(html`
-              <div style="height: 300px"></div>
-              <div
-                id="container"
-                style="margin-left: 400px; width: 320px; ${style}"
-              >
-                <ix-select id="select" label="Device" value="a">
-                  <ix-select-item value="a" label="Pump A"></ix-select-item>
-                  <ix-select-item value="b" label="Pump B"></ix-select-item>
-                </ix-select>
-              </div>
-            `);
-
-            await expect(page.locator('#select')).toHaveAttribute('hydrated');
-            const field = page.locator('#select').getByRole('combobox');
-            await field.click();
-
-            const dropdown = page.locator('#select ix-dropdown');
-            await expect(dropdown).toBeVisible();
-            await expect(async () => {
-              const dropdownBox = await dropdown.boundingBox();
-              const selectBox = await page.locator('#select').boundingBox();
-              if (!dropdownBox || !selectBox) {
-                throw new Error('Expected bounding boxes');
-              }
-              expect(Math.round(dropdownBox.x)).toBe(Math.round(selectBox.x));
-              expect(dropdownBox.y).toBeGreaterThanOrEqual(selectBox.y);
-              expect(dropdownBox.y).toBeLessThanOrEqual(
-                selectBox.y + selectBox.height + 8
+              await expect(page.locator('#dropdown')).toHaveAttribute(
+                'hydrated'
               );
-            }).toPass({ timeout: 2000 });
-          }
-        );
-      });
+              const trigger = page.getByRole('button', { name: 'Open' });
+              await trigger.click();
+
+              const dropdown = panel(page.locator('#dropdown'));
+              await expect(dropdown).toBeVisible();
+              await expectBelow(dropdown, trigger);
+            }
+          );
+
+          regressionTest(
+            'ix-dropdown-button opens at its trigger',
+            async ({ mount, page }) => {
+              await mount(html`
+                <div style="height: 300px"></div>
+                <div
+                  id="container"
+                  style="margin-left: 400px; width: 320px; ${style}"
+                >
+                  <ix-dropdown-button
+                    id="button"
+                    label="Open"
+                    ${topLayerAttribute}
+                  >
+                    <ix-dropdown-item label="Item 1"></ix-dropdown-item>
+                    <ix-dropdown-item label="Item 2"></ix-dropdown-item>
+                  </ix-dropdown-button>
+                </div>
+              `);
+
+              await expect(page.locator('#button')).toHaveAttribute('hydrated');
+              const trigger = page.getByRole('button', { name: 'Open' });
+              await trigger.click();
+
+              const dropdown = panel(page.locator('#button ix-dropdown'));
+              await expect(dropdown).toBeVisible();
+              await expectBelow(dropdown, trigger);
+            }
+          );
+
+          regressionTest(
+            'ix-select opens at its field',
+            async ({ mount, page }) => {
+              await mount(html`
+                <div style="height: 300px"></div>
+                <div
+                  id="container"
+                  style="margin-left: 400px; width: 320px; ${style}"
+                >
+                  <ix-select
+                    id="select"
+                    label="Device"
+                    value="a"
+                    ${topLayerAttribute}
+                  >
+                    <ix-select-item value="a" label="Pump A"></ix-select-item>
+                    <ix-select-item value="b" label="Pump B"></ix-select-item>
+                  </ix-select>
+                </div>
+              `);
+
+              await expect(page.locator('#select')).toHaveAttribute('hydrated');
+              const field = page.locator('#select').getByRole('combobox');
+              await field.click();
+
+              const dropdown = panel(page.locator('#select ix-dropdown'));
+              await expect(dropdown).toBeVisible();
+              // The top layer dialog slightly overlaps the field, so the vertical
+              // position is checked with a tolerance instead of an exact match.
+              await expect(async () => {
+                const dropdownBox = await dropdown.boundingBox();
+                const selectBox = await page.locator('#select').boundingBox();
+                if (!dropdownBox || !selectBox) {
+                  throw new Error('Expected bounding boxes');
+                }
+                expect(Math.round(dropdownBox.x)).toBe(Math.round(selectBox.x));
+                expect(dropdownBox.y).toBeGreaterThanOrEqual(selectBox.y);
+                expect(dropdownBox.y).toBeLessThanOrEqual(
+                  selectBox.y + selectBox.height + 8
+                );
+              }).toPass({ timeout: 2000 });
+            }
+          );
+        });
+      }
     }
   }
 );
