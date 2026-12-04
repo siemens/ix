@@ -23,6 +23,7 @@ import { defineCustomElement as ixChatInput } from '@siemens/ix/components/ix-ch
 import { defineCustomElement as ixChatTraceItem } from '@siemens/ix/components/ix-chat-trace-item.js';
 import { defineCustomElement as ixChatTraceItemSection } from '@siemens/ix/components/ix-chat-trace-item-section.js';
 import { defineCustomElement as ixChatUserMessage } from '@siemens/ix/components/ix-chat-user-message.js';
+import { defineCustomElement as ixChatWelcome } from '@siemens/ix/components/ix-chat-welcome.js';
 import { defineCustomElement as ixCheckbox } from '@siemens/ix/components/ix-checkbox.js';
 import { defineCustomElement as ixCheckboxGroup } from '@siemens/ix/components/ix-checkbox-group.js';
 import { defineCustomElement as ixChip } from '@siemens/ix/components/ix-chip.js';
@@ -144,6 +145,7 @@ ixChatInput();
 ixChatTraceItem();
 ixChatTraceItemSection();
 ixChatUserMessage();
+ixChatWelcome();
 ixCheckbox();
 ixCheckboxGroup();
 ixChip();

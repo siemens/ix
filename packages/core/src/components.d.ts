@@ -20,6 +20,7 @@ import { LogicalFilterOperator } from "./components/category-filter/logical-filt
 import { InputState } from "./components/category-filter/input-state";
 import { ChatAttachmentStatus } from "./components/chat-attachment/chat-attachment.types";
 import { ChatTraceItemState } from "./components/chat-trace-item/chat-trace-item.types";
+import { ChatPromptSuggestion } from "./components/chat-welcome/chat-welcome.types";
 import { ChipVariant } from "./components/chip/chip.types";
 import { CodeBlockHighlight } from "./components/code-block/code-block.types";
 import { ColumnSize } from "./components/col/col.types";
@@ -86,6 +87,7 @@ export { LogicalFilterOperator } from "./components/category-filter/logical-filt
 export { InputState } from "./components/category-filter/input-state";
 export { ChatAttachmentStatus } from "./components/chat-attachment/chat-attachment.types";
 export { ChatTraceItemState } from "./components/chat-trace-item/chat-trace-item.types";
+export { ChatPromptSuggestion } from "./components/chat-welcome/chat-welcome.types";
 export { ChipVariant } from "./components/chip/chip.types";
 export { CodeBlockHighlight } from "./components/code-block/code-block.types";
 export { ColumnSize } from "./components/col/col.types";
@@ -1153,6 +1155,21 @@ export namespace Components {
           * Text displayed in the user message bubble.
          */
         "message"?: string;
+    }
+    /**
+     * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
+     * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+     * @since 6.1.0
+     */
+    interface IxChatWelcome {
+        /**
+          * Greeting displayed as heading, e.g. "How can I help you today?"
+         */
+        "heading"?: string;
+        /**
+          * Prompt suggestions rendered as secondary buttons before the `suggestions` slot
+         */
+        "promptSuggestions"?: ChatPromptSuggestion[];
     }
     /**
      * Lets users select an option or toggle a single value on or off.
@@ -6300,6 +6317,10 @@ export interface IxChatTraceItemSectionCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatTraceItemSectionElement;
 }
+export interface IxChatWelcomeCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxChatWelcomeElement;
+}
 export interface IxCheckboxCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxCheckboxElement;
@@ -6982,6 +7003,28 @@ declare global {
     var HTMLIxChatUserMessageElement: {
         prototype: HTMLIxChatUserMessageElement;
         new (): HTMLIxChatUserMessageElement;
+    };
+    interface HTMLIxChatWelcomeElementEventMap {
+        "suggestionSelect": ChatPromptSuggestion;
+    }
+    /**
+     * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
+     * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+     * @since 6.1.0
+     */
+    interface HTMLIxChatWelcomeElement extends Components.IxChatWelcome, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxChatWelcomeElementEventMap>(type: K, listener: (this: HTMLIxChatWelcomeElement, ev: IxChatWelcomeCustomEvent<HTMLIxChatWelcomeElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxChatWelcomeElementEventMap>(type: K, listener: (this: HTMLIxChatWelcomeElement, ev: IxChatWelcomeCustomEvent<HTMLIxChatWelcomeElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxChatWelcomeElement: {
+        prototype: HTMLIxChatWelcomeElement;
+        new (): HTMLIxChatWelcomeElement;
     };
     interface HTMLIxCheckboxElementEventMap {
         "checkedChange": boolean;
@@ -8883,6 +8926,7 @@ declare global {
         "ix-chat-trace-item": HTMLIxChatTraceItemElement;
         "ix-chat-trace-item-section": HTMLIxChatTraceItemSectionElement;
         "ix-chat-user-message": HTMLIxChatUserMessageElement;
+        "ix-chat-welcome": HTMLIxChatWelcomeElement;
         "ix-checkbox": HTMLIxCheckboxElement;
         "ix-checkbox-group": HTMLIxCheckboxGroupElement;
         "ix-chip": HTMLIxChipElement;
@@ -10092,6 +10136,25 @@ declare namespace LocalJSX {
           * Text displayed in the user message bubble.
          */
         "message"?: string;
+    }
+    /**
+     * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
+     * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+     * @since 6.1.0
+     */
+    interface IxChatWelcome {
+        /**
+          * Greeting displayed as heading, e.g. "How can I help you today?"
+         */
+        "heading"?: string;
+        /**
+          * Emitted when the user selects an item of `promptSuggestions`, with the item as detail
+         */
+        "onSuggestionSelect"?: (event: IxChatWelcomeCustomEvent<ChatPromptSuggestion>) => void;
+        /**
+          * Prompt suggestions rendered as secondary buttons before the `suggestions` slot
+         */
+        "promptSuggestions"?: ChatPromptSuggestion[];
     }
     /**
      * Lets users select an option or toggle a single value on or off.
@@ -15626,6 +15689,9 @@ declare namespace LocalJSX {
     interface IxChatUserMessageAttributes {
         "message": string;
     }
+    interface IxChatWelcomeAttributes {
+        "heading": string;
+    }
     interface IxCheckboxAttributes {
         "name": string;
         "value": string;
@@ -16674,6 +16740,7 @@ declare namespace LocalJSX {
         "ix-chat-trace-item": Omit<IxChatTraceItem, keyof IxChatTraceItemAttributes> & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes]?: IxChatTraceItem[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `attr:${K}`]?: IxChatTraceItemAttributes[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `prop:${K}`]?: IxChatTraceItem[K] };
         "ix-chat-trace-item-section": Omit<IxChatTraceItemSection, keyof IxChatTraceItemSectionAttributes> & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes]?: IxChatTraceItemSection[K] } & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes as `attr:${K}`]?: IxChatTraceItemSectionAttributes[K] } & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes as `prop:${K}`]?: IxChatTraceItemSection[K] };
         "ix-chat-user-message": Omit<IxChatUserMessage, keyof IxChatUserMessageAttributes> & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes]?: IxChatUserMessage[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `attr:${K}`]?: IxChatUserMessageAttributes[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `prop:${K}`]?: IxChatUserMessage[K] };
+        "ix-chat-welcome": Omit<IxChatWelcome, keyof IxChatWelcomeAttributes> & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes]?: IxChatWelcome[K] } & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes as `attr:${K}`]?: IxChatWelcomeAttributes[K] } & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes as `prop:${K}`]?: IxChatWelcome[K] };
         "ix-checkbox": Omit<IxCheckbox, keyof IxCheckboxAttributes> & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes]?: IxCheckbox[K] } & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes as `attr:${K}`]?: IxCheckboxAttributes[K] } & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes as `prop:${K}`]?: IxCheckbox[K] };
         "ix-checkbox-group": Omit<IxCheckboxGroup, keyof IxCheckboxGroupAttributes> & { [K in keyof IxCheckboxGroup & keyof IxCheckboxGroupAttributes]?: IxCheckboxGroup[K] } & { [K in keyof IxCheckboxGroup & keyof IxCheckboxGroupAttributes as `attr:${K}`]?: IxCheckboxGroupAttributes[K] } & { [K in keyof IxCheckboxGroup & keyof IxCheckboxGroupAttributes as `prop:${K}`]?: IxCheckboxGroup[K] };
         "ix-chip": Omit<IxChip, keyof IxChipAttributes> & { [K in keyof IxChip & keyof IxChipAttributes]?: IxChip[K] } & { [K in keyof IxChip & keyof IxChipAttributes as `attr:${K}`]?: IxChipAttributes[K] } & { [K in keyof IxChip & keyof IxChipAttributes as `prop:${K}`]?: IxChip[K] };
@@ -16961,6 +17028,12 @@ declare module "@stencil/core" {
              * @since 5.2.0
              */
             "ix-chat-user-message": LocalJSX.IntrinsicElements["ix-chat-user-message"] & JSXBase.HTMLAttributes<HTMLIxChatUserMessageElement>;
+            /**
+             * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
+             * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+             * @since 6.1.0
+             */
+            "ix-chat-welcome": LocalJSX.IntrinsicElements["ix-chat-welcome"] & JSXBase.HTMLAttributes<HTMLIxChatWelcomeElement>;
             /**
              * Lets users select an option or toggle a single value on or off.
              * @documentation https://ix.siemens.io/docs/components/checkbox/guide.md

@@ -696,6 +696,39 @@ export declare interface IxChatUserMessage extends Components.IxChatUserMessage 
 
 
 @ProxyCmp({
+  inputs: ['heading', 'promptSuggestions']
+})
+@Component({
+  selector: 'ix-chat-welcome',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['heading', 'promptSuggestions'],
+  outputs: ['suggestionSelect'],
+  standalone: false
+})
+export class IxChatWelcome {
+  protected el: HTMLIxChatWelcomeElement;
+  @Output() suggestionSelect = new EventEmitter<IxChatWelcomeCustomEvent<IIxChatWelcomeChatPromptSuggestion>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxChatWelcomeCustomEvent } from '@siemens/ix';
+import type { ChatPromptSuggestion as IIxChatWelcomeChatPromptSuggestion } from '@siemens/ix';
+
+export declare interface IxChatWelcome extends Components.IxChatWelcome {
+  /**
+   * Emitted when the user selects an item of `promptSuggestions`, with the item as detail
+   */
+  suggestionSelect: EventEmitter<IxChatWelcomeCustomEvent<IIxChatWelcomeChatPromptSuggestion>>;
+}
+
+
+@ProxyCmp({
   inputs: ['checked', 'disabled', 'indeterminate', 'label', 'name', 'required', 'value']
 })
 @Component({

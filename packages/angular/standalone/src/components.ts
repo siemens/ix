@@ -29,6 +29,7 @@ import { defineCustomElement as defineIxChatInput } from '@siemens/ix/components
 import { defineCustomElement as defineIxChatTraceItem } from '@siemens/ix/components/ix-chat-trace-item.js';
 import { defineCustomElement as defineIxChatTraceItemSection } from '@siemens/ix/components/ix-chat-trace-item-section.js';
 import { defineCustomElement as defineIxChatUserMessage } from '@siemens/ix/components/ix-chat-user-message.js';
+import { defineCustomElement as defineIxChatWelcome } from '@siemens/ix/components/ix-chat-welcome.js';
 import { defineCustomElement as defineIxCheckbox } from '@siemens/ix/components/ix-checkbox.js';
 import { defineCustomElement as defineIxCheckboxGroup } from '@siemens/ix/components/ix-checkbox-group.js';
 import { defineCustomElement as defineIxChip } from '@siemens/ix/components/ix-chip.js';
@@ -812,6 +813,39 @@ export class IxChatUserMessage {
 
 
 export declare interface IxChatUserMessage extends Components.IxChatUserMessage {}
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxChatWelcome,
+  inputs: ['heading', 'promptSuggestions']
+})
+@Component({
+  selector: 'ix-chat-welcome',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['heading', 'promptSuggestions'],
+  outputs: ['suggestionSelect'],
+})
+export class IxChatWelcome {
+  protected el: HTMLIxChatWelcomeElement;
+  @Output() suggestionSelect = new EventEmitter<IxChatWelcomeCustomEvent<IIxChatWelcomeChatPromptSuggestion>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxChatWelcomeCustomEvent } from '@siemens/ix/components';
+import type { ChatPromptSuggestion as IIxChatWelcomeChatPromptSuggestion } from '@siemens/ix/components';
+
+export declare interface IxChatWelcome extends Components.IxChatWelcome {
+  /**
+   * Emitted when the user selects an item of `promptSuggestions`, with the item as detail
+   */
+  suggestionSelect: EventEmitter<IxChatWelcomeCustomEvent<IIxChatWelcomeChatPromptSuggestion>>;
+}
 
 
 @ProxyCmp({
