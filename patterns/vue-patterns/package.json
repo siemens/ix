@@ -1,0 +1,35 @@
+{
+  "name": "vue-patterns",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "setup:corporate-theme": "node ./scripts/setup-corporate-theme.mjs",
+    "predev": "pnpm run setup:corporate-theme",
+    "prebuild": "pnpm run setup:corporate-theme",
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@siemens/ix": "workspace:*",
+    "@siemens/ix-icons": "^4.0.0",
+    "@siemens/ix-vue": "workspace:*",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "@vue/tsconfig": "^0.9.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-vue": "^9.32.0",
+    "globals": "^16.5.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.4",
+    "vite": "^7.3.7",
+    "vue-tsc": "^3.3.14"
+  }
+}

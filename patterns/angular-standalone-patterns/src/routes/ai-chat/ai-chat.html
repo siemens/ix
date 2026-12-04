@@ -1,0 +1,244 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<ix-chat class="chat-example__chat" style="height: 36rem">
+  <ix-chat-welcome
+    slot="welcome"
+    heading="How can I help you today?"
+    [promptSuggestions]="suggestions"
+    (suggestionSelect)="sendPrompt($event.detail.prompt ?? $event.detail.label)"
+  >
+    <p>
+      This demo answers with mocked responses. Your prompt is not processed and
+      never leaves the page.
+    </p>
+    <ix-button
+      slot="suggestions"
+      variant="secondary"
+      (click)="sendPrompt(showcasePrompt)"
+    >
+      Show everything you can render
+    </ix-button>
+  </ix-chat-welcome>
+
+  @for (message of messages(); track message.id) { @if (message.kind === 'user')
+  {
+  <ix-chat-user-message [message]="message.text">
+    @for (attachment of message.attachments; track $index) {
+    <ix-chat-attachment
+      slot="attachments"
+      [fileName]="attachment.fileName"
+      [icon]="attachment.icon"
+      hideRemoveButton
+    ></ix-chat-attachment>
+    }
+    <ix-icon-button
+      slot="actions"
+      aria-label="Copy message"
+      icon="copy"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="copy(message.text)"
+    ></ix-icon-button>
+    <ix-icon-button
+      slot="actions"
+      aria-label="Edit message"
+      icon="pen"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="editPrompt(message.text)"
+    ></ix-icon-button>
+    <ix-icon-button
+      [id]="'user-more-' + message.id"
+      slot="actions"
+      aria-label="Show more actions"
+      icon="more-menu"
+      size="24"
+      variant="subtle-tertiary"
+    ></ix-icon-button>
+  </ix-chat-user-message>
+  } @else {
+  <ix-chat-ai-message>
+    <ix-chat-activity-trace
+      slot="trace"
+      [summary]="message.summary"
+      [expanded]="message.expanded"
+      (expandedChange)="setExpanded(message.id, $event.detail)"
+    >
+      @if (message.summaryMeta) {
+      <span slot="summary">{{ message.summary }} · {{ message.summaryMeta }}</span>
+      } @for (step of message.steps; track $index) {
+      <ix-chat-trace-item
+        [label]="step.label"
+        [icon]="step.icon"
+        [state]="step.state"
+      >
+        @if (step.detail; as detail) { @if (detail.input) {
+        <ix-chat-trace-item-section heading="Input">
+          <p>{{ detail.input }}</p>
+        </ix-chat-trace-item-section>
+        } @if (detail.entities) {
+        <ix-chat-trace-item-section heading="Entities">
+          <div style="display: flex; flex-wrap: wrap; gap: 0.25rem">
+            @for (entity of detail.entities; track entity) {
+            <ix-pill variant="neutral" outline>{{ entity }}</ix-pill>
+            }
+          </div>
+        </ix-chat-trace-item-section>
+        } @if (detail.code) {
+        <ix-chat-trace-item-section heading="Code" collapsible>
+          <ix-code-block
+            [code]="detail.code.code"
+            [language]="detail.code.language"
+            [filename]="detail.code.filename"
+            [highlight]="demoHighlight"
+          ></ix-code-block>
+        </ix-chat-trace-item-section>
+        } @if (detail.output) {
+        <ix-chat-trace-item-section heading="Output" collapsible>
+          <p>{{ detail.output }}</p>
+        </ix-chat-trace-item-section>
+        } }
+      </ix-chat-trace-item>
+      }
+    </ix-chat-activity-trace>
+
+    @if (message.markdown) {
+    <ix-markdown
+      [markdown]="message.markdown"
+      [streaming]="message.streaming"
+      [options]="markdownOptions"
+      (actionClick)="handleMarkdownAction($event)"
+    ></ix-markdown>
+    } @if (message.status !== 'running') {
+    <ix-icon-button
+      slot="actions"
+      aria-label="Copy"
+      icon="copy"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="copy(message.markdown)"
+    ></ix-icon-button>
+    <ix-icon-button
+      slot="actions"
+      aria-label="Regenerate"
+      icon="refresh"
+      size="24"
+      variant="subtle-tertiary"
+      [disabled]="chatState() !== 'input'"
+      (click)="regenerate(message)"
+    ></ix-icon-button>
+    <ix-icon-button
+      slot="actions"
+      aria-label="Good response"
+      [attr.aria-pressed]="message.rating === 'up' ? 'true' : 'false'"
+      [icon]="message.rating === 'up' ? 'thumb-up-filled' : 'thumb-up'"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="rate(message.id, 'up')"
+    ></ix-icon-button>
+    <ix-icon-button
+      slot="actions"
+      aria-label="Bad response"
+      [attr.aria-pressed]="message.rating === 'down' ? 'true' : 'false'"
+      [icon]="message.rating === 'down' ? 'thumb-down-filled' : 'thumb-down'"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="rate(message.id, 'down')"
+    ></ix-icon-button>
+    <ix-icon-button
+      [id]="'ai-more-' + message.id"
+      slot="actions"
+      aria-label="More actions"
+      icon="context-menu"
+      size="24"
+      variant="subtle-tertiary"
+    ></ix-icon-button>
+    } @if (message.status === 'completed') {
+    <ix-chip
+      slot="sources"
+      icon="globe"
+      outline
+      variant="neutral"
+      aria-label="Show sources"
+    >
+      Sources
+    </ix-chip>
+    }
+  </ix-chat-ai-message>
+  } }
+
+  <ix-chat-input
+    #chatInput
+    slot="prompt"
+    placeholder="Ask about alarms, maintenance or the line status..."
+    [characterLimit]="500"
+    interruptible
+    [state]="chatState()"
+    [value]="draft()"
+    (valueChange)="draft.set($event.detail)"
+    (promptSubmit)="submitInput($event.detail)"
+    (promptInterrupt)="interruptAnswer()"
+  >
+    @for (attachment of attachments(); track attachment.id) {
+    <ix-chat-attachment
+      slot="attachments"
+      [fileName]="attachment.fileName"
+      [icon]="attachment.icon"
+      [status]="attachment.status"
+      (removeClick)="removeAttachment(attachment.id)"
+    ></ix-chat-attachment>
+    }
+    <ix-icon-button
+      slot="start"
+      aria-label="Attach file"
+      icon="attach"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="attachFile()"
+    ></ix-icon-button>
+    <ix-icon-button
+      slot="end"
+      aria-label="Record voice input"
+      icon="microphone"
+      size="24"
+      variant="subtle-tertiary"
+    ></ix-icon-button>
+
+    @if (followUps().length > 0) {
+    <ix-icon-button
+      slot="follow-up"
+      aria-label="Refresh follow-up prompts"
+      icon="refresh"
+      variant="secondary"
+      (click)="refreshFollowUps()"
+    ></ix-icon-button>
+    @for (prompt of visibleFollowUps(); track $index) {
+    <ix-button
+      slot="follow-up"
+      variant="secondary"
+      (click)="sendPrompt(prompt)"
+    >
+      {{ prompt }}
+    </ix-button>
+    } }
+  </ix-chat-input>
+</ix-chat>
+
+@for (message of messages(); track message.id) { @if (message.kind === 'user') {
+<ix-dropdown [trigger]="'user-more-' + message.id">
+  <ix-dropdown-item label="Share"></ix-dropdown-item>
+  <ix-dropdown-item label="Save as prompt template"></ix-dropdown-item>
+</ix-dropdown>
+} @else if (message.status !== 'running') {
+<ix-dropdown [trigger]="'ai-more-' + message.id">
+  <ix-dropdown-item label="Share"></ix-dropdown-item>
+  <ix-dropdown-item label="Report"></ix-dropdown-item>
+</ix-dropdown>
+} }
