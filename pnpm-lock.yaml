@@ -922,12 +922,6 @@ importers:
       '@siemens/ix':
         specifier: workspace:*
         version: link:../core
-      '@siemens/ix-angular':
-        specifier: workspace:*
-        version: link:../angular/dist
-      '@siemens/ix-react':
-        specifier: workspace:*
-        version: link:../react
       '@types/fs-extra':
         specifier: ^11.0.4
         version: 11.0.4
@@ -937,9 +931,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
-      '@types/tar':
-        specifier: ^6.1.13
-        version: 6.1.13
       angular-examples:
         specifier: workspace:*
         version: link:../../examples/angular-examples
@@ -949,9 +940,6 @@ importers:
       fs-extra:
         specifier: ^11.3.0
         version: 11.3.0
-      glob:
-        specifier: 'catalog:'
-        version: 14.0.3
       html-examples:
         specifier: workspace:*
         version: link:../../examples/html-examples
@@ -961,9 +949,6 @@ importers:
       react-examples:
         specifier: workspace:*
         version: link:../../examples/react-examples
-      rimraf:
-        specifier: 'catalog:'
-        version: 6.1.3
       storybook-docs:
         specifier: workspace:*
         version: link:../storybook-docs
@@ -6441,9 +6426,6 @@ packages:
   '@types/statuses@2.0.6':
     resolution: {integrity: sha512-xMAgYwceFhRA2zY+XbEA7mxYbA093wdiW8Vu6gZPGWy9cmOyU9XesH1tNcEWsKFd5Vzrqx5T3D38PWx1FIIXkA==}
 
-  '@types/tar@6.1.13':
-    resolution: {integrity: sha512-IznnlmU5f4WcGTh2ltRu/Ijpmk8wiWXfF0VA4s+HPjHZgvFggk1YaIkbo5krX/zUCzWF8N/l4+W/LNxnvAJ8nw==}
-
   '@types/tough-cookie@4.0.5':
     resolution: {integrity: sha512-/Ad8+nIOV7Rl++6f1BdKxFSMgmoqEoYbHRpPcx3JEfv8VRsQe9Z4mCXeJBzxs7mbHY/XOZZuXlRNfhpVPbs6ZA==}
 
@@ -10508,10 +10490,6 @@ packages:
 
   minipass@3.3.6:
     resolution: {integrity: sha512-DxiNidxSEK+tHG6zOIklvNOwm3hvCrbUrdtzY74U6HKTJxvIDfOUL5W5P2Ghd3DTkhhKPYGqeNUIh5qcM4YBfw==}
-    engines: {node: '>=8'}
-
-  minipass@4.2.8:
-    resolution: {integrity: sha512-fNzuVyifolSLFL4NzpF+wEF4qrgqaaKX0haXPQEdQ7NKAN+WecoKMHV09YcuL/DHxrUsYQOK3MiuDf7Ip2OXfQ==}
     engines: {node: '>=8'}
 
   minipass@7.1.3:
@@ -18653,11 +18631,6 @@ snapshots:
   '@types/statuses@2.0.6':
     optional: true
 
-  '@types/tar@6.1.13':
-    dependencies:
-      '@types/node': 24.19.2
-      minipass: 4.2.8
-
   '@types/tough-cookie@4.0.5': {}
 
   '@types/trusted-types@2.0.7': {}
@@ -24418,8 +24391,6 @@ snapshots:
   minipass@3.3.6:
     dependencies:
       yallist: 4.0.0
-
-  minipass@4.2.8: {}
 
   minipass@7.1.3: {}
 
