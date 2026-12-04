@@ -116,6 +116,11 @@ export class Toggle
 
   private touched = false;
 
+  override shouldRemoveAriaAttributesFromHost(): boolean {
+    // The host is the switch control, not a wrapper around an inner control.
+    return false;
+  }
+
   onCheckedChange(newChecked: boolean) {
     if (this.disabled) {
       return;
