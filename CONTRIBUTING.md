@@ -94,6 +94,8 @@ Once it's filed:
 - The project team will label the issue accordingly. `Backlog`
 - A team member will try to reproduce the issue with your provided steps. If there are no reproduction steps or no obvious way to reproduce the issue, the team will ask you for those steps and mark the issue as `needs reproduction`. Bugs with the `needs reproduction` label will not be addressed until the steps to reproduce it have been provided. Ideally you can provide a link to a running example (e.g. StackBlitz).
 - If the team is able to reproduce the issue, it will be marked `type: bug`.
+- When the pull request that resolves the issue is merged, the issue is closed. A bot comment tells you which version the change is predicted to ship in, and the issue is labeled `Status: Pending release`. The predicted version can still change until it is published, for example from a patch to a minor release; the comment is updated in place.
+- Once the release is published, the bot posts a new comment with the released version and a link to the release notes. Changes backported to an LTS release branch get a separate comment for that release. For large releases these comments can take a few hours, as the bot updates issues in batches to stay within GitHub API limits.
 
 ### Suggesting Enhancements
 
@@ -378,7 +380,7 @@ Examples are:
 - Check that the pull request description explains the user-facing impact, motivation, and important implementation details.
 - If the description is insufficient for reviewers or future maintainers to understand the effect of the change, request that it be expanded.
 - Do use the provided template pull requests which changes the pull request template can be rejected
-- Do not link any github issues inside the description with `Fixes #<issue-number>` or `Closes #<issue-number>` this needs to be part of the changeset (see below)
+- Link every GitHub issue the pull request resolves in the description with `Closes #<issue-number>` or `Fixes #<issue-number>`. This is mandatory: the issue closes when the pull request is merged, and the issue author is notified in which version the change is released (see [Issue workflow](#issue-workflow)).
 
 #### Changesets
 
@@ -387,7 +389,7 @@ Examples are:
 - If a pull request does not include a changeset, verify whether the author clearly established that the change is internal-only. If not, call it out in the review.
 - Mention packages in the changeset only when they are relevant to the change. For example, if a pull request only changes `@siemens/ix`, do not require unrelated packages in the changeset summary.
 - If the change is major, ensure that the changeset summary clearly describes the breaking nature of the change and the migration steps consumers need.
-- If a GitHub issue is linked to the pull request, ensure the changeset summary includes `Fixes #<issue-number>` when that issue should close on release.
+- Link resolved GitHub issues in the pull request description, not in the changeset summary. The changelog already links the pull request.
 
 #### Accessibility
 
