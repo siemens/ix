@@ -21,7 +21,7 @@
     "@types/fs-extra": "^11.0.4",
     "@types/mustache": "^4.2.6",
     "@types/node": "catalog:",
-    "@types/react": "^18.3.10",
+    "@types/react": "^19.2.14",
     "@types/tar": "^6.1.13",
     "angular-examples": "workspace:*",
     "angular-standalone-examples": "workspace:*",

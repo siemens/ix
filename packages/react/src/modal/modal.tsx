@@ -16,11 +16,10 @@ export interface ModalRef {
   modalElement: HTMLIxModalElement | null;
 }
 
-export type ModalProps = React.PropsWithChildren<
-  Omit<React.ComponentProps<typeof IxModal>, 'ref'>
->;
-
-export const Modal = React.forwardRef<ModalRef, ModalProps>((props, ref) => {
+export const Modal = React.forwardRef<
+  ModalRef,
+  React.PropsWithChildren<React.ComponentProps<typeof IxModal>>
+>((props, ref) => {
   const { children, ...ixModalProps } = props;
   const wrapperRef = useRef<HTMLIxModalElement | null>(null);
 
