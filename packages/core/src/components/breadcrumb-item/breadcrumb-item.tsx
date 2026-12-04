@@ -12,6 +12,7 @@ import {
   Element,
   Event,
   EventEmitter,
+  forceUpdate,
   Fragment,
   h,
   Host,
@@ -114,6 +115,21 @@ export class BreadcrumbItem
         '[IxBreadcrumbItem] The "breadcrumbKey" prop is required for breadcrumb items to function properly.',
         this.hostElement
       );
+    }
+  }
+
+  /**
+   * A hidden item is shown by the breadcrumb's previous-items dropdown, which
+   * copies its label and link when the breadcrumb renders.
+   */
+  @Watch('label')
+  @Watch('href')
+  @Watch('target')
+  @Watch('rel')
+  onDropdownCopyChange() {
+    const breadcrumb = this.hostElement.closest('ix-breadcrumb');
+    if (breadcrumb) {
+      forceUpdate(breadcrumb);
     }
   }
 
