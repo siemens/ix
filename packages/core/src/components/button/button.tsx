@@ -132,7 +132,7 @@ export class Button
   @Listen('click', { capture: true })
   handleClick(event: Event) {
     if (this.disabled || this.loading) {
-      event.stopPropagation();
+      event.stopImmediatePropagation();
       event.preventDefault();
     }
   }
