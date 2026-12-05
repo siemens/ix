@@ -73,7 +73,9 @@ const STEPPER_REPEAT_ACCELERATION = 0.9;
 @Component({
   tag: 'ix-number-input',
   styleUrl: 'number-input.scss',
-  shadow: true,
+  shadow: {
+    delegatesFocus: true,
+  },
   formAssociated: true,
 })
 export class NumberInput implements IxInputFieldComponent<number> {
