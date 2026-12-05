@@ -4,7 +4,6 @@
 @use 'mixins/component-vars' as cv;
 :host {
   display: flex;
-  position: relative;
   flex-direction: row;
   align-items: center;
   margin-top: cv.get-var('card-title--margin-top');
