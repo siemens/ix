@@ -102,7 +102,10 @@ export class Toggle
   @Prop({ reflect: true }) required = false;
 
   /**
-   * An event will be dispatched each time the slide-toggle changes its value.
+   * Emitted when the toggle changes its checked state.
+   * Calling `preventDefault()` restores the previous `checked` and `indeterminate` state.
+   * Assigning `checked` or `indeterminate` inside this handler is restored as well.
+   * Set `checked` after this event has finished to keep an application-chosen value.
    */
   @Event() checkedChange!: EventEmitter<boolean>;
 
