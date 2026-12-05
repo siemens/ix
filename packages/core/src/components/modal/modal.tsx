@@ -18,7 +18,12 @@ import {
   State,
 } from '@stencil/core';
 import { animate, Easing } from '../utils/animate';
-import { A11yAttributes, a11yBoolean, a11yHostAttributes } from '../utils/a11y';
+import {
+  A11yAttributes,
+  a11yBoolean,
+  a11yHostAttributes,
+  getAccessibleText,
+} from '../utils/a11y';
 import Animation from '../utils/animation';
 import { focusElementInContext } from '../utils/focus/focus-utilities';
 import { IX_MODAL_AUTOFOCUS_SELECTOR } from '../utils/modal/modal';
@@ -94,6 +99,10 @@ export class Modal {
   @Event() dialogDismiss!: EventEmitter;
 
   @State() modalVisible = false;
+  @State() accessibleName?: string;
+
+  private nameObserver?: MutationObserver;
+  private observedSources: Element[] = [];
 
   get dialog() {
     return this.hostElement.shadowRoot!.querySelector('dialog');
@@ -160,6 +169,97 @@ export class Modal {
     );
   }
 
+  private getReferencedElements() {
+    const ids = (this.ariaAttributes['aria-labelledby'] ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    const root = this.hostElement.getRootNode() as Document | ShadowRoot;
+
+    return ids
+      .map((id) => root.getElementById?.(id) ?? null)
+      .filter((element): element is HTMLElement => element !== null);
+  }
+
+  // Host aria attributes are moved into ariaAttributes; capture later updates.
+  // Known limitation: clearing the attribute (removeAttribute) cannot be
+  // detected, because it was already removed from the host. Set an empty
+  // string instead to clear the name and fall back to the header.
+  private syncNamingAttributes() {
+    (['aria-label', 'aria-labelledby'] as const).forEach((attr) => {
+      if (this.hostElement.hasAttribute(attr)) {
+        this.ariaAttributes[attr] = this.hostElement.getAttribute(attr) ?? '';
+        this.hostElement.removeAttribute(attr);
+      }
+    });
+  }
+
+  /**
+   * The dialog lives in the shadow root, so IDREFs of the host cannot be
+   * resolved there. Resolve the name in the host scope instead.
+   */
+  private updateAccessibleName() {
+    this.syncNamingAttributes();
+    const header = this.hostElement.querySelector('ix-modal-header');
+
+    this.accessibleName =
+      getAccessibleText(this.getReferencedElements()) ||
+      this.ariaAttributes['aria-label']?.trim() ||
+      getAccessibleText(header ? [header] : []) ||
+      undefined;
+  }
+
+  private observeAccessibleName() {
+    this.nameObserver?.disconnect();
+    const observer = new MutationObserver(() => {
+      this.updateAccessibleName();
+
+      // The header or the referenced labels may have changed
+      const current = this.getNameSources();
+      const changed =
+        current.length !== this.observedSources.length ||
+        current.some((element, i) => element !== this.observedSources[i]);
+      if (changed) {
+        this.observeAccessibleName();
+      }
+    });
+    this.nameObserver = observer;
+
+    // Only the host's own naming attributes and direct children
+    observer.observe(this.hostElement, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-label', 'aria-labelledby'],
+    });
+
+    this.observedSources = this.getNameSources();
+    this.observedSources.forEach((element) =>
+      observer.observe(element, {
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: [
+          'aria-label',
+          'alt',
+          'hidden',
+          'aria-hidden',
+          'class',
+          'style',
+        ],
+        subtree: true,
+      })
+    );
+  }
+
+  private getNameSources() {
+    const header = this.hostElement.querySelector('ix-modal-header');
+    return [...this.getReferencedElements(), ...(header ? [header] : [])];
+  }
+
+  private stopObservingAccessibleName() {
+    this.nameObserver?.disconnect();
+    this.nameObserver = undefined;
+  }
+
   private closeDialog<T = unknown>(
     type: 'dismiss' | 'close',
     reason: T,
@@ -167,6 +267,7 @@ export class Modal {
   ) {
     this.slideOutModal(() => {
       this.modalVisible = false;
+      this.stopObservingAccessibleName();
       this.getDialogElement().close(JSON.stringify({ type, reason }, null, 2));
       emitter.emit(reason);
     });
@@ -242,6 +343,15 @@ export class Modal {
         this.hostElement.shadowRoot
       );
       this.modalVisible = true;
+      this.updateAccessibleName();
+      this.observeAccessibleName();
+
+      // Render is async; set the name now so it is current when focus moves
+      if (this.accessibleName) {
+        dialog.setAttribute('aria-label', this.accessibleName);
+      } else {
+        dialog.removeAttribute('aria-label');
+      }
 
       if (this.isNonBlocking) {
         dialog.show();
@@ -294,6 +404,17 @@ export class Modal {
     this.ariaAttributes = a11yHostAttributes(this.hostElement);
   }
 
+  connectedCallback() {
+    if (this.modalVisible) {
+      this.updateAccessibleName();
+      this.observeAccessibleName();
+    }
+  }
+
+  disconnectedCallback() {
+    this.stopObservingAccessibleName();
+  }
+
   render() {
     return (
       <Host
@@ -308,7 +429,7 @@ export class Modal {
           <dialog
             aria-modal={a11yBoolean(!this.isNonBlocking)}
             aria-describedby={this.ariaAttributes['aria-describedby']}
-            aria-labelledby={this.ariaAttributes['aria-labelledby']}
+            aria-label={this.accessibleName}
             class={{
               modal: true,
               [`modal-size-${this.size}`]: true,

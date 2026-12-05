@@ -966,3 +966,524 @@ regressionTest(
     ).toBe(0);
   }
 );
+
+regressionTest.describe('accessible name', () => {
+  async function open(page: Page, root = 'document') {
+    await page.evaluate((rootName) => {
+      const scope =
+        rootName === 'document'
+          ? document
+          : document.querySelector('#host')!.shadowRoot!;
+      return (
+        scope.querySelector('ix-modal') as HTMLIxModalElement
+      ).showModal();
+    }, root);
+    await waitForModalDialogOpen(page);
+  }
+
+  async function close(page: Page) {
+    // The native `close` event fires after closeModal resolves and would
+    // dismiss a modal that was reopened in the meantime
+    await page.evaluate(() => {
+      const modal = document.querySelector('ix-modal') as HTMLIxModalElement;
+      const nativeClose = new Promise((resolve) =>
+        modal
+          .shadowRoot!.querySelector('dialog')!
+          .addEventListener('close', resolve, { once: true })
+      );
+      return Promise.all([modal.closeModal('done'), nativeClose]);
+    });
+    await expect(modalPanel(page)).toBeHidden();
+  }
+
+  regressionTest('uses host aria-label', async ({ mount, page }) => {
+    await mount(
+      `<ix-modal aria-label="Save changes"><ix-modal-content>Body</ix-modal-content></ix-modal>`
+    );
+    await open(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Save changes' })
+    ).toBeVisible();
+    await expect(page.locator('ix-modal')).not.toHaveAttribute('aria-label');
+  });
+
+  regressionTest(
+    'resolves host aria-labelledby from the document',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">Delete item</h2>
+        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Delete item' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'joins multiple aria-labelledby references and skips unknown ids',
+    async ({ mount, page }) => {
+      await mount(`<span id="a">Delete</span><span id="b"> item </span>
+        <ix-modal aria-labelledby="a missing b"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Delete item' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'aria-labelledby takes precedence over aria-label',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">From reference</h2>
+        <ix-modal aria-label="From label" aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'From reference' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'falls back to aria-label when aria-labelledby does not resolve',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal aria-label="Fallback" aria-labelledby="missing"><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Fallback' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'defaults to the ix-modal-header title',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-header>Header title</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Header title' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'aria-label wins over the ix-modal-header title',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal aria-label="Custom"><ix-modal-header>Header title</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+
+      await expect(page.getByRole('dialog', { name: 'Custom' })).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'follows header title changes while open',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-header>Before</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+      await page.evaluate(() => {
+        document.querySelector('ix-modal-header')!.textContent = 'After';
+      });
+
+      await expect(page.getByRole('dialog', { name: 'After' })).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'follows referenced element text changes while open',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">Before</h2>
+        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+      await page.evaluate(() => {
+        document.querySelector('#t')!.textContent = 'After';
+      });
+
+      await expect(page.getByRole('dialog', { name: 'After' })).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'uses aria-label and img alt of referenced elements',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="a" aria-label="Delete item"></h2>
+        <h2 id="b"><img alt="Logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /> App</h2>
+        <ix-modal aria-labelledby="a b"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Delete item Logo App' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'keeps inline word boundaries and skips hidden descendants',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="a">Up<strong>date</strong></h2>
+        <h2 id="b">Delete<span aria-hidden="true"> obsolete</span></h2>
+        <h2 id="c" hidden>Hidden label</h2>
+        <ix-modal aria-labelledby="a b c"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Update Delete Hidden label' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'follows visibility changes of label descendants while open',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">Delete<span id="s" hidden> item</span></h2>
+        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+      await expect(page.getByRole('dialog', { name: 'Delete' })).toBeVisible();
+
+      await page.evaluate(() => {
+        document.querySelector('#s')!.removeAttribute('hidden');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Delete item' })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document.querySelector('#s')!.setAttribute('style', 'display: none');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Delete', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'follows host aria-label and aria-labelledby changes while open',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">Title</h2>
+        <ix-modal aria-label="First"><ix-modal-content>Body</ix-modal-content></ix-modal>`);
+      await open(page);
+      await expect(
+        page.getByRole('dialog', { name: 'First', exact: true })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document
+          .querySelector('ix-modal')!
+          .setAttribute('aria-label', 'Second');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Second', exact: true })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document
+          .querySelector('ix-modal')!
+          .setAttribute('aria-labelledby', 't');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Title', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'falls back to the header when the host aria-label is set to an empty string',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal aria-label="Label"><ix-modal-header>Header</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+      await expect(
+        page.getByRole('dialog', { name: 'Label', exact: true })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document.querySelector('ix-modal')!.setAttribute('aria-label', '');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Header', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'has the current name on the dialog when native show is called',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-header>Old</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+      await close(page);
+
+      const nameAtShow = await page.evaluate(async () => {
+        const modal = document.querySelector('ix-modal') as HTMLIxModalElement;
+        modal.querySelector('ix-modal-header')!.textContent = 'New';
+        const dialog = modal.shadowRoot!.querySelector('dialog')!;
+        let name: string | null = null;
+        const original = dialog.showModal.bind(dialog);
+        dialog.showModal = () => {
+          name = dialog.getAttribute('aria-label');
+          original();
+        };
+        await modal.showModal();
+        return name;
+      });
+
+      expect(nameAtShow).toBe('New');
+    }
+  );
+
+  regressionTest(
+    'keeps following header changes after an open modal is moved',
+    async ({ mount, page }) => {
+      await mount(
+        `<div id="a"></div><div id="b"></div>
+         <div id="a2"><ix-modal is-non-blocking><ix-modal-header>Before</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal></div>`
+      );
+      await open(page);
+      await page.evaluate(() => {
+        document
+          .querySelector('#b')!
+          .appendChild(document.querySelector('ix-modal')!);
+      });
+      await page.evaluate(() => {
+        document.querySelector('ix-modal-header')!.textContent = 'After';
+      });
+
+      await expect(page.getByRole('dialog', { name: 'After' })).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'resolves ariaLabelledby passed to showModal',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">Configured title</h2>`);
+      await setupModalEnvironment(page);
+      await page.evaluate(() => {
+        globalThis.showModal({
+          content: 'Body',
+          ariaLabelledby: 't',
+          animation: false,
+        });
+      });
+      await waitForModalDialogOpen(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Configured title' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'resolves aria-labelledby inside a shadow root',
+    async ({ mount, page }) => {
+      await mount(`<div id="host"></div>`);
+      await page.evaluate(() => {
+        const root = document
+          .querySelector('#host')!
+          .attachShadow({ mode: 'open' });
+        root.innerHTML = `<h2 id="t">Shadow title</h2><ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`;
+      });
+      await open(page, 'shadow');
+
+      await expect(
+        page.getByRole('dialog', { name: 'Shadow title' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest('has no name without any source', async ({ mount, page }) => {
+    await mount(
+      `<ix-modal><ix-modal-content>Body</ix-modal-content></ix-modal>`
+    );
+    await open(page);
+
+    await expect(modalPanel(page)).not.toHaveAttribute('aria-label');
+  });
+
+  regressionTest(
+    'ignores whitespace-only sources and falls through',
+    async ({ mount, page }) => {
+      await mount(`<h2 id="t">   </h2>
+        <ix-modal aria-label="   " aria-labelledby="t"><ix-modal-header>
+          Header   title
+        </ix-modal-header></ix-modal>`);
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Header title' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'uses text of nested elements in the header',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-header><span>Nested</span> <b>title</b></ix-modal-header></ix-modal>`
+      );
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Nested title' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'aria-labelledby may reference the ix-modal-header itself',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal aria-labelledby="h"><ix-modal-header id="h">Self reference</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Self reference' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'picks up a header added after the modal was opened',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+      await page.evaluate(() => {
+        const header = document.createElement('ix-modal-header');
+        header.textContent = 'Late header';
+        document.querySelector('ix-modal')!.prepend(header);
+      });
+
+      await expect(
+        page.getByRole('dialog', { name: 'Late header' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'reflects changes made while closed on the next open',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal disable-animation><ix-modal-header>First</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+      await close(page);
+
+      await page.evaluate(() => {
+        document.querySelector('ix-modal-header')!.textContent = 'Second';
+      });
+      await open(page);
+
+      await expect(page.getByRole('dialog', { name: 'Second' })).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'does not react to header changes after the modal was closed',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><ix-modal-header>Open title</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+      await close(page);
+      await page.evaluate(() => {
+        document.querySelector('ix-modal-header')!.textContent = 'Closed edit';
+      });
+
+      const label = await page.evaluate(() =>
+        document
+          .querySelector('ix-modal')!
+          .shadowRoot!.querySelector('dialog')!
+          .getAttribute('aria-label')
+      );
+      expect(label).toBe('Open title');
+    }
+  );
+
+  regressionTest(
+    'does not throw when the modal is removed while open',
+    async ({ mount, page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await mount(
+        `<ix-modal><ix-modal-header>Title</ix-modal-header></ix-modal>`
+      );
+      await open(page);
+      await page.evaluate(() => document.querySelector('ix-modal')!.remove());
+      await page.evaluate(
+        () => new Promise<void>((resolve) => queueMicrotask(resolve))
+      );
+
+      expect(errors).toEqual([]);
+    }
+  );
+
+  regressionTest(
+    'non-blocking modal is named by aria-label',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal is-non-blocking aria-label="Non blocking"><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Non blocking' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'showMessage dialog is named by its title',
+    async ({ mount, page }) => {
+      await mount(``);
+      await setupModalEnvironment(page);
+      await page.evaluate(() => {
+        globalThis.showMessage.information('Message title', 'Message body');
+      });
+      await waitForModalDialogOpen(page);
+
+      await expect(
+        page.getByRole('dialog', { name: 'Message title' })
+      ).toBeVisible();
+    }
+  );
+
+  const namingStrategies = {
+    'aria-labelledby': `<h2 id="t">Delete item</h2>
+        <ix-modal aria-labelledby="t"><ix-modal-content>Body</ix-modal-content></ix-modal>`,
+    'aria-label': `<ix-modal aria-label="Delete item"><ix-modal-content>Body</ix-modal-content></ix-modal>`,
+    'header fallback': `<ix-modal><ix-modal-header>Delete item</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal>`,
+  };
+
+  for (const [strategy, markup] of Object.entries(namingStrategies)) {
+    regressionTest(
+      `has no axe violations with ${strategy}`,
+      async ({ mount, page, makeAxeBuilder }) => {
+        await mount(markup);
+        await open(page);
+        await expect(
+          page.getByRole('dialog', { name: 'Delete item' })
+        ).toBeVisible();
+
+        const results = await makeAxeBuilder().analyze();
+        expect(results.violations).toEqual([]);
+      }
+    );
+  }
+});
