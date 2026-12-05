@@ -32,6 +32,20 @@
     margin-right: 0;
   }
 
+  // Referenced by `aria-errormessage`, which must not point to a `display: none` element.
+  // Keep it in the accessibility tree but out of the visual layout.
+  ::slotted(.error-message-container) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   @include field-wrapper.helper-text;
 
   .bottom-text {

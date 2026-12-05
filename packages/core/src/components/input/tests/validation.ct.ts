@@ -76,6 +76,49 @@ test.describe('validation', () => {
         await expectInvalidAria();
       });
 
+      test(`${selector} - should reference a rendered error message element without axe violations`, async ({
+        mount,
+        page,
+        makeAxeBuilder,
+      }) => {
+        await mount(
+          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
+        );
+        const component = page.locator(selector);
+        const control = component.getByRole('textbox', { name: 'City' });
+
+        await expect(control).toHaveAttribute('aria-invalid', 'true');
+        const errorMessageId = await control.getAttribute('aria-errormessage');
+        expect(errorMessageId).toBeTruthy();
+
+        const errorMessage = component.locator(`#${errorMessageId}`);
+        await expect(errorMessage).toHaveText('Unknown city');
+        await expect(errorMessage).not.toHaveCSS('display', 'none');
+
+        const results = await makeAxeBuilder().analyze();
+        expect(results.violations).toEqual([]);
+      });
+
+      test(`${selector} - should not keep stale error text rendered after the invalid state is removed`, async ({
+        mount,
+        page,
+      }) => {
+        await mount(
+          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
+        );
+        const component = page.locator(selector);
+        const errorMessage = component.locator(
+          'ix-field-wrapper .error-message-container'
+        );
+        await expect(errorMessage).toHaveText('Unknown city');
+
+        await component.evaluate((element) =>
+          element.classList.remove('ix-invalid')
+        );
+
+        await expect(errorMessage).toHaveText('');
+      });
+
       test(`${selector} - should update the invalid state when ix-invalid is toggled without interaction`, async ({
         mount,
         page,
