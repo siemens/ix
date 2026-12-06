@@ -1,0 +1,238 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@use 'sass:map';
+@use 'mixins/shadow-dom/component';
+@use 'mixins/fonts';
+@use 'mixins/hover';
+@use 'mixins/component-vars' as cv;
+@use './inline-notification.vars' as *;
+
+// Offset that centers a text line (1lh) on the status icon.
+$text-offset: calc(
+  (#{cv.get-var('inline-notification-status-icon--size')} - 1lh) / 2
+);
+$icon-padding-small: cv.get-var(
+  'inline-notification-status-icon--padding-y--small'
+);
+
+:host {
+  display: block;
+  color: cv.get-var('inline-notification--color');
+
+  @include component.ix-component;
+  @include fonts.typography-body;
+}
+
+@each $variant, $values in $inline-notification-variant-values {
+  :host([variant='#{$variant}']) {
+    @include cv.set-var(
+      'inline-notification--background',
+      map.get($values, background)
+    );
+    @include cv.set-var(
+      'inline-notification--border-color',
+      map.get($values, border)
+    );
+    @include cv.set-var(
+      'inline-notification--background--hover',
+      map.get($values, hover)
+    );
+    @include cv.set-var(
+      'inline-notification--background--active',
+      map.get($values, active)
+    );
+    @include cv.set-var(
+      'inline-notification--color--contrast',
+      map.get($values, contrast)
+    );
+  }
+}
+
+:host(.closed) {
+  display: none;
+}
+
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: cv.get-var('inline-notification--gap');
+  min-height: cv.get-var('inline-notification--min-height--small');
+  padding-block: cv.get-var('inline-notification--padding-y--small');
+  // The status edge sits inside the padding, as in Figma.
+  padding-inline: calc(
+      #{cv.get-var('inline-notification--padding-x')} - #{cv.get-var(
+          'inline-notification--border-width'
+        )}
+    )
+    cv.get-var('inline-notification--padding-x');
+  border-inline-start: cv.get-var('inline-notification--border-width') solid
+    cv.get-var('inline-notification--border-color');
+  border-radius: cv.get-var('inline-notification--border-radius');
+  background-color: cv.get-var('inline-notification--background');
+}
+
+.content {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: cv.get-var('inline-notification--gap');
+  min-width: 0;
+}
+
+.status-icon {
+  flex: none;
+  padding-block: $icon-padding-small;
+}
+
+.text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  column-gap: cv.get-var('inline-notification--gap');
+  min-width: 0;
+  padding-block: calc(#{$icon-padding-small} + #{$text-offset});
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  flex: 0 1 auto;
+
+  @include fonts.typography-body-sbold;
+}
+
+.message {
+  flex: 1 1 0;
+  // A long heading pushes the message to the next line.
+  min-width: min(#{cv.get-var('inline-notification-message--min-width')}, 100%);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  padding-block: calc(#{$icon-padding-small} + #{$text-offset});
+}
+
+.action {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-align: start;
+  cursor: pointer;
+
+  @include hover.hover {
+    text-decoration-thickness: cv.get-var(
+      'inline-notification-action--text-underline-thickness--hover'
+    );
+  }
+
+  @include hover.active {
+    text-decoration-thickness: cv.get-var(
+      'inline-notification-action--text-underline-thickness--hover'
+    );
+  }
+}
+
+.action,
+.close-button {
+  @include hover.focus-visible {
+    outline: cv.get-var('inline-notification--outline-width--focus') solid
+      cv.get-var('inline-notification--outline-color--focus');
+    outline-offset: cv.get-var('inline-notification--outline-offset--focus');
+  }
+}
+
+.close-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: cv.get-var('inline-notification-close--size');
+  height: cv.get-var('inline-notification-close--size');
+  // Centers the button on the first text line.
+  margin-block-start: calc(
+    #{$icon-padding-small} + (
+        #{cv.get-var('inline-notification-status-icon--size')} - #{cv.get-var(
+            'inline-notification-close--size'
+          )}
+      ) / 2
+  );
+  padding: 0;
+  border: none;
+  border-radius: cv.get-var('inline-notification-close--border-radius');
+  background-color: transparent;
+  color: inherit;
+
+  @include hover.hover {
+    background-color: cv.get-var('inline-notification--background--hover');
+    color: cv.get-var('inline-notification--color--contrast');
+  }
+
+  @include hover.active {
+    background-color: cv.get-var('inline-notification--background--active');
+    color: cv.get-var('inline-notification--color--contrast');
+  }
+}
+
+:host([size='large']) {
+  .notification {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: cv.get-var('inline-notification--gap--large');
+    min-height: 0;
+    padding-block: cv.get-var('inline-notification--padding-y--large');
+  }
+
+  .content {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .status-icon {
+    padding-block: 0;
+  }
+
+  .text {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    row-gap: cv.get-var('inline-notification-text--row-gap--large');
+    padding-block: $text-offset 0;
+  }
+
+  .message {
+    flex: none;
+    min-width: 0;
+  }
+
+  .actions {
+    grid-column: 1;
+    grid-row: 2;
+    column-gap: cv.get-var('inline-notification-actions--gap--large');
+    padding-block: cv.get-var('inline-notification-actions--padding-top--large')
+      0;
+    // Aligns actions with the text column, next to the icon.
+    padding-inline-start: calc(
+      #{cv.get-var('inline-notification-status-icon--size')} + #{cv.get-var(
+          'inline-notification--gap'
+        )}
+    );
+  }
+
+  .close-button {
+    grid-column: 2;
+    grid-row: 1;
+    margin-block-start: 0;
+  }
+}

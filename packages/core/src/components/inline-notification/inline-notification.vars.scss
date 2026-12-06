@@ -1,0 +1,121 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+// Internal: these CSS custom properties are implementation details of the
+// component, not a public API. They are not covered by semantic versioning and
+// can change or be removed in any release without notice.
+
+@use 'sass:map';
+@use 'tokens/system' as sys;
+@use 'mixins/component-vars' as cv;
+
+// Token names differ per status (`error` reuses danger), so map explicitly.
+$inline-notification-variant-values: (
+  information: (
+    background: sys.$si-sys-color-background-information-subtle,
+    border: sys.$si-sys-color-border-information,
+    hover: sys.$si-sys-color-background-information-hover,
+    active: sys.$si-sys-color-background-information-active,
+    contrast: sys.$si-sys-color-text-on-information,
+  ),
+  success: (
+    background: sys.$si-sys-color-background-success-subtle,
+    border: sys.$si-sys-color-border-success,
+    hover: sys.$si-sys-color-background-success-hover,
+    active: sys.$si-sys-color-background-success-active,
+    contrast: sys.$si-sys-color-text-on-success,
+  ),
+  caution: (
+    background: sys.$si-sys-color-background-caution-subtle,
+    border: sys.$si-sys-color-border-caution,
+    hover: sys.$si-sys-color-background-caution-hover,
+    active: sys.$si-sys-color-background-caution-active,
+    contrast: sys.$si-sys-color-text-on-caution,
+  ),
+  warning: (
+    background: sys.$si-sys-color-background-warning-subtle,
+    border: sys.$si-sys-color-border-warning,
+    hover: sys.$si-sys-color-background-warning-hover,
+    active: sys.$si-sys-color-background-warning-active,
+    contrast: sys.$si-sys-color-text-on-warning,
+  ),
+  error: (
+    background: sys.$si-sys-color-background-danger-subtle,
+    border: sys.$si-sys-color-border-danger,
+    hover: sys.$si-sys-color-background-danger-hover,
+    active: sys.$si-sys-color-background-danger-active,
+    contrast: sys.$si-sys-color-text-on-danger,
+  ),
+  danger: (
+    background: sys.$si-sys-color-background-danger-subtle,
+    border: sys.$si-sys-color-border-danger,
+    hover: sys.$si-sys-color-background-danger-hover,
+    active: sys.$si-sys-color-background-danger-active,
+    contrast: sys.$si-sys-color-text-on-danger,
+  ),
+  critical: (
+    background: sys.$si-sys-color-background-critical-subtle,
+    border: sys.$si-sys-color-border-critical,
+    hover: sys.$si-sys-color-background-critical-hover,
+    active: sys.$si-sys-color-background-critical-active,
+    contrast: sys.$si-sys-color-text-on-critical,
+  ),
+);
+
+:host {
+  @include cv.define-vars(
+    (
+      'inline-notification--background':
+        map.get($inline-notification-variant-values, information, background),
+      'inline-notification--border-color':
+        map.get($inline-notification-variant-values, information, border),
+      'inline-notification--background--hover':
+        map.get($inline-notification-variant-values, information, hover),
+      'inline-notification--background--active':
+        map.get($inline-notification-variant-values, information, active),
+      'inline-notification--color--contrast':
+        map.get($inline-notification-variant-values, information, contrast),
+      'inline-notification--color': sys.$si-sys-color-text-primary,
+      'inline-notification--outline-color--focus':
+        sys.$si-sys-color-effects-focus,
+    )
+  );
+
+  @include cv.define-vars(
+    (
+      'inline-notification--border-radius': sys.$si-sys-sizing-border-radius-sm,
+      'inline-notification--border-width':
+        sys.$si-sys-sizing-border-width-emphasis,
+      'inline-notification--padding-x': sys.$si-sys-sizing-spacing-x-50,
+      'inline-notification--padding-y--small': sys.$si-sys-sizing-spacing-y-20,
+      'inline-notification--padding-y--large': sys.$si-sys-sizing-spacing-y-50,
+      'inline-notification--min-height--small': sys.$si-sys-sizing-size-90,
+      'inline-notification--gap': sys.$si-sys-sizing-spacing-x-40,
+      'inline-notification--gap--large': sys.$si-sys-sizing-spacing-x-20,
+      'inline-notification-text--row-gap--large':
+        sys.$si-sys-sizing-spacing-y-20,
+      'inline-notification-message--min-width': 12.5rem,
+      'inline-notification-status-icon--size': sys.$si-sys-sizing-size-60,
+      'inline-notification-action--text-underline-thickness--hover':
+        sys.$si-sys-sizing-size-10,
+      'inline-notification-status-icon--padding-y--small':
+        sys.$si-sys-sizing-spacing-y-30,
+      'inline-notification-actions--gap--large': sys.$si-sys-sizing-spacing-x-80,
+      'inline-notification-actions--padding-top--large':
+        sys.$si-sys-sizing-spacing-y-40,
+      'inline-notification-close--size': sys.$si-sys-sizing-size-70,
+      'inline-notification-close--border-radius':
+        sys.$si-sys-sizing-border-radius-xs,
+      'inline-notification--outline-width--focus':
+        sys.$si-sys-sizing-focus-ring-width,
+      'inline-notification--outline-offset--focus':
+        sys.$si-sys-sizing-focus-ring-offset,
+    )
+  );
+}
