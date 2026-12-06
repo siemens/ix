@@ -84,11 +84,11 @@
         sys.$si-sys-color-background-accent-active,
       'button--background--primary--pressed--hover':
         sys.$si-sys-color-background-accent-hover,
-      'button--border-color--primary--pressed': rgba(0, 0, 0, 0),
       'button--border-color--primary': rgba(0, 0, 0, 0),
       'button--border-color--primary--active': rgba(0, 0, 0, 0),
       'button--border-color--primary--disabled': rgba(0, 0, 0, 0),
       'button--border-color--primary--hover': rgba(0, 0, 0, 0),
+      'button--border-color--primary--pressed': rgba(0, 0, 0, 0),
       'button--color--primary': sys.$si-sys-color-text-on-accent,
       'button--color--primary--active': sys.$si-sys-color-text-on-accent,
       'button--color--primary--disabled': sys.$si-sys-color-text-disabled,
@@ -110,10 +110,6 @@
         sys.$si-sys-color-background-accent-secondary-active,
       'button--background--secondary--pressed--hover':
         sys.$si-sys-color-background-accent-secondary-hover,
-      'button--background--secondary--pressed--active':
-        sys.$si-sys-color-background-accent-secondary-active,
-      'button--border-color--secondary--pressed':
-        sys.$si-sys-color-border-accent-active,
       'button--border-color--secondary': sys.$si-sys-color-border-accent,
       'button--border-color--secondary--active':
         sys.$si-sys-color-border-accent-active,
@@ -144,9 +140,6 @@
         sys.$si-sys-color-background-accent-secondary-active,
       'button--background--subtle-primary--pressed--hover':
         sys.$si-sys-color-background-accent-secondary-hover,
-      'button--background--subtle-primary--pressed--active':
-        sys.$si-sys-color-background-accent-secondary-active,
-      'button--border-color--subtle-primary--pressed': rgba(0, 0, 0, 0),
       'button--border-color--subtle-primary': rgba(0, 0, 0, 0),
       'button--border-color--subtle-primary--active': rgba(0, 0, 0, 0),
       'button--border-color--subtle-primary--disabled': rgba(0, 0, 0, 0),
@@ -174,10 +167,6 @@
         sys.$si-sys-color-background-accent-secondary-active,
       'button--background--subtle-secondary--pressed--hover':
         sys.$si-sys-color-background-accent-secondary-hover,
-      'button--background--subtle-secondary--pressed--active':
-        sys.$si-sys-color-background-accent-secondary-active,
-      'button--border-color--subtle-secondary--pressed':
-        sys.$si-sys-color-border-2,
       'button--border-color--subtle-secondary': sys.$si-sys-color-border-2,
       'button--border-color--subtle-secondary--active':
         sys.$si-sys-color-border-2,
@@ -210,9 +199,6 @@
         sys.$si-sys-color-background-accent-secondary-active,
       'button--background--subtle-tertiary--pressed--hover':
         sys.$si-sys-color-background-accent-secondary-hover,
-      'button--background--subtle-tertiary--pressed--active':
-        sys.$si-sys-color-background-accent-secondary-active,
-      'button--border-color--subtle-tertiary--pressed': rgba(0, 0, 0, 0),
       'button--border-color--subtle-tertiary': rgba(0, 0, 0, 0),
       'button--border-color--subtle-tertiary--active': rgba(0, 0, 0, 0),
       'button--border-color--subtle-tertiary--disabled': rgba(0, 0, 0, 0),
@@ -241,9 +227,6 @@
         sys.$si-sys-color-background-accent-secondary-active,
       'button--background--tertiary--pressed--hover':
         sys.$si-sys-color-background-accent-secondary-hover,
-      'button--background--tertiary--pressed--active':
-        sys.$si-sys-color-background-accent-secondary-active,
-      'button--border-color--tertiary--pressed': rgba(0, 0, 0, 0),
       'button--border-color--tertiary': rgba(0, 0, 0, 0),
       'button--border-color--tertiary--active': rgba(0, 0, 0, 0),
       'button--border-color--tertiary--disabled': rgba(0, 0, 0, 0),
