@@ -6,27 +6,21 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect } from '@playwright/test';
+
+import { expect, Page } from '@playwright/test';
 import { iconStar } from '@siemens/ix-icons/icons';
 import { regressionTest } from '@utils/test';
 
-const resolveColor = (token: string) => {
-  const probe = document.createElement('div');
-  probe.style.color = `var(${token})`;
-  document.body.appendChild(probe);
-  const value = getComputedStyle(probe).color;
-  probe.remove();
-  return value;
-};
-
-regressionTest('renders', async ({ mount, page }) => {
-  await mount(`<ix-toggle-button>Toggle</ix-toggle-button>`);
-
-  await expect(page.locator('ix-toggle-button')).toHaveAttribute('hydrated');
-  await expect(
-    page.locator('ix-toggle-button').getByRole('button')
-  ).toHaveAttribute('aria-pressed', 'false');
-});
+/** Resolves a system color token to the computed `rgb()` value of the active theme. */
+const resolveColorToken = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.createElement('div');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, token);
 
 regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   await mount(
@@ -41,6 +35,15 @@ regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
 
   const { violations } = await makeAxeBuilder().analyze();
   expect(violations).toEqual([]);
+});
+
+regressionTest('renders', async ({ mount, page }) => {
+  await mount(`<ix-toggle-button>Toggle</ix-toggle-button>`);
+
+  await expect(page.locator('ix-toggle-button')).toHaveAttribute('hydrated');
+  await expect(
+    page.getByRole('button', { name: 'Dark', exact: true })
+  ).toHaveAttribute('aria-pressed', 'false');
 });
 
 regressionTest(
@@ -99,24 +102,63 @@ regressionTest('accessible name', async ({ mount, page }) => {
 });
 
 regressionTest(
-  'pressed secondary button uses the accent active text and border',
+  'pressed secondary uses the active accent border at rest and while clicked',
   async ({ mount, page }) => {
     await mount(
-      `<ix-toggle-button variant="secondary" pressed>Pressed</ix-toggle-button>`
+      `<ix-toggle-button variant="secondary" pressed>Toggle</ix-toggle-button>`
     );
 
-    const accentActiveText = await page.evaluate(
-      resolveColor,
-      '--si-sys-color-text-accent-active'
-    );
-    const accentActiveBorder = await page.evaluate(
-      resolveColor,
+    const button = page.getByRole('button', { name: 'Toggle', exact: true });
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+
+    const accentActive = await resolveColorToken(
+      page,
       '--si-sys-color-border-accent-active'
     );
+    const accentHover = await resolveColorToken(
+      page,
+      '--si-sys-color-border-accent-hover'
+    );
+    expect(accentActive).not.toBe(accentHover);
 
-    const button = page.locator('ix-toggle-button').getByRole('button');
+    await expect(button).toHaveCSS('border-top-color', accentActive);
+
+    await button.hover();
+    await expect(button).toHaveCSS('border-top-color', accentHover);
+
+    await page.mouse.down();
+    await expect(button).toHaveCSS('border-top-color', accentActive);
+    await page.mouse.up();
+  }
+);
+
+regressionTest(
+  'pressed primary uses the active accent background at rest and while clicked',
+  async ({ mount, page }) => {
+    await mount(
+      `<ix-toggle-button variant="primary" pressed>Toggle</ix-toggle-button>`
+    );
+
+    const button = page.getByRole('button', { name: 'Toggle', exact: true });
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(button).toHaveCSS('color', accentActiveText);
-    await expect(button).toHaveCSS('border-top-color', accentActiveBorder);
+
+    const accentActive = await resolveColorToken(
+      page,
+      '--si-sys-color-background-accent-active'
+    );
+    const accentHover = await resolveColorToken(
+      page,
+      '--si-sys-color-background-accent-hover'
+    );
+    expect(accentActive).not.toBe(accentHover);
+
+    await expect(button).toHaveCSS('background-color', accentActive);
+
+    await button.hover();
+    await expect(button).toHaveCSS('background-color', accentHover);
+
+    await page.mouse.down();
+    await expect(button).toHaveCSS('background-color', accentActive);
+    await page.mouse.up();
   }
 );

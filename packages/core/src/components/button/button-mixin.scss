@@ -48,6 +48,7 @@
 
     // Danger variants have no pressed style and keep their default look.
     @if not string.index($name, 'danger') {
+      // Hover and active borders come from the generic state rules below.
       &.selected {
         border-color: cv.get-var('button--border-color--#{$name}--pressed');
         background-color: cv.get-var('button--background--#{$name}--pressed');
