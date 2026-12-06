@@ -77,6 +77,9 @@ import './generated/content-header-text-overflow.spec';
 import './generated/info-page.spec';
 import './generated/info-page-illustration.spec';
 
+// Inline notification tests
+import './generated/inline-notification.spec';
+
 // Chat tests
 import './generated/chat.spec';
 import './generated/chat-ai-message.spec';

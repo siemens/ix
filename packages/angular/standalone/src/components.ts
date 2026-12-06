@@ -59,6 +59,7 @@ import { defineCustomElement as defineIxHelperText } from '@siemens/ix/component
 import { defineCustomElement as defineIxIconButton } from '@siemens/ix/components/ix-icon-button.js';
 import { defineCustomElement as defineIxIconToggleButton } from '@siemens/ix/components/ix-icon-toggle-button.js';
 import { defineCustomElement as defineIxInfoPage } from '@siemens/ix/components/ix-info-page.js';
+import { defineCustomElement as defineIxInlineNotification } from '@siemens/ix/components/ix-inline-notification.js';
 import { defineCustomElement as defineIxInput } from '@siemens/ix/components/ix-input.js';
 import { defineCustomElement as defineIxKeyValue } from '@siemens/ix/components/ix-key-value.js';
 import { defineCustomElement as defineIxKeyValueList } from '@siemens/ix/components/ix-key-value-list.js';
@@ -1767,6 +1768,52 @@ export class IxInfoPage {
 
 
 export declare interface IxInfoPage extends Components.IxInfoPage {}
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxInlineNotification,
+  inputs: ['actions', 'ariaLabelCloseButton', 'ariaLabelIcon', 'dismissible', 'heading', 'message', 'size', 'variant']
+})
+@Component({
+  selector: 'ix-inline-notification',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['actions', 'ariaLabelCloseButton', 'ariaLabelIcon', 'dismissible', 'heading', 'message', 'size', 'variant'],
+  outputs: ['actionClick', 'closeClicked', 'closeAnimationCompleted'],
+})
+export class IxInlineNotification {
+  protected el: HTMLIxInlineNotificationElement;
+  @Output() actionClick = new EventEmitter<IxInlineNotificationCustomEvent<IIxInlineNotificationInlineNotificationAction>>();
+  @Output() closeClicked = new EventEmitter<IxInlineNotificationCustomEvent<void>>();
+  @Output() closeAnimationCompleted = new EventEmitter<IxInlineNotificationCustomEvent<void>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxInlineNotificationCustomEvent } from '@siemens/ix/components';
+import type { InlineNotificationAction as IIxInlineNotificationInlineNotificationAction } from '@siemens/ix/components';
+
+export declare interface IxInlineNotification extends Components.IxInlineNotification {
+  /**
+   * Emitted when an action is clicked. Call `preventDefault()` on the event to
+cancel the navigation of an action with `href`. @since 6.1.0
+   */
+  actionClick: EventEmitter<IxInlineNotificationCustomEvent<IIxInlineNotificationInlineNotificationAction>>;
+  /**
+   * Emitted when the close button is clicked. Call `preventDefault()` on the
+event to keep the notification open. @since 6.1.0
+   */
+  closeClicked: EventEmitter<IxInlineNotificationCustomEvent<void>>;
+  /**
+   * Emitted after the close animation has finished and the notification is
+hidden. @since 6.1.0
+   */
+  closeAnimationCompleted: EventEmitter<IxInlineNotificationCustomEvent<void>>;
+}
 
 
 @ProxyCmp({

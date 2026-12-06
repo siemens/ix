@@ -55,6 +55,7 @@ export const DIRECTIVES = [
   d.IxIconButton,
   d.IxIconToggleButton,
   d.IxInfoPage,
+  d.IxInlineNotification,
   d.IxInput,
   d.IxKeyValue,
   d.IxKeyValueList,
