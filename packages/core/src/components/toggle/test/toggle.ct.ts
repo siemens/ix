@@ -38,6 +38,38 @@ regressionTest('renders', async ({ mount, page }) => {
   await expect(toggle).toBeVisible();
 });
 
+regressionTest(
+  'preserves host switch semantics after dynamic ARIA updates',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`<ix-toggle aria-label="Initial"></ix-toggle>`);
+    const host = page.locator('ix-toggle');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(host).toHaveRole('switch');
+
+    for (const label of ['Updated', 'Updated again']) {
+      await host.evaluate(
+        (element, label) => element.setAttribute('aria-label', label),
+        label
+      );
+      const control = page.getByRole('switch', { name: label });
+      await expect(control).toBeVisible();
+      await control.click();
+      await expect(control).toHaveAccessibleName(label);
+      expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+    }
+
+    await host.evaluate((element) =>
+      element.setAttribute('aria-description', 'Details')
+    );
+    await expect(host).toHaveAccessibleDescription('Details');
+    await host.evaluate((element) =>
+      element.removeAttribute('aria-description')
+    );
+    await expect(host).not.toHaveAttribute('aria-description');
+    await expect(host).toHaveRole('switch');
+  }
+);
+
 regressionTest('should toggle', async ({ mount, page }) => {
   await mount(`<ix-toggle></ix-toggle>`);
   const toggle = page.locator('ix-toggle');
