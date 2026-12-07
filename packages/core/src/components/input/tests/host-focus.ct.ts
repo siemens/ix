@@ -106,10 +106,17 @@ test.describe('host focus()', () => {
       );
       await expect(page.locator(tag)).toHaveAttribute('hydrated');
       const before = page.getByRole('button', { name: 'Before' });
+      const control = page.getByRole(role, { name: 'Name' });
       await before.focus();
 
       await page.keyboard.press('Tab');
-      await expect(page.getByRole(role, { name: 'Name' })).toBeFocused();
+      await expect(control).toBeFocused();
+
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'After' })).toBeFocused();
+
+      await page.keyboard.press('Shift+Tab');
+      await expect(control).toBeFocused();
 
       await page.keyboard.press('Shift+Tab');
       await expect(before).toBeFocused();
