@@ -41,7 +41,7 @@ overrides:
   # Security: @stencil-community/postcss pins postcss ~8.4.27
   'postcss@>=8.0.0 <8.5.23': ^8.5.23
   # Cross-major: glob 9-13 consumers only use the glob()/globSync() API, unchanged in glob 14.
-  'glob@>=9.0.0 <14.0.2': ^14.0.2
+  'glob@>=9.0.0 <14.0.2': ^14.0.6
 
 auditConfig:
   ignoreGhsas:
