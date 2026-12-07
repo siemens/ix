@@ -920,9 +920,7 @@ regressionTest(
     `);
 
     const itemB = page.getByRole('menuitem', { name: 'Item B' });
-    await expect(
-      page.locator('ix-menu-item').filter({ has: itemB })
-    ).toHaveAttribute('aria-posinset');
+    await expect(itemB).toHaveAttribute('aria-posinset');
     await itemB.focus();
     await expect(itemB).toBeFocused();
 
@@ -951,9 +949,9 @@ regressionTest(
       .locator('ix-application')
       .evaluate((app: HTMLIxApplicationElement) => (app.breakpoints = ['lg']));
 
-    await expect(page.locator('ix-menu-item').first()).toHaveAttribute(
-      'aria-posinset'
-    );
+    await expect(
+      page.getByRole('menuitem', { name: 'Item A' })
+    ).toHaveAttribute('aria-posinset');
 
     const field = page.getByRole('textbox', { name: 'Search' });
     await field.click();
@@ -992,9 +990,9 @@ regressionTest(
       .locator('ix-application')
       .evaluate((app: HTMLIxApplicationElement) => (app.breakpoints = ['lg']));
 
-    await expect(page.locator('ix-menu-item').first()).toHaveAttribute(
-      'aria-posinset'
-    );
+    await expect(
+      page.getByRole('menuitem', { name: 'Item A' })
+    ).toHaveAttribute('aria-posinset');
 
     const field = page.getByRole('textbox', { name: 'Search' });
     await field.click();
