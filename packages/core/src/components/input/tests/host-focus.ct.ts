@@ -74,5 +74,114 @@ test.describe('host focus()', () => {
 
       await expect(before).toBeFocused();
     });
+
+    test(`${tag} focuses the native control on label click`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(`<${tag} label="Name"></${tag}>`);
+      await expect(page.locator(tag)).toHaveAttribute('hydrated');
+
+      await page.locator(tag).getByText('Name').click();
+
+      await expect(page.getByRole(role, { name: 'Name' })).toBeFocused();
+    });
+
+    test(`${tag} focuses the native control on helper text click`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(`<${tag} label="Name" helper-text="Helper"></${tag}>`);
+      await expect(page.locator(tag)).toHaveAttribute('hydrated');
+
+      // A hidden copy exists for aria-describedby
+      await page.getByText('Helper').filter({ visible: true }).click();
+
+      await expect(page.getByRole(role, { name: 'Name' })).toBeFocused();
+    });
+
+    test(`${tag} is a single tab stop`, async ({ mount, page }) => {
+      await mount(
+        `<button>Before</button><${tag} label="Name"></${tag}><button>After</button>`
+      );
+      await expect(page.locator(tag)).toHaveAttribute('hydrated');
+      const before = page.getByRole('button', { name: 'Before' });
+      await before.focus();
+
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole(role, { name: 'Name' })).toBeFocused();
+
+      await page.keyboard.press('Shift+Tab');
+      await expect(before).toBeFocused();
+    });
+  }
+
+  // Inner buttons must not catch delegated focus once the native control is disabled
+  for (const markup of [
+    '<ix-input label="Name" type="password" value="secret" disabled></ix-input>',
+    '<ix-number-input label="Name" value="5" show-stepper-buttons disabled></ix-number-input>',
+  ]) {
+    test(`keeps the focus unchanged for ${markup}`, async ({ mount, page }) => {
+      await mount(`<button>Before</button>${markup}`);
+      const host = page.locator('[label="Name"]');
+      await expect(host).toHaveAttribute('hydrated');
+      const before = page.getByRole('button', { name: 'Before' });
+      await before.focus();
+
+      await host.evaluate((element: HTMLElement) => element.focus());
+
+      await expect(before).toBeFocused();
+    });
+  }
+
+  test('ix-number-input with steppers focuses the spinbutton when readonly', async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      '<ix-number-input label="Name" value="5" show-stepper-buttons readonly></ix-number-input>'
+    );
+    const host = page.locator('ix-number-input');
+    await expect(host).toHaveAttribute('hydrated');
+
+    await host.evaluate((element: HTMLElement) => element.focus());
+
+    await expect(page.getByRole('spinbutton', { name: 'Name' })).toBeFocused();
+  });
+
+  test('ix-datetime-input does not open the picker on focus()', async ({
+    mount,
+    page,
+  }) => {
+    await mount('<ix-datetime-input label="Name"></ix-datetime-input>');
+    const host = page.locator('ix-datetime-input');
+    await expect(host).toHaveAttribute('hydrated');
+
+    await host.evaluate((element: HTMLElement) => element.focus());
+
+    await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
+    await expect(host.getByTestId('datetime-dropdown')).not.toHaveAttribute(
+      'show'
+    );
+  });
+
+  // Delegation only searches the shadow tree, so slotted focusables are skipped
+  for (const { tag, role } of fields.filter(({ tag }) =>
+    ['ix-input', 'ix-number-input', 'ix-datetime-input'].includes(tag)
+  )) {
+    test(`${tag} skips focusable start-slot content`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        `<${tag} label="Name"><button slot="start">Start</button></${tag}>`
+      );
+      const host = page.locator(tag);
+      await expect(host).toHaveAttribute('hydrated');
+
+      await host.evaluate((element: HTMLElement) => element.focus());
+
+      await expect(page.getByRole(role, { name: 'Name' })).toBeFocused();
+    });
   }
 });
