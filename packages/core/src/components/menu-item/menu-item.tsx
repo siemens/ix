@@ -33,6 +33,7 @@ import { Disposable } from '../utils/typed-event';
 import { createSequentialId } from '../utils/uuid';
 import { IxMenuItemBase } from './menu-item.interface';
 import { a11yBoolean } from '../utils/a11y';
+import { isEventFromSlottedContent } from '../utils/shadow-dom';
 
 let sequenceId = 0;
 
@@ -41,7 +42,8 @@ let sequenceId = 0;
  *
  * @documentation https://ix.siemens.io/docs/components/application-menu/guide.md
  * @figma-main-component-id 308:1293
- * @slot - Menu item label.
+ * @slot - Menu item label. Can also hold a form control such as `ix-input`.
+ * Keys pressed in a nested control stay in it and do not navigate the menu.
  */
 @Component({
   tag: 'ix-menu-item',
@@ -235,6 +237,12 @@ export class MenuItem
       this.getEffectiveRole(this.inheritAriaAttributes.role) === 'menuitem';
 
     if ((event.key !== 'Enter' && event.key !== ' ') || !isMenuItemRole) {
+      return;
+    }
+
+    // Keys typed in slotted content (e.g. a space in an `ix-input`) belong to
+    // that content and must not activate the item.
+    if (isEventFromSlottedContent(event, this.hostElement)) {
       return;
     }
 

@@ -13,6 +13,7 @@
 
 import { Build } from '@stencil/core';
 import { requestAnimationFrameNoNgZone } from '../utils/requestAnimationFrame';
+import { isEventFromSlottedContent } from '../utils/shadow-dom';
 import {
   focusElement,
   IX_FOCUS_VISIBLE_ACTIVE,
@@ -430,19 +431,7 @@ export const configureKeyboardInteraction = (
     });
   };
 
-  const callback = async (event: KeyboardEvent) => {
-    if (boundaryPending && handledKeys.has(event.key)) {
-      // The active item is about to change once the boundary resolves. Acting on
-      // the stale item would select or move from the wrong one, so discard the
-      // key instead of queueing it.
-      event.preventDefault();
-      if (options.useCapture) {
-        event.stopPropagation();
-      }
-      return;
-    }
-
-    const activeElement = getActiveElement();
+  const collectItems = () => {
     let items: HTMLElement[] = [];
 
     try {
@@ -476,6 +465,36 @@ export const configureKeyboardInteraction = (
         console.error('Error during dropdown item collection:', e);
       }
     }
+
+    return items;
+  };
+
+  const callback = async (event: KeyboardEvent) => {
+    const items = collectItems();
+
+    // Content slotted into an item (e.g. an `ix-input` in an `ix-menu-item`)
+    // keeps its own keyboard behavior. Only the item itself navigates.
+    const eventItem = event
+      .composedPath()
+      .find((target): target is HTMLElement =>
+        items.includes(target as HTMLElement)
+      );
+    if (eventItem && isEventFromSlottedContent(event, eventItem)) {
+      return;
+    }
+
+    if (boundaryPending && handledKeys.has(event.key)) {
+      // The active item is about to change once the boundary resolves. Acting on
+      // the stale item would select or move from the wrong one, so discard the
+      // key instead of queueing it.
+      event.preventDefault();
+      if (options.useCapture) {
+        event.stopPropagation();
+      }
+      return;
+    }
+
+    const activeElement = getActiveElement();
 
     if (options.beforeKeydown) {
       options.beforeKeydown(event);
