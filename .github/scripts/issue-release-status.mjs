@@ -16,8 +16,8 @@
  * State between runs lives on the issue (label + hidden marker in the bot comment), so runs are
  * idempotent and every run reconciles. See .github/workflows/issue-release-status.yml.
  *
- * API usage is bounded like actions/stale: every request counts against `operationsPerRun`, the
- * run stops cleanly when the budget is spent and the next run continues. An Actions cache keeps
+ * API usage is bounded like actions/stale: every request counts against `operationsPerRun` and is
+ * refused once the budget is spent; the run then stops cleanly and the next run continues. An Actions cache keeps
  * facts that never change (commit -> PR -> closed issues) and a fingerprint of what each issue
  * was last told, so steady-state runs only cost a few requests.
  *
@@ -348,11 +348,25 @@ export function planIssue({
   return ops;
 }
 
-/** Counts API requests against the per-run budget. */
+/** Smallest budget that can still resolve one commit and update one issue. */
+export const MIN_OPERATIONS_PER_RUN = RESOLVE_COST + ISSUE_COST;
+
+export class BudgetExhaustedError extends Error {}
+
+/**
+ * Hard per-run limit of API requests: `spend` runs before every request (including each page of
+ * a paginated call) and refuses it once the budget is used up. `has` lets callers stop earlier, at
+ * a point where no work is left half done.
+ */
 export function createBudget(limit) {
   let used = 0;
   return {
     spend: () => {
+      if (used >= limit) {
+        throw new BudgetExhaustedError(
+          `Reached the limit of ${limit} API requests`
+        );
+      }
       used++;
     },
     has: (cost) => used + cost <= limit,
@@ -360,6 +374,17 @@ export function createBudget(limit) {
       return used;
     },
   };
+}
+
+/** One request hook per client, counting against the budget of the branch being updated. */
+const activeBudgets = new WeakMap();
+function useBudget(github, budget) {
+  if (!activeBudgets.has(github)) {
+    const holder = { budget };
+    activeBudgets.set(github, holder);
+    github.hook.before('request', () => holder.budget.spend());
+  }
+  activeBudgets.get(github).budget = budget;
 }
 
 const isIssueNumber = (value) => Number.isInteger(value) && value > 0;
@@ -544,11 +569,16 @@ export async function run({
   writeDelayMs = 1000,
 }) {
   assertBranch(branch);
-  if (!Number.isInteger(operationsPerRun) || operationsPerRun < 1) {
-    throw new Error('operationsPerRun must be a positive integer');
+  if (
+    !Number.isInteger(operationsPerRun) ||
+    operationsPerRun < MIN_OPERATIONS_PER_RUN
+  ) {
+    throw new Error(
+      `operationsPerRun must be an integer of at least ${MIN_OPERATIONS_PER_RUN}`
+    );
   }
   const budget = createBudget(operationsPerRun);
-  github.hook.before('request', () => budget.spend());
+  useBudget(github, budget);
   let cacheText = '';
   try {
     cacheText = cachePath ? readFileSync(cachePath, 'utf8') : '';
@@ -559,6 +589,13 @@ export async function run({
   let incomplete = false;
   try {
     await update();
+  } catch (error) {
+    // Every write is planned from the issue's current comments and an issue is only remembered
+    // once all its writes succeeded, so stopping anywhere is safe: the next run continues.
+    if (!(error instanceof BudgetExhaustedError)) {
+      throw error;
+    }
+    incomplete = true;
   } finally {
     if (cachePath && !dryRun) {
       writeFileSync(cachePath, JSON.stringify(cache));

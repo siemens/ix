@@ -32,7 +32,7 @@ on:
         type: boolean
         default: true
       operations_per_run:
-        description: 'Maximum GitHub API requests in this run'
+        description: 'Maximum GitHub API requests in this run (at least 9)'
         type: number
         default: 100
 

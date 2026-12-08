@@ -5,9 +5,14 @@
  */
 
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, beforeEach, describe, it } from 'node:test';
 import {
   assertBranch,
+  BudgetExhaustedError,
   createBudget,
   displayPackages,
   issueFingerprint,
@@ -19,6 +24,7 @@ import {
   renderMarker,
   renderPendingComment,
   renderReleasedComment,
+  run,
 } from './issue-release-status.mjs';
 
 const repoFullName = 'siemens/ix';
@@ -368,11 +374,260 @@ describe('issueFingerprint', () => {
 });
 
 describe('createBudget', () => {
-  it('reports whether a cost still fits', () => {
+  it('reports whether a cost still fits and refuses requests beyond the limit', () => {
     const budget = createBudget(3);
     budget.spend();
     budget.spend();
     assert.equal(budget.has(1), true);
     assert.equal(budget.has(2), false);
+    budget.spend();
+    assert.throws(() => budget.spend(), BudgetExhaustedError);
+    assert.equal(budget.used, 3);
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * run(): a temporary git repository and an in-memory GitHub API.
+ * ---------------------------------------------------------------------------------------------- */
+
+const BOT = 'github-actions[bot]';
+
+function fakeGithub({ pageSize = 100 } = {}) {
+  const state = {
+    prs: new Map(), // commit sha -> { number, body, base }
+    releases: new Set(),
+    issues: new Map(), // number -> { labels: Set, comments: [], locked }
+    requests: 0,
+    writes: [],
+    nextCommentId: 1,
+  };
+  const hooks = [];
+  const call = (fn) => async (params) => {
+    for (const hook of hooks) {
+      hook();
+    }
+    state.requests++;
+    return fn(params);
+  };
+  const issue = (number) => {
+    if (!state.issues.has(number)) {
+      state.issues.set(number, { labels: new Set(), comments: [] });
+    }
+    return state.issues.get(number);
+  };
+  const notFound = () => Object.assign(new Error('Not Found'), { status: 404 });
+  const page = (items, number = 1) =>
+    items.slice((number - 1) * pageSize, number * pageSize);
+  const github = {
+    hook: { before: (_name, fn) => hooks.push(fn) },
+    graphql: call(() => ({
+      repository: {
+        pullRequest: {
+          closingIssuesReferences: {
+            nodes: [],
+            pageInfo: { hasNextPage: false, endCursor: null },
+          },
+        },
+      },
+    })),
+    paginate: async (method, params) => {
+      const all = [];
+      for (let number = 1; ; number++) {
+        const { data } = await method({ ...params, page: number });
+        all.push(...data);
+        if (data.length < pageSize) {
+          return all;
+        }
+      }
+    },
+    rest: {
+      repos: {
+        listPullRequestsAssociatedWithCommit: call(({ commit_sha }) => {
+          const pr = state.prs.get(commit_sha);
+          return {
+            data: pr
+              ? [{ ...pr, merged_at: '2026-01-01', base: { ref: pr.base } }]
+              : [],
+          };
+        }),
+        getReleaseByTag: call(({ tag }) => {
+          if (!state.releases.has(tag)) {
+            throw notFound();
+          }
+          return { data: {} };
+        }),
+      },
+      pulls: { list: call(() => ({ data: [] })) },
+      issues: {
+        get: call(({ issue_number }) => {
+          const item = issue(issue_number);
+          return {
+            data: {
+              number: issue_number,
+              locked: Boolean(item.locked),
+              labels: [...item.labels].map((name) => ({ name })),
+            },
+          };
+        }),
+        listForRepo: call(({ labels, page: number }) => ({
+          data: page(
+            [...state.issues.entries()]
+              .filter(([, item]) => item.labels.has(labels))
+              .map(([number]) => ({ number })),
+            number
+          ),
+        })),
+        listComments: call(({ issue_number, page: number }) => ({
+          data: page(issue(issue_number).comments, number),
+        })),
+        createComment: call(({ issue_number, body }) => {
+          state.writes.push({ type: 'create', issue: issue_number, body });
+          issue(issue_number).comments.push({
+            id: state.nextCommentId++,
+            body,
+            user: { login: BOT },
+          });
+          return { data: {} };
+        }),
+        updateComment: call(({ comment_id, body }) => {
+          for (const [number, item] of state.issues) {
+            const comment = item.comments.find(({ id }) => id === comment_id);
+            if (comment) {
+              state.writes.push({ type: 'update', issue: number, body });
+              comment.body = body;
+            }
+          }
+          return { data: {} };
+        }),
+        addLabels: call(({ issue_number, labels }) => {
+          state.writes.push({ type: 'addLabel', issue: issue_number });
+          labels.forEach((name) => issue(issue_number).labels.add(name));
+          return { data: {} };
+        }),
+        removeLabel: call(({ issue_number, name }) => {
+          state.writes.push({ type: 'removeLabel', issue: issue_number });
+          issue(issue_number).labels.delete(name);
+          return { data: {} };
+        }),
+        getLabel: call(() => ({ data: {} })),
+        createLabel: call(() => ({ data: {} })),
+      },
+    },
+  };
+  return { github, state, issue };
+}
+
+describe('run', () => {
+  const cwd = process.cwd();
+  let directory;
+  let cachePath;
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: directory, encoding: 'utf8' }).trim();
+  const write = (path, content) => {
+    mkdirSync(join(directory, path, '..'), { recursive: true });
+    writeFileSync(join(directory, path), content);
+  };
+  const setVersion = (version) =>
+    write(
+      'packages/core/package.json',
+      JSON.stringify({ name: '@siemens/ix', version })
+    );
+  /** Commits on main and moves origin/main, returns the commit sha. */
+  const commit = (message) => {
+    git('add', '-A');
+    git('commit', '-q', '--allow-empty', '-m', message);
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    return git('rev-parse', 'HEAD');
+  };
+  /** Merges a PR with one changeset that closes the given issues. */
+  const mergeFix = (fake, id, prNumber, issues) => {
+    write(`.changeset/${id}.md`, `---\n'@siemens/ix': patch\n---\n\nFix`);
+    const sha = commit(`fix ${id}`);
+    fake.state.prs.set(sha, {
+      number: prNumber,
+      base: 'main',
+      body: issues.map((number) => `Closes #${number}`).join('\n'),
+    });
+  };
+  const release = (fake, version, ids) => {
+    ids.forEach((id) => rmSync(join(directory, `.changeset/${id}.md`)));
+    setVersion(version);
+    commit(`Version Packages ${version}`);
+    fake.state.releases.add(`@siemens/ix@${version}`);
+  };
+  const runOnce = (fake, options = {}) => {
+    const notices = [];
+    return run({
+      github: fake.github,
+      context: { repo: { owner: 'siemens', repo: 'ix' } },
+      core: { info: () => {}, notice: (text) => notices.push(text) },
+      branch: 'main',
+      dryRun: false,
+      operationsPerRun: 100,
+      cachePath,
+      writeDelayMs: 0,
+      ...options,
+    }).then(() => notices);
+  };
+  const commentStates = (fake, number) =>
+    fake.issue(number).comments.map(({ body }) => parseMarker(body).state);
+
+  before(() => {
+    directory = mkdtempSync(join(tmpdir(), 'issue-release-status-'));
+    process.chdir(directory);
+  });
+  after(() => {
+    process.chdir(cwd);
+    rmSync(directory, { recursive: true, force: true });
+  });
+  beforeEach(() => {
+    rmSync(directory, { recursive: true, force: true });
+    mkdirSync(directory);
+    process.chdir(directory);
+    cachePath = join(directory, '..', `${directory.split('/').pop()}.json`);
+    rmSync(cachePath, { force: true });
+    git('init', '-q', '-b', 'main');
+    git('config', 'user.email', 'test@example.com');
+    git('config', 'user.name', 'test');
+    write('.changeset/config.json', JSON.stringify({ fixed: [] }));
+    setVersion('6.0.0');
+    commit('initial');
+  });
+
+  it('never exceeds the request budget and continues in the next run', async () => {
+    const fake = fakeGithub({ pageSize: 2 });
+    for (let number = 1; number <= 6; number++) {
+      mergeFix(fake, `fix-${number}`, 100 + number, [number]);
+    }
+    const budget = 20;
+    const notices = await runOnce(fake, { operationsPerRun: budget });
+    assert.ok(fake.state.requests <= budget);
+    assert.match(notices.join(), /limit of 20 API requests/);
+
+    for (let runs = 0; runs < 5; runs++) {
+      fake.state.requests = 0;
+      await runOnce(fake, { operationsPerRun: budget });
+      assert.ok(fake.state.requests <= budget);
+    }
+    for (let number = 1; number <= 6; number++) {
+      assert.deepEqual(commentStates(fake, number), ['pending']);
+    }
+  });
+
+  it('stops inside a paginated call once the budget is spent', async () => {
+    const fake = fakeGithub({ pageSize: 2 });
+    for (let number = 1; number <= 40; number++) {
+      fake.issue(number).labels.add('Status: Pending release');
+    }
+    const notices = await runOnce(fake, { operationsPerRun: 10 });
+    assert.equal(fake.state.requests, 10);
+    assert.match(notices.join(), /limit of 10 API requests/);
+  });
+
+  it('rejects budgets that cannot update a single issue', async () => {
+    await assert.rejects(
+      runOnce(fakeGithub(), { operationsPerRun: 8 }),
+      /at least 9/
+    );
   });
 });
