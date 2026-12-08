@@ -16,8 +16,8 @@
  *   not create them for closing keywords, so the description is parsed as well.
  * - While the Version Packages PR is open, the issues get a comment with the predicted version
  *   and a label.
- * - Once it is merged and a tag exists for every package it bumps, the issues get a new
- *   "Released in" comment.
+ * - Once it is merged and a tag and GitHub release exist for every package it bumps, the issues
+ *   get a new "Released in" comment.
  *
  * State between runs lives on the issue (label + hidden marker in the bot comment), so runs are
  * idempotent and every run reconciles. See .github/workflows/issue-release-status.yml.
@@ -25,8 +25,8 @@
  * API usage is bounded like actions/stale: every request counts against `operationsPerRun` and is
  * refused once the budget is spent; the run then stops cleanly and the next run continues. An
  * Actions cache keeps the releases that are fully announced and a fingerprint of what each issue
- * was last told, so steady-state runs only cost a few requests. Tags are read with git, not the
- * API.
+ * was last told, so steady-state runs only cost a few requests. Tags are read with git, GitHub
+ * releases with the API only once all tags exist; confirmed releases are cached.
  *
  * Runs inside actions/github-script and must stay free of dependencies.
  * Untrusted input (package.json and changelog files, PR bodies, comments) is only parsed, never executed.
@@ -60,6 +60,8 @@ const RESOLVE_BATCH = 20;
 const RESOLVE_COST = 1;
 /** Upper bound of requests to update one issue (read, comments, 2 comment writes, label, label setup). */
 const ISSUE_COST = 7;
+/** Requests to check that one GitHub release exists. */
+const RELEASE_CHECK_COST = 1;
 /** Requests every branch needs: open and merged Version Packages PRs, first page of labeled issues. */
 const BRANCH_COST = 3;
 /** LTS branches without a commit for this long are no longer checked. */
@@ -437,8 +439,12 @@ export function planIssue({
   return { ops, tracked };
 }
 
-/** Smallest budget that can still read the releases, resolve one batch of PRs and update one issue. */
-export const MIN_OPERATIONS_PER_RUN = BRANCH_COST + RESOLVE_COST + ISSUE_COST;
+/**
+ * Smallest budget that can still read the releases, resolve one batch of PRs, check one GitHub
+ * release and update one issue.
+ */
+export const MIN_OPERATIONS_PER_RUN =
+  BRANCH_COST + RESOLVE_COST + RELEASE_CHECK_COST + ISSUE_COST;
 
 export class BudgetExhaustedError extends Error {}
 
@@ -499,13 +505,33 @@ export function parseCache(text) {
   return cache;
 }
 
-/** `done`: merged Version Packages PRs that are fully announced, null before the first run. */
-const emptyBranchCache = () => ({ issues: {}, done: null });
+/**
+ * `done`: merged Version Packages PRs that are fully announced, null before the first run.
+ * `published`: tags (`name@version`) whose GitHub release was confirmed.
+ */
+const emptyBranchCache = () => ({ issues: {}, done: null, published: [] });
+
+function isReleaseTag(tag) {
+  const at = tag.lastIndexOf('@');
+  return (
+    at > 0 &&
+    PACKAGE_NAME_PATTERN.test(tag.slice(0, at)) &&
+    VERSION_PATTERN.test(tag.slice(at + 1))
+  );
+}
 
 function parseBranchCache(data) {
   const cache = emptyBranchCache();
   if (Array.isArray(data?.done) && data.done.every(isIssueNumber)) {
     cache.done = [...data.done];
+  }
+  if (
+    Array.isArray(data?.published) &&
+    data.published.every(
+      (tag) => typeof tag === 'string' && tag.length <= 256 && isReleaseTag(tag)
+    )
+  ) {
+    cache.published = [...data.published];
   }
   for (const [number, record] of Object.entries(data?.issues ?? {})) {
     if (
@@ -920,6 +946,14 @@ async function updateBranch({
       recent.some((item) => item.number === number)
     );
     const active = recent.filter((item) => !cache.done.includes(item.number));
+    const recentTags = new Set(
+      recent.flatMap((item) =>
+        Object.entries(item.packages).map(([name, version]) =>
+          releaseKey({ name, version })
+        )
+      )
+    );
+    cache.published = cache.published.filter((tag) => recentTags.has(tag));
 
     /* Pull requests of the changelog entries -> linked issues. */
     const linked = new Map();
@@ -1111,14 +1145,32 @@ async function updateBranch({
       }
       for (const pr of record.pending) {
         if (next?.prs.has(pr)) {
-          continue;
-        }
-        if (releaseOfPr.has(pr)) {
+          // Still pending, also when the PR no longer links the issue: keep the prediction current.
+          (entry(issue.number).pending ??= new Set()).add(pr);
+        } else if (releaseOfPr.has(pr)) {
           addToRelease(issue.number, releaseOfPr.get(pr).number, pr);
-        } else if (complete) {
+        } else if (complete && !inChangelog(pr)) {
           entry(issue.number).withdrawn.add(pr);
         }
       }
+    }
+    /**
+     * Whether a changelog of the branch names the PR, i.e. it was released in a Version Packages PR
+     * older than the searched ones. Its issue then keeps its state instead of being withdrawn.
+     */
+    function inChangelog(pr) {
+      return (
+        gitOrNull([
+          'grep',
+          '-q',
+          '-i',
+          '-F',
+          `github.com/${repoFullName}/pull/${pr})`,
+          baseRef,
+          '--',
+          CHANGELOG_PATHSPEC,
+        ]) !== null
+      );
     }
     function pendingMarkerPrs(comments) {
       return comments
@@ -1129,18 +1181,45 @@ async function updateBranch({
         .flatMap((marker) => marker.prs);
     }
 
-    /* Published state of releases and the packages of each PR. */
+    /*
+     * Published: a tag and a GitHub release for every bumped package. changesets pushes the tags
+     * before it creates the releases, so a tag alone is not enough. Tags are free to read; releases
+     * are only checked once all tags exist, and confirmed ones are cached.
+     * true, false, or null when the budget does not allow the check.
+     */
     let tags;
-    const published = (item) => {
-      tags ??= readTags();
-      const bumped = Object.entries(item.packages);
-      return (
-        bumped.length > 0 &&
-        bumped.every(([name, version]) =>
-          tags.has(releaseKey({ name, version }))
-        )
-      );
-    };
+    const publishedState = new Map();
+    async function published(item) {
+      if (!publishedState.has(item.number)) {
+        tags ??= readTags();
+        const keys = Object.entries(item.packages).map(([name, version]) =>
+          releaseKey({ name, version })
+        );
+        let state = keys.length > 0 && keys.every((key) => tags.has(key));
+        for (const key of state ? keys : []) {
+          if (cache.published.includes(key)) {
+            continue;
+          }
+          if (!budget.has(RELEASE_CHECK_COST + ISSUE_COST)) {
+            incomplete = true;
+            state = null;
+            break;
+          }
+          try {
+            await github.rest.repos.getReleaseByTag({ owner, repo, tag: key });
+          } catch (error) {
+            if (error.status !== 404) {
+              throw error;
+            }
+            state = false;
+            break;
+          }
+          cache.published.push(key);
+        }
+        publishedState.set(item.number, state);
+      }
+      return publishedState.get(item.number);
+    }
     const packagesOf = (item, prs) =>
       displayPackages(
         Object.assign({}, ...prs.map((pr) => item.prs.get(pr))),
@@ -1164,9 +1243,15 @@ async function updateBranch({
         ([a], [b]) =>
           releaseByNumber.get(a).mergedAt - releaseByNumber.get(b).mergedAt
       );
+      let unknown = false;
       for (const [release, prs] of releasesOfIssue) {
         const releaseItem = releaseByNumber.get(release);
-        if (published(releaseItem)) {
+        const state = await published(releaseItem);
+        if (state === null) {
+          unknown = true;
+          break;
+        }
+        if (state) {
           released.push({
             prs: sortedPrs(prs),
             packages: packagesOf(releaseItem, [...prs]),
@@ -1181,6 +1266,9 @@ async function updateBranch({
         versionPr: next.number,
       };
       const withdrawn = sortedPrs(item.withdrawn);
+      if (unknown) {
+        continue;
+      }
 
       const fingerprint = issueFingerprint({
         branch,
@@ -1297,7 +1385,8 @@ async function updateBranch({
         .map(([number]) => number);
       if (
         !linkedIssues.length ||
-        (published(item) && linkedIssues.every((number) => settled.has(number)))
+        (publishedState.get(item.number) === true &&
+          linkedIssues.every((number) => settled.has(number)))
       ) {
         cache.done.push(item.number);
       }

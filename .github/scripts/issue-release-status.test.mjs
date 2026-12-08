@@ -416,6 +416,7 @@ describe('parseCache', () => {
         branches: {
           main: {
             done: [3031, 2748],
+            published: ['@siemens/ix@6.0.1'],
             issues: {
               5: { fingerprint, pending: [10] },
               6: { fingerprint: null, pending: [] },
@@ -423,17 +424,23 @@ describe('parseCache', () => {
               8: { fingerprint, pending: ['../x'] },
             },
           },
-          'release-5.3.0': { done: ['$(rm -rf)'], issues: 'evil' },
+          'release-5.3.0': {
+            done: ['$(rm -rf)'],
+            published: ['$(rm -rf)@1.0.0'],
+            issues: 'evil',
+          },
           'feature/x': { done: [], issues: {} },
         },
       })
     );
     assert.deepEqual(Object.keys(cache.branches), ['main', 'release-5.3.0']);
     assert.deepEqual(cache.branches.main.done, [3031, 2748]);
+    assert.deepEqual(cache.branches.main.published, ['@siemens/ix@6.0.1']);
     assert.deepEqual(Object.keys(cache.branches.main.issues), ['5', '6']);
     assert.deepEqual(cache.branches['release-5.3.0'], {
       issues: {},
       done: null,
+      published: [],
     });
   });
 
@@ -507,6 +514,8 @@ function fakeGithub({ pageSize = 100 } = {}) {
     nextVersionPr: 3000,
     clock: Date.now() - 60 * 60 * 1000,
     issues: new Map(), // number -> { labels: Set, comments: [], locked }
+    releases: new Set(), // tags with a GitHub release
+    releaseChecks: [],
     requests: 0,
     graphqlRequests: 0,
     writes: [],
@@ -595,6 +604,15 @@ function fakeGithub({ pageSize = 100 } = {}) {
       }
     },
     rest: {
+      repos: {
+        getReleaseByTag: call(({ tag }) => {
+          state.releaseChecks.push(tag);
+          if (!state.releases.has(tag)) {
+            throw Object.assign(new Error('Not Found'), { status: 404 });
+          }
+          return { data: {} };
+        }),
+      },
       pulls: {
         list: call(({ state: prState, base, head, per_page }) => ({
           data: state.versionPrs
@@ -784,8 +802,11 @@ describe('run', () => {
     Object.assign(pr, { head: { sha }, versions });
     return pr.number;
   };
-  /** Squash merges the Version Packages PR of the current branch and tags the packages. */
-  const mergeVersionPr = (fake, { untagged = [] } = {}) => {
+  /**
+   * Squash merges the Version Packages PR of the current branch, tags the packages and creates
+   * their GitHub releases.
+   */
+  const mergeVersionPr = (fake, { untagged = [], unreleased = [] } = {}) => {
     const base = currentBranch();
     const pr = fake.state.versionPrs.find(
       (item) => item.base === base && item.state === 'open'
@@ -801,6 +822,9 @@ describe('run', () => {
     for (const [name, version] of Object.entries(pr.versions)) {
       if (!untagged.includes(name)) {
         git('update-ref', `refs/tags/${name}@${version}`, sha);
+        if (!unreleased.includes(name)) {
+          fake.state.releases.add(`${name}@${version}`);
+        }
       }
     }
   };
@@ -991,8 +1015,31 @@ describe('run', () => {
     assert.deepEqual(commentStates(fake, 1), ['pending']);
 
     git('update-ref', 'refs/tags/@siemens/ix-react@6.0.1', 'HEAD');
+    fake.state.releases.add('@siemens/ix-react@6.0.1');
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
+  });
+
+  it('waits for the GitHub release of every tag', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    mergeFix(fake, 102, [2]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    mergeVersionPr(fake, { unreleased: ['@siemens/ix'] });
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+    assert.deepEqual(fake.state.releaseChecks, ['@siemens/ix@6.0.1']);
+
+    fake.state.releases.add('@siemens/ix@6.0.1');
+    fake.state.releaseChecks = [];
+    fake.issue(2).locked = true;
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
+    // Confirmed once and cached while the locked issue keeps the release open.
+    fake.state.releaseChecks = [];
+    await runOnce(fake);
+    assert.deepEqual(fake.state.releaseChecks, []);
   });
 
   /** An LTS branch from the initial commit, its last commit made at the given time. */
@@ -1091,6 +1138,36 @@ describe('run', () => {
     assert.match(fake.issue(1).comments[1].body, /6\.0\.1/);
   });
 
+  it('keeps the predicted version current when the sidebar link is removed', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    fake.state.prs.get(101).sidebar = [];
+    mergeFix(fake, 102, []);
+    openVersionPr(fake, { '@siemens/ix': '6.1.0' });
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+    assert.match(fake.issue(1).comments[0].body, /`@siemens\/ix@6\.1\.0`/);
+  });
+
+  it('does not withdraw a change released before the searched releases', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    fake.issue(1).locked = true;
+    mergeVersionPr(fake);
+    await runOnce(fake);
+    // Many newer releases later, its Version Packages PR is no longer searched.
+    fake.state.versionPrs = [];
+    fake.issue(1).locked = false;
+    fake.state.writes = [];
+    await runOnce(fake);
+    assert.deepEqual(fake.state.writes, []);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+  });
+
   it('withdraws a change that left the Version Packages PR', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1]);
@@ -1161,15 +1238,15 @@ describe('run', () => {
     for (let number = 1; number <= 40; number++) {
       fake.issue(number).labels.add(LABEL);
     }
-    const notices = await runOnce(fake, { operationsPerRun: 11 });
-    assert.equal(fake.state.requests, 11);
-    assert.match(notices.join(), /limit of 11 API requests/);
+    const notices = await runOnce(fake, { operationsPerRun: 12 });
+    assert.equal(fake.state.requests, 12);
+    assert.match(notices.join(), /limit of 12 API requests/);
   });
 
   it('rejects budgets that cannot update a single issue', async () => {
     await assert.rejects(
-      runOnce(fakeGithub(), { operationsPerRun: 10 }),
-      /at least 11/
+      runOnce(fakeGithub(), { operationsPerRun: 11 }),
+      /at least 12/
     );
   });
 });

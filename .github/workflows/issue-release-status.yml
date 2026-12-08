@@ -35,7 +35,7 @@ on:
         type: boolean
         default: true
       operations_per_run:
-        description: 'Maximum GitHub API requests per branch in this run (at least 11)'
+        description: 'Maximum GitHub API requests per branch in this run (at least 12)'
         type: number
         default: 100
 
@@ -75,7 +75,7 @@ jobs:
 
       # The script is loaded from this checkout of main. Each release is read from the changelogs a
       # Version Packages PR (changeset-release/<branch>) adds, so those branches and the full history
-      # of all release branches are fetched. Tags are checked later with `git ls-remote`.
+      # of all release branches are fetched. Tags are checked later with `git ls-remote`, GitHub releases with the API.
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
