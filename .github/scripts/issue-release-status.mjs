@@ -7,22 +7,26 @@
 /**
  * Tells issue authors in which version the change for their issue ships.
  *
- * Source of truth are the changeset files on a release branch:
- * - A changeset present on the branch is pending: the issues closed by the PR that added it get a
- *   comment with the predicted version (read from the Version Packages branch) and a label.
- * - A changeset deleted from the branch was consumed by a Version Packages merge: once the GitHub
- *   release for that version exists, the issues get a new "Released in" comment.
+ * Source of truth are the merged pull requests on a release branch and the issues they close
+ * (closing keyword in the description or a link in the "Development" sidebar). No changeset is
+ * needed for the notification.
+ * - A release is a first-parent commit that changes the version of a published package, i.e. a
+ *   Version Packages merge. Every pull request merged after the previous release belongs to it.
+ * - A pull request merged after the latest release is pending: its issues get a comment with the
+ *   predicted version (read from the Version Packages branch) and a label.
+ * - Once the GitHub release of every package bumped by a release exists, the issues of its pull
+ *   requests get a new "Released in" comment.
  *
  * State between runs lives on the issue (label + hidden marker in the bot comment), so runs are
  * idempotent and every run reconciles. See .github/workflows/issue-release-status.yml.
  *
  * API usage is bounded like actions/stale: every request counts against `operationsPerRun` and is
- * refused once the budget is spent; the run then stops cleanly and the next run continues. An Actions cache keeps
- * facts that never change (commit -> PR -> closed issues) and a fingerprint of what each issue
- * was last told, so steady-state runs only cost a few requests.
+ * refused once the budget is spent; the run then stops cleanly and the next run continues. An
+ * Actions cache keeps facts that never change (commit -> PR -> closed issues) and a fingerprint of
+ * what each issue was last told, so steady-state runs only cost a few requests.
  *
  * Runs inside actions/github-script and must stay free of dependencies.
- * Untrusted input (changeset text, PR bodies, comments) is only parsed, never executed.
+ * Untrusted input (package.json files, PR bodies, comments) is only parsed, never executed.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -37,23 +41,27 @@ const BOT_LOGIN = 'github-actions[bot]';
 const MARKER_PREFIX = '<!-- ix-release-status ';
 const MARKER_SUFFIX = ' -->';
 const BRANCH_PATTERN = /^(main|release-\d+\.\d+\.\d+)$/;
-const CHANGESET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PACKAGE_NAME_PATTERN =
   /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
-const RELEASE_TYPES = new Set(['major', 'minor', 'patch']);
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 const FINGERPRINT_PATTERN = /^[0-9a-f]{64}$/;
-/** Requests needed to resolve one commit to its PR and closed issues. */
-const RESOLVE_COST = 2;
+/** package.json files of the workspace packages, e.g. packages/core/package.json. */
+const PACKAGE_PATHSPEC = ':(glob)*/*/package.json';
+/** Commits resolved to their pull request with one GraphQL request. */
+const RESOLVE_BATCH = 20;
+/** Requests needed to resolve one batch of commits to their PRs and closed issues. */
+const RESOLVE_COST = 1;
 /** Upper bound of requests to update one issue (read, comments, 2 comment writes, label, label setup). */
 const ISSUE_COST = 7;
 /** LTS branches without a commit for this long are no longer checked. */
 const ACTIVE_BRANCH_DAYS = 30;
-/** Consumed changesets whose release is not announced after this long are given up. */
-const CONSUMED_DAYS = 30;
-/** Commits searched for the last consumed changesets when there is no cursor yet. */
-const CONSUMED_SEARCH_DEPTH = 200;
+/** Releases that are not announced after this long, e.g. never published, are given up. */
+const RELEASE_DAYS = 30;
+/** Commits searched for releases and pull requests when there is no release or cursor. */
+const SEARCH_DEPTH = 200;
+/** Commits without a PR are retried for this long, GitHub may not have linked the PR yet. */
+const INDEX_DELAY_MS = 10 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CLOSING_KEYWORD_PATTERN =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:([A-Za-z0-9-]+\/[A-Za-z0-9._-]+))?#(\d+)\b/gi;
@@ -65,26 +73,8 @@ export function assertBranch(branch) {
   return branch;
 }
 
-/** Returns the package names listed in a changeset's front matter, or [] for an empty changeset. */
-export function parseChangesetPackages(content) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n?---/.exec(content);
-  if (!match) {
-    return [];
-  }
-  const packages = [];
-  for (const line of match[1].split(/\r?\n/)) {
-    const entry =
-      /^\s*["']?([^"':\s]+)["']?\s*:\s*["']?(\w+)["']?\s*(?:#.*)?$/.exec(line);
-    if (
-      entry &&
-      PACKAGE_NAME_PATTERN.test(entry[1]) &&
-      RELEASE_TYPES.has(entry[2])
-    ) {
-      packages.push(entry[1]);
-    }
-  }
-  return packages;
-}
+const isIssueNumber = (value) => Number.isSafeInteger(value) && value > 0;
+const byNumber = (a, b) => a - b;
 
 /** Same-repository issue numbers referenced with a GitHub closing keyword. */
 export function parseClosingIssues(text, repoFullName) {
@@ -140,8 +130,8 @@ export function parseMarker(body) {
         data.state
       ) ||
       !BRANCH_PATTERN.test(data.branch) ||
-      !Array.isArray(data.changesets) ||
-      !data.changesets.every((id) => CHANGESET_ID_PATTERN.test(id)) ||
+      !Array.isArray(data.prs) ||
+      !data.prs.every(isIssueNumber) ||
       (data.state === 'released' &&
         !(Array.isArray(data.releases) && data.releases.every(isReleaseKey)))
     ) {
@@ -187,7 +177,7 @@ export function releaseUrl(repoFullName, { name, version }) {
 }
 
 function formatPrs(prs) {
-  const list = [...prs].sort((a, b) => a - b).map((pr) => `#${pr}`);
+  const list = [...prs].sort(byNumber).map((pr) => `#${pr}`);
   const joined =
     list.length > 1
       ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`
@@ -206,10 +196,18 @@ function formatPackageList(packages, repoFullName, withLinks) {
     .join(', ');
 }
 
+const sortedPrs = (prs) => [...new Set(prs)].sort(byNumber);
+
+/**
+ * @param {object} input
+ * @param {string} input.branch
+ * @param {number[]} input.prs Pull requests named in the text.
+ * @param {number[]} [input.tracked] Pull requests the marker tracks, defaults to `prs`.
+ */
 export function renderPendingComment({
   branch,
-  changesets,
   prs,
+  tracked = prs,
   predicted,
   versionPr,
 }) {
@@ -217,7 +215,7 @@ export function renderPendingComment({
     v: 1,
     state: 'pending',
     branch,
-    changesets: [...changesets].sort(),
+    prs: sortedPrs(tracked),
   });
   const version = predicted.length
     ? `, currently predicted as ${formatPackageList(
@@ -232,17 +230,12 @@ export function renderPendingComment({
   )} is merged into \`${branch}\` and will be part of the next release${version}${tracking}`;
 }
 
-export function renderReleasedComment({
-  branch,
-  changesets,
-  released,
-  repoFullName,
-}) {
+export function renderReleasedComment({ branch, prs, released, repoFullName }) {
   const marker = renderMarker({
     v: 1,
     state: 'released',
     branch,
-    changesets: [...changesets].sort(),
+    prs: sortedPrs(prs),
     releases: released.map(releaseKey).sort(),
   });
   return `${marker}\n🤖 Released in ${formatPackageList(
@@ -252,12 +245,12 @@ export function renderReleasedComment({
   )}. Thanks for reporting!`;
 }
 
-export function renderSupersededComment({ branch, changesets, released }) {
+export function renderSupersededComment({ branch, prs, released }) {
   const marker = renderMarker({
     v: 1,
     state: 'superseded',
     branch,
-    changesets: [...changesets].sort(),
+    prs: sortedPrs(prs),
   });
   return `${marker}\n🤖 ~~Pending release on \`${branch}\`.~~ Released in ${formatPackageList(
     released,
@@ -266,20 +259,20 @@ export function renderSupersededComment({ branch, changesets, released }) {
   )}, see the release comment below.`;
 }
 
-export function renderWithdrawnComment({ branch, changesets }) {
+export function renderWithdrawnComment({ branch, prs }) {
   const marker = renderMarker({
     v: 1,
     state: 'withdrawn',
     branch,
-    changesets: [...changesets].sort(),
+    prs: sortedPrs(prs),
   });
-  return `${marker}\n🤖 ~~Pending release on \`${branch}\`.~~ The change was removed from \`${branch}\` before it was released.`;
+  return `${marker}\n🤖 ~~Pending release on \`${branch}\`.~~ The change is no longer part of \`${branch}\`.`;
 }
 
 function mergePackages(releases) {
   const byKey = new Map();
   for (const pkg of releases.flatMap((release) => release.packages)) {
-    byKey.set(`${pkg.name}@${pkg.version}`, pkg);
+    byKey.set(releaseKey(pkg), pkg);
   }
   return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -289,21 +282,21 @@ function mergePackages(releases) {
  *
  * Every published `name@version` is announced once per branch, so an issue fixed by several PRs
  * gets one comment per release, e.g. one for 5.3.1 on an LTS branch and one for 6.0.1 on main.
- * The pending comment keeps tracking changesets until each one is released or withdrawn.
+ * The pending comment keeps tracking PRs until each one is released or withdrawn.
  *
  * @param {object} input
  * @param {string} input.branch
  * @param {string} input.repoFullName
- * @param {{changesets: string[], prs: number[], predicted: {name: string, version: string}[], versionPr?: number} | null} input.pending
- *   What should be pending for this issue on the branch, null if nothing.
- * @param {{changesets: string[], packages: {name: string, version: string}[]}[]} input.released
- *   Published releases on the branch that contain changes for this issue.
- * @param {string[]} [input.unresolved] Changesets consumed from the branch whose release is not published yet.
- * @param {string[]} [input.withdrawn] Changesets removed from the branch without a release.
+ * @param {{prs: number[], predicted: {name: string, version: string}[], versionPr?: number} | null} input.pending
+ *   PRs merged into the branch after its latest release, null if none closes this issue.
+ * @param {{prs: number[], packages: {name: string, version: string}[]}[]} input.released
+ *   Published releases on the branch with PRs for this issue, oldest first.
+ * @param {number[]} [input.unresolved] PRs of a release that is not published yet.
+ * @param {number[]} [input.withdrawn] Tracked PRs that are no longer part of the branch.
  * @param {{id: number, body: string}[]} input.comments Existing bot comments on the issue.
  * @param {boolean} input.hasLabel
- * @returns {{ops: ({type: 'create', body: string} | {type: 'update', id: number, body: string} | {type: 'addLabel' | 'removeLabel'})[], tracked: string[]}}
- *   The writes, in order, and the changesets the pending comment tracks afterwards.
+ * @returns {{ops: ({type: 'create', body: string} | {type: 'update', id: number, body: string} | {type: 'addLabel' | 'removeLabel'})[], tracked: number[]}}
+ *   The writes, in order, and the PRs the pending comment tracks afterwards.
  */
 export function planIssue({
   branch,
@@ -333,19 +326,15 @@ export function planIssue({
     ({ marker }) => marker.state === 'pending' && marker.branch !== branch
   );
 
-  const releasedIds = new Set(
-    released.flatMap((release) => release.changesets)
-  );
-  const withdrawnIds = new Set(withdrawn);
-  const tracked = [
-    ...new Set([
-      ...(pending?.changesets ?? []),
-      ...unresolved,
-      ...(pendingEntry?.marker.changesets ?? []).filter(
-        (id) => !releasedIds.has(id) && !withdrawnIds.has(id)
-      ),
-    ]),
-  ].sort();
+  const releasedPrs = new Set(released.flatMap((release) => release.prs));
+  const withdrawnPrs = new Set(withdrawn);
+  const tracked = sortedPrs([
+    ...(pending?.prs ?? []),
+    ...unresolved,
+    ...(pendingEntry?.marker.prs ?? []).filter(
+      (pr) => !releasedPrs.has(pr) && !withdrawnPrs.has(pr)
+    ),
+  ]);
 
   // Released comments first: the pending comment may point to them.
   for (const release of released) {
@@ -358,7 +347,7 @@ export function planIssue({
         type: 'create',
         body: renderReleasedComment({
           branch,
-          changesets: release.changesets,
+          prs: release.prs,
           released: packages,
           repoFullName,
         }),
@@ -367,44 +356,34 @@ export function planIssue({
   }
 
   if (pending) {
-    const body = renderPendingComment({
-      branch,
-      ...pending,
-      changesets: tracked,
-    });
+    const body = renderPendingComment({ branch, ...pending, tracked });
     if (!pendingEntry) {
       ops.push({ type: 'create', body });
     } else if (pendingEntry.comment.body !== body) {
       ops.push({ type: 'update', id: pendingEntry.comment.id, body });
     }
   } else if (pendingEntry && tracked.length) {
-    const marker = { ...pendingEntry.marker, changesets: tracked };
-    if (
-      JSON.stringify(pendingEntry.marker.changesets) !== JSON.stringify(tracked)
-    ) {
+    if (JSON.stringify(pendingEntry.marker.prs) !== JSON.stringify(tracked)) {
       ops.push({
         type: 'update',
         id: pendingEntry.comment.id,
-        body: replaceMarker(pendingEntry.comment.body, marker),
+        body: replaceMarker(pendingEntry.comment.body, {
+          ...pendingEntry.marker,
+          prs: tracked,
+        }),
       });
     }
   } else if (pendingEntry) {
-    const ids = pendingEntry.marker.changesets;
+    const prs = pendingEntry.marker.prs;
     const releasedPackages = mergePackages(
-      released.filter((release) =>
-        release.changesets.some((id) => ids.includes(id))
-      )
+      released.filter((release) => release.prs.some((pr) => prs.includes(pr)))
     );
     ops.push({
       type: 'update',
       id: pendingEntry.comment.id,
       body: releasedPackages.length
-        ? renderSupersededComment({
-            branch,
-            changesets: ids,
-            released: releasedPackages,
-          })
-        : renderWithdrawnComment({ branch, changesets: ids }),
+        ? renderSupersededComment({ branch, prs, released: releasedPackages })
+        : renderWithdrawnComment({ branch, prs }),
     });
   }
 
@@ -420,7 +399,7 @@ export function planIssue({
   return { ops, tracked };
 }
 
-/** Smallest budget that can still resolve one commit and update one issue. */
+/** Smallest budget that can still resolve one batch of commits and update one issue. */
 export const MIN_OPERATIONS_PER_RUN = RESOLVE_COST + ISSUE_COST;
 
 export class BudgetExhaustedError extends Error {}
@@ -459,8 +438,6 @@ function useBudget(github, budget) {
   activeBudgets.get(github).budget = budget;
 }
 
-const isIssueNumber = (value) => Number.isSafeInteger(value) && value > 0;
-
 /**
  * Reads the Actions cache file. The content is validated strictly and anything unexpected is
  * dropped, the cache only saves requests and is never trusted for more than that.
@@ -488,7 +465,7 @@ const emptyBranchCache = () => ({
   prs: {},
   issues: {},
   cursor: null,
-  consumed: {},
+  releases: {},
 });
 
 function parseBranchCache(data) {
@@ -496,19 +473,18 @@ function parseBranchCache(data) {
   if (typeof data?.cursor === 'string' && SHA_PATTERN.test(data.cursor)) {
     cache.cursor = data.cursor;
   }
-  for (const [id, consumed] of Object.entries(data?.consumed ?? {})) {
-    if (
-      CHANGESET_ID_PATTERN.test(id) &&
-      typeof consumed?.commit === 'string' &&
-      SHA_PATTERN.test(consumed.commit) &&
-      Number.isSafeInteger(consumed.at)
-    ) {
-      cache.consumed[id] = { commit: consumed.commit, at: consumed.at };
+  for (const [sha, release] of Object.entries(data?.releases ?? {})) {
+    if (SHA_PATTERN.test(sha) && Number.isSafeInteger(release?.at)) {
+      cache.releases[sha] = { at: release.at };
     }
   }
   for (const [sha, pr] of Object.entries(data?.prs ?? {})) {
-    if (
-      SHA_PATTERN.test(sha) &&
+    if (!SHA_PATTERN.test(sha)) {
+      continue;
+    }
+    if (pr === null) {
+      cache.prs[sha] = null;
+    } else if (
       isIssueNumber(pr?.number) &&
       Array.isArray(pr.issues) &&
       pr.issues.every(isIssueNumber)
@@ -522,9 +498,7 @@ function parseBranchCache(data) {
       (record?.fingerprint === null ||
         FINGERPRINT_PATTERN.test(record?.fingerprint)) &&
       Array.isArray(record.pending) &&
-      record.pending.every(
-        (id) => typeof id === 'string' && CHANGESET_ID_PATTERN.test(id)
-      )
+      record.pending.every(isIssueNumber)
     ) {
       cache.issues[number] = {
         fingerprint: record.fingerprint,
@@ -541,24 +515,23 @@ export function issueFingerprint({
   pending,
   released,
   unresolved = [],
-  withdrawn,
+  withdrawn = [],
 }) {
   const input = {
     branch,
     pending: pending && {
-      changesets: [...pending.changesets].sort(),
-      prs: [...pending.prs].sort((a, b) => a - b),
+      prs: sortedPrs(pending.prs),
       predicted: pending.predicted,
       versionPr: pending.versionPr ?? null,
     },
     released: released
       .map((release) => ({
-        changesets: [...release.changesets].sort(),
+        prs: sortedPrs(release.prs),
         packages: release.packages,
       }))
-      .sort((a, b) => a.changesets[0].localeCompare(b.changesets[0])),
-    unresolved: [...unresolved].sort(),
-    withdrawn: [...withdrawn].sort(),
+      .sort((a, b) => a.prs[0] - b.prs[0]),
+    unresolved: sortedPrs(unresolved),
+    withdrawn: sortedPrs(withdrawn),
   };
   return createHash('sha256').update(JSON.stringify(input)).digest('hex');
 }
@@ -583,51 +556,46 @@ function gitOrNull(args) {
   }
 }
 
-function changesetIdFromPath(path) {
-  const match = /^\.changeset\/(.+)\.md$/.exec(path);
-  return match && match[1] !== 'README' && CHANGESET_ID_PATTERN.test(match[1])
-    ? match[1]
-    : null;
-}
+const isAncestor = (ancestor, ref) =>
+  gitOrNull(['merge-base', '--is-ancestor', ancestor, ref]) !== null;
 
-function listChangesetIds(ref) {
-  return git(['ls-tree', '--name-only', ref, '.changeset/'])
-    .split('\n')
-    .map(changesetIdFromPath)
-    .filter(Boolean);
-}
-
-function readPackageDirectories(ref) {
-  const directories = new Map();
-  const paths = git(['ls-tree', '-r', '--name-only', ref])
-    .split('\n')
-    .filter((path) => /^[^/]+\/[^/]+\/package\.json$/.test(path));
-  for (const path of paths) {
-    try {
-      const name = JSON.parse(gitOrNull(['show', `${ref}:${path}`]))?.name;
-      if (typeof name === 'string' && PACKAGE_NAME_PATTERN.test(name)) {
-        directories.set(name, path);
-      }
-    } catch {
-      // Not a package we can read.
-    }
+function readPackage(ref, path) {
+  try {
+    const data = JSON.parse(gitOrNull(['show', `${ref}:${path}`]) ?? '');
+    return data && typeof data === 'object' ? data : null;
+  } catch {
+    return null;
   }
-  return directories;
 }
 
-function readVersions(ref, names, directories) {
+/**
+ * Published (non-private) workspace packages whose version differs between two commits, as
+ * `{ name: version at "to" }`. A package is compared at the same path in both commits.
+ */
+function bumpedVersions(from, to) {
+  const paths = (
+    gitOrNull(['diff', '--name-only', from, to, '--', PACKAGE_PATHSPEC]) ?? ''
+  )
+    .split('\n')
+    .filter(Boolean);
   const versions = {};
-  for (const name of names) {
-    const path = directories.get(name);
-    try {
-      const version = path
-        ? JSON.parse(gitOrNull(['show', `${ref}:${path}`]))?.version
-        : undefined;
-      if (typeof version === 'string' && VERSION_PATTERN.test(version)) {
-        versions[name] = version;
-      }
-    } catch {
-      // Unknown version, the package is left out.
+  for (const path of paths) {
+    const after = readPackage(to, path);
+    const before = readPackage(from, path);
+    if (
+      after &&
+      before &&
+      after.private !== true &&
+      typeof after.name === 'string' &&
+      PACKAGE_NAME_PATTERN.test(after.name) &&
+      after.name === before.name &&
+      typeof after.version === 'string' &&
+      VERSION_PATTERN.test(after.version) &&
+      typeof before.version === 'string' &&
+      VERSION_PATTERN.test(before.version) &&
+      after.version !== before.version
+    ) {
+      versions[after.name] = after.version;
     }
   }
   return versions;
@@ -642,56 +610,35 @@ function readFixedGroups(ref) {
   }
 }
 
-function lastCommitTouching(ref, filter, id) {
+/** First-parent commits that touch a package.json, newest first. */
+function packageCommits(args) {
   return (
     gitOrNull([
       'log',
-      '-1',
+      '--first-parent',
       '--format=%H',
-      `--diff-filter=${filter}`,
-      ref,
+      ...args,
       '--',
-      `.changeset/${id}.md`,
-    ]) || null
-  );
+      PACKAGE_PATHSPEC,
+    ]) ?? ''
+  )
+    .split('\n')
+    .filter((sha) => SHA_PATTERN.test(sha));
 }
 
 /**
- * Changesets deleted on the first-parent history from `cursor` to `head`. Without a usable cursor
- * (first run, force push) only the latest commit that deleted changesets is taken.
+ * First-parent commits after `from` up to and including `to`, newest first. Without `from` the
+ * search is limited to SEARCH_DEPTH commits.
  */
-function consumedSince(cursor, head) {
-  const fromCursor =
-    cursor && gitOrNull(['merge-base', '--is-ancestor', cursor, head]) !== null;
-  const output =
-    gitOrNull([
-      'log',
-      '--first-parent',
-      '--diff-filter=D',
-      '--name-only',
-      '--format=%H',
-      ...(fromCursor
-        ? [`${cursor}..${head}`]
-        : [`--max-count=${CONSUMED_SEARCH_DEPTH}`, head]),
-      '--',
-      '.changeset/',
-    ]) ?? '';
-  const deletions = [];
-  let commit = null;
-  for (const line of output.split('\n')) {
-    if (SHA_PATTERN.test(line)) {
-      if (!fromCursor && deletions.length) {
-        break;
-      }
-      commit = line;
-    } else {
-      const id = changesetIdFromPath(line);
-      if (id && commit) {
-        deletions.push({ id, commit });
-      }
-    }
-  }
-  return deletions;
+function firstParentCommits(from, to) {
+  const range = from ? [`${from}..${to}`] : [`--max-count=${SEARCH_DEPTH}`, to];
+  return (
+    gitOrNull(['log', '--first-parent', '--format=%H %ct', ...range]) ?? ''
+  )
+    .split('\n')
+    .map((line) => line.split(' '))
+    .filter(([sha]) => SHA_PATTERN.test(sha))
+    .map(([sha, time]) => ({ sha, time: Number(time) * 1000 }));
 }
 
 /**
@@ -839,144 +786,208 @@ async function updateBranch({
   async function update() {
     const { owner, repo } = context.repo;
     const repoFullName = `${owner}/${repo}`;
-    const head = `origin/${branch}`;
+    const headSha = git(['rev-parse', `origin/${branch}^{commit}`]);
     const versionRef = `origin/changeset-release/${branch}`;
     const hasVersionRef =
       gitOrNull(['rev-parse', '--verify', `${versionRef}^{commit}`]) !== null;
+    const fixedGroups = readFixedGroups(headSha);
 
-    const directories = readPackageDirectories(head);
-    const fixedGroups = readFixedGroups(head);
+    /* Releases: first-parent commits that bump a published package. */
+    const bumpedMemo = new Map();
+    const bumped = (sha) => {
+      if (!bumpedMemo.has(sha)) {
+        bumpedMemo.set(sha, bumpedVersions(`${sha}^`, sha));
+      }
+      return bumpedMemo.get(sha);
+    };
+    const isRelease = (sha) => Object.keys(bumped(sha)).length > 0;
+    const latestRelease = (ref) =>
+      packageCommits([`--max-count=${SEARCH_DEPTH}`, ref]).find(isRelease) ??
+      null;
 
+    // Releases to announce: every release since the previous run, or the latest one on the first
+    // run. They stay in the cache until each linked issue is told, so a release followed by more
+    // commits, an unpublished release or a run that hit the request limit lose nothing.
+    const newReleases =
+      cache.cursor && isAncestor(cache.cursor, headSha)
+        ? packageCommits([`${cache.cursor}..${headSha}`]).filter(isRelease)
+        : [latestRelease(headSha)].filter(Boolean);
+    for (const sha of newReleases) {
+      cache.releases[sha] ??= { at: now };
+    }
+    cache.cursor = headSha;
+    for (const [sha, { at }] of Object.entries(cache.releases)) {
+      if (now - at > RELEASE_DAYS * DAY_MS || !isAncestor(sha, headSha)) {
+        delete cache.releases[sha];
+      }
+    }
+
+    /* Commits -> merged PR into this branch -> closed issues. */
     const prCache = new Map();
+    const usedShas = new Set();
+    const PR_FIELDS = `number merged baseRefName body
+      closingIssuesReferences(first: 50) {
+        nodes { number repository { nameWithOwner } }
+        pageInfo { hasNextPage endCursor }
+      }`;
+    const sameRepo = (node) =>
+      node?.repository?.nameWithOwner?.toLowerCase() ===
+      repoFullName.toLowerCase();
+    /**
+     * Description keywords and sidebar links. The keywords are parsed as well, because GitHub
+     * only links them for PRs into the default branch.
+     */
     async function closingIssues(pr) {
       const numbers = new Set(parseClosingIssues(pr.body, repoFullName));
-      let after = null;
-      do {
-        const response = await github.graphql(
-          `query($owner: String!, $repo: String!, $number: Int!, $after: String) {
-          repository(owner: $owner, name: $repo) {
-            pullRequest(number: $number) {
-              closingIssuesReferences(first: 100, after: $after) {
-                nodes { number repository { nameWithOwner } }
-                pageInfo { hasNextPage endCursor }
-              }
-            }
-          }
-        }`,
-          { owner, repo, number: pr.number, after }
-        );
-        const references =
-          response.repository.pullRequest.closingIssuesReferences;
-        for (const node of references.nodes) {
-          if (
-            node.repository.nameWithOwner.toLowerCase() ===
-            repoFullName.toLowerCase()
-          ) {
+      let references = pr.closingIssuesReferences;
+      for (;;) {
+        for (const node of references?.nodes ?? []) {
+          if (sameRepo(node) && isIssueNumber(node.number)) {
             numbers.add(node.number);
           }
         }
-        after = references.pageInfo.hasNextPage
-          ? references.pageInfo.endCursor
-          : null;
-      } while (after);
-      return [...numbers];
-    }
-    const usedShas = new Set();
-    /**
-     * The merged PR into this branch that introduced the commit, with the issues it closes.
-     * Returns undefined when the budget is spent, the commit is then retried by the next run.
-     */
-    async function resolvePr(sha) {
-      usedShas.add(sha);
-      if (!prCache.has(sha) && cache.prs[sha]) {
-        prCache.set(sha, cache.prs[sha]);
-      }
-      if (!prCache.has(sha)) {
-        if (!budget.has(RESOLVE_COST + ISSUE_COST)) {
-          incomplete = true;
-          return undefined;
+        if (!references?.pageInfo?.hasNextPage) {
+          break;
         }
-        const { data } =
-          await github.rest.repos.listPullRequestsAssociatedWithCommit({
+        const response = await github.graphql(
+          `query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+            repository(owner: $owner, name: $repo) {
+              pullRequest(number: $number) {
+                closingIssuesReferences(first: 100, after: $after) {
+                  nodes { number repository { nameWithOwner } }
+                  pageInfo { hasNextPage endCursor }
+                }
+              }
+            }
+          }`,
+          {
             owner,
             repo,
-            commit_sha: sha,
-          });
-        const pr = data.find(
-          (candidate) => candidate.merged_at && candidate.base.ref === branch
+            number: pr.number,
+            after: references.pageInfo.endCursor,
+          }
         );
-        const resolved = pr
-          ? { number: pr.number, issues: await closingIssues(pr) }
-          : null;
-        prCache.set(sha, resolved);
-        // A missing PR can be a short indexing delay, so only found PRs are cached.
-        if (resolved) {
-          cache.prs[sha] = resolved;
+        references = response.repository.pullRequest.closingIssuesReferences;
+      }
+      return [...numbers].sort(byNumber);
+    }
+    /**
+     * Resolves commits to the merged PR into this branch, RESOLVE_BATCH commits per request.
+     * Stops when the budget is needed for issues; the remaining commits are resolved next run.
+     */
+    async function resolveCommits(commits) {
+      const missing = [];
+      for (const commit of commits) {
+        usedShas.add(commit.sha);
+        if (!prCache.has(commit.sha) && Object.hasOwn(cache.prs, commit.sha)) {
+          prCache.set(commit.sha, cache.prs[commit.sha]);
+        }
+        if (!prCache.has(commit.sha)) {
+          missing.push(commit);
         }
       }
-      return prCache.get(sha);
+      for (let start = 0; start < missing.length; start += RESOLVE_BATCH) {
+        if (!budget.has(RESOLVE_COST + ISSUE_COST)) {
+          incomplete = true;
+          return;
+        }
+        const batch = missing.slice(start, start + RESOLVE_BATCH);
+        const variables = { owner, repo };
+        batch.forEach(({ sha }, index) => (variables[`c${index}`] = sha));
+        const response = await github.graphql(
+          `query($owner: String!, $repo: String!, ${batch
+            .map((_, index) => `$c${index}: GitObjectID!`)
+            .join(', ')}) {
+            repository(owner: $owner, name: $repo) {
+              ${batch
+                .map(
+                  (_, index) => `c${index}: object(oid: $c${index}) {
+                ... on Commit { associatedPullRequests(first: 5) { nodes { ${PR_FIELDS} } } }
+              }`
+                )
+                .join('\n')}
+            }
+          }`,
+          variables
+        );
+        for (const [index, { sha, time }] of batch.entries()) {
+          const pr = (
+            response.repository[`c${index}`]?.associatedPullRequests?.nodes ??
+            []
+          ).find((node) => node?.merged && node.baseRefName === branch);
+          const resolved = pr
+            ? { number: pr.number, issues: await closingIssues(pr) }
+            : null;
+          prCache.set(sha, resolved);
+          if (resolved || now - time > INDEX_DELAY_MS) {
+            cache.prs[sha] = resolved;
+          }
+        }
+      }
     }
 
-    /** @type {Map<number, {pending: {changesets: Set<string>, prs: Set<number>, packages: Set<string>} | null, released: Set<string>}>} */
+    /** @type {Map<number, {pending: Set<number> | null, releases: Map<string, Set<number>>, withdrawn: Set<number>}>} */
     const issues = new Map();
     const entry = (number) => {
       if (!issues.has(number)) {
-        issues.set(number, { pending: null, released: new Set() });
+        issues.set(number, {
+          pending: null,
+          releases: new Map(),
+          withdrawn: new Set(),
+        });
       }
       return issues.get(number);
     };
+    const addToRelease = (number, release, pr) => {
+      const prs = entry(number).releases.get(release) ?? new Set();
+      prs.add(pr);
+      entry(number).releases.set(release, prs);
+    };
 
-    // Pending: changesets present on the branch.
-    const pendingIds = new Set(listChangesetIds(head));
-    for (const id of pendingIds) {
-      const packages = parseChangesetPackages(
-        gitOrNull(['show', `${head}:.changeset/${id}.md`]) ?? ''
+    // Pending: PRs merged after the latest release.
+    const pendingCommits = firstParentCommits(latestRelease(headSha), headSha);
+    await resolveCommits(pendingCommits);
+    const pendingPrs = new Set();
+    for (const { sha } of pendingCommits) {
+      const pr = prCache.get(sha);
+      if (pr) {
+        pendingPrs.add(pr.number);
+        for (const number of pr.issues) {
+          (entry(number).pending ??= new Set()).add(pr.number);
+        }
+      }
+    }
+
+    // Released: PRs merged between the previous release and the release, without the Version
+    // Packages merge itself.
+    const releaseCommits = new Map();
+    const releaseOfPr = new Map();
+    async function loadRelease(release) {
+      if (releaseCommits.has(release)) {
+        return;
+      }
+      const commits = firstParentCommits(
+        latestRelease(`${release}^`),
+        `${release}^`
       );
-      const sha = packages.length ? lastCommitTouching(head, 'A', id) : null;
-      const pr = sha ? await resolvePr(sha) : null;
-      for (const number of pr?.issues ?? []) {
-        const item = entry(number);
-        item.pending ??= {
-          changesets: new Set(),
-          prs: new Set(),
-          packages: new Set(),
-        };
-        item.pending.changesets.add(id);
-        item.pending.prs.add(pr.number);
-        packages.forEach((name) => item.pending.packages.add(name));
+      releaseCommits.set(release, commits);
+      await resolveCommits(commits);
+      for (const { sha } of commits) {
+        const pr = prCache.get(sha);
+        if (pr) {
+          releaseOfPr.set(pr.number, release);
+          pr.issues.forEach((number) =>
+            addToRelease(number, release, pr.number)
+          );
+        }
       }
+    }
+    for (const release of Object.keys(cache.releases)) {
+      await loadRelease(release);
     }
 
-    // Released: changesets consumed since the previous run. They stay in the cache until the
-    // release of each linked issue is announced, so a Version Packages merge followed by more
-    // commits, an unpublished release or a run that hit the request limit lose nothing.
-    const headSha = git(['rev-parse', `${head}^{commit}`]);
-    for (const { id, commit } of consumedSince(cache.cursor, headSha)) {
-      cache.consumed[id] ??= { commit, at: now };
-    }
-    cache.cursor = headSha;
-    const consumedIssues = new Map();
-    for (const [id, consumed] of Object.entries(cache.consumed)) {
-      if (now - consumed.at > CONSUMED_DAYS * DAY_MS) {
-        delete cache.consumed[id];
-        continue;
-      }
-      const sha = lastCommitTouching(`${consumed.commit}^`, 'A', id);
-      const pr = sha ? await resolvePr(sha) : null;
-      if (pr === undefined) {
-        continue;
-      }
-      if (!pr?.issues.length) {
-        delete cache.consumed[id];
-        continue;
-      }
-      consumedIssues.set(id, pr.issues);
-      for (const number of pr.issues) {
-        entry(number).released.add(id);
-      }
-    }
-
-    // ... and changesets of issues still pending for this branch from earlier runs.
+    // ... and PRs of issues still pending for this branch from earlier runs, e.g. after the cache
+    // was lost or when a PR no longer links the issue.
     const commentsCache = new Map();
     async function botComments(number) {
       if (!commentsCache.has(number)) {
@@ -1009,6 +1020,7 @@ async function updateBranch({
       per_page: 100,
     });
     const labeledNumbers = new Set();
+    const unknownPrs = new Map();
     for (const issue of labeled.filter((item) => !item.pull_request)) {
       labeledNumbers.add(issue.number);
       let record = cache.issues[issue.number];
@@ -1019,28 +1031,85 @@ async function updateBranch({
         }
         record = {
           fingerprint: null,
-          pending: pendingMarkerChangesets(await botComments(issue.number)),
+          pending: pendingMarkerPrs(await botComments(issue.number)),
         };
         cache.issues[issue.number] = record;
       }
-      const gone = record.pending.filter((id) => !pendingIds.has(id));
-      if (gone.length) {
-        const item = entry(issue.number);
-        gone.forEach((id) => item.released.add(id));
+      for (const pr of record.pending) {
+        if (pendingPrs.has(pr)) {
+          continue;
+        }
+        if (releaseOfPr.has(pr)) {
+          addToRelease(issue.number, releaseOfPr.get(pr), pr);
+        } else {
+          unknownPrs.set(pr, [...(unknownPrs.get(pr) ?? []), issue.number]);
+        }
       }
     }
-    function pendingMarkerChangesets(comments) {
+    function pendingMarkerPrs(comments) {
       return comments
         .map((comment) => parseMarker(comment.body))
         .filter(
           (marker) => marker.state === 'pending' && marker.branch === branch
         )
-        .flatMap((marker) => marker.changesets);
+        .flatMap((marker) => marker.prs);
     }
 
+    /**
+     * Where a tracked PR went: the release that contains it, 'withdrawn' when it is not part of
+     * the branch (anymore), or null while it is still pending or unknown.
+     */
+    async function locatePr(number) {
+      if (!budget.has(1 + ISSUE_COST)) {
+        incomplete = true;
+        return null;
+      }
+      let pr;
+      try {
+        const response = await github.graphql(
+          `query($owner: String!, $repo: String!, $number: Int!) {
+            repository(owner: $owner, name: $repo) {
+              pullRequest(number: $number) { merged baseRefName mergeCommit { oid } }
+            }
+          }`,
+          { owner, repo, number }
+        );
+        pr = response.repository.pullRequest;
+      } catch (error) {
+        if (!error.errors?.some(({ type }) => type === 'NOT_FOUND')) {
+          throw error;
+        }
+      }
+      const oid = pr?.mergeCommit?.oid;
+      if (
+        !pr?.merged ||
+        pr.baseRefName !== branch ||
+        typeof oid !== 'string' ||
+        !SHA_PATTERN.test(oid) ||
+        !isAncestor(oid, headSha)
+      ) {
+        return 'withdrawn';
+      }
+      return (
+        packageCommits(['--reverse', `${oid}..${headSha}`]).find(isRelease) ??
+        null
+      );
+    }
+    for (const [pr, numbers] of unknownPrs) {
+      const location = await locatePr(pr);
+      if (location === 'withdrawn') {
+        numbers.forEach((number) => entry(number).withdrawn.add(pr));
+      } else if (location) {
+        cache.releases[location] ??= { at: now };
+        await loadRelease(location);
+        numbers.forEach((number) => addToRelease(number, location, pr));
+      }
+    }
+
+    /* Published state of releases and the predicted next version. */
     const releaseCache = new Map();
     async function releaseExists(pkg) {
-      const tag = `${pkg.name}@${pkg.version}`;
+      const tag = releaseKey(pkg);
       if (!releaseCache.has(tag)) {
         try {
           await github.rest.repos.getReleaseByTag({ owner, repo, tag });
@@ -1054,54 +1123,26 @@ async function updateBranch({
       }
       return releaseCache.get(tag);
     }
-    /**
-     * How a changeset left the branch: consumed by a published release, withdrawn (deleted without a
-     * version bump, e.g. a revert), or null while it is still unknown or not published yet.
-     */
-    const releaseByChangeset = new Map();
-    const directoriesByCommit = new Map();
-    async function resolveRelease(id) {
-      if (!releaseByChangeset.has(id)) {
-        let result = null;
-        const sha = lastCommitTouching(head, 'D', id);
-        if (sha) {
-          const names = parseChangesetPackages(
-            gitOrNull(['show', `${sha}^:.changeset/${id}.md`]) ?? ''
-          );
-          if (!directoriesByCommit.has(sha)) {
-            directoriesByCommit.set(sha, readPackageDirectories(sha));
-          }
-          const directoriesAtRelease = directoriesByCommit.get(sha);
-          const after = readVersions(sha, names, directoriesAtRelease);
-          const before = readVersions(`${sha}^`, names, directoriesAtRelease);
-          const bumped = names.filter(
-            (name) => after[name] && after[name] !== before[name]
-          );
-          const known = names.every((name) => after[name] && before[name]);
-          if (!bumped.length) {
-            // Withdrawn only when all versions are known to be unchanged.
-            result = known ? { status: 'withdrawn' } : null;
-          } else {
-            const packages = displayPackages(
-              Object.fromEntries(bumped.map((name) => [name, after[name]])),
-              fixedGroups
-            );
-            let published = true;
-            for (const pkg of packages) {
-              published = published && (await releaseExists(pkg));
-            }
-            result = published
-              ? { status: 'released', commit: sha, packages }
-              : null;
-          }
+    /** Packages of a release once all of them are published, otherwise null. */
+    const publishedMemo = new Map();
+    async function publishedPackages(release) {
+      if (!publishedMemo.has(release)) {
+        const packages = displayPackages(bumped(release), fixedGroups);
+        let published = true;
+        for (const pkg of packages) {
+          published = published && (await releaseExists(pkg));
         }
-        releaseByChangeset.set(id, result);
+        publishedMemo.set(release, published ? packages : null);
       }
-      return releaseByChangeset.get(id);
+      return publishedMemo.get(release);
     }
+    const commitTime = (sha) => Number(git(['log', '-1', '--format=%ct', sha]));
 
+    const predicted = hasVersionRef
+      ? displayPackages(bumpedVersions(headSha, versionRef), fixedGroups)
+      : [];
     let versionPr;
-    if (hasVersionRef) {
+    if (hasVersionRef && [...issues.values()].some((item) => item.pending)) {
       const { data } = await github.rest.pulls.list({
         owner,
         repo,
@@ -1123,42 +1164,30 @@ async function updateBranch({
         break;
       }
 
-      const released = new Map();
+      const released = [];
       const unresolved = [];
-      const withdrawn = [];
-      for (const id of item.released) {
-        const release = await resolveRelease(id);
-        if (!release) {
-          unresolved.push(id);
-        } else if (release.status === 'withdrawn') {
-          withdrawn.push(id);
+      const releases = [...item.releases.entries()].sort(
+        ([a], [b]) => commitTime(a) - commitTime(b)
+      );
+      for (const [release, prs] of releases) {
+        const packages = await publishedPackages(release);
+        if (packages) {
+          released.push({ prs: sortedPrs(prs), packages });
         } else {
-          const group = released.get(release.commit) ?? {
-            changesets: [],
-            packages: [],
-          };
-          group.changesets.push(id);
-          group.packages = mergePackages([group, release]);
-          released.set(release.commit, group);
+          unresolved.push(...prs);
         }
       }
-
       const pending = item.pending && {
-        changesets: [...item.pending.changesets],
-        prs: [...item.pending.prs],
-        predicted: hasVersionRef
-          ? displayPackages(
-              readVersions(versionRef, item.pending.packages, directories),
-              fixedGroups
-            )
-          : [],
+        prs: sortedPrs(item.pending),
+        predicted,
         versionPr,
       };
+      const withdrawn = sortedPrs(item.withdrawn);
 
       const fingerprint = issueFingerprint({
         branch,
         pending,
-        released: [...released.values()],
+        released,
         unresolved,
         withdrawn,
       });
@@ -1166,10 +1195,10 @@ async function updateBranch({
         settled.add(number);
         continue;
       }
-      const remember = (pendingChangesets) => {
+      const remember = (tracked) => {
         settled.add(number);
         if (!dryRun) {
-          cache.issues[number] = { fingerprint, pending: pendingChangesets };
+          cache.issues[number] = { fingerprint, pending: tracked };
         }
       };
 
@@ -1202,7 +1231,7 @@ async function updateBranch({
         branch,
         repoFullName,
         pending,
-        released: [...released.values()],
+        released,
         unresolved,
         withdrawn,
         comments,
@@ -1260,12 +1289,22 @@ async function updateBranch({
       remember(tracked);
     }
 
-    for (const [id, numbers] of consumedIssues) {
+    // A release is done once all its PRs are resolved and every linked issue is told, or right
+    // away when no issue is linked.
+    for (const release of Object.keys(cache.releases)) {
+      const commits = releaseCommits.get(release) ?? [];
+      if (!commits.every(({ sha }) => prCache.has(sha))) {
+        continue;
+      }
+      const linked = [...issues.entries()]
+        .filter(([, item]) => item.releases.has(release))
+        .map(([number]) => number);
       if (
-        releaseByChangeset.get(id) &&
-        numbers.every((number) => settled.has(number))
+        !linked.length ||
+        (publishedMemo.get(release) &&
+          linked.every((number) => settled.has(number)))
       ) {
-        delete cache.consumed[id];
+        delete cache.releases[release];
       }
     }
 
