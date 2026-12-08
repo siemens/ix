@@ -1,0 +1,52 @@
+<!--
+SPDX-FileCopyrightText: 2024 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Icon toggle button subtle tertiary example</title>
+    <script type="module" crossorigin src="../assets/icon-toggle-button-subtle-tertiary-B_EFwnQL.js"></script>
+    <link rel="modulepreload" crossorigin href="../assets/preload-helper-UZRgTS1n.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-CgUi6DzV-k-F5L0YR.js">
+    <link rel="modulepreload" crossorigin href="../assets/global-mPJJWE9Y.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-DCCkv1ZQ-BfReosSr.js">
+    <link rel="modulepreload" crossorigin href="../assets/ix-icon.entry-BL9if1I8.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-MpHERktc.js">
+    <link rel="modulepreload" crossorigin href="../assets/init-BJRDC1dP.js">
+    <link rel="stylesheet" crossorigin href="../assets/global-CEOnWRGi.css">
+    <link rel="stylesheet" crossorigin href="../assets/icon-toggle-button-secondary-DwBons1q.css">
+  </head>
+  <body>
+    <div class="button-container">
+      <ix-icon-toggle-button
+        id="boldButton"
+        variant="subtle-tertiary"
+        icon="text-bold"
+        ></ix-icon-toggle-button>
+      <ix-icon-toggle-button
+        variant="subtle-tertiary"
+        disabled
+        icon="text-italic"
+        ></ix-icon-toggle-button
+      >
+      <ix-icon-toggle-button
+        id="underlineButton"
+        variant="subtle-tertiary"
+        icon="text-underline"
+        pressed
+        ></ix-icon-toggle-button
+      >
+      <ix-icon-toggle-button variant="subtle-tertiary" disabled loading>
+      </ix-icon-toggle-button>
+    </div>
+    <p id="loremIpsum">Lorem ipsum text</p>
+  </body>
+</html>

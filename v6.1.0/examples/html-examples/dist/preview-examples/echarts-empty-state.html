@@ -1,0 +1,53 @@
+<!--
+SPDX-FileCopyrightText: 2024 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ECharts empty state example</title>
+    <!-- External resources -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/echarts@5.4.1/dist/echarts.min.js"
+      integrity="sha384-lhqcLj8+hkrVGXhwTmMfhPx3TH5lnJCJLfinrfEzp6d2tHTSiwCr6D1e/fMqMaa9"
+      crossorigin="anonymous"
+    ></script>
+    <!-- External resources -->
+
+    <script type="module" crossorigin src="../assets/echarts-empty-state-C8Kmejl5.js"></script>
+    <link rel="modulepreload" crossorigin href="../assets/preload-helper-UZRgTS1n.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-CgUi6DzV-k-F5L0YR.js">
+    <link rel="modulepreload" crossorigin href="../assets/global-mPJJWE9Y.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-DCCkv1ZQ-BfReosSr.js">
+    <link rel="modulepreload" crossorigin href="../assets/ix-icon.entry-BL9if1I8.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-MpHERktc.js">
+    <link rel="modulepreload" crossorigin href="../assets/init-BJRDC1dP.js">
+    <link rel="modulepreload" crossorigin href="../assets/typed-event-CWshStHZ-DBYwEilm.js">
+    <link rel="modulepreload" crossorigin href="../assets/theme-switcher-CRVG13AN-OnrBiSI3.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-i6twQF4e.js">
+    <link rel="stylesheet" crossorigin href="../assets/global-CEOnWRGi.css">
+    <link rel="stylesheet" crossorigin href="../assets/echarts-bar-horizontal-stacked-DsFwfgk9.css">
+  </head>
+  <body>
+    <div class="echarts">
+      <div id="empty-state-container" class="empty-state-container">
+        <ix-empty-state
+          class="empty-state"
+          header="No elements available"
+          description="Failed to retrieve data"
+          icon="info"
+          action="Try again"
+        ></ix-empty-state>
+      </div>
+      <div class="echarts" id="main"></div>
+    </div>
+
+  </body>
+</html>

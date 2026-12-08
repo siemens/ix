@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Modal Form Example</title>
+    <script type="module" crossorigin src="../assets/modal-form-ix-button-submit-CO3wgweB.js"></script>
+    <link rel="modulepreload" crossorigin href="../assets/preload-helper-UZRgTS1n.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-CgUi6DzV-k-F5L0YR.js">
+    <link rel="modulepreload" crossorigin href="../assets/global-mPJJWE9Y.js">
+    <link rel="modulepreload" crossorigin href="../assets/typed-event-CWshStHZ-DBYwEilm.js">
+    <link rel="modulepreload" crossorigin href="../assets/modal-CT9wuOLE-HnuYCO1-.js">
+    <link rel="modulepreload" crossorigin href="../assets/index-DCCkv1ZQ-BfReosSr.js">
+    <link rel="modulepreload" crossorigin href="../assets/init-BJRDC1dP.js">
+    <link rel="stylesheet" crossorigin href="../assets/global-CEOnWRGi.css">
+  </head>
+  <body>
+    <ix-button>Show modal</ix-button>
+    <template id="modal-form-template">
+      <ix-modal-header>Create Resource</ix-modal-header>
+      <ix-modal-content>
+        <form id="create-resource-form">
+          <ix-input label="Name" type="text" id="name" name="name"></ix-input>
+        </form>
+      </ix-modal-content>
+      <ix-modal-footer>
+        <ix-button variant="subtle-primary" data-cancel>Cancel</ix-button>
+        <ix-button type="submit" form="create-resource-form">Submit</ix-button>
+      </ix-modal-footer>
+    </template>
+
+  </body>
+</html>
