@@ -185,7 +185,7 @@
   },
   "peerDependencies": {
     "@floating-ui/dom": "^1.7.6",
-    "@siemens/ix-icons": "^4.0.1",
+    "@siemens/ix-icons": "^4.0.0",
     "@stencil/core": "^4.43.5",
     "luxon": "^3.4.4"
   },

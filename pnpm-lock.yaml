@@ -704,7 +704,7 @@ importers:
         specifier: ~6.0.0
         version: link:../core
       '@siemens/ix-icons':
-        specifier: ^4.0.1
+        specifier: ^4.0.0
         version: 4.0.1
       tslib:
         specifier: ^2.3.0
@@ -1013,7 +1013,7 @@ importers:
         specifier: ~6.0.0
         version: link:../core
       '@siemens/ix-icons':
-        specifier: ^4.0.1
+        specifier: ^4.0.0
         version: 4.0.1
       '@stencil/react-output-target':
         specifier: ^1.6.5
@@ -1177,7 +1177,7 @@ importers:
         specifier: ~6.0.0
         version: link:../core
       '@siemens/ix-icons':
-        specifier: ^4.0.1
+        specifier: ^4.0.0
         version: 4.0.1
       '@stencil/vue-output-target':
         specifier: ^0.14.6
@@ -18491,7 +18491,7 @@ snapshots:
 
   '@types/eslint@9.6.1':
     dependencies:
-      '@types/estree': 1.0.11
+      '@types/estree': 1.0.10
       '@types/json-schema': 7.0.15
     optional: true
 
