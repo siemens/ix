@@ -50,6 +50,11 @@ const RESOLVE_COST = 2;
 const ISSUE_COST = 7;
 /** LTS branches without a commit for this long are no longer checked. */
 const ACTIVE_BRANCH_DAYS = 30;
+/** Consumed changesets whose release is not announced after this long are given up. */
+const CONSUMED_DAYS = 30;
+/** Commits searched for the last consumed changesets when there is no cursor yet. */
+const CONSUMED_SEARCH_DEPTH = 200;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const CLOSING_KEYWORD_PATTERN =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:([A-Za-z0-9-]+\/[A-Za-z0-9._-]+))?#(\d+)\b/gi;
 
@@ -476,8 +481,28 @@ export function parseCache(text) {
   return cache;
 }
 
+const emptyBranchCache = () => ({
+  prs: {},
+  issues: {},
+  cursor: null,
+  consumed: {},
+});
+
 function parseBranchCache(data) {
-  const cache = { prs: {}, issues: {} };
+  const cache = emptyBranchCache();
+  if (typeof data?.cursor === 'string' && SHA_PATTERN.test(data.cursor)) {
+    cache.cursor = data.cursor;
+  }
+  for (const [id, consumed] of Object.entries(data?.consumed ?? {})) {
+    if (
+      CHANGESET_ID_PATTERN.test(id) &&
+      typeof consumed?.commit === 'string' &&
+      SHA_PATTERN.test(consumed.commit) &&
+      Number.isSafeInteger(consumed.at)
+    ) {
+      cache.consumed[id] = { commit: consumed.commit, at: consumed.at };
+    }
+  }
   for (const [sha, pr] of Object.entries(data?.prs ?? {})) {
     if (
       SHA_PATTERN.test(sha) &&
@@ -629,15 +654,55 @@ function lastCommitTouching(ref, filter, id) {
 }
 
 /**
+ * Changesets deleted on the first-parent history from `cursor` to `head`. Without a usable cursor
+ * (first run, force push) only the latest commit that deleted changesets is taken.
+ */
+function consumedSince(cursor, head) {
+  const fromCursor =
+    cursor && gitOrNull(['merge-base', '--is-ancestor', cursor, head]) !== null;
+  const output =
+    gitOrNull([
+      'log',
+      '--first-parent',
+      '--diff-filter=D',
+      '--name-only',
+      '--format=%H',
+      ...(fromCursor
+        ? [`${cursor}..${head}`]
+        : [`--max-count=${CONSUMED_SEARCH_DEPTH}`, head]),
+      '--',
+      '.changeset/',
+    ]) ?? '';
+  const deletions = [];
+  let commit = null;
+  for (const line of output.split('\n')) {
+    if (SHA_PATTERN.test(line)) {
+      if (!fromCursor && deletions.length) {
+        break;
+      }
+      commit = line;
+    } else {
+      const id = changesetIdFromPath(line);
+      if (id && commit) {
+        deletions.push({ id, commit });
+      }
+    }
+  }
+  return deletions;
+}
+
+/**
  * @param {object} options
  * @param {import('@octokit/rest').Octokit & { graphql: Function, paginate: Function }} options.github
  * @param {{ repo: { owner: string, repo: string } }} options.context
  * @param {{ info: Function, notice: Function }} options.core
- * @param {string} options.branch Release branch, e.g. `main` or `release-5.3.0`.
+ * @param {string[]} [options.branches] Release branches, e.g. `main` or `release-5.3.0`. Defaults to
+ *   main and the active LTS branches.
  * @param {boolean} options.dryRun Only log the planned writes, the cache file is not written.
- * @param {number} options.operationsPerRun Upper bound of API requests per run.
+ * @param {number} options.operationsPerRun Upper bound of API requests per branch.
  * @param {string} [options.cachePath] JSON file restored from and saved to the Actions cache.
  * @param {number} [options.writeDelayMs] Pause before each write to respect secondary rate limits.
+ * @param {number} [options.now] Current time in milliseconds.
  */
 export async function run({
   github,
@@ -679,7 +744,7 @@ export async function run({
   const failures = [];
   try {
     for (const branch of targets) {
-      cache.branches[branch] ??= { prs: {}, issues: {} };
+      cache.branches[branch] ??= emptyBranchCache();
       try {
         await updateBranch({
           github,
@@ -690,6 +755,7 @@ export async function run({
           operationsPerRun,
           cache: cache.branches[branch],
           writeDelayMs,
+          now,
         });
       } catch (error) {
         core.error(`${branch}: ${error.message}`);
@@ -711,7 +777,7 @@ export async function run({
  * remote-tracking refs, the workflow fetches them beforehand.
  */
 export function listActiveBranches(now = Date.now()) {
-  const since = now / 1000 - ACTIVE_BRANCH_DAYS * 24 * 60 * 60;
+  const since = (now - ACTIVE_BRANCH_DAYS * DAY_MS) / 1000;
   const active = (
     gitOrNull([
       'for-each-ref',
@@ -741,6 +807,7 @@ async function updateBranch({
   operationsPerRun,
   cache,
   writeDelayMs,
+  now,
 }) {
   const budget = createBudget(operationsPerRun);
   useBudget(github, budget);
@@ -877,25 +944,31 @@ async function updateBranch({
       }
     }
 
-    // Released: changesets consumed by the head commit (a Version Packages merge) ...
-    const deletedByHead = (
-      gitOrNull([
-        'diff',
-        '--name-only',
-        '--diff-filter=D',
-        `${head}^`,
-        head,
-        '--',
-        '.changeset/',
-      ]) ?? ''
-    )
-      .split('\n')
-      .map(changesetIdFromPath)
-      .filter(Boolean);
-    for (const id of deletedByHead) {
-      const sha = lastCommitTouching(`${head}^`, 'A', id);
+    // Released: changesets consumed since the previous run. They stay in the cache until the
+    // release of each linked issue is announced, so a Version Packages merge followed by more
+    // commits, an unpublished release or a run that hit the request limit lose nothing.
+    const headSha = git(['rev-parse', `${head}^{commit}`]);
+    for (const { id, commit } of consumedSince(cache.cursor, headSha)) {
+      cache.consumed[id] ??= { commit, at: now };
+    }
+    cache.cursor = headSha;
+    const consumedIssues = new Map();
+    for (const [id, consumed] of Object.entries(cache.consumed)) {
+      if (now - consumed.at > CONSUMED_DAYS * DAY_MS) {
+        delete cache.consumed[id];
+        continue;
+      }
+      const sha = lastCommitTouching(`${consumed.commit}^`, 'A', id);
       const pr = sha ? await resolvePr(sha) : null;
-      for (const number of pr?.issues ?? []) {
+      if (pr === undefined) {
+        continue;
+      }
+      if (!pr?.issues.length) {
+        delete cache.consumed[id];
+        continue;
+      }
+      consumedIssues.set(id, pr.issues);
+      for (const number of pr.issues) {
         entry(number).released.add(id);
       }
     }
@@ -1026,6 +1099,8 @@ async function updateBranch({
       versionPr = data[0]?.number;
     }
 
+    /** Issues whose comments are up to date with this run. */
+    const settled = new Set();
     let updated = 0;
     for (const [number, item] of [...issues.entries()].sort(
       ([a], [b]) => a - b
@@ -1075,9 +1150,11 @@ async function updateBranch({
         withdrawn,
       });
       if (cache.issues[number]?.fingerprint === fingerprint) {
+        settled.add(number);
         continue;
       }
       const remember = (pendingChangesets) => {
+        settled.add(number);
         if (!dryRun) {
           cache.issues[number] = { fingerprint, pending: pendingChangesets };
         }
@@ -1163,6 +1240,15 @@ async function updateBranch({
         }
       }
       remember(tracked);
+    }
+
+    for (const [id, numbers] of consumedIssues) {
+      if (
+        releaseByChangeset.get(id) &&
+        numbers.every((number) => settled.has(number))
+      ) {
+        delete cache.consumed[id];
+      }
     }
 
     // Keep the cache small: only what this branch can still need.

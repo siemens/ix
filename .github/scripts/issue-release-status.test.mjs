@@ -436,7 +436,15 @@ describe('parseCache', () => {
               8: { fingerprint, pending: ['../x'] },
             },
           },
-          'release-5.3.0': { prs: 'evil' },
+          'release-5.3.0': {
+            prs: 'evil',
+            cursor: sha,
+            consumed: {
+              'fix-a': { commit: sha, at: 1 },
+              'fix-b': { commit: 'evil', at: 1 },
+              'fix-c': { commit: sha, at: '1' },
+            },
+          },
           'feature/x': { prs: {}, issues: {} },
         },
       })
@@ -446,7 +454,12 @@ describe('parseCache', () => {
       [sha]: { number: 10, issues: [1, 2] },
     });
     assert.deepEqual(Object.keys(cache.branches.main.issues), ['5', '6']);
-    assert.deepEqual(cache.branches['release-5.3.0'], { prs: {}, issues: {} });
+    assert.deepEqual(cache.branches['release-5.3.0'], {
+      prs: {},
+      issues: {},
+      cursor: sha,
+      consumed: { 'fix-a': { commit: sha, at: 1 } },
+    });
   });
 
   it('starts empty for invalid JSON or another format', () => {
@@ -781,6 +794,44 @@ describe('run', () => {
     assert.match(fake.issue(1).comments[2].body, /5\.3\.2/);
     assert.match(fake.issue(1).comments[3].body, /6\.0\.1/);
     assert.equal(fake.issue(1).labels.size, 0);
+  });
+
+  it('announces a release that is followed by more commits', async () => {
+    const fake = fakeGithub();
+    await runOnce(fake);
+    mergeFix(fake, 'fix-a', 101, [1]);
+    release(fake, '6.0.1', ['fix-a']);
+    commit('docs');
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['released']);
+  });
+
+  it('announces the latest release on the first run', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 'fix-a', 101, [1]);
+    release(fake, '6.0.1', ['fix-a']);
+    commit('docs');
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['released']);
+  });
+
+  it('waits for the release to be published', async () => {
+    const fake = fakeGithub();
+    await runOnce(fake);
+    mergeFix(fake, 'fix-a', 101, [1]);
+    release(fake, '6.0.1', ['fix-a']);
+    fake.state.releases.delete('@siemens/ix@6.0.1');
+    commit('docs');
+    await runOnce(fake);
+    await runOnce(fake);
+    assert.deepEqual(
+      fake.issue(1).comments.filter(({ body }) => /6\.0\.1/.test(body)),
+      []
+    );
+
+    fake.state.releases.add('@siemens/ix@6.0.1');
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1).at(-1), 'released');
   });
 
   it('never exceeds the request budget and continues in the next run', async () => {
