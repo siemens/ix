@@ -7,9 +7,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  existsSync,
   mkdtempSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -19,6 +21,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import {
   assertBranch,
   BudgetExhaustedError,
+  changelogPullRequests,
   createBudget,
   displayPackages,
   issueFingerprint,
@@ -61,7 +64,10 @@ describe('parseClosingIssues', () => {
 
   it('ignores issue numbers that are not safe integers', () => {
     assert.deepEqual(
-      parseClosingIssues('Closes #0 and #99999999999999999999', repoFullName),
+      parseClosingIssues(
+        'Closes #0 and fixes #99999999999999999999',
+        repoFullName
+      ),
       []
     );
   });
@@ -109,11 +115,50 @@ describe('displayPackages', () => {
     );
   });
 
-  it('names the group by its first package when only a wrapper changed', () => {
+  it('names the group by the wrapper when only the wrapper changed', () => {
     assert.deepEqual(
       displayPackages({ '@siemens/ix-vue': '6.1.0' }, fixedGroups),
-      [{ name: '@siemens/ix', version: '6.1.0' }]
+      [{ name: '@siemens/ix-vue', version: '6.1.0' }]
     );
+  });
+});
+
+describe('changelogPullRequests', () => {
+  const changelog = [
+    '# @siemens/ix',
+    '',
+    '## 6.1.0',
+    '',
+    '### Minor Changes',
+    '',
+    '- [#12](https://github.com/siemens/ix/pull/12) [`abc1234`](https://github.com/siemens/ix/commit/abc1234) Thanks [@a](https://github.com/a)! - Feature',
+    '  - [#99](https://github.com/siemens/ix/pull/99) nested, not an entry',
+    '',
+    '### Patch Changes',
+    '',
+    '- [#11](https://github.com/siemens/ix/pull/11) Fix, see [#98](https://github.com/siemens/ix/pull/98)',
+    '- [#13](https://github.com/other/repo/pull/13) Foreign',
+    '- [#14](https://github.com/siemens/ix/pull/15) Mismatch',
+    '- Updated dependencies [`abc1234`]',
+    '',
+    '## 6.0.0',
+    '',
+    '- [#10](https://github.com/siemens/ix/pull/10) Older',
+  ].join('\n');
+
+  it('reads the top-level entries of one version', () => {
+    assert.deepEqual(
+      changelogPullRequests(changelog, '6.1.0', repoFullName),
+      [11, 12]
+    );
+    assert.deepEqual(changelogPullRequests(changelog, '6.0.0', repoFullName), [
+      10,
+    ]);
+  });
+
+  it('returns null without a section for the version', () => {
+    assert.equal(changelogPullRequests(changelog, '6.0.1', repoFullName), null);
+    assert.equal(changelogPullRequests(null, '6.0.1', repoFullName), null);
   });
 });
 
@@ -362,7 +407,6 @@ describe('planIssue', () => {
 });
 
 describe('parseCache', () => {
-  const sha = 'a'.repeat(40);
   const fingerprint = 'b'.repeat(64);
 
   it('keeps valid entries and drops anything unexpected', () => {
@@ -371,12 +415,7 @@ describe('parseCache', () => {
         v: 1,
         branches: {
           main: {
-            prs: {
-              [sha]: { number: 10, issues: [1, 2] },
-              ['d'.repeat(40)]: null,
-              'not-a-sha': { number: 11, issues: [3] },
-              ['c'.repeat(40)]: { number: 12, issues: ['$(rm -rf)'] },
-            },
+            done: [3031, 2748],
             issues: {
               5: { fingerprint, pending: [10] },
               6: { fingerprint: null, pending: [] },
@@ -384,30 +423,17 @@ describe('parseCache', () => {
               8: { fingerprint, pending: ['../x'] },
             },
           },
-          'release-5.3.0': {
-            prs: 'evil',
-            cursor: sha,
-            releases: {
-              [sha]: { at: 1 },
-              evil: { at: 1 },
-              ['c'.repeat(40)]: { at: '1' },
-            },
-          },
-          'feature/x': { prs: {}, issues: {} },
+          'release-5.3.0': { done: ['$(rm -rf)'], issues: 'evil' },
+          'feature/x': { done: [], issues: {} },
         },
       })
     );
     assert.deepEqual(Object.keys(cache.branches), ['main', 'release-5.3.0']);
-    assert.deepEqual(cache.branches.main.prs, {
-      [sha]: { number: 10, issues: [1, 2] },
-      ['d'.repeat(40)]: null,
-    });
+    assert.deepEqual(cache.branches.main.done, [3031, 2748]);
     assert.deepEqual(Object.keys(cache.branches.main.issues), ['5', '6']);
     assert.deepEqual(cache.branches['release-5.3.0'], {
-      prs: {},
       issues: {},
-      cursor: sha,
-      releases: { [sha]: { at: 1 } },
+      done: null,
     });
   });
 
@@ -467,11 +493,19 @@ describe('createBudget', () => {
  * ---------------------------------------------------------------------------------------------- */
 
 const BOT = 'github-actions[bot]';
+const PACKAGE_DIRS = {
+  '@siemens/ix': 'packages/core',
+  '@siemens/ix-react': 'packages/react',
+  '@siemens/ix-aggrid': 'packages/aggrid',
+  'test-app': 'packages/test-app',
+};
 
 function fakeGithub({ pageSize = 100 } = {}) {
   const state = {
-    prs: new Map(), // merge commit sha -> { number, body, base, sidebar: number[] }
-    releases: new Set(),
+    prs: new Map(), // number -> { body, sidebar: number[] }
+    versionPrs: [], // Version Packages PRs, as returned by pulls.list
+    nextVersionPr: 3000,
+    clock: Date.now() - 60 * 60 * 1000,
     issues: new Map(), // number -> { labels: Set, comments: [], locked }
     requests: 0,
     graphqlRequests: 0,
@@ -494,12 +528,11 @@ function fakeGithub({ pageSize = 100 } = {}) {
     }
     return state.issues.get(number);
   };
-  const notFound = () => Object.assign(new Error('Not Found'), { status: 404 });
   const page = (items, number = 1) =>
     items.slice((number - 1) * pageSize, number * pageSize);
   const references = (pr, first, after) => {
     const start = after ? Number(after) : 0;
-    const nodes = (pr.sidebar ?? []).slice(start, start + first);
+    const nodes = pr.sidebar.slice(start, start + first);
     const end = start + nodes.length;
     return {
       nodes: nodes.map((number) => ({
@@ -507,61 +540,49 @@ function fakeGithub({ pageSize = 100 } = {}) {
         repository: { nameWithOwner: 'siemens/ix' },
       })),
       pageInfo: {
-        hasNextPage: end < (pr.sidebar ?? []).length,
+        hasNextPage: end < pr.sidebar.length,
         endCursor: String(end),
       },
     };
   };
-  const byNumber = (number) =>
-    [...state.prs.entries()].find(([, pr]) => pr.number === number);
   const github = {
     hook: { before: (_name, fn) => hooks.push(fn) },
     graphql: call((query, variables) => {
       state.graphqlRequests++;
-      if (query.includes('associatedPullRequests')) {
-        const repository = {};
-        for (const [key, sha] of Object.entries(variables)) {
-          if (!/^c\d+$/.test(key)) {
-            continue;
-          }
-          const pr = state.prs.get(sha);
-          repository[key] = {
-            associatedPullRequests: {
-              nodes: pr
-                ? [
-                    {
-                      number: pr.number,
-                      merged: true,
-                      baseRefName: pr.base,
-                      body: pr.body,
-                      closingIssuesReferences: references(pr, 50),
-                    },
-                  ]
-                : [],
-            },
-          };
-        }
-        return { repository };
-      }
-      const found = byNumber(variables.number);
-      if (query.includes('mergeCommit')) {
+      if ('after' in variables) {
         return {
           repository: {
-            pullRequest: found && {
-              merged: true,
-              baseRefName: found[1].base,
-              mergeCommit: { oid: found[0] },
+            pullRequest: {
+              closingIssuesReferences: references(
+                state.prs.get(variables.number),
+                100,
+                variables.after
+              ),
             },
           },
         };
       }
-      return {
-        repository: {
-          pullRequest: {
-            closingIssuesReferences: references(found[1], 100, variables.after),
-          },
-        },
-      };
+      const repository = {};
+      let missing = false;
+      for (const [key, number] of Object.entries(variables)) {
+        if (!/^p\d+$/.test(key)) {
+          continue;
+        }
+        const pr = state.prs.get(number);
+        missing ||= !pr;
+        repository[key] = pr && {
+          number,
+          body: pr.body,
+          closingIssuesReferences: references(pr, 50),
+        };
+      }
+      if (missing) {
+        throw Object.assign(new Error('Could not resolve to a PullRequest'), {
+          data: { repository },
+          errors: [{ type: 'NOT_FOUND' }],
+        });
+      }
+      return { repository };
     }),
     paginate: async (method, params) => {
       const all = [];
@@ -574,15 +595,19 @@ function fakeGithub({ pageSize = 100 } = {}) {
       }
     },
     rest: {
-      repos: {
-        getReleaseByTag: call(({ tag }) => {
-          if (!state.releases.has(tag)) {
-            throw notFound();
-          }
-          return { data: {} };
-        }),
+      pulls: {
+        list: call(({ state: prState, base, head, per_page }) => ({
+          data: state.versionPrs
+            .filter(
+              (pr) =>
+                pr.state === prState &&
+                pr.base === base &&
+                head === `siemens:changeset-release/${base}`
+            )
+            .reverse()
+            .slice(0, per_page),
+        })),
       },
-      pulls: { list: call(() => ({ data: [] })) },
       issues: {
         get: call(({ issue_number }) => {
           const item = issue(issue_number);
@@ -652,13 +677,15 @@ describe('run', () => {
     mkdirSync(join(directory, path, '..'), { recursive: true });
     writeFileSync(join(directory, path), content);
   };
-  const setVersion = (
-    version,
-    name = '@siemens/ix',
-    dir = 'packages/core',
-    extra = {}
-  ) =>
-    write(`${dir}/package.json`, JSON.stringify({ name, version, ...extra }));
+  const read = (path) =>
+    existsSync(join(directory, path))
+      ? readFileSync(join(directory, path), 'utf8')
+      : null;
+  const setVersion = (version, name = '@siemens/ix', extra = {}) =>
+    write(
+      `${PACKAGE_DIRS[name]}/package.json`,
+      JSON.stringify({ name, version, ...extra })
+    );
   const currentBranch = () => git('rev-parse', '--abbrev-ref', 'HEAD');
   /** Commits on the current branch and moves its origin ref, returns the commit sha. */
   const commit = (message) => {
@@ -668,40 +695,114 @@ describe('run', () => {
     return git('rev-parse', 'HEAD');
   };
   /**
-   * Squash merges a PR without a changeset. `issues` are closed with a keyword in the description,
-   * `sidebar` only with a link in the Development sidebar.
+   * Squash merges a PR with a changeset for `packages`. `issues` are closed with a keyword in the
+   * description, which GitHub turns into sidebar links on main only. `sidebar` adds links.
    */
   const mergeFix = (
     fake,
     prNumber,
     issues,
-    { sidebar = [], keyword = 'Closes', changeset = true } = {}
+    {
+      sidebar = [],
+      keyword = 'Closes',
+      packages = ['@siemens/ix'],
+      changeset = true,
+    } = {}
   ) => {
     write(`src/fix-${prNumber}.ts`, `export const fix = ${prNumber};`);
     if (changeset) {
       write(
         `.changeset/fix-${prNumber}.md`,
-        `---\n'@siemens/ix': patch\n---\n\nFix ${prNumber}`
+        `---\n${packages
+          .map((name) => `'${name}': patch`)
+          .join('\n')}\n---\n\nFix ${prNumber}`
       );
     }
-    const sha = commit(`fix (#${prNumber})`);
-    fake.state.prs.set(sha, {
-      number: prNumber,
-      base: currentBranch(),
+    commit(`fix (#${prNumber})`);
+    fake.state.prs.set(prNumber, {
       body: issues.map((number) => `${keyword} #${number}`).join('\n'),
-      sidebar,
+      sidebar: [...(currentBranch() === 'main' ? issues : []), ...sidebar],
     });
-    return sha;
   };
-  const release = (fake, version) => {
-    for (const file of readdirSync(join(directory, '.changeset'))) {
-      if (file.endsWith('.md')) {
-        rmSync(join(directory, '.changeset', file));
+  /**
+   * Opens or updates the Version Packages PR of the current branch like changesets does: consumes
+   * the changesets, bumps the packages to `versions` and adds a changelog section to each.
+   */
+  const openVersionPr = (fake, versions) => {
+    const base = currentBranch();
+    const changesets = readdirSync(join(directory, '.changeset')).filter(
+      (file) => /^fix-\d+\.md$/.test(file)
+    );
+    const entries = {};
+    for (const file of changesets) {
+      const pr = Number(file.match(/\d+/)[0]);
+      for (const [, name] of read(`.changeset/${file}`).matchAll(
+        /^'(.+)': patch$/gm
+      )) {
+        (entries[name] ??= []).push(pr);
       }
     }
-    setVersion(version);
-    commit(`Version Packages ${version}`);
-    fake.state.releases.add(`@siemens/ix@${version}`);
+    git('checkout', '-q', '-B', `changeset-release/${base}`);
+    changesets.forEach((file) => rmSync(join(directory, '.changeset', file)));
+    for (const [name, version] of Object.entries(versions)) {
+      const dir = PACKAGE_DIRS[name];
+      const manifest = JSON.parse(read(`${dir}/package.json`));
+      write(`${dir}/package.json`, JSON.stringify({ ...manifest, version }));
+      const [title, ...rest] = (
+        read(`${dir}/CHANGELOG.md`) ?? `# ${name}\n`
+      ).split('\n');
+      const items = (entries[name] ?? [])
+        .sort((a, b) => a - b)
+        .map(
+          (pr) =>
+            `- [#${pr}](https://github.com/siemens/ix/pull/${pr}) [\`abc1234\`](https://github.com/siemens/ix/commit/abc1234) Thanks [@dev](https://github.com/dev)! - Fix ${pr}`
+        );
+      write(
+        `${dir}/CHANGELOG.md`,
+        [
+          title,
+          '',
+          `## ${version}`,
+          '',
+          '### Patch Changes',
+          '',
+          ...items,
+          '- Updated dependencies [`abc1234`]',
+          ...rest,
+        ].join('\n')
+      );
+    }
+    const sha = commit('Version Packages');
+    git('checkout', '-q', base);
+    let pr = fake.state.versionPrs.find(
+      (item) => item.base === base && item.state === 'open'
+    );
+    if (!pr) {
+      pr = { number: fake.state.nextVersionPr++, base, state: 'open' };
+      fake.state.versionPrs.push(pr);
+    }
+    Object.assign(pr, { head: { sha }, versions });
+    return pr.number;
+  };
+  /** Squash merges the Version Packages PR of the current branch and tags the packages. */
+  const mergeVersionPr = (fake, { untagged = [] } = {}) => {
+    const base = currentBranch();
+    const pr = fake.state.versionPrs.find(
+      (item) => item.base === base && item.state === 'open'
+    );
+    git('merge', '-q', '--squash', `changeset-release/${base}`);
+    const sha = commit(`Version Packages (#${pr.number})`);
+    fake.state.clock += 1000;
+    Object.assign(pr, {
+      state: 'closed',
+      merged_at: new Date(fake.state.clock).toISOString(),
+      merge_commit_sha: sha,
+    });
+    for (const [name, version] of Object.entries(pr.versions)) {
+      if (!untagged.includes(name)) {
+        git('update-ref', `refs/tags/${name}@${version}`, sha);
+      }
+    }
   };
   const runOnce = (fake, options = {}) => {
     const notices = [];
@@ -725,6 +826,7 @@ describe('run', () => {
   };
   const commentStates = (fake, number) =>
     fake.issue(number).comments.map(({ body }) => parseMarker(body).state);
+  const LABEL = 'Status: Pending release';
 
   before(() => {
     directory = mkdtempSync(join(tmpdir(), 'issue-release-status-'));
@@ -743,19 +845,26 @@ describe('run', () => {
     git('init', '-q', '-b', 'main');
     git('config', 'user.email', 'test@example.com');
     git('config', 'user.name', 'test');
+    // Tags are read with `git ls-remote origin`.
+    git('remote', 'add', 'origin', directory);
     write('.changeset/config.json', JSON.stringify({ fixed: [] }));
+    write('.changeset/README.md', 'Changesets');
     setVersion('6.0.0');
     commit('initial');
   });
 
-  it('announces the release after the Version Packages merge', async () => {
+  it('announces the predicted and then the released version', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1]);
+    const versionPr = openVersionPr(fake, { '@siemens/ix': '6.0.1' });
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1), ['pending']);
-    assert.ok(fake.issue(1).labels.has('Status: Pending release'));
+    const pending = fake.issue(1).comments[0].body;
+    assert.match(pending, /`@siemens\/ix@6\.0\.1`/);
+    assert.match(pending, new RegExp(`Tracking: #${versionPr}`));
+    assert.ok(fake.issue(1).labels.has(LABEL));
 
-    release(fake, '6.0.1');
+    mergeVersionPr(fake);
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
     assert.match(fake.issue(1).comments[1].body, /@siemens\/ix@6\.0\.1/);
@@ -766,75 +875,124 @@ describe('run', () => {
     assert.deepEqual(fake.state.writes, []);
   });
 
-  it('finds issues by Fixes, Resolves and the Development sidebar', async () => {
+  it('updates the predicted version when the Version Packages PR changes', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    mergeFix(fake, 102, []);
+    openVersionPr(fake, { '@siemens/ix': '6.1.0' });
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+    assert.match(fake.issue(1).comments[0].body, /`@siemens\/ix@6\.1\.0`/);
+  });
+
+  it('reads sidebar links, and closing keywords on LTS branches only', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1], { keyword: 'Fixes' });
-    mergeFix(fake, 102, [2], { keyword: 'Resolves' });
-    mergeFix(fake, 103, [], { sidebar: [3] });
-    await runOnce(fake);
-    for (const number of [1, 2, 3]) {
-      assert.deepEqual(commentStates(fake, number), ['pending']);
-    }
+    mergeFix(fake, 102, [2]);
+    fake.state.prs.get(102).sidebar = [];
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    ltsBranch('release-5.3.0', '5.3.0');
+    mergeFix(fake, 103, [3], { keyword: 'Resolves' });
+    openVersionPr(fake, { '@siemens/ix': '5.3.1' });
+    await runOnce(fake, { branches: undefined });
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+    assert.deepEqual(commentStates(fake, 2), []);
+    assert.deepEqual(commentStates(fake, 3), ['pending']);
   });
 
   it('reads every page of sidebar links', async () => {
     const fake = fakeGithub();
     const sidebar = Array.from({ length: 120 }, (_, index) => index + 1);
     mergeFix(fake, 101, [], { sidebar });
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
     await runOnce(fake, { operationsPerRun: 2000 });
     assert.deepEqual(commentStates(fake, 120), ['pending']);
   });
 
-  it('ignores pull requests without a changeset', async () => {
+  it('ignores pull requests without a changelog entry', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1], { changeset: false });
     mergeFix(fake, 102, [2]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1), []);
     assert.deepEqual(commentStates(fake, 2), ['pending']);
   });
 
-  it('ignores pull requests merged into another branch', async () => {
+  it('skips pull requests that no longer exist', async () => {
     const fake = fakeGithub();
-    const sha = mergeFix(fake, 101, [1]);
-    fake.state.prs.get(sha).base = 'release-5.3.0';
+    mergeFix(fake, 101, [1]);
+    mergeFix(fake, 102, [2]);
+    fake.state.prs.delete(101);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
     await runOnce(fake);
-    assert.deepEqual(commentStates(fake, 1), []);
+    assert.deepEqual(commentStates(fake, 2), ['pending']);
   });
 
-  it('resolves many commits with few requests', async () => {
+  it('resolves many pull requests with few requests', async () => {
     const fake = fakeGithub();
     for (let pr = 1; pr <= 30; pr++) {
       mergeFix(fake, 100 + pr, []);
     }
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
     await runOnce(fake);
-    // 31 commits (with the initial one) in batches of 20
+    // 30 pull requests in batches of 20
     assert.equal(fake.state.graphqlRequests, 2);
   });
 
-  it('shows every package bumped by the release', async () => {
+  it('shows the published packages of each pull request, a fixed group once', async () => {
     write(
       '.changeset/config.json',
       JSON.stringify({ fixed: [['@siemens/ix', '@siemens/ix-react']] })
     );
-    setVersion('6.0.0', '@siemens/ix-react', 'packages/react');
-    setVersion('6.0.0', '@siemens/ix-aggrid', 'packages/aggrid');
-    setVersion('1.0.0', 'test-app', 'packages/test-app', { private: true });
+    setVersion('6.0.0', '@siemens/ix-react');
+    setVersion('6.0.0', '@siemens/ix-aggrid');
+    setVersion('1.0.0', 'test-app', { private: true });
     commit('more packages');
     const fake = fakeGithub();
-    mergeFix(fake, 101, [1]);
-    setVersion('6.0.1', '@siemens/ix-react', 'packages/react');
-    setVersion('6.0.1', '@siemens/ix-aggrid', 'packages/aggrid');
-    setVersion('1.0.1', 'test-app', 'packages/test-app', { private: true });
-    fake.state.releases.add('@siemens/ix-aggrid@6.0.1');
-    release(fake, '6.0.1');
+    mergeFix(fake, 101, [1], {
+      packages: ['@siemens/ix', '@siemens/ix-react'],
+    });
+    mergeFix(fake, 102, [2], { packages: ['@siemens/ix-aggrid'] });
+    mergeFix(fake, 103, [3], { packages: ['test-app'] });
+    openVersionPr(fake, {
+      '@siemens/ix': '6.0.1',
+      '@siemens/ix-react': '6.0.1',
+      '@siemens/ix-aggrid': '6.0.1',
+      'test-app': '1.0.1',
+    });
+    mergeVersionPr(fake, { untagged: ['test-app'] });
     await runOnce(fake);
-    const body = fake.issue(1).comments[0].body;
-    assert.deepEqual(parseMarker(body).releases, [
-      '@siemens/ix-aggrid@6.0.1',
-      '@siemens/ix@6.0.1',
-    ]);
-    assert.doesNotMatch(body, /test-app|ix-react/);
+    const releases = (number) =>
+      parseMarker(fake.issue(number).comments[0].body).releases;
+    assert.deepEqual(releases(1), ['@siemens/ix@6.0.1']);
+    assert.deepEqual(releases(2), ['@siemens/ix-aggrid@6.0.1']);
+    assert.deepEqual(commentStates(fake, 3), []);
+  });
+
+  it('waits for a tag of every bumped package', async () => {
+    write(
+      '.changeset/config.json',
+      JSON.stringify({ fixed: [['@siemens/ix', '@siemens/ix-react']] })
+    );
+    setVersion('6.0.0', '@siemens/ix-react');
+    commit('react');
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    openVersionPr(fake, {
+      '@siemens/ix': '6.0.1',
+      '@siemens/ix-react': '6.0.1',
+    });
+    await runOnce(fake);
+    mergeVersionPr(fake, { untagged: ['@siemens/ix-react'] });
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+
+    git('update-ref', 'refs/tags/@siemens/ix-react@6.0.1', 'HEAD');
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
   });
 
   /** An LTS branch from the initial commit, its last commit made at the given time. */
@@ -862,22 +1020,24 @@ describe('run', () => {
   it('announces a fix released on main and on an LTS branch separately', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1]);
-    ltsBranch('release-5.3.0', '5.3.1');
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    ltsBranch('release-5.3.0', '5.3.0');
     mergeFix(fake, 102, [1]);
+    openVersionPr(fake, { '@siemens/ix': '5.3.1' });
     await runOnce(fake, { branches: undefined });
     assert.deepEqual(commentStates(fake, 1), ['pending', 'pending']);
 
-    release(fake, '5.3.2');
+    mergeVersionPr(fake);
     await runOnce(fake, { branches: undefined });
     assert.deepEqual(commentStates(fake, 1), [
       'pending',
       'superseded',
       'released',
     ]);
-    assert.ok(fake.issue(1).labels.has('Status: Pending release'));
+    assert.ok(fake.issue(1).labels.has(LABEL));
 
     git('checkout', '-q', 'main');
-    release(fake, '6.0.1');
+    mergeVersionPr(fake);
     await runOnce(fake, { branches: undefined });
     assert.deepEqual(commentStates(fake, 1), [
       'superseded',
@@ -885,17 +1045,19 @@ describe('run', () => {
       'released',
       'released',
     ]);
-    assert.match(fake.issue(1).comments[2].body, /5\.3\.2/);
+    assert.match(fake.issue(1).comments[2].body, /5\.3\.1/);
     assert.match(fake.issue(1).comments[3].body, /6\.0\.1/);
     assert.equal(fake.issue(1).labels.size, 0);
   });
 
-  it('announces a release that is followed by more commits', async () => {
+  it('announces a release that is followed by the next one', async () => {
     const fake = fakeGithub();
     await runOnce(fake);
     mergeFix(fake, 101, [1]);
-    release(fake, '6.0.1');
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    mergeVersionPr(fake);
     mergeFix(fake, 102, [2]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.2' });
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1), ['released']);
     assert.deepEqual(commentStates(fake, 2), ['pending']);
@@ -904,66 +1066,73 @@ describe('run', () => {
   it('announces only the latest release on the first run', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 100, [9]);
-    release(fake, '6.0.1');
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    mergeVersionPr(fake);
     mergeFix(fake, 101, [1]);
-    release(fake, '6.0.2');
-    commit('docs');
+    openVersionPr(fake, { '@siemens/ix': '6.0.2' });
+    mergeVersionPr(fake);
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1), ['released']);
     assert.deepEqual(commentStates(fake, 9), []);
   });
 
-  it('waits for the release to be published', async () => {
-    const fake = fakeGithub();
-    await runOnce(fake);
-    mergeFix(fake, 101, [1]);
-    release(fake, '6.0.1');
-    fake.state.releases.delete('@siemens/ix@6.0.1');
-    commit('docs');
-    await runOnce(fake);
-    await runOnce(fake);
-    assert.deepEqual(
-      fake.issue(1).comments.filter(({ body }) => /6\.0\.1/.test(body)),
-      []
-    );
-
-    fake.state.releases.add('@siemens/ix@6.0.1');
-    await runOnce(fake);
-    assert.deepEqual(commentStates(fake, 1).at(-1), 'released');
-  });
-
   it('finds the release of a pending issue after the cache was lost', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
     await runOnce(fake);
-    release(fake, '6.0.1');
+    mergeVersionPr(fake);
     mergeFix(fake, 102, []);
-    release(fake, '6.0.2');
+    openVersionPr(fake, { '@siemens/ix': '6.0.2' });
+    mergeVersionPr(fake);
     rmSync(cachePath);
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
     assert.match(fake.issue(1).comments[1].body, /6\.0\.1/);
   });
 
-  it('does not treat a moved package as a release', async () => {
+  it('withdraws a change that left the Version Packages PR', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1]);
-    git('mv', 'packages/core', 'packages/core-next');
-    commit('move core');
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
     await runOnce(fake);
+    rmSync(join(directory, '.changeset/fix-101.md'));
+    commit('revert (#102)');
+    mergeFix(fake, 103, []);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['withdrawn']);
+    assert.equal(fake.issue(1).labels.size, 0);
+  });
+
+  it('keeps tracking while the next release is unknown', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    fake.state.writes = [];
+    // Pushed after the checkout fetched it.
+    fake.state.versionPrs[0].head.sha = 'f'.repeat(40);
+    await runOnce(fake);
+    // Closed without merging, the changesets wait for the next one.
+    fake.state.versionPrs[0].state = 'closed';
+    await runOnce(fake);
+    assert.deepEqual(fake.state.writes, []);
     assert.deepEqual(commentStates(fake, 1), ['pending']);
   });
 
   it('comments once a locked issue is unlocked', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    mergeVersionPr(fake);
     fake.issue(1).locked = true;
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1), []);
 
     fake.issue(1).locked = false;
     await runOnce(fake);
-    assert.deepEqual(commentStates(fake, 1), ['pending']);
+    assert.deepEqual(commentStates(fake, 1), ['released']);
   });
 
   it('never exceeds the request budget and continues in the next run', async () => {
@@ -971,6 +1140,7 @@ describe('run', () => {
     for (let number = 1; number <= 6; number++) {
       mergeFix(fake, 100 + number, [number]);
     }
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
     const budget = 20;
     const notices = await runOnce(fake, { operationsPerRun: budget });
     assert.ok(fake.state.requests <= budget);
@@ -989,17 +1159,17 @@ describe('run', () => {
   it('stops inside a paginated call once the budget is spent', async () => {
     const fake = fakeGithub({ pageSize: 2 });
     for (let number = 1; number <= 40; number++) {
-      fake.issue(number).labels.add('Status: Pending release');
+      fake.issue(number).labels.add(LABEL);
     }
-    const notices = await runOnce(fake, { operationsPerRun: 10 });
-    assert.equal(fake.state.requests, 10);
-    assert.match(notices.join(), /limit of 10 API requests/);
+    const notices = await runOnce(fake, { operationsPerRun: 11 });
+    assert.equal(fake.state.requests, 11);
+    assert.match(notices.join(), /limit of 11 API requests/);
   });
 
   it('rejects budgets that cannot update a single issue', async () => {
     await assert.rejects(
-      runOnce(fakeGithub(), { operationsPerRun: 7 }),
-      /at least 8/
+      runOnce(fakeGithub(), { operationsPerRun: 10 }),
+      /at least 11/
     );
   });
 });
