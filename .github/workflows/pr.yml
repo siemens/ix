@@ -8,13 +8,12 @@ on:
       - opened
       - reopened
       - synchronize
-    paths:
-      - '**'
-      - '!**/*.md'
+  merge_group:
+    types: [checks_requested]
 
 concurrency:
-  group: pr-${{ github.head_ref }}
-  cancel-in-progress: true
+  group: pr-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -27,70 +26,10 @@ jobs:
   # Builds, installs and every turbo invocation run on the host runner so all jobs
   # share one cache version and one hash space. Only browser-driven commands are
   # executed inside the pinned Playwright image, see actions/playwright-container.
-  changes:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      core_any_changed: ${{ steps.changes.outputs.core_any_changed }}
-      core_all_changed_files: ${{ steps.changes.outputs.core_all_changed_files }}
-      aggrid_any_changed: ${{ steps.changes.outputs.aggrid_any_changed }}
-      echarts_any_changed: ${{ steps.changes.outputs.echarts_any_changed }}
-      docs_any_changed: ${{ steps.changes.outputs.docs_any_changed }}
-      unittests_any_changed: ${{ steps.changes.outputs.unittests_any_changed }}
-      accessibility_any_changed: ${{ steps.changes.outputs.accessibility_any_changed }}
-      visual_testing_any_changed: ${{ steps.changes.outputs.visual_testing_any_changed }}
-      memlab_any_changed: ${{ steps.changes.outputs.memlab_any_changed }}
-      ci_any_changed: ${{ steps.changes.outputs.ci_any_changed }}
-      dependencies_any_changed: ${{ steps.changes.outputs.dependencies_any_changed }}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - name: Track changes between commits
-        id: changes
-        uses: tj-actions/changed-files@2f7c5bfce28377bc069a65ba478de0a74aa0ca32
-        with:
-          files_yaml: |
-            core:
-              - packages/core/**
-            aggrid:
-              - packages/aggrid/**
-            echarts:
-              - packages/echarts/**
-            docs:
-              - packages/documentation/**
-              - examples/**
-            unittests:
-              - packages/core/**
-              - packages/angular/**
-              - packages/react/**
-              - packages/vue/**
-              - testing/angular-test-app/**
-              - testing/angular-standalone-test-app/**
-              - testing/react-test-app/**
-              - testing/vue-test-app/**
-            accessibility:
-              - packages/storybook-docs/**
-              - packages/core/**
-            visual_testing:
-              - testing/visual-testing/**
-            memlab:
-              - testing/performance-memlab/**
-            ci:
-              - .github/workflows/**
-              - package.json
-              - pnpm-lock.yaml
-              - pnpm-workspace.yaml
-              - turbo.json
-            dependencies:
-              - '**/package.json'
-              - pnpm-lock.yaml
-              - pnpm-workspace.yaml
-
   # Accepted advisories are listed in pnpm-workspace.yaml (auditConfig.ignoreGhsas).
+  # Only runs for pull requests, the action does not support merge_group.
   dependency-review:
-    if: ${{ needs.changes.outputs.dependencies_any_changed == 'true' }}
-    needs: [changes]
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -139,8 +78,7 @@ jobs:
           path: ./packages/documentation/build
 
   visual-testing-core:
-    if: ${{ needs.changes.outputs.core_any_changed == 'true' || needs.changes.outputs.visual_testing_any_changed == 'true' || needs.changes.outputs.ci_any_changed == 'true' || github.event.pull_request.user.login == 'renovate[bot]' }}
-    needs: [build, changes]
+    needs: [build]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     strategy:
@@ -173,8 +111,7 @@ jobs:
           blobPattern: 'visual-testing-blob-report-*'
 
   visual-testing-aggrid:
-    if: ${{ needs.changes.outputs.core_any_changed == 'true' || needs.changes.outputs.aggrid_any_changed == 'true' || needs.changes.outputs.ci_any_changed == 'true' || github.event.pull_request.user.login == 'renovate[bot]' }}
-    needs: [build, changes]
+    needs: [build]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -187,8 +124,7 @@ jobs:
           projectPath: './packages/aggrid/playwright-report/'
 
   visual-testing-echarts:
-    if: ${{ needs.changes.outputs.core_any_changed == 'true' || needs.changes.outputs.echarts_any_changed == 'true' || needs.changes.outputs.ci_any_changed == 'true' || github.event.pull_request.user.login == 'renovate[bot]' }}
-    needs: [build, changes]
+    needs: [build]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -201,8 +137,7 @@ jobs:
           projectPath: './packages/echarts/playwright-report/'
 
   unit:
-    if: ${{ needs.changes.outputs.unittests_any_changed == 'true' || needs.changes.outputs.ci_any_changed == 'true' || github.event.pull_request.user.login == 'renovate[bot]' }}
-    needs: [build, changes]
+    needs: [build]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     strategy:
@@ -223,8 +158,7 @@ jobs:
           packages: ${{ matrix.packages }}
 
   accessibility:
-    if: ${{ needs.changes.outputs.core_any_changed == 'true' || needs.changes.outputs.accessibility_any_changed == 'true' || needs.changes.outputs.ci_any_changed == 'true' || github.event.pull_request.user.login == 'renovate[bot]' }}
-    needs: [build, changes]
+    needs: [build]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -233,8 +167,7 @@ jobs:
       - uses: ./.github/workflows/actions/storybook
 
   unit-memlab:
-    if: ${{ needs.changes.outputs.unittests_any_changed == 'true' || needs.changes.outputs.memlab_any_changed == 'true' || needs.changes.outputs.ci_any_changed == 'true' || github.event.pull_request.user.login == 'renovate[bot]' }}
-    needs: [build, changes]
+    needs: [build]
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -245,3 +178,28 @@ jobs:
         run: |
           pnpm dlx puppeteer@24.31.0 browsers install chrome@142.0.7444.175
           pnpm turbo run test.memlab --filter=performance-memlab --cache-dir=.turbo
+
+  # Single required status check for the ruleset / merge queue. Skipped jobs count
+  # as passing; failed or cancelled jobs (a failed `build` also skips its
+  # dependents) fail this check.
+  all-checks:
+    if: ${{ always() }}
+    needs:
+      - dependency-review
+      - build
+      - visual-testing-core
+      - visual-testing-aggrid
+      - visual-testing-echarts
+      - unit
+      - accessibility
+      - unit-memlab
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all jobs succeeded or were skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          if [[ "$RESULTS" == *failure* || "$RESULTS" == *cancelled* ]]; then
+            exit 1
+          fi
