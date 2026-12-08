@@ -1,0 +1,123 @@
+name: Issue release status
+
+# Tells issue authors in which version the change for their issue ships.
+# Comments "pending release" with the predicted version, then "released in x.y.z" once published.
+# Logic and rationale: .github/scripts/issue-release-status.mjs
+#
+# API usage follows actions/stale (see stale.yml): at most `operations_per_run` requests per run,
+# the hourly run continues where the previous one stopped. The Actions cache only saves requests,
+# its content is validated and never trusted for more than that.
+#
+# Runs from main for main and every LTS branch with a commit in the last 30 days, one branch after
+# the other. LTS branches need no copy of the workflow or the script.
+#
+# Security: only runs trusted code from main, with GITHUB_TOKEN limited to issue writes. Release
+# branches are only read with git. No dependency install, no build, no untrusted input in shell
+# commands.
+
+on:
+  # After every release run, i.e. every push to main or an LTS branch (see release.yml)
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main, 'release-*']
+  # Reconcile: finishes runs that hit the request limit and catches missed events
+  schedule:
+    - cron: '30 * * * *'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Release branch (main or release-x.y.z), empty for all active branches'
+        type: string
+        default: ''
+      dry_run:
+        description: 'Only log planned comments and labels'
+        type: boolean
+        default: true
+      operations_per_run:
+        description: 'Maximum GitHub API requests per branch in this run (at least 12)'
+        type: number
+        default: 100
+
+permissions: {}
+
+# Every run covers all branches, so a dropped pending run loses nothing.
+concurrency:
+  group: issue-release-status
+  cancel-in-progress: false
+
+jobs:
+  update-issues:
+    if: >-
+      github.repository == 'siemens/ix' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_repository.full_name == github.repository))
+    name: Update issues
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    env:
+      BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || '' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      OPERATIONS_PER_RUN: ${{ inputs.operations_per_run || 100 }}
+      CACHE_FILE: .issue-release-status-cache.json
+    steps:
+      - name: Validate branch
+        run: |
+          if [[ -n "$BRANCH" && ! "$BRANCH" =~ ^(main|release-[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Unsupported release branch"
+            exit 1
+          fi
+
+      # The script is loaded from this checkout of main. Each release is read from the changelogs a
+      # Version Packages PR (changeset-release/<branch>) adds, so those branches and the full history
+      # of all release branches are fetched. Tags are checked later with `git ls-remote`, GitHub releases with the API.
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch release branches
+        run: |
+          git fetch --no-tags --prune origin \
+            '+refs/heads/main:refs/remotes/origin/main' \
+            '+refs/heads/release-*:refs/remotes/origin/release-*' \
+            '+refs/heads/changeset-release/*:refs/remotes/origin/changeset-release/*'
+
+      - name: Restore cache
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ env.CACHE_FILE }}
+          key: issue-release-status-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: issue-release-status-v1-
+
+      - name: Update issues
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          # No client retries: they would bypass the request budget. The next hourly run retries.
+          retries: 0
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/issue-release-status.mjs`);
+            await run({
+              github,
+              context,
+              core,
+              branches: process.env.BRANCH ? [process.env.BRANCH] : undefined,
+              dryRun: process.env.DRY_RUN === 'true',
+              operationsPerRun: Number(process.env.OPERATIONS_PER_RUN),
+              cachePath: process.env.CACHE_FILE,
+            });
+
+      # Also after a failed run: the cache then holds everything that succeeded.
+      - name: Save cache
+        if: ${{ always() && env.DRY_RUN != 'true' && hashFiles(env.CACHE_FILE) != '' }}
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ env.CACHE_FILE }}
+          key: issue-release-status-v1-${{ github.run_id }}-${{ github.run_attempt }}

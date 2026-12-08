@@ -41,7 +41,7 @@ Examples are:
 - Prioritize findings that would matter to downstream consumers and release notes.
 - Also mention packages inside a changeset only if they are relevant to the change. For example, if a PR only changes `@siemens/ix`, it may not be necessary to include the `@siemens/ix-react` package in the changeset summary.
 - If the change is a `major` change, ensure that the changeset summary clearly communicates the breaking nature of the change and any necessary migration steps for consumers.
-- If a GitHub issue is linked to the PR, include the `Fixes #<issue-number>` syntax in the changeset summary to automatically close the issue when the changeset is released.
+- If the PR resolves a GitHub issue, require `Closes`, `Fixes` or `Resolves #<issue-number>` in the PR description (not in the changeset summary), or the issue linked in the Development section of the PR sidebar. Together with a changeset, the issue release status workflow relies on these links to tell the issue author in which version the change ships.
 
 ## Accessibility
 
