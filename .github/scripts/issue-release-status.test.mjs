@@ -49,7 +49,7 @@ describe('assertBranch', () => {
 
 describe('parseChangesetPackages', () => {
   it('reads quoted and unquoted package entries', () => {
-    const content = `---\n'@siemens/ix': patch\n"@siemens/ix-aggrid": minor\n@siemens/ix-react: major\n---\n\nFixes #1`;
+    const content = `---\n'@siemens/ix': patch\n"@siemens/ix-aggrid": minor # theme\n@siemens/ix-react: major\n---\n\nFixes #1`;
     assert.deepEqual(parseChangesetPackages(content), [
       '@siemens/ix',
       '@siemens/ix-aggrid',
@@ -69,6 +69,13 @@ describe('parseClosingIssues', () => {
     const body =
       'Fixes #12, closes siemens/ix#13 and resolves other/repo#14. Relates to #15. Fixed: #16';
     assert.deepEqual(parseClosingIssues(body, repoFullName), [12, 13, 16]);
+  });
+
+  it('ignores issue numbers that are not safe integers', () => {
+    assert.deepEqual(
+      parseClosingIssues('Closes #0 and #99999999999999999999', repoFullName),
+      []
+    );
   });
 });
 
@@ -832,6 +839,29 @@ describe('run', () => {
     fake.state.releases.add('@siemens/ix@6.0.1');
     await runOnce(fake);
     assert.deepEqual(commentStates(fake, 1).at(-1), 'released');
+  });
+
+  it('announces a release after the package directory moved', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 'fix-a', 101, [1]);
+    await runOnce(fake);
+    release(fake, '6.0.1', ['fix-a']);
+    git('mv', 'packages/core', 'packages/core-next');
+    commit('move core');
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
+  });
+
+  it('comments once a locked issue is unlocked', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 'fix-a', 101, [1]);
+    fake.issue(1).locked = true;
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), []);
+
+    fake.issue(1).locked = false;
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
   });
 
   it('never exceeds the request budget and continues in the next run', async () => {

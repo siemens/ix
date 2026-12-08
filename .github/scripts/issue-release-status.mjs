@@ -73,9 +73,8 @@ export function parseChangesetPackages(content) {
   }
   const packages = [];
   for (const line of match[1].split(/\r?\n/)) {
-    const entry = /^\s*["']?([^"':\s]+)["']?\s*:\s*["']?(\w+)["']?\s*$/.exec(
-      line
-    );
+    const entry =
+      /^\s*["']?([^"':\s]+)["']?\s*:\s*["']?(\w+)["']?\s*(?:#.*)?$/.exec(line);
     if (
       entry &&
       PACKAGE_NAME_PATTERN.test(entry[1]) &&
@@ -91,8 +90,12 @@ export function parseChangesetPackages(content) {
 export function parseClosingIssues(text, repoFullName) {
   const numbers = new Set();
   for (const match of (text ?? '').matchAll(CLOSING_KEYWORD_PATTERN)) {
-    if (!match[1] || match[1].toLowerCase() === repoFullName.toLowerCase()) {
-      numbers.add(Number(match[2]));
+    const number = Number(match[2]);
+    if (
+      isIssueNumber(number) &&
+      (!match[1] || match[1].toLowerCase() === repoFullName.toLowerCase())
+    ) {
+      numbers.add(number);
     }
   }
   return [...numbers];
@@ -456,7 +459,7 @@ function useBudget(github, budget) {
   activeBudgets.get(github).budget = budget;
 }
 
-const isIssueNumber = (value) => Number.isInteger(value) && value > 0;
+const isIssueNumber = (value) => Number.isSafeInteger(value) && value > 0;
 
 /**
  * Reads the Actions cache file. The content is validated strictly and anything unexpected is
@@ -1056,6 +1059,7 @@ async function updateBranch({
      * version bump, e.g. a revert), or null while it is still unknown or not published yet.
      */
     const releaseByChangeset = new Map();
+    const directoriesByCommit = new Map();
     async function resolveRelease(id) {
       if (!releaseByChangeset.has(id)) {
         let result = null;
@@ -1064,15 +1068,24 @@ async function updateBranch({
           const names = parseChangesetPackages(
             gitOrNull(['show', `${sha}^:.changeset/${id}.md`]) ?? ''
           );
-          const after = readVersions(sha, names, directories);
-          const before = readVersions(`${sha}^`, names, directories);
-          const bumped =
-            names.length > 0 &&
-            names.every((name) => after[name] && after[name] !== before[name]);
-          if (!bumped) {
-            result = { status: 'withdrawn' };
+          if (!directoriesByCommit.has(sha)) {
+            directoriesByCommit.set(sha, readPackageDirectories(sha));
+          }
+          const directoriesAtRelease = directoriesByCommit.get(sha);
+          const after = readVersions(sha, names, directoriesAtRelease);
+          const before = readVersions(`${sha}^`, names, directoriesAtRelease);
+          const bumped = names.filter(
+            (name) => after[name] && after[name] !== before[name]
+          );
+          const known = names.every((name) => after[name] && before[name]);
+          if (!bumped.length) {
+            // Withdrawn only when all versions are known to be unchanged.
+            result = known ? { status: 'withdrawn' } : null;
           } else {
-            const packages = displayPackages(after, fixedGroups);
+            const packages = displayPackages(
+              Object.fromEntries(bumped.map((name) => [name, after[name]])),
+              fixedGroups
+            );
             let published = true;
             for (const pkg of packages) {
               published = published && (await releaseExists(pkg));
@@ -1174,8 +1187,13 @@ async function updateBranch({
         }
         throw error;
       }
-      if (issue.pull_request || issue.locked) {
+      if (issue.pull_request) {
         remember([]);
+        continue;
+      }
+      if (issue.locked) {
+        // Not remembered: once unlocked, the next run comments.
+        settled.add(number);
         continue;
       }
 
