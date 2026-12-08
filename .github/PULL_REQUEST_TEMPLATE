@@ -6,7 +6,7 @@
 ## 💡 What is the current behavior?
 
 <!-- Please describe the current behavior that you are modifying, or link to a relevant issue.
-  Keep "Closes #<ISSUE NUMBER>" for every issue this pull request resolves: the issue is closed on merge into main (close it manually for LTS release branches), and if the pull request contains a changeset, its author is told in which version the change is released. -->
+  Keep "Closes #<ISSUE NUMBER>" (or "Fixes"/"Resolves") for every issue this pull request resolves: the issue is closed on merge into main (close it manually for LTS release branches), and its author is told in which version the change is released. -->
 
 Closes #<ISSUE NUMBER>
 
