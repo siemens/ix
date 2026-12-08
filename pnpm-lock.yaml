@@ -174,8 +174,8 @@ catalogs:
       specifier: ^1.64.1
       version: 1.64.1
     '@siemens/ix-icons':
-      specifier: ^4.0.0
-      version: 4.0.0
+      specifier: ^4.0.1
+      version: 4.0.1
     '@types/node':
       specifier: ^24.19.2
       version: 24.19.2
@@ -295,7 +295,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       ag-grid-angular:
         specifier: ^33.1.1
         version: 33.3.2(@angular/common@21.2.25(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))
@@ -389,7 +389,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       ag-grid-angular:
         specifier: ^33.1.1
         version: 33.3.2(@angular/common@21.2.25(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))
@@ -457,7 +457,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       vite:
         specifier: 'catalog:'
         version: 7.3.7(@types/node@26.6.6)(jiti@2.6.1)(less@4.9.0(supports-color@8.1.1))(lightningcss@1.33.0)(sass-embedded@1.105.1)(sass@1.105.1)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
@@ -478,7 +478,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@siemens/ix-react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -569,7 +569,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@siemens/ix-vue':
         specifier: workspace:*
         version: link:../../packages/vue
@@ -663,7 +663,7 @@ importers:
         version: link:../core
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
@@ -704,8 +704,8 @@ importers:
         specifier: ~6.0.0
         version: link:../core
       '@siemens/ix-icons':
-        specifier: ^4.0.0
-        version: 4.0.0
+        specifier: ^4.0.1
+        version: 4.0.1
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
@@ -807,7 +807,7 @@ importers:
         version: 1.64.1
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@stencil-community/eslint-plugin':
         specifier: ^0.10.0
         version: 0.10.0(@typescript-eslint/eslint-plugin@8.56.1(@typescript-eslint/parser@8.70.0(eslint@9.39.3(jiti@2.6.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.4.5))(eslint@9.39.3(jiti@2.6.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.4.5))(@typescript-eslint/parser@8.70.0(eslint@9.39.3(jiti@2.6.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.4.5))(eslint-plugin-react@7.37.4(eslint@9.39.3(jiti@2.6.1)(supports-color@8.1.1)))(eslint@9.39.3(jiti@2.6.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.4.5)
@@ -1013,8 +1013,8 @@ importers:
         specifier: ~6.0.0
         version: link:../core
       '@siemens/ix-icons':
-        specifier: ^4.0.0
-        version: 4.0.0
+        specifier: ^4.0.1
+        version: 4.0.1
       '@stencil/react-output-target':
         specifier: ^1.6.5
         version: 1.6.5(@stencil/core@4.45.2)(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
@@ -1118,7 +1118,7 @@ importers:
         version: link:../core
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@stencil/core':
         specifier: 4.45.2
         version: 4.45.2
@@ -1177,8 +1177,8 @@ importers:
         specifier: ~6.0.0
         version: link:../core
       '@siemens/ix-icons':
-        specifier: ^4.0.0
-        version: 4.0.0
+        specifier: ^4.0.1
+        version: 4.0.1
       '@stencil/vue-output-target':
         specifier: ^0.14.6
         version: 0.14.6(@stencil/core@4.45.2)(vue@3.5.44(typescript@5.8.3))
@@ -1256,8 +1256,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/angular/dist
       '@siemens/ix-icons':
-        specifier: ^4.0.0
-        version: 4.0.0
+        specifier: ^4.0.1
+        version: 4.0.1
       rxjs:
         specifier: ~7.8.0
         version: 7.8.2
@@ -1290,8 +1290,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       '@siemens/ix-icons':
-        specifier: ^4.0.0
-        version: 4.0.0
+        specifier: ^4.0.1
+        version: 4.0.1
       '@siemens/ix-react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -1382,7 +1382,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       ag-grid-angular:
         specifier: ^33.1.1
         version: 33.3.2(@angular/common@21.2.25(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))
@@ -1491,7 +1491,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       ag-grid-angular:
         specifier: ^33.1.1
         version: 33.3.2(@angular/common@21.2.25(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@21.2.25(@angular/compiler@21.2.25)(rxjs@7.8.2)(zone.js@0.15.1))
@@ -1607,7 +1607,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       vite:
         specifier: 'catalog:'
         version: 7.3.7(@types/node@26.6.6)(jiti@2.6.1)(less@4.9.0(supports-color@8.1.1))(lightningcss@1.33.0)(sass-embedded@1.105.1)(sass@1.105.1)(terser@5.51.2)(tsx@4.21.0)(yaml@2.9.1)
@@ -1680,7 +1680,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@siemens/ix-react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -1768,7 +1768,7 @@ importers:
         version: link:../../packages/core
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
@@ -1789,7 +1789,7 @@ importers:
         version: link:../../packages/echarts
       '@siemens/ix-icons':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@siemens/ix-vue':
         specifier: workspace:*
         version: link:../../packages/vue
@@ -5799,9 +5799,8 @@ packages:
   '@sideway/pinpoint@2.0.0':
     resolution: {integrity: sha512-RNiOoTPkptFtSVzQevY/yWtZwf/RxyVnPy/OcA9HBM3MlGDnBEYL5B41H0MTn0Uec8Hi+2qUtTfG2WWZBmMejQ==}
 
-  '@siemens/ix-icons@4.0.0':
-    resolution: {integrity: sha512-qoBUNTJZV28Fdlyu+cJDwl9kT2y+nsJqs1yGuXWz0ZqQ6VZpT6ppxlUJllVOmsqK0/ZTId2pz6tvhjSD9E4rvA==}
-    engines: {node: ^24.22.2, pnpm: '>=10.x.x'}
+  '@siemens/ix-icons@4.0.1':
+    resolution: {integrity: sha512-CTJf1qMvcRRGn8WWzRT4ggYUqhoSl38mEBmF3Tn+t03MW8q0To+Gc9hddaSOAERrK7QmK2d/ADSsSAeRaE3F9w==}
 
   '@sigstore/bundle@4.0.0':
     resolution: {integrity: sha512-NwCl5Y0V6Di0NexvkTqdoVfmjTaQwoLM236r89KEojGmq/jMls8S+zb7yOwAPdXvbwfKDlP+lmXgAL4vKSQT+A==}
@@ -17996,7 +17995,7 @@ snapshots:
 
   '@sideway/pinpoint@2.0.0': {}
 
-  '@siemens/ix-icons@4.0.0': {}
+  '@siemens/ix-icons@4.0.1': {}
 
   '@sigstore/bundle@4.0.0':
     dependencies:
@@ -18492,7 +18491,7 @@ snapshots:
 
   '@types/eslint@9.6.1':
     dependencies:
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
       '@types/json-schema': 7.0.15
     optional: true
 

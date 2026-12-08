@@ -51,7 +51,7 @@
     "vue-tsc": "^3.3.14"
   },
   "peerDependencies": {
-    "@siemens/ix-icons": "^4.0.0",
+    "@siemens/ix-icons": "^4.0.1",
     "vue": "^3.5.0"
   }
 }
