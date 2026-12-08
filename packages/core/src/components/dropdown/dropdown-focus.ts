@@ -285,8 +285,10 @@ export const configureKeyboardInteraction = (
      * Invoked when <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> is pressed
      * while an item has focus. Used by the roving-tabindex strategy to close the
      * dropdown and let focus move to the next element in the tab order.
+     * `origin` is the target of the key event, recorded while it was
+     * dispatched (`event.target` is retargeted once dispatch has finished).
      */
-    onTabKey?: (event: KeyboardEvent) => void;
+    onTabKey?: (event: KeyboardEvent, origin: EventTarget | null) => void;
     /**
      * Lets the owner extend the item list (e.g. an infinite year list)
      * instead of wrapping when arrow keys move past the first or last item.
@@ -482,6 +484,9 @@ export const configureKeyboardInteraction = (
   ) => {
     removePendingFocusOut?.();
 
+    // Focus moves after the keydown dispatch, so record the origin now
+    const origin = event.target;
+
     const host = getItemsHost();
     const onFocusOut = (focusEvent: FocusEvent) => {
       remove();
@@ -492,7 +497,7 @@ export const configureKeyboardInteraction = (
         (host.contains(next) || items.some((item) => item.contains(next)));
 
       if (!staysInItems) {
-        options.onTabKey?.(event);
+        options.onTabKey?.(event, origin);
       }
     };
 
@@ -545,7 +550,7 @@ export const configureKeyboardInteraction = (
     }
 
     if (event.key === 'Tab') {
-      options.onTabKey?.(event);
+      options.onTabKey?.(event, event.target);
       return;
     }
 
