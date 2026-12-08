@@ -35,7 +35,7 @@ on:
         type: boolean
         default: true
       operations_per_run:
-        description: 'Maximum GitHub API requests per branch in this run (at least 9)'
+        description: 'Maximum GitHub API requests per branch in this run (at least 8)'
         type: number
         default: 100
 
@@ -74,7 +74,7 @@ jobs:
           fi
 
       # The script is loaded from this checkout of main. The full history of all release branches
-      # is needed to find the commits that added and consumed each changeset.
+      # is needed to find the merged pull requests and Version Packages releases on each branch.
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
