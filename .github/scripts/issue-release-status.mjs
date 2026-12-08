@@ -91,6 +91,21 @@ export function parseClosingIssues(text, repoFullName) {
   return [...numbers];
 }
 
+/** `name@version` of a published package, as recorded in released markers. */
+export const releaseKey = ({ name, version }) => `${name}@${version}`;
+
+function isReleaseKey(value) {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const at = value.lastIndexOf('@');
+  return (
+    at > 0 &&
+    PACKAGE_NAME_PATTERN.test(value.slice(0, at)) &&
+    VERSION_PATTERN.test(value.slice(at + 1))
+  );
+}
+
 export function renderMarker(data) {
   return `${MARKER_PREFIX}${JSON.stringify(data)}${MARKER_SUFFIX}`;
 }
@@ -116,7 +131,9 @@ export function parseMarker(body) {
       ) ||
       !BRANCH_PATTERN.test(data.branch) ||
       !Array.isArray(data.changesets) ||
-      !data.changesets.every((id) => CHANGESET_ID_PATTERN.test(id))
+      !data.changesets.every((id) => CHANGESET_ID_PATTERN.test(id)) ||
+      (data.state === 'released' &&
+        !(Array.isArray(data.releases) && data.releases.every(isReleaseKey)))
     ) {
       return null;
     }
@@ -124,6 +141,15 @@ export function parseMarker(body) {
   } catch {
     return null;
   }
+}
+
+/** Replaces the hidden marker of a bot comment and keeps its text. */
+function replaceMarker(body, data) {
+  const start = body.indexOf(MARKER_PREFIX);
+  const end = body.indexOf(MARKER_SUFFIX, start + MARKER_PREFIX.length);
+  return `${body.slice(0, start)}${renderMarker(data)}${body.slice(
+    end + MARKER_SUFFIX.length
+  )}`;
 }
 
 /**
@@ -207,6 +233,7 @@ export function renderReleasedComment({
     state: 'released',
     branch,
     changesets: [...changesets].sort(),
+    releases: released.map(releaseKey).sort(),
   });
   return `${marker}\n🤖 Released in ${formatPackageList(
     released,
@@ -250,6 +277,10 @@ function mergePackages(releases) {
 /**
  * Plans the writes for one issue on one branch. Pure, so it can be unit tested.
  *
+ * Every published `name@version` is announced once per branch, so an issue fixed by several PRs
+ * gets one comment per release, e.g. one for 5.3.1 on an LTS branch and one for 6.0.1 on main.
+ * The pending comment keeps tracking changesets until each one is released or withdrawn.
+ *
  * @param {object} input
  * @param {string} input.branch
  * @param {string} input.repoFullName
@@ -257,16 +288,19 @@ function mergePackages(releases) {
  *   What should be pending for this issue on the branch, null if nothing.
  * @param {{changesets: string[], packages: {name: string, version: string}[]}[]} input.released
  *   Published releases on the branch that contain changes for this issue.
+ * @param {string[]} [input.unresolved] Changesets consumed from the branch whose release is not published yet.
  * @param {string[]} [input.withdrawn] Changesets removed from the branch without a release.
  * @param {{id: number, body: string}[]} input.comments Existing bot comments on the issue.
  * @param {boolean} input.hasLabel
- * @returns {({type: 'create', body: string} | {type: 'update', id: number, body: string} | {type: 'addLabel' | 'removeLabel'})[]}
+ * @returns {{ops: ({type: 'create', body: string} | {type: 'update', id: number, body: string} | {type: 'addLabel' | 'removeLabel'})[], tracked: string[]}}
+ *   The writes, in order, and the changesets the pending comment tracks afterwards.
  */
 export function planIssue({
   branch,
   repoFullName,
   pending,
   released,
+  unresolved = [],
   withdrawn = [],
   comments,
   hasLabel,
@@ -280,7 +314,7 @@ export function planIssue({
       .filter(
         ({ marker }) => marker.state === 'released' && marker.branch === branch
       )
-      .flatMap(({ marker }) => marker.changesets)
+      .flatMap(({ marker }) => marker.releases)
   );
   const pendingEntry = markers.find(
     ({ marker }) => marker.state === 'pending' && marker.branch === branch
@@ -289,63 +323,91 @@ export function planIssue({
     ({ marker }) => marker.state === 'pending' && marker.branch !== branch
   );
 
-  const newlyReleased = released.filter((release) =>
-    release.changesets.some((id) => !announced.has(id))
+  const releasedIds = new Set(
+    released.flatMap((release) => release.changesets)
   );
-  const allWithdrawn =
-    Boolean(pendingEntry) &&
-    pendingEntry.marker.changesets.every((id) => withdrawn.includes(id));
+  const withdrawnIds = new Set(withdrawn);
+  const tracked = [
+    ...new Set([
+      ...(pending?.changesets ?? []),
+      ...unresolved,
+      ...(pendingEntry?.marker.changesets ?? []).filter(
+        (id) => !releasedIds.has(id) && !withdrawnIds.has(id)
+      ),
+    ]),
+  ].sort();
+
+  // Released comments first: the pending comment may point to them.
+  for (const release of released) {
+    const packages = release.packages.filter(
+      (pkg) => !announced.has(releaseKey(pkg))
+    );
+    if (packages.length) {
+      packages.forEach((pkg) => announced.add(releaseKey(pkg)));
+      ops.push({
+        type: 'create',
+        body: renderReleasedComment({
+          branch,
+          changesets: release.changesets,
+          released: packages,
+          repoFullName,
+        }),
+      });
+    }
+  }
 
   if (pending) {
-    const body = renderPendingComment({ branch, ...pending });
+    const body = renderPendingComment({
+      branch,
+      ...pending,
+      changesets: tracked,
+    });
     if (!pendingEntry) {
       ops.push({ type: 'create', body });
     } else if (pendingEntry.comment.body !== body) {
       ops.push({ type: 'update', id: pendingEntry.comment.id, body });
     }
-  } else if (pendingEntry && newlyReleased.length) {
+  } else if (pendingEntry && tracked.length) {
+    const marker = { ...pendingEntry.marker, changesets: tracked };
+    if (
+      JSON.stringify(pendingEntry.marker.changesets) !== JSON.stringify(tracked)
+    ) {
+      ops.push({
+        type: 'update',
+        id: pendingEntry.comment.id,
+        body: replaceMarker(pendingEntry.comment.body, marker),
+      });
+    }
+  } else if (pendingEntry) {
+    const ids = pendingEntry.marker.changesets;
+    const releasedPackages = mergePackages(
+      released.filter((release) =>
+        release.changesets.some((id) => ids.includes(id))
+      )
+    );
     ops.push({
       type: 'update',
       id: pendingEntry.comment.id,
-      body: renderSupersededComment({
-        branch,
-        changesets: pendingEntry.marker.changesets,
-        released: mergePackages(newlyReleased),
-      }),
-    });
-  } else if (allWithdrawn) {
-    ops.push({
-      type: 'update',
-      id: pendingEntry.comment.id,
-      body: renderWithdrawnComment({
-        branch,
-        changesets: pendingEntry.marker.changesets,
-      }),
-    });
-  }
-
-  for (const release of newlyReleased) {
-    ops.push({
-      type: 'create',
-      body: renderReleasedComment({
-        branch,
-        changesets: release.changesets,
-        released: release.packages,
-        repoFullName,
-      }),
+      body: releasedPackages.length
+        ? renderSupersededComment({
+            branch,
+            changesets: ids,
+            released: releasedPackages,
+          })
+        : renderWithdrawnComment({ branch, changesets: ids }),
     });
   }
 
   const stillPending =
     Boolean(pending) ||
     otherBranchPending ||
-    (Boolean(pendingEntry) && !newlyReleased.length && !allWithdrawn);
+    (Boolean(pendingEntry) && tracked.length > 0);
   if (stillPending && !hasLabel) {
     ops.push({ type: 'addLabel' });
   } else if (!stillPending && hasLabel) {
     ops.push({ type: 'removeLabel' });
   }
-  return ops;
+  return { ops, tracked };
 }
 
 /** Smallest budget that can still resolve one commit and update one issue. */
@@ -434,7 +496,13 @@ export function parseCache(text, branch) {
 }
 
 /** Stable hash of everything an issue is told about this branch; unchanged input means no work. */
-export function issueFingerprint({ branch, pending, released, withdrawn }) {
+export function issueFingerprint({
+  branch,
+  pending,
+  released,
+  unresolved = [],
+  withdrawn,
+}) {
   const input = {
     branch,
     pending: pending && {
@@ -449,6 +517,7 @@ export function issueFingerprint({ branch, pending, released, withdrawn }) {
         packages: release.packages,
       }))
       .sort((a, b) => a.changesets[0].localeCompare(b.changesets[0])),
+    unresolved: [...unresolved].sort(),
     withdrawn: [...withdrawn].sort(),
   };
   return createHash('sha256').update(JSON.stringify(input)).digest('hex');
@@ -882,17 +951,21 @@ export async function run({
       }
 
       const released = new Map();
+      const unresolved = [];
       const withdrawn = [];
       for (const id of item.released) {
         const release = await resolveRelease(id);
-        if (release?.status === 'withdrawn') {
+        if (!release) {
+          unresolved.push(id);
+        } else if (release.status === 'withdrawn') {
           withdrawn.push(id);
-        } else if (release) {
+        } else {
           const group = released.get(release.commit) ?? {
             changesets: [],
-            packages: release.packages,
+            packages: [],
           };
           group.changesets.push(id);
+          group.packages = mergePackages([group, release]);
           released.set(release.commit, group);
         }
       }
@@ -913,6 +986,7 @@ export async function run({
         branch,
         pending,
         released: [...released.values()],
+        unresolved,
         withdrawn,
       });
       if (cache.issues[number]?.fingerprint === fingerprint) {
@@ -944,29 +1018,20 @@ export async function run({
       }
 
       const comments = await botComments(number);
-      const ops = planIssue({
+      const { ops, tracked } = planIssue({
         branch,
         repoFullName,
         pending,
         released: [...released.values()],
+        unresolved,
         withdrawn,
         comments,
         hasLabel: issue.labels.some(
           (label) => (typeof label === 'string' ? label : label.name) === LABEL
         ),
       });
-      const pendingComment = comments.find((comment) => {
-        const marker = parseMarker(comment.body);
-        return marker.state === 'pending' && marker.branch === branch;
-      });
-      const pendingAfter = pending
-        ? [...pending.changesets].sort()
-        : pendingComment &&
-          !ops.some((op) => op.type === 'update' && op.id === pendingComment.id)
-        ? parseMarker(pendingComment.body).changesets
-        : [];
       if (!ops.length) {
-        remember(pendingAfter);
+        remember(tracked);
         continue;
       }
       updated++;
@@ -1012,7 +1077,7 @@ export async function run({
           });
         }
       }
-      remember(pendingAfter);
+      remember(tracked);
     }
 
     // Keep the cache small: only what this branch can still need.

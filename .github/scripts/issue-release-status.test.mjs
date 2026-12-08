@@ -125,7 +125,7 @@ describe('planIssue', () => {
   const pendingBody = renderPendingComment({ branch: 'main', ...pending });
 
   it('creates the pending comment and label on first sight', () => {
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending,
@@ -143,7 +143,7 @@ describe('planIssue', () => {
   });
 
   it('does nothing when the pending comment is up to date', () => {
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending,
@@ -155,7 +155,7 @@ describe('planIssue', () => {
   });
 
   it('edits the pending comment in place when the predicted version changes', () => {
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending: {
@@ -173,7 +173,7 @@ describe('planIssue', () => {
   });
 
   it('announces the release, supersedes the pending comment and removes the label', () => {
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending: null,
@@ -188,11 +188,11 @@ describe('planIssue', () => {
     });
     assert.deepEqual(
       ops.map((op) => op.type),
-      ['update', 'create', 'removeLabel']
+      ['create', 'update', 'removeLabel']
     );
-    assert.equal(parseMarker(ops[0].body).state, 'superseded');
+    assert.equal(parseMarker(ops[1].body).state, 'superseded');
     assert.match(
-      ops[1].body,
+      ops[0].body,
       /Released in \*\*`@siemens\/ix@6\.1\.0`\*\* \(\[release notes\]\(https:\/\/github\.com\/siemens\/ix\/releases\/tag\/%40siemens%2Fix%406\.1\.0\)\)/
     );
   });
@@ -204,7 +204,7 @@ describe('planIssue', () => {
         packages: [{ name: '@siemens/ix', version: '6.1.0' }],
       },
     ];
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending: null,
@@ -230,7 +230,7 @@ describe('planIssue', () => {
       branch: 'release-5.3.0',
       ...pending,
     });
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending: null,
@@ -248,12 +248,12 @@ describe('planIssue', () => {
     });
     assert.deepEqual(
       ops.map((op) => op.type),
-      ['update', 'create']
+      ['create', 'update']
     );
   });
 
   it('waits while a consumed changeset is not published yet', () => {
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending: null,
@@ -264,8 +264,119 @@ describe('planIssue', () => {
     assert.deepEqual(ops, []);
   });
 
+  const releasedComment = (changesets, packages, branch = 'main') => ({
+    id: 2,
+    body: renderReleasedComment({
+      branch,
+      changesets,
+      released: packages,
+      repoFullName,
+    }),
+  });
+  const ix = (version) => ({ name: '@siemens/ix', version });
+
+  it('announces a version once even when its changesets are found in separate runs', () => {
+    const { ops } = planIssue({
+      branch: 'main',
+      repoFullName,
+      pending: null,
+      released: [{ changesets: ['fix-a', 'fix-b'], packages: [ix('6.0.1')] }],
+      comments: [releasedComment(['fix-a'], [ix('6.0.1')])],
+      hasLabel: false,
+    });
+    assert.deepEqual(ops, []);
+  });
+
+  it('announces only the packages of a release that are not announced yet', () => {
+    const aggrid = { name: '@siemens/ix-aggrid', version: '6.0.1' };
+    const { ops } = planIssue({
+      branch: 'main',
+      repoFullName,
+      pending: null,
+      released: [
+        { changesets: ['fix-a', 'fix-b'], packages: [aggrid, ix('6.0.1')] },
+      ],
+      comments: [releasedComment(['fix-a'], [ix('6.0.1')])],
+      hasLabel: false,
+    });
+    assert.equal(ops.length, 1);
+    assert.deepEqual(parseMarker(ops[0].body).releases, [
+      '@siemens/ix-aggrid@6.0.1',
+    ]);
+  });
+
+  it('announces each version of an issue fixed in several releases', () => {
+    const lts = planIssue({
+      branch: 'release-5.3.0',
+      repoFullName,
+      pending: null,
+      released: [{ changesets: ['fix-lts'], packages: [ix('5.3.1')] }],
+      comments: [releasedComment(['fix-a'], [ix('6.0.1')])],
+      hasLabel: false,
+    });
+    assert.deepEqual(
+      lts.ops.map((op) => op.type),
+      ['create']
+    );
+    const followUp = planIssue({
+      branch: 'main',
+      repoFullName,
+      pending: null,
+      released: [
+        { changesets: ['fix-a'], packages: [ix('6.0.1')] },
+        { changesets: ['fix-b'], packages: [ix('6.0.2')] },
+      ],
+      comments: [releasedComment(['fix-a'], [ix('6.0.1')])],
+      hasLabel: false,
+    });
+    assert.deepEqual(
+      followUp.ops.map((op) => parseMarker(op.body).releases),
+      [['@siemens/ix@6.0.2']]
+    );
+  });
+
+  it('keeps tracking a consumed changeset until its release is published', () => {
+    const both = renderPendingComment({
+      branch: 'main',
+      ...pending,
+      changesets: ['fix-a', 'fix-b'],
+    });
+    const stillPending = planIssue({
+      branch: 'main',
+      repoFullName,
+      pending,
+      released: [],
+      unresolved: ['fix-b'],
+      comments: [{ id: 1, body: both }],
+      hasLabel: true,
+    });
+    assert.deepEqual(stillPending.ops, []);
+    assert.deepEqual(stillPending.tracked, ['fix-a', 'fix-b']);
+
+    const partlyReleased = planIssue({
+      branch: 'main',
+      repoFullName,
+      pending: null,
+      released: [{ changesets: ['fix-a'], packages: [ix('6.0.1')] }],
+      unresolved: ['fix-b'],
+      comments: [{ id: 1, body: both }],
+      hasLabel: true,
+    });
+    assert.deepEqual(
+      partlyReleased.ops.map((op) => op.type),
+      ['create', 'update']
+    );
+    assert.deepEqual(parseMarker(partlyReleased.ops[1].body), {
+      v: 1,
+      state: 'pending',
+      branch: 'main',
+      changesets: ['fix-b'],
+    });
+    assert.deepEqual(partlyReleased.tracked, ['fix-b']);
+  });
+
   it('marks the pending comment as withdrawn when the change was reverted', () => {
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending: null,
@@ -282,7 +393,7 @@ describe('planIssue', () => {
   });
 
   it('announces a release for an issue that never got a pending comment', () => {
-    const ops = planIssue({
+    const { ops } = planIssue({
       branch: 'main',
       repoFullName,
       pending: null,
@@ -592,6 +703,23 @@ describe('run', () => {
     write('.changeset/config.json', JSON.stringify({ fixed: [] }));
     setVersion('6.0.0');
     commit('initial');
+  });
+
+  it('announces the release after the Version Packages merge', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 'fix-a', 101, [1]);
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+    assert.ok(fake.issue(1).labels.has('Status: Pending release'));
+
+    release(fake, '6.0.1', ['fix-a']);
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
+    assert.equal(fake.issue(1).labels.size, 0);
+
+    fake.state.writes = [];
+    await runOnce(fake);
+    assert.deepEqual(fake.state.writes, []);
   });
 
   it('never exceeds the request budget and continues in the next run', async () => {
