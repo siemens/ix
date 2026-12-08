@@ -476,7 +476,12 @@ regressionTest(
       </ix-application>
     `);
 
-    const getClicks = await recordClicks(page.locator('ix-menu-item'));
+    const menuItem = page.locator('ix-menu-item');
+    // Before hydration the item has no keydown handler, so the test would
+    // pass without exercising it
+    await expect(menuItem).toHaveAttribute('hydrated');
+
+    const getClicks = await recordClicks(menuItem);
     const field = page.getByRole('textbox', { name: 'Search' });
     // Focus without clicking: a click would follow the surrounding link
     await field.focus();

@@ -1174,6 +1174,41 @@ regressionTest.describe('A11y', () => {
   });
 
   regressionTest(
+    'Tab moves between text fields nested in a roving item and closes once it leaves the dropdown',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-button id="trigger">Open</ix-button>
+        <ix-dropdown trigger="trigger" navigation-mode="roving-tabindex">
+          <ix-dropdown-item label="Range">
+            <input aria-label="From" />
+            <input aria-label="To" />
+          </ix-dropdown-item>
+          <ix-dropdown-item label="Item 2"></ix-dropdown-item>
+        </ix-dropdown>
+        <button id="after">After</button>
+      `);
+      const dropdown = page.locator('ix-dropdown');
+      await expect(page.locator('#trigger')).toHaveAttribute('hydrated');
+      await expect(dropdown).toHaveAttribute('hydrated');
+
+      await page.locator('#trigger').focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('ix-dropdown-item').first()).toBeFocused();
+
+      await page.getByRole('textbox', { name: 'From' }).focus();
+      await page.keyboard.press('Tab');
+
+      await expect(page.getByRole('textbox', { name: 'To' })).toBeFocused();
+      await expect(dropdown).toHaveClass(/show/);
+
+      await page.keyboard.press('Tab');
+
+      await expect(dropdown).not.toHaveClass(/show/);
+      await expect(page.locator('#after')).toBeFocused();
+    }
+  );
+
+  regressionTest(
     'Tab continues within the shadow root of the trigger',
     async ({ mount, page }) => {
       await mount(html`

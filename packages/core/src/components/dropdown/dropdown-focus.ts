@@ -469,6 +469,47 @@ export const configureKeyboardInteraction = (
     return items;
   };
 
+  let removePendingFocusOut: (() => void) | undefined;
+
+  /**
+   * Tab moves natively between controls nested in items. Only once focus
+   * leaves the items, Tab is handled like Tab on an item (e.g. closing the
+   * dropdown).
+   */
+  const handleTabWhenFocusLeaves = (
+    event: KeyboardEvent,
+    items: HTMLElement[]
+  ) => {
+    removePendingFocusOut?.();
+
+    const host = getItemsHost();
+    const onFocusOut = (focusEvent: FocusEvent) => {
+      remove();
+
+      const next = focusEvent.relatedTarget;
+      const staysInItems =
+        next instanceof Node &&
+        (host.contains(next) || items.some((item) => item.contains(next)));
+
+      if (!staysInItems) {
+        options.onTabKey?.(event);
+      }
+    };
+
+    const remove = () => {
+      host.removeEventListener('focusout', onFocusOut);
+      if (removePendingFocusOut === remove) {
+        removePendingFocusOut = undefined;
+      }
+    };
+
+    host.addEventListener('focusout', onFocusOut);
+    removePendingFocusOut = remove;
+    // Tab moves focus synchronously after the keydown. If the control kept
+    // focus (e.g. it handles Tab itself), nothing is left to wait for.
+    requestAnimationFrameNoNgZone(remove);
+  };
+
   const callback = async (event: KeyboardEvent) => {
     const items = collectItems();
 
@@ -480,6 +521,9 @@ export const configureKeyboardInteraction = (
         items.includes(target as HTMLElement)
       );
     if (eventItem && isEventFromSlottedContent(event, eventItem)) {
+      if (event.key === 'Tab') {
+        handleTabWhenFocusLeaves(event, items);
+      }
       return;
     }
 
@@ -607,6 +651,7 @@ export const configureKeyboardInteraction = (
   listenerTarget.addEventListener('keydown', callback, options.useCapture);
   return () => {
     disposed = true;
+    removePendingFocusOut?.();
     if (boundaryPending) {
       setBoundaryPending(false);
     }
