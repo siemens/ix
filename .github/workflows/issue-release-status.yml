@@ -100,7 +100,8 @@ jobs:
       - name: Update issues
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          retries: 3
+          # No client retries: they would bypass the request budget. The next hourly run retries.
+          retries: 0
           script: |
             const { run } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/issue-release-status.mjs`);
             await run({
