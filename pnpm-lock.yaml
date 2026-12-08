@@ -701,7 +701,7 @@ importers:
   packages/angular:
     dependencies:
       '@siemens/ix':
-        specifier: ~6.0.0
+        specifier: ~6.1.0
         version: link:../core
       '@siemens/ix-icons':
         specifier: ^4.0.0
@@ -1010,7 +1010,7 @@ importers:
   packages/react:
     dependencies:
       '@siemens/ix':
-        specifier: ~6.0.0
+        specifier: ~6.1.0
         version: link:../core
       '@siemens/ix-icons':
         specifier: ^4.0.0
@@ -1174,7 +1174,7 @@ importers:
   packages/vue:
     dependencies:
       '@siemens/ix':
-        specifier: ~6.0.0
+        specifier: ~6.1.0
         version: link:../core
       '@siemens/ix-icons':
         specifier: ^4.0.0
@@ -18491,7 +18491,7 @@ snapshots:
 
   '@types/eslint@9.6.1':
     dependencies:
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
       '@types/json-schema': 7.0.15
     optional: true
 
