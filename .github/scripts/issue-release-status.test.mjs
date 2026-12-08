@@ -6,7 +6,13 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
@@ -669,9 +675,15 @@ describe('run', () => {
     fake,
     prNumber,
     issues,
-    { sidebar = [], keyword = 'Closes' } = {}
+    { sidebar = [], keyword = 'Closes', changeset = true } = {}
   ) => {
     write(`src/fix-${prNumber}.ts`, `export const fix = ${prNumber};`);
+    if (changeset) {
+      write(
+        `.changeset/fix-${prNumber}.md`,
+        `---\n'@siemens/ix': patch\n---\n\nFix ${prNumber}`
+      );
+    }
     const sha = commit(`fix (#${prNumber})`);
     fake.state.prs.set(sha, {
       number: prNumber,
@@ -682,6 +694,11 @@ describe('run', () => {
     return sha;
   };
   const release = (fake, version) => {
+    for (const file of readdirSync(join(directory, '.changeset'))) {
+      if (file.endsWith('.md')) {
+        rmSync(join(directory, '.changeset', file));
+      }
+    }
     setVersion(version);
     commit(`Version Packages ${version}`);
     fake.state.releases.add(`@siemens/ix@${version}`);
@@ -766,6 +783,15 @@ describe('run', () => {
     mergeFix(fake, 101, [], { sidebar });
     await runOnce(fake, { operationsPerRun: 2000 });
     assert.deepEqual(commentStates(fake, 120), ['pending']);
+  });
+
+  it('ignores pull requests without a changeset', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1], { changeset: false });
+    mergeFix(fake, 102, [2]);
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), []);
+    assert.deepEqual(commentStates(fake, 2), ['pending']);
   });
 
   it('ignores pull requests merged into another branch', async () => {

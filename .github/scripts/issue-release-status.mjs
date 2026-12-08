@@ -8,8 +8,8 @@
  * Tells issue authors in which version the change for their issue ships.
  *
  * Source of truth are the merged pull requests on a release branch and the issues they close
- * (closing keyword in the description or a link in the "Development" sidebar). No changeset is
- * needed for the notification.
+ * (closing keyword in the description or a link in the "Development" sidebar) that add a
+ * changeset. Changes without a changeset are not released and never notify issues.
  * - A release is a first-parent commit that changes the version of a published package, i.e. a
  *   Version Packages merge. Every pull request merged after the previous release belongs to it.
  * - A pull request merged after the latest release is pending: its issues get a comment with the
@@ -601,6 +601,22 @@ function bumpedVersions(from, to) {
   return versions;
 }
 
+/** Whether a first-parent commit (squash or merge of a PR) adds a changeset. */
+function addsChangeset(sha) {
+  return Boolean(
+    gitOrNull([
+      'diff',
+      '--name-only',
+      '--diff-filter=A',
+      `${sha}^1`,
+      sha,
+      '--',
+      ':(glob).changeset/*.md',
+      ':(exclude).changeset/README.md',
+    ])
+  );
+}
+
 function readFixedGroups(ref) {
   try {
     const config = JSON.parse(git(['show', `${ref}:.changeset/config.json`]));
@@ -881,6 +897,10 @@ async function updateBranch({
         usedShas.add(commit.sha);
         if (!prCache.has(commit.sha) && Object.hasOwn(cache.prs, commit.sha)) {
           prCache.set(commit.sha, cache.prs[commit.sha]);
+        }
+        if (!prCache.has(commit.sha) && !addsChangeset(commit.sha)) {
+          // Only changes with a changeset are released, so others never notify issues.
+          prCache.set(commit.sha, null);
         }
         if (!prCache.has(commit.sha)) {
           missing.push(commit);
