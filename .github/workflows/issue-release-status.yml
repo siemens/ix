@@ -35,7 +35,7 @@ on:
         type: boolean
         default: true
       operations_per_run:
-        description: 'Maximum GitHub API requests per branch in this run (at least 8)'
+        description: 'Maximum GitHub API requests per branch in this run (at least 11)'
         type: number
         default: 100
 
@@ -73,8 +73,9 @@ jobs:
             exit 1
           fi
 
-      # The script is loaded from this checkout of main. The full history of all release branches
-      # is needed to find the merged pull requests and Version Packages releases on each branch.
+      # The script is loaded from this checkout of main. Each release is read from the changelogs a
+      # Version Packages PR (changeset-release/<branch>) adds, so those branches and the full history
+      # of all release branches are fetched. Tags are checked later with `git ls-remote`.
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -93,7 +94,7 @@ jobs:
         uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           path: ${{ env.CACHE_FILE }}
-          key: issue-release-status-v1-${{ github.run_id }}
+          key: issue-release-status-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: issue-release-status-v1-
 
       - name: Update issues
@@ -118,4 +119,4 @@ jobs:
         uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           path: ${{ env.CACHE_FILE }}
-          key: issue-release-status-v1-${{ hashFiles(env.CACHE_FILE) }}
+          key: issue-release-status-v1-${{ github.run_id }}-${{ github.run_attempt }}
