@@ -108,17 +108,3 @@ jobs:
         with:
           publish: ${{ steps.publish-command.outputs.command }}
           version: pnpm ci:version
-
-  # Comments on issues closed by the released or pending changes, see issue-release-status.yml.
-  # Runs after the release job, so the Version Packages branch and the GitHub releases exist.
-  issue-release-status:
-    if: ${{ github.repository == 'siemens/ix' }}
-    name: Issue release status
-    needs: release
-    permissions:
-      contents: read
-      issues: write
-      pull-requests: read
-    uses: ./.github/workflows/issue-release-status.yml
-    with:
-      branch: ${{ github.ref_name }}

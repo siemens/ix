@@ -16,6 +16,7 @@ import {
   createBudget,
   displayPackages,
   issueFingerprint,
+  listActiveBranches,
   parseCache,
   parseChangesetPackages,
   parseClosingIssues,
@@ -421,33 +422,39 @@ describe('parseCache', () => {
     const cache = parseCache(
       JSON.stringify({
         v: 1,
-        branch: 'main',
-        prs: {
-          [sha]: { number: 10, issues: [1, 2] },
-          'not-a-sha': { number: 11, issues: [3] },
-          ['c'.repeat(40)]: { number: 12, issues: ['$(rm -rf)'] },
+        branches: {
+          main: {
+            prs: {
+              [sha]: { number: 10, issues: [1, 2] },
+              'not-a-sha': { number: 11, issues: [3] },
+              ['c'.repeat(40)]: { number: 12, issues: ['$(rm -rf)'] },
+            },
+            issues: {
+              5: { fingerprint, pending: ['fix-a'] },
+              6: { fingerprint: null, pending: [] },
+              7: { fingerprint: 'evil', pending: [] },
+              8: { fingerprint, pending: ['../x'] },
+            },
+          },
+          'release-5.3.0': { prs: 'evil' },
+          'feature/x': { prs: {}, issues: {} },
         },
-        issues: {
-          5: { fingerprint, pending: ['fix-a'] },
-          6: { fingerprint: null, pending: [] },
-          7: { fingerprint: 'evil', pending: [] },
-          8: { fingerprint, pending: ['../x'] },
-        },
-      }),
-      'main'
+      })
     );
-    assert.deepEqual(cache.prs, { [sha]: { number: 10, issues: [1, 2] } });
-    assert.deepEqual(Object.keys(cache.issues), ['5', '6']);
+    assert.deepEqual(Object.keys(cache.branches), ['main', 'release-5.3.0']);
+    assert.deepEqual(cache.branches.main.prs, {
+      [sha]: { number: 10, issues: [1, 2] },
+    });
+    assert.deepEqual(Object.keys(cache.branches.main.issues), ['5', '6']);
+    assert.deepEqual(cache.branches['release-5.3.0'], { prs: {}, issues: {} });
   });
 
-  it('starts empty for invalid JSON or another branch', () => {
-    const empty = { v: 1, branch: 'main', prs: {}, issues: {} };
-    assert.deepEqual(parseCache('{', 'main'), empty);
+  it('starts empty for invalid JSON or another format', () => {
+    const empty = { v: 1, branches: {} };
+    assert.deepEqual(parseCache('{'), empty);
+    assert.deepEqual(parseCache(JSON.stringify({ v: 2, branches: {} })), empty);
     assert.deepEqual(
-      parseCache(
-        JSON.stringify({ v: 1, branch: 'release-5.3.0', prs: {}, issues: {} }),
-        'main'
-      ),
+      parseCache(JSON.stringify({ v: 1, branches: null })),
       empty
     );
   });
@@ -643,11 +650,12 @@ describe('run', () => {
       'packages/core/package.json',
       JSON.stringify({ name: '@siemens/ix', version })
     );
-  /** Commits on main and moves origin/main, returns the commit sha. */
+  const currentBranch = () => git('rev-parse', '--abbrev-ref', 'HEAD');
+  /** Commits on the current branch and moves its origin ref, returns the commit sha. */
   const commit = (message) => {
     git('add', '-A');
     git('commit', '-q', '--allow-empty', '-m', message);
-    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('update-ref', `refs/remotes/origin/${currentBranch()}`, 'HEAD');
     return git('rev-parse', 'HEAD');
   };
   /** Merges a PR with one changeset that closes the given issues. */
@@ -656,7 +664,7 @@ describe('run', () => {
     const sha = commit(`fix ${id}`);
     fake.state.prs.set(sha, {
       number: prNumber,
-      base: 'main',
+      base: currentBranch(),
       body: issues.map((number) => `Closes #${number}`).join('\n'),
     });
   };
@@ -672,7 +680,7 @@ describe('run', () => {
       github: fake.github,
       context: { repo: { owner: 'siemens', repo: 'ix' } },
       core: { info: () => {}, notice: (text) => notices.push(text) },
-      branch: 'main',
+      branches: ['main'],
       dryRun: false,
       operationsPerRun: 100,
       cachePath,
@@ -720,6 +728,59 @@ describe('run', () => {
     fake.state.writes = [];
     await runOnce(fake);
     assert.deepEqual(fake.state.writes, []);
+  });
+
+  /** An LTS branch from the initial commit, its last commit made at the given time. */
+  const ltsBranch = (branch, version, date = new Date()) => {
+    git('checkout', '-q', '-b', branch);
+    git('reset', '-q', '--hard', git('rev-list', '--max-parents=0', 'HEAD'));
+    setVersion(version);
+    git('add', '-A');
+    execFileSync('git', ['commit', '-q', '-m', `start ${branch}`], {
+      cwd: directory,
+      env: { ...process.env, GIT_COMMITTER_DATE: date.toISOString() },
+    });
+    git('update-ref', `refs/remotes/origin/${branch}`, 'HEAD');
+  };
+
+  it('lists main and the LTS branches with recent commits', () => {
+    const old = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+    ltsBranch('release-5.2.2', '5.2.2', old);
+    ltsBranch('release-5.3.0', '5.3.0');
+    git('update-ref', 'refs/remotes/origin/changeset-release/main', 'HEAD');
+    git('update-ref', 'refs/remotes/origin/release-registry/x', 'HEAD');
+    assert.deepEqual(listActiveBranches(), ['main', 'release-5.3.0']);
+  });
+
+  it('announces a fix released on main and on an LTS branch separately', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 'fix-main', 101, [1]);
+    ltsBranch('release-5.3.0', '5.3.1');
+    mergeFix(fake, 'fix-lts', 102, [1]);
+    await runOnce(fake, { branches: undefined });
+    assert.deepEqual(commentStates(fake, 1), ['pending', 'pending']);
+
+    release(fake, '5.3.2', ['fix-lts']);
+    await runOnce(fake, { branches: undefined });
+    assert.deepEqual(commentStates(fake, 1), [
+      'pending',
+      'superseded',
+      'released',
+    ]);
+    assert.ok(fake.issue(1).labels.has('Status: Pending release'));
+
+    git('checkout', '-q', 'main');
+    release(fake, '6.0.1', ['fix-main']);
+    await runOnce(fake, { branches: undefined });
+    assert.deepEqual(commentStates(fake, 1), [
+      'superseded',
+      'superseded',
+      'released',
+      'released',
+    ]);
+    assert.match(fake.issue(1).comments[2].body, /5\.3\.2/);
+    assert.match(fake.issue(1).comments[3].body, /6\.0\.1/);
+    assert.equal(fake.issue(1).labels.size, 0);
   });
 
   it('never exceeds the request budget and continues in the next run', async () => {

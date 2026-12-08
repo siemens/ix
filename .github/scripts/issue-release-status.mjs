@@ -48,6 +48,8 @@ const FINGERPRINT_PATTERN = /^[0-9a-f]{64}$/;
 const RESOLVE_COST = 2;
 /** Upper bound of requests to update one issue (read, comments, 2 comment writes, label, label setup). */
 const ISSUE_COST = 7;
+/** LTS branches without a commit for this long are no longer checked. */
+const ACTIVE_BRANCH_DAYS = 30;
 const CLOSING_KEYWORD_PATTERN =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:([A-Za-z0-9-]+\/[A-Za-z0-9._-]+))?#(\d+)\b/gi;
 
@@ -455,18 +457,28 @@ const isIssueNumber = (value) => Number.isInteger(value) && value > 0;
  * Reads the Actions cache file. The content is validated strictly and anything unexpected is
  * dropped, the cache only saves requests and is never trusted for more than that.
  */
-export function parseCache(text, branch) {
-  const cache = { v: 1, branch, prs: {}, issues: {} };
+export function parseCache(text) {
+  const cache = { v: 1, branches: {} };
   let data;
   try {
     data = JSON.parse(text);
   } catch {
     return cache;
   }
-  if (data?.v !== 1 || data.branch !== branch) {
+  if (data?.v !== 1 || typeof data.branches !== 'object' || !data.branches) {
     return cache;
   }
-  for (const [sha, pr] of Object.entries(data.prs ?? {})) {
+  for (const [branch, entry] of Object.entries(data.branches)) {
+    if (BRANCH_PATTERN.test(branch)) {
+      cache.branches[branch] = parseBranchCache(entry);
+    }
+  }
+  return cache;
+}
+
+function parseBranchCache(data) {
+  const cache = { prs: {}, issues: {} };
+  for (const [sha, pr] of Object.entries(data?.prs ?? {})) {
     if (
       SHA_PATTERN.test(sha) &&
       isIssueNumber(pr?.number) &&
@@ -476,7 +488,7 @@ export function parseCache(text, branch) {
       cache.prs[sha] = { number: pr.number, issues: [...pr.issues] };
     }
   }
-  for (const [number, record] of Object.entries(data.issues ?? {})) {
+  for (const [number, record] of Object.entries(data?.issues ?? {})) {
     if (
       /^[1-9]\d*$/.test(number) &&
       (record?.fingerprint === null ||
@@ -631,13 +643,13 @@ export async function run({
   github,
   context,
   core,
-  branch,
+  branches,
   dryRun,
   operationsPerRun,
   cachePath,
   writeDelayMs = 1000,
+  now = Date.now(),
 }) {
-  assertBranch(branch);
   if (
     !Number.isInteger(operationsPerRun) ||
     operationsPerRun < MIN_OPERATIONS_PER_RUN
@@ -646,15 +658,92 @@ export async function run({
       `operationsPerRun must be an integer of at least ${MIN_OPERATIONS_PER_RUN}`
     );
   }
-  const budget = createBudget(operationsPerRun);
-  useBudget(github, budget);
+  const targets = branches ?? listActiveBranches(now);
+  targets.forEach(assertBranch);
   let cacheText = '';
   try {
     cacheText = cachePath ? readFileSync(cachePath, 'utf8') : '';
   } catch {
     // No cache yet.
   }
-  const cache = parseCache(cacheText, branch);
+  const cache = parseCache(cacheText);
+  if (!branches) {
+    for (const branch of Object.keys(cache.branches)) {
+      if (!targets.includes(branch)) {
+        delete cache.branches[branch];
+      }
+    }
+  }
+  // One branch after the other: the label is shared by all branches, so concurrent updates of one
+  // issue could leave it behind. A failing branch does not stop the others.
+  const failures = [];
+  try {
+    for (const branch of targets) {
+      cache.branches[branch] ??= { prs: {}, issues: {} };
+      try {
+        await updateBranch({
+          github,
+          context,
+          core,
+          branch,
+          dryRun,
+          operationsPerRun,
+          cache: cache.branches[branch],
+          writeDelayMs,
+        });
+      } catch (error) {
+        core.error(`${branch}: ${error.message}`);
+        failures.push(error);
+      }
+    }
+  } finally {
+    if (cachePath && !dryRun) {
+      writeFileSync(cachePath, JSON.stringify(cache));
+    }
+  }
+  if (failures.length) {
+    throw failures[0];
+  }
+}
+
+/**
+ * main and the LTS branches that received a commit in the last ACTIVE_BRANCH_DAYS days. Reads the
+ * remote-tracking refs, the workflow fetches them beforehand.
+ */
+export function listActiveBranches(now = Date.now()) {
+  const since = now / 1000 - ACTIVE_BRANCH_DAYS * 24 * 60 * 60;
+  const active = (
+    gitOrNull([
+      'for-each-ref',
+      '--format=%(committerdate:unix) %(refname:strip=3)',
+      'refs/remotes/origin/',
+    ]) ?? ''
+  )
+    .split('\n')
+    .map((line) => line.split(' '))
+    .filter(
+      ([date, branch]) =>
+        branch !== 'main' &&
+        BRANCH_PATTERN.test(branch ?? '') &&
+        Number(date) >= since
+    )
+    .map(([, branch]) => branch)
+    .sort();
+  return ['main', ...active];
+}
+
+async function updateBranch({
+  github,
+  context,
+  core,
+  branch,
+  dryRun,
+  operationsPerRun,
+  cache,
+  writeDelayMs,
+}) {
+  const budget = createBudget(operationsPerRun);
+  useBudget(github, budget);
   let incomplete = false;
   try {
     await update();
@@ -665,19 +754,15 @@ export async function run({
       throw error;
     }
     incomplete = true;
-  } finally {
-    if (cachePath && !dryRun) {
-      writeFileSync(cachePath, JSON.stringify(cache));
-    }
   }
   core.info(
-    `${dryRun ? '[dry run] ' : ''}Used ${
+    `${dryRun ? '[dry run] ' : ''}${branch}: used ${
       budget.used
     } of ${operationsPerRun} API requests.`
   );
   if (incomplete) {
     core.notice(
-      `Reached the limit of ${operationsPerRun} API requests; the next run continues.`
+      `${branch}: reached the limit of ${operationsPerRun} API requests; the next run continues.`
     );
   }
 
