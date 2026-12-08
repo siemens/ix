@@ -404,11 +404,10 @@ function getUrlHash(page: Page) {
 
 async function focusMenuItem(page: Page, name: string) {
   const item = page.getByRole('menuitem', { name, exact: true });
-  const menuItem = page.locator('ix-menu-item').filter({ has: item });
 
   // ix-menu sets the item position while initializing its roving tabindex;
   // focusing before that can be dropped.
-  await expect(menuItem).toHaveAttribute('aria-posinset');
+  await expect(item).toHaveAttribute('aria-posinset');
   await item.focus();
   await expect(item).toBeFocused();
   // ix-menu moves the roving tabindex to the focused item
