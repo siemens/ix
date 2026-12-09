@@ -1,5 +1,12 @@
 # @siemens/ix-angular
 
+## 6.1.0
+
+### Patch Changes
+
+- Updated dependencies [[`18e4408`](https://github.com/siemens/ix/commit/18e44082079c968fd0c6871bb5f6796449366fe2), [`3959eed`](https://github.com/siemens/ix/commit/3959eed659729a4bdf2a8145eb8fcb56ca58aeef), [`abcde8f`](https://github.com/siemens/ix/commit/abcde8f3d25b17e59cdf934517ee15c058ba52b7), [`9d38399`](https://github.com/siemens/ix/commit/9d38399e396e6eca174ea5cb00cfa41099fde9f4), [`aa3e7ec`](https://github.com/siemens/ix/commit/aa3e7ec760f4cd9510a165e485f325bb8defef8d), [`0a24ef5`](https://github.com/siemens/ix/commit/0a24ef55f6868bac37beda816a161b9c5a9e8e40), [`9d76027`](https://github.com/siemens/ix/commit/9d7602746080b5968914d21e550e2713972c6c71), [`18aa5c3`](https://github.com/siemens/ix/commit/18aa5c3a3a0db47b85586132c77ea00c181cfe9b), [`10ed590`](https://github.com/siemens/ix/commit/10ed590ae970e6ac4791343d8d67e1e153c7d99b), [`32de485`](https://github.com/siemens/ix/commit/32de485947b794a58c28351a787252f5decb01f8)]:
+  - @siemens/ix@6.1.0
+
 ## 6.0.0
 
 ### Major Changes
