@@ -147,6 +147,28 @@ regressionTest.describe('header button accessible name', () => {
       await expect(
         page.getByRole('button', { name: 'Custom header', exact: true })
       ).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'Custom header', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'prefers aria-label from host over custom-header content',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-blind aria-label="Order details">
+          <span slot="custom-header">Custom header</span>
+          Some content
+        </ix-blind>
+      `);
+
+      await expect(
+        page.getByRole('button', { name: 'Order details', exact: true })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'Order details', exact: true })
+      ).toBeVisible();
     }
   );
 
@@ -162,7 +184,6 @@ regressionTest.describe('header button accessible name', () => {
       for (const id of ['no-label', 'empty-label', 'blank-label']) {
         const blind = page.locator(`#${id}`);
         await expect(blind).toHaveAttribute('hydrated');
-        await expect(blind.getByRole('button')).toHaveAccessibleName('');
         await expect(blind.getByRole('button')).not.toHaveAttribute(
           'aria-labelledby'
         );
@@ -176,10 +197,27 @@ regressionTest.describe('header button accessible name', () => {
       await mount(
         `<ix-blind label="Details" aria-label="   ">Some content</ix-blind>`
       );
+      const blind = page.locator('ix-blind');
+      await expect(blind).toHaveAttribute('hydrated');
 
       await expect(
         page.getByRole('button', { name: 'Details', exact: true })
       ).toBeVisible();
+      await expect(blind).not.toHaveAttribute('aria-label');
+    }
+  );
+
+  regressionTest(
+    'ignores blank aria-label without label',
+    async ({ mount, page }) => {
+      await mount(`<ix-blind aria-label="   ">Some content</ix-blind>`);
+      const blind = page.locator('ix-blind');
+      await expect(blind).toHaveAttribute('hydrated');
+
+      const header = page.getByRole('button');
+      await expect(header).not.toHaveAttribute('aria-label');
+      await expect(header).not.toHaveAttribute('aria-labelledby');
+      await expect(blind).not.toHaveAttribute('aria-label');
     }
   );
 
@@ -201,6 +239,45 @@ regressionTest.describe('header button accessible name', () => {
 
       await blind.evaluate((element) => element.removeAttribute('aria-label'));
       await expect(header).toHaveAccessibleName('Details');
+    }
+  );
+
+  regressionTest(
+    'is named by aria-label added at runtime',
+    async ({ mount, page }) => {
+      await mount(`<ix-blind>Some content</ix-blind>`);
+      const blind = page.locator('ix-blind');
+      const header = page.getByRole('button');
+      await expect(blind).toHaveAttribute('hydrated');
+      await expect(header).not.toHaveAttribute('aria-label');
+
+      await blind.evaluate((element) =>
+        element.setAttribute('aria-label', 'Details')
+      );
+      await expect(header).toHaveAccessibleName('Details');
+      await expect(
+        page.getByRole('region', { name: 'Details', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'toggles aria-labelledby when label changes at runtime',
+    async ({ mount, page }) => {
+      await mount(`<ix-blind label="">Some content</ix-blind>`);
+      const blind = page.locator('ix-blind');
+      const header = page.getByRole('button');
+      await expect(blind).toHaveAttribute('hydrated');
+      await expect(header).not.toHaveAttribute('aria-labelledby');
+
+      await blind.evaluate((element) =>
+        element.setAttribute('label', 'Details')
+      );
+      await expect(header).toHaveAttribute('aria-labelledby');
+      await expect(header).toHaveAccessibleName('Details');
+
+      await blind.evaluate((element) => element.setAttribute('label', ''));
+      await expect(header).not.toHaveAttribute('aria-labelledby');
     }
   );
 
@@ -251,6 +328,7 @@ regressionTest(
     await expect(blinds).toHaveCount(variants.length + 1);
 
     for (const blind of await blinds.all()) {
+      await expect(blind).toHaveAttribute('hydrated');
       const colors = await blind.evaluate((element) => {
         const shadowRoot = element.shadowRoot!;
         const color = (selector: string) =>

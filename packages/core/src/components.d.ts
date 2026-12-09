@@ -436,7 +436,9 @@ export namespace Components {
      * The header button needs an accessible name. Set `label`, provide
      * `custom-header` content, or set `aria-label` on `ix-blind`.
      * An `aria-label` set on `ix-blind` is forwarded to the header button
-     * and takes precedence over `label`.
+     * and the content region, and takes precedence over `label`.
+     * Only `aria-label` is forwarded. Other ARIA attributes, including
+     * `aria-labelledby`, stay on `ix-blind` and do not name the header button.
      * @documentation https://ix.siemens.io/docs/components/blind/guide.md
      * @figma-main-component-id 162346:48011
      */
@@ -6402,7 +6404,9 @@ declare global {
      * The header button needs an accessible name. Set `label`, provide
      * `custom-header` content, or set `aria-label` on `ix-blind`.
      * An `aria-label` set on `ix-blind` is forwarded to the header button
-     * and takes precedence over `label`.
+     * and the content region, and takes precedence over `label`.
+     * Only `aria-label` is forwarded. Other ARIA attributes, including
+     * `aria-labelledby`, stay on `ix-blind` and do not name the header button.
      * @documentation https://ix.siemens.io/docs/components/blind/guide.md
      * @figma-main-component-id 162346:48011
      */
@@ -8956,7 +8960,9 @@ declare namespace LocalJSX {
      * The header button needs an accessible name. Set `label`, provide
      * `custom-header` content, or set `aria-label` on `ix-blind`.
      * An `aria-label` set on `ix-blind` is forwarded to the header button
-     * and takes precedence over `label`.
+     * and the content region, and takes precedence over `label`.
+     * Only `aria-label` is forwarded. Other ARIA attributes, including
+     * `aria-labelledby`, stay on `ix-blind` and do not name the header button.
      * @documentation https://ix.siemens.io/docs/components/blind/guide.md
      * @figma-main-component-id 162346:48011
      */
@@ -16224,7 +16230,9 @@ declare module "@stencil/core" {
              * The header button needs an accessible name. Set `label`, provide
              * `custom-header` content, or set `aria-label` on `ix-blind`.
              * An `aria-label` set on `ix-blind` is forwarded to the header button
-             * and takes precedence over `label`.
+             * and the content region, and takes precedence over `label`.
+             * Only `aria-label` is forwarded. Other ARIA attributes, including
+             * `aria-labelledby`, stay on `ix-blind` and do not name the header button.
              * @documentation https://ix.siemens.io/docs/components/blind/guide.md
              * @figma-main-component-id 162346:48011
              */
