@@ -2970,51 +2970,51 @@ export namespace Components {
      * Contextual message shown inside a section of a page, for example above a
      * form, inside a card or inside a table.
      * @figma-main-component-id 149997:25224
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxInlineNotification {
         /**
           * Link-style actions. `small` renders at most 1 action, `large` at most 2. Clicking an action emits `actionClick` with the action object.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default []
          */
         "actions": InlineNotificationAction[];
         /**
           * Accessible label of the close button.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'Close notification'
          */
         "ariaLabelCloseButton": string;
         /**
           * Accessible label of the status icon. Defaults to the variant name, for example "Warning".
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "ariaLabelIcon"?: string;
         /**
           * Shows a close button that lets the user dismiss the notification.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default false
          */
         "dismissible": boolean;
         /**
           * Optional title shown before the message.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "heading"?: string;
         /**
           * Message text. Slotted content takes precedence.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "message"?: string;
         /**
           * Layout size. `small` shows everything in one row (up to 1 action), `large` stacks title, message and up to 2 actions.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'small'
          */
         "size": InlineNotificationSize;
         /**
           * Status variant, determining the status icon and colors. `error` is an additional status that uses the danger colors.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'information'
          */
         "variant": | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
@@ -7364,7 +7364,7 @@ declare global {
      * Contextual message shown inside a section of a page, for example above a
      * form, inside a card or inside a table.
      * @figma-main-component-id 149997:25224
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface HTMLIxInlineNotificationElement extends Components.IxInlineNotification, HTMLStencilElement {
         addEventListener<K extends keyof HTMLIxInlineNotificationElementEventMap>(type: K, listener: (this: HTMLIxInlineNotificationElement, ev: IxInlineNotificationCustomEvent<HTMLIxInlineNotificationElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -11719,66 +11719,66 @@ declare namespace LocalJSX {
      * Contextual message shown inside a section of a page, for example above a
      * form, inside a card or inside a table.
      * @figma-main-component-id 149997:25224
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxInlineNotification {
         /**
           * Link-style actions. `small` renders at most 1 action, `large` at most 2. Clicking an action emits `actionClick` with the action object.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default []
          */
         "actions"?: InlineNotificationAction[];
         /**
           * Accessible label of the close button.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'Close notification'
          */
         "ariaLabelCloseButton"?: string;
         /**
           * Accessible label of the status icon. Defaults to the variant name, for example "Warning".
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "ariaLabelIcon"?: string;
         /**
           * Shows a close button that lets the user dismiss the notification.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default false
          */
         "dismissible"?: boolean;
         /**
           * Optional title shown before the message.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "heading"?: string;
         /**
           * Message text. Slotted content takes precedence.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "message"?: string;
         /**
           * Emitted when an action is clicked. Call `preventDefault()` on the event to cancel the navigation of an action with `href`.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "onActionClick"?: (event: IxInlineNotificationCustomEvent<InlineNotificationAction>) => void;
         /**
           * Emitted after the close animation has finished and the notification is hidden.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "onCloseAnimationCompleted"?: (event: IxInlineNotificationCustomEvent<void>) => void;
         /**
           * Emitted when the close button is clicked. Call `preventDefault()` on the event to keep the notification open.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "onCloseClicked"?: (event: IxInlineNotificationCustomEvent<void>) => void;
         /**
           * Layout size. `small` shows everything in one row (up to 1 action), `large` stacks title, message and up to 2 actions.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'small'
          */
         "size"?: InlineNotificationSize;
         /**
           * Status variant, determining the status icon and colors. `error` is an additional status that uses the danger colors.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'information'
          */
         "variant"?: | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
@@ -16683,7 +16683,7 @@ declare module "@stencil/core" {
              * Contextual message shown inside a section of a page, for example above a
              * form, inside a card or inside a table.
              * @figma-main-component-id 149997:25224
-             * @since 6.1.0
+             * @since 6.2.0
              */
             "ix-inline-notification": LocalJSX.IntrinsicElements["ix-inline-notification"] & JSXBase.HTMLAttributes<HTMLIxInlineNotificationElement>;
             /**

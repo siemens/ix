@@ -1800,17 +1800,17 @@ import type { InlineNotificationAction as IIxInlineNotificationInlineNotificatio
 export declare interface IxInlineNotification extends Components.IxInlineNotification {
   /**
    * Emitted when an action is clicked. Call `preventDefault()` on the event to
-cancel the navigation of an action with `href`. @since 6.1.0
+cancel the navigation of an action with `href`. @since 6.2.0
    */
   actionClick: EventEmitter<IxInlineNotificationCustomEvent<IIxInlineNotificationInlineNotificationAction>>;
   /**
    * Emitted when the close button is clicked. Call `preventDefault()` on the
-event to keep the notification open. @since 6.1.0
+event to keep the notification open. @since 6.2.0
    */
   closeClicked: EventEmitter<IxInlineNotificationCustomEvent<void>>;
   /**
    * Emitted after the close animation has finished and the notification is
-hidden. @since 6.1.0
+hidden. @since 6.2.0
    */
   closeAnimationCompleted: EventEmitter<IxInlineNotificationCustomEvent<void>>;
 }

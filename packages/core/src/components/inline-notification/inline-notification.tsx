@@ -57,7 +57,7 @@ const MAX_ACTIONS: Record<InlineNotificationSize, number> = {
  * form, inside a card or inside a table.
  *
  * @figma-main-component-id 149997:25224
- * @since 6.1.0
+ * @since 6.2.0
  *
  * @slot - Message content. Replaces the `message` property when provided.
  */
@@ -73,7 +73,7 @@ export class InlineNotification {
    * Status variant, determining the status icon and colors.
    * `error` is an additional status that uses the danger colors.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop({ reflect: true }) variant:
     | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
@@ -83,21 +83,21 @@ export class InlineNotification {
    * Layout size. `small` shows everything in one row (up to 1 action),
    * `large` stacks title, message and up to 2 actions.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop({ reflect: true }) size: InlineNotificationSize = 'small';
 
   /**
    * Optional title shown before the message.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop() heading?: string;
 
   /**
    * Message text. Slotted content takes precedence.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop() message?: string;
 
@@ -105,21 +105,21 @@ export class InlineNotification {
    * Link-style actions. `small` renders at most 1 action, `large` at most 2.
    * Clicking an action emits `actionClick` with the action object.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop() actions: InlineNotificationAction[] = [];
 
   /**
    * Shows a close button that lets the user dismiss the notification.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop({ reflect: true }) dismissible = false;
 
   /**
    * Accessible label of the close button.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop() ariaLabelCloseButton = 'Close notification';
 
@@ -127,7 +127,7 @@ export class InlineNotification {
    * Accessible label of the status icon. Defaults to the variant name, for
    * example "Warning".
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop() ariaLabelIcon?: string;
 
@@ -135,7 +135,7 @@ export class InlineNotification {
    * Emitted when an action is clicked. Call `preventDefault()` on the event to
    * cancel the navigation of an action with `href`.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Event() actionClick!: EventEmitter<InlineNotificationAction>;
 
@@ -143,7 +143,7 @@ export class InlineNotification {
    * Emitted when the close button is clicked. Call `preventDefault()` on the
    * event to keep the notification open.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Event() closeClicked!: EventEmitter<void>;
 
@@ -151,7 +151,7 @@ export class InlineNotification {
    * Emitted after the close animation has finished and the notification is
    * hidden.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Event() closeAnimationCompleted!: EventEmitter<void>;
 

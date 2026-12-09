@@ -10,7 +10,7 @@
 /**
  * Inline notification layout size.
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 export type InlineNotificationSize = 'small' | 'large';
 
@@ -18,7 +18,7 @@ export type InlineNotificationSize = 'small' | 'large';
  * Inline notification action, rendered as a link-style button
  * (or as a link when `href` is set).
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 export type InlineNotificationAction = {
   /** Identifier passed back in the `actionClick` event. */
