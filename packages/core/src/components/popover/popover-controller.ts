@@ -181,6 +181,10 @@ class PopoverController {
     this.overlayCoordinator.dismissed(this.getOverlayKey(popover));
   }
 
+  handleEscape(event: KeyboardEvent) {
+    return this.overlayCoordinator.handleEscape(event);
+  }
+
   private getOverlayKey(popover: PopoverInterface) {
     return getOverlayKey('popover', popover.getId());
   }
