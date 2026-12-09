@@ -1,0 +1,22 @@
+.changeset/toggle-checked-change-cancel.md
+  h_c5a773bf2fda8b 5
+packages/angular/src/components.ts
+  h_c5a773bf2fda8b 3391-3392
+packages/angular/standalone/src/components.ts
+  h_c5a773bf2fda8b 3505-3506
+packages/core/src/components.d.ts
+  h_c5a773bf2fda8b 14487
+packages/core/src/components/toggle/toggle.tsx
+  h_c5a773bf2fda8b 106-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "653461b1f1e75a664634b8a0e4aca089a76088b1",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
