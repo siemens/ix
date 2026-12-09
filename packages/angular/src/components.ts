@@ -3388,9 +3388,8 @@ import type { IxToggleCustomEvent } from '@siemens/ix';
 export declare interface IxToggle extends Components.IxToggle {
   /**
    * Emitted when the toggle changes its checked state.
-Calling `preventDefault()` restores the previous `checked` and `indeterminate` state.
-Assigning `checked` or `indeterminate` inside this handler is restored as well.
-Set `checked` after this event has finished to keep an application-chosen value.
+Call `preventDefault()` to revert `checked` and `indeterminate` to their previous values, including changes made inside the handler.
+To apply a different value instead, set `checked` after the event has been dispatched.
    */
   checkedChange: EventEmitter<IxToggleCustomEvent<boolean>>;
   /**

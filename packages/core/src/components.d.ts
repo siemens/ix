@@ -14484,7 +14484,7 @@ declare namespace LocalJSX {
          */
         "name"?: string;
         /**
-          * Emitted when the toggle changes its checked state. Calling `preventDefault()` restores the previous `checked` and `indeterminate` state. Assigning `checked` or `indeterminate` inside this handler is restored as well. Set `checked` after this event has finished to keep an application-chosen value.
+          * Emitted when the toggle changes its checked state. Call `preventDefault()` to revert `checked` and `indeterminate` to their previous values, including changes made inside the handler. To apply a different value instead, set `checked` after the event has been dispatched.
          */
         "onCheckedChange"?: (event: IxToggleCustomEvent<boolean>) => void;
         /**
