@@ -125,7 +125,7 @@ describe('OverlayCoordinator', () => {
     coordinator.connect(overlay.entry);
     coordinator.presented(overlay.entry.key);
 
-    const containerListener = vi.fn();
+    const containerListener = vi.fn((event: Event) => event.defaultPrevented);
     container.addEventListener('keydown', containerListener);
 
     const event = new KeyboardEvent('keydown', {
@@ -136,7 +136,7 @@ describe('OverlayCoordinator', () => {
     item.dispatchEvent(event);
 
     expect(event.defaultPrevented).toBe(true);
-    expect(containerListener).not.toHaveBeenCalled();
+    expect(containerListener).toHaveReturnedWith(true);
     expect(overlay.dismiss).toHaveBeenCalledTimes(1);
     expect(overlay.dismiss).toHaveBeenCalledWith('escape');
   });

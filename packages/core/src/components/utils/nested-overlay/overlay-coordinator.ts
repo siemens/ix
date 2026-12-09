@@ -110,24 +110,15 @@ export class OverlayCoordinator {
   }
 
   /**
-   * Dismiss the topmost overlay for an Escape keydown that originates from an
-   * overlay or its trigger. Stops the event before it reaches containing
-   * elements (e.g. a non-blocking modal) that would also react to Escape.
+   * Claim an Escape keydown that originates from an overlay or its trigger, so
+   * containing elements (e.g. a non-blocking modal) skip it. Dismissal happens
+   * in the window listener, after document listeners (e.g. keyboard mode
+   * detection) have seen the event.
    */
-  handleEscape(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape' || event.defaultPrevented) {
-      return false;
+  handleEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape' && this.getTopmost()) {
+      event.preventDefault();
     }
-
-    const topmost = this.getTopmost();
-    if (!topmost) {
-      return false;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    topmost.dismiss('escape');
-    return true;
   }
 
   presented(key: string) {
