@@ -166,6 +166,67 @@ regressionTest('makes nested controls inert', async ({ mount, page }) => {
 });
 
 regressionTest(
+  'shows hover and active colors on the nested button',
+  async ({ mount, page }) => {
+    await mount(
+      `
+      <ix-dropdown-button id="labeled-button" label="Actions">
+        <ix-dropdown-item label="Item"></ix-dropdown-item>
+      </ix-dropdown-button>
+      <ix-dropdown-button
+        id="icon-button"
+        variant="subtle-primary"
+        icon="rocket"
+        aria-label-dropdown-button="Launch actions"
+      >
+        <ix-dropdown-item label="Item"></ix-dropdown-item>
+      </ix-dropdown-button>
+    `,
+      { icons: { iconRocket } }
+    );
+
+    const cases = [
+      { id: '#labeled-button', inner: 'ix-button', variant: 'primary' },
+      {
+        id: '#icon-button',
+        inner: 'ix-icon-button',
+        variant: 'subtle-primary',
+      },
+    ];
+
+    for (const { id, inner, variant } of cases) {
+      const host = page.locator(id);
+      const button = host.locator(`${inner} button`);
+      await expect(host).toHaveAttribute('hydrated');
+
+      const stateBackground = (state: string) =>
+        button.evaluate((element, name) => {
+          const probe = document.createElement('div');
+          probe.style.backgroundColor = getComputedStyle(element)
+            .getPropertyValue(name)
+            .trim();
+          document.body.append(probe);
+          const color = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return color;
+        }, `--ix-button--background--${variant}--${state}`);
+
+      const hoverBackground = await stateBackground('hover');
+      const activeBackground = await stateBackground('active');
+
+      await host.hover();
+      await expect(button).toHaveCSS('background-color', hoverBackground);
+
+      await page.mouse.down();
+      await expect(button).toHaveCSS('background-color', activeBackground);
+      await page.mouse.up();
+      await page.keyboard.press('Escape');
+      await page.mouse.move(0, 0);
+    }
+  }
+);
+
+regressionTest(
   'hides decorative icons from assistive technology',
   async ({ mount, page }) => {
     await mount(
