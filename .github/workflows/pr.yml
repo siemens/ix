@@ -21,9 +21,6 @@ env:
   CORPORATE_THEME_VERSION: ${{ vars.CORPORATE_THEME_VERSION }}
 
 jobs:
-  # Builds, installs and every turbo invocation run on the host runner so all jobs
-  # share one cache version and one hash space. Only browser-driven commands are
-  # executed inside the pinned Playwright image, see actions/playwright-container.
   # Accepted advisories are listed in pnpm-workspace.yaml (auditConfig.ignoreGhsas).
   # Only runs for pull requests, the action does not support merge_group.
   dependency-review:
@@ -43,6 +40,9 @@ jobs:
           fail-on-scopes: runtime, development, unknown
           allow-ghsas: ${{ steps.accepted.outputs.ghsas }}
 
+  # Builds, installs and every turbo invocation run on the host runner so all jobs
+  # share one cache version and one hash space. Only browser-driven commands are
+  # executed inside the pinned Playwright image, see actions/playwright-container.
   build:
     runs-on: ubuntu-latest
     steps:
@@ -180,6 +180,7 @@ jobs:
   # Single required status check for the ruleset / merge queue. Skipped jobs count
   # as passing; failed or cancelled jobs (a failed `build` also skips its
   # dependents) fail this check.
+  # Keep `needs` in sync: every job that must gate a merge has to be listed here.
   all-checks:
     if: ${{ always() }}
     needs:
@@ -193,11 +194,14 @@ jobs:
       - unit-memlab
     runs-on: ubuntu-latest
     steps:
-      - name: Verify all jobs succeeded or were skipped
+      - name: Verify all jobs succeeded or were skipped (fail closed)
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Job results: $RESULTS"
-          if [[ "$RESULTS" == *failure* || "$RESULTS" == *cancelled* ]]; then
-            exit 1
-          fi
+          for result in $RESULTS; do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              echo "::error::Unexpected job result: $result"
+              exit 1
+            fi
+          done
