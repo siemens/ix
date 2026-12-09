@@ -53,6 +53,28 @@ export interface ToastConfig {
 }
 
 /**
+ * Settings that can be changed on an open toast with `ShowToastResult.update`.
+ *
+ * Only the keys that are present are applied. A key that is present with the
+ * value `undefined` resets that setting to its default.
+ *
+ * @since 6.1.0
+ */
+export type ToastUpdateConfig = Partial<
+  Pick<
+    ToastConfig,
+    | 'title'
+    | 'message'
+    | 'type'
+    | 'autoClose'
+    | 'autoCloseDelay'
+    | 'icon'
+    | 'iconColor'
+    | 'hideIcon'
+  >
+>;
+
+/**
  * Gets the toast container.
  */
 export function getToastContainer() {

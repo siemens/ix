@@ -7,6 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { TypedEvent } from '../utils/typed-event';
+import type { ToastUpdateConfig } from './toast-utils';
 
 export type ShowToastResult = {
   onClose: TypedEvent<any | undefined>;
@@ -14,4 +15,14 @@ export type ShowToastResult = {
   pause: () => void;
   resume: () => void;
   isPaused: () => Promise<boolean>;
+  /**
+   * Changes the open toast in place. Only the settings that are passed change.
+   *
+   * Passing `autoClose` or `autoCloseDelay` restarts the auto-close countdown
+   * (or stops it for `autoClose: false`). Other updates leave the countdown
+   * untouched. Has no effect once the toast is closed.
+   *
+   * @since 6.1.0
+   */
+  update: (config: ToastUpdateConfig) => Promise<void>;
 };

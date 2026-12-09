@@ -70,4 +70,90 @@ describe(`toast`, () => {
       expect(onUnmount).toHaveBeenCalledWith('action');
     });
   });
+
+  describe('update', () => {
+    const onMount = vi.fn();
+    const onUnmount = vi.fn();
+
+    const Mounted = ({ label }: { label: string }) => {
+      useEffect(() => {
+        onMount(label);
+        return () => onUnmount(label);
+      }, []);
+      return <span>{label}</span>;
+    };
+
+    afterEach(() => {
+      onMount.mockReset();
+      onUnmount.mockReset();
+    });
+
+    it(`re-renders a React message in place`, async () => {
+      const instance = await showToast({
+        message: <Mounted label="Step 1 of 2" />,
+        autoClose: false,
+      });
+      toastContainer = document.querySelector('ix-toast-container');
+
+      const first = await screen.findByText('Step 1 of 2');
+      const messageElement = first.parentElement;
+
+      await instance.update({ message: <Mounted label="Step 2 of 2" /> });
+
+      const second = await screen.findByText('Step 2 of 2');
+      expect(second).toBe(first);
+      expect(second.parentElement).toBe(messageElement);
+      expect(onMount).toHaveBeenCalledTimes(1);
+      expect(onUnmount).not.toHaveBeenCalled();
+    });
+
+    it(`switches between string and React messages`, async () => {
+      const instance = await showToast({
+        title: 'Connection lost',
+        message: 'Reconnecting',
+        autoClose: false,
+      });
+      toastContainer = document.querySelector('ix-toast-container');
+      const toastElement = document.querySelector('ix-toast')!;
+
+      await screen.findByText('Reconnecting');
+
+      await instance.update({ message: <Mounted label="Rich" /> });
+      await screen.findByText('Rich');
+      expect(toastElement).not.toHaveTextContent('Reconnecting');
+
+      await instance.update({ message: 'Plain again' });
+      await screen.findByText('Plain again');
+      await waitFor(() => expect(onUnmount).toHaveBeenCalledWith('Rich'));
+
+      const element = document.createElement('strong');
+      element.textContent = 'Element message';
+      await instance.update({ message: element, type: 'success' });
+      expect(toastElement).toContainElement(element);
+      expect(toastElement).not.toHaveTextContent('Plain again');
+      expect(toastElement.type).toBe('success');
+      expect(toastElement.toastTitle).toBe('Connection lost');
+
+      await instance.update({ message: <Mounted label="Rich again" /> });
+      await screen.findByText('Rich again');
+
+      instance.close();
+      await waitFor(() => expect(onUnmount).toHaveBeenCalledWith('Rich again'));
+    });
+
+    it(`ignores updates after the toast is closed`, async () => {
+      const instance = await showToast({
+        message: 'Closing',
+        autoClose: false,
+      });
+      toastContainer = document.querySelector('ix-toast-container');
+      await screen.findByText('Closing');
+
+      instance.close();
+      await instance.update({ message: <Mounted label="Too late" /> });
+
+      expect(onMount).not.toHaveBeenCalled();
+      expect(document.querySelector('ix-toast')).toBeNull();
+    });
+  });
 });
