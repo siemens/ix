@@ -10,6 +10,7 @@
 import type { HTMLStencilElement } from '@stencil/core/internal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { A11yAttributeName } from './../../../../a11y';
+import { a11yAttributes } from './../../../../a11y';
 
 type InheritAriaAttributesMixinModule =
   typeof import('../inherit-aria-attributes.mixin');
@@ -210,7 +211,156 @@ describe('InheritAriaAttributesMixin', () => {
       'aria-level': '2',
     });
     expect(stateUpdates).toBe(1);
+    expect(hostElement.hasAttribute('aria-label')).toBe(false);
+    expect(hostElement.hasAttribute('aria-level')).toBe(false);
 
+    component.disconnectedCallback();
+  });
+
+  it.each(a11yAttributes)(
+    'moves dynamically added, changed and reapplied %s off the host',
+    (attributeName) => {
+      const { component, hostElement } = createComponent();
+      component.componentWillLoad();
+      const [observer] = MutationObserverMock.instances;
+
+      for (const value of ['Initial', 'Updated', 'Updated', '']) {
+        hostElement.setAttribute(attributeName, value);
+        observer.notify(createMutationRecord(hostElement, attributeName));
+
+        expect(component.inheritAriaAttributes[attributeName]).toBe(value);
+        expect(hostElement.hasAttribute(attributeName)).toBe(false);
+      }
+
+      hostElement.removeAttribute(attributeName);
+      expect(component.inheritAriaAttributes).not.toHaveProperty(attributeName);
+
+      component.disconnectedCallback();
+    }
+  );
+
+  it('keeps ignored attributes on the host after updates and removal', () => {
+    const { component, hostElement } = createComponent();
+    component.getIgnoredAriaAttributes = () => ['aria-label'];
+    hostElement.setAttribute('aria-label', 'Initial');
+    component.componentWillLoad();
+    const [observer] = MutationObserverMock.instances;
+
+    hostElement.setAttribute('aria-label', 'Updated');
+    hostElement.setAttribute('aria-expanded', 'true');
+    observer.notify(
+      createMutationRecord(hostElement, 'aria-label'),
+      createMutationRecord(hostElement, 'aria-expanded')
+    );
+
+    expect(hostElement.getAttribute('aria-label')).toBe('Updated');
+    expect(component.inheritAriaAttributes).toEqual({
+      'aria-expanded': 'true',
+    });
+    expect(hostElement.hasAttribute('aria-expanded')).toBe(false);
+
+    hostElement.removeAttribute('aria-label');
+    expect(component.inheritAriaAttributes).toEqual({
+      'aria-expanded': 'true',
+    });
+
+    component.disconnectedCallback();
+  });
+
+  it.each([
+    ['ariaLabel', 'aria-label'],
+    ['ariaExpanded', 'aria-expanded'],
+    ['ariaPressed', 'aria-pressed'],
+    ['ariaCurrent', 'aria-current'],
+    ['ariaAutoComplete', 'aria-autocomplete'],
+    ['ariaRoleDescription', 'aria-roledescription'],
+    ['role', 'role'],
+  ] as const)(
+    'clears forwarded %s through its native reflected setter',
+    (propertyName, attributeName) => {
+      const { component, hostElement } = createComponent();
+      hostElement.setAttribute(attributeName, 'Initial');
+      component.componentWillLoad();
+      const [observer] = MutationObserverMock.instances;
+
+      expect(hostElement[propertyName]).toBe(null);
+      hostElement[propertyName] = null;
+      expect(component.inheritAriaAttributes).toEqual({});
+
+      for (const value of ['Updated', 'Updated', '']) {
+        hostElement[propertyName] = value;
+        expect(hostElement[propertyName]).toBe(value);
+        observer.notify(createMutationRecord(hostElement, attributeName));
+        expect(component.inheritAriaAttributes[attributeName]).toBe(value);
+        expect(hostElement[propertyName]).toBe(null);
+
+        hostElement[propertyName] = null;
+        expect(component.inheritAriaAttributes).toEqual({});
+        expect(hostElement.hasAttribute(attributeName)).toBe(false);
+      }
+
+      component.disconnectedCallback();
+    }
+  );
+
+  it('clears reflected ARIA properties while disconnected', () => {
+    const { component, hostElement } = createComponent();
+    hostElement.setAttribute('aria-label', 'Initial');
+    component.componentWillLoad();
+    component.disconnectedCallback();
+
+    hostElement.ariaLabel = null;
+    component.connectedCallback();
+    expect(component.inheritAriaAttributes).toEqual({});
+    expect(hostElement.hasAttribute('aria-label')).toBe(false);
+
+    component.disconnectedCallback();
+  });
+
+  it('preserves ignored reflected ARIA properties', () => {
+    const { component, hostElement } = createComponent();
+    component.getIgnoredAriaAttributes = () => ['aria-label'];
+    hostElement.ariaLabel = 'Initial';
+    component.componentWillLoad();
+    const [observer] = MutationObserverMock.instances;
+
+    hostElement.ariaLabel = 'Updated';
+    observer.notify(createMutationRecord(hostElement, 'aria-label'));
+    expect(hostElement.ariaLabel).toBe('Updated');
+    expect(component.inheritAriaAttributes).toEqual({});
+
+    hostElement.ariaLabel = null;
+    expect(hostElement.hasAttribute('aria-label')).toBe(false);
+    expect(component.inheritAriaAttributes).toEqual({});
+
+    component.disconnectedCallback();
+  });
+
+  it('preserves ARIA when the host itself owns the accessible control', () => {
+    const { component, hostElement } = createComponent();
+    component.shouldRemoveAriaAttributesFromHost = () => false;
+    hostElement.setAttribute('role', 'switch');
+    hostElement.setAttribute('aria-label', 'Initial');
+    component.componentWillLoad();
+    const [observer] = MutationObserverMock.instances;
+
+    expect(hostElement.getAttribute('role')).toBe('switch');
+    expect(hostElement.getAttribute('aria-label')).toBe('Initial');
+
+    hostElement.setAttribute('aria-label', 'Updated');
+    observer.notify(createMutationRecord(hostElement, 'aria-label'));
+    expect(component.inheritAriaAttributes['aria-label']).toBe('Updated');
+    expect(hostElement.getAttribute('aria-label')).toBe('Updated');
+
+    hostElement.removeAttribute('aria-label');
+    observer.notify(createMutationRecord(hostElement, 'aria-label'));
+    expect(component.inheritAriaAttributes).toEqual({ role: 'switch' });
+    expect(hostElement.hasAttribute('aria-label')).toBe(false);
+
+    component.disconnectedCallback();
+    component.connectedCallback();
+    expect(hostElement.getAttribute('role')).toBe('switch');
+    expect(component.inheritAriaAttributes).toEqual({ role: 'switch' });
     component.disconnectedCallback();
   });
 
@@ -241,6 +391,30 @@ describe('InheritAriaAttributesMixin', () => {
     component.disconnectedCallback();
   });
 
+  it.each([
+    [
+      'removeAttribute',
+      (host: HTMLElement) => host.removeAttribute('ARIA-LABEL'),
+    ],
+    [
+      'toggleAttribute',
+      (host: HTMLElement) => host.toggleAttribute('aria-label', false),
+    ],
+  ])('clears the forwarded attribute through %s', (_, remove) => {
+    const { component, hostElement } = createComponent();
+    component.componentWillLoad();
+    const [observer] = MutationObserverMock.instances;
+
+    hostElement.setAttribute('aria-label', 'Updated');
+    observer.notify(createMutationRecord(hostElement, 'aria-label'));
+    expect(component.inheritAriaAttributes['aria-label']).toBe('Updated');
+
+    remove(hostElement);
+    expect(component.inheritAriaAttributes).not.toHaveProperty('aria-label');
+
+    component.disconnectedCallback();
+  });
+
   it('reconciles a removed and reapplied attribute after reconnect', () => {
     const { component, hostElement } = createComponent();
     hostElement.setAttribute('aria-label', 'Initial');
@@ -259,6 +433,41 @@ describe('InheritAriaAttributesMixin', () => {
 
     component.disconnectedCallback();
   });
+
+  it.each(['Initial', 'Reapplied'])(
+    'preserves reapplied %s ARIA with pending shared observer records on reconnect',
+    (label) => {
+      const first = createComponent();
+      const second = createComponent();
+      first.hostElement.setAttribute('aria-label', 'Initial');
+      first.component.componentWillLoad();
+      second.component.componentWillLoad();
+      const [observer] = MutationObserverMock.instances;
+
+      first.component.disconnectedCallback();
+      first.hostElement.removeAttribute('aria-label');
+      first.hostElement.setAttribute('aria-label', label);
+      second.hostElement.setAttribute('aria-label', 'Other updated');
+      observer.queue(
+        createMutationRecord(first.hostElement, 'aria-label'),
+        createMutationRecord(second.hostElement, 'aria-label')
+      );
+
+      first.component.connectedCallback();
+
+      expect(first.component.inheritAriaAttributes).toEqual({
+        'aria-label': label,
+      });
+      expect(first.hostElement.hasAttribute('aria-label')).toBe(false);
+      expect(second.component.inheritAriaAttributes).toEqual({
+        'aria-label': 'Other updated',
+      });
+      expect(second.hostElement.hasAttribute('aria-label')).toBe(false);
+
+      first.component.disconnectedCallback();
+      second.component.disconnectedCallback();
+    }
+  );
 
   it('continues dispatching when one host handler throws', () => {
     const first = createComponent();
@@ -375,7 +584,7 @@ describe('InheritAriaAttributesMixin', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it('does not process attributes removed during internal extraction', () => {
+  it('flushes pending updates before extracting attributes from the host', () => {
     const { component, hostElement } = createComponent();
     component.componentWillLoad();
     const [observer] = MutationObserverMock.instances;
@@ -393,9 +602,36 @@ describe('InheritAriaAttributesMixin', () => {
 
     const extractedAttributes = component.readAriaAttributesFromHost();
 
-    expect(extractedAttributes).toEqual({ 'aria-label': 'Extracted' });
+    expect(extractedAttributes).toEqual({});
     expect(component.inheritAriaAttributes).toEqual({
       'aria-label': 'Extracted',
+    });
+    expect(hostElement.hasAttribute('aria-label')).toBe(false);
+
+    component.disconnectedCallback();
+  });
+
+  it('does not process attributes removed during internal extraction', () => {
+    const { component, hostElement } = createComponent();
+    hostElement.setAttribute('aria-label', 'Initial');
+    component.componentWillLoad();
+    const [observer] = MutationObserverMock.instances;
+
+    hostElement.setAttribute('aria-label', 'Extracted');
+    const removeAttribute = hostElement.removeAttribute.bind(hostElement);
+    hostElement.removeAttribute = (attributeName) => {
+      removeAttribute(attributeName);
+      observer.queue(
+        createMutationRecord(hostElement, attributeName as A11yAttributeName)
+      );
+    };
+
+    expect(component.readAriaAttributesFromHost()).toEqual({
+      'aria-label': 'Extracted',
+    });
+    observerModule.flushAriaAttributeMutations();
+    expect(component.inheritAriaAttributes).toEqual({
+      'aria-label': 'Initial',
     });
     expect(hostElement.hasAttribute('aria-label')).toBe(false);
 

@@ -7,7 +7,7 @@
     "url": "https://github.com/siemens/ix",
     "directory": "packages/core"
   },
-  "version": "6.0.0",
+  "version": "6.1.0",
   "license": "MIT",
   "description": "Siemens iX Web Components",
   "type": "module",
@@ -143,7 +143,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
-    "@floating-ui/dom": "^1.6.13",
+    "@floating-ui/dom": "^1.7.6",
     "@playwright/test": "catalog:",
     "@siemens/ix-icons": "catalog:",
     "@stencil-community/eslint-plugin": "^0.10.0",
@@ -184,7 +184,7 @@
     "vitest": "^4.1.12"
   },
   "peerDependencies": {
-    "@floating-ui/dom": "^1.6.13",
+    "@floating-ui/dom": "^1.7.6",
     "@siemens/ix-icons": "^4.0.0",
     "@stencil/core": "^4.43.5",
     "luxon": "^3.4.4"
