@@ -12,6 +12,7 @@ import {
   closestPassShadow,
   hasSlottedContent,
   hasSlottedElements,
+  isEventFromSlottedContent,
 } from '../shadow-dom';
 
 function createDefaultSlot(...assignedNodes: Node[]) {
@@ -115,6 +116,83 @@ describe('shadow-dom slot helpers', () => {
       host.append(child);
 
       expect(closestPassShadow(child, 'section')).toBe(ancestor);
+    });
+  });
+
+  describe('isEventFromSlottedContent', () => {
+    function createHostWithSlot() {
+      const host = document.createElement('div');
+      const shadowRoot = host.attachShadow({ mode: 'open' });
+      const ownButton = document.createElement('button');
+      ownButton.append(document.createElement('slot'));
+      shadowRoot.append(ownButton);
+      document.body.append(host);
+
+      return { host, ownButton };
+    }
+
+    it('returns false for an event from the host shadow tree', () => {
+      const { host, ownButton } = createHostWithSlot();
+      let result: boolean | undefined;
+      host.addEventListener('keydown', (e) => {
+        result = isEventFromSlottedContent(e, host);
+      });
+
+      ownButton.dispatchEvent(
+        new Event('keydown', { bubbles: true, composed: true })
+      );
+
+      expect(result).toBe(false);
+    });
+
+    it('returns true for an event from slotted content', () => {
+      const { host } = createHostWithSlot();
+      const input = document.createElement('input');
+      host.append(input);
+      let result: boolean | undefined;
+      host.addEventListener('keydown', (e) => {
+        result = isEventFromSlottedContent(e, host);
+      });
+
+      input.dispatchEvent(
+        new Event('keydown', { bubbles: true, composed: true })
+      );
+
+      expect(result).toBe(true);
+    });
+
+    it('returns true for an event from the shadow tree of slotted content', () => {
+      const { host } = createHostWithSlot();
+      const nestedHost = document.createElement('span');
+      const nestedInput = document.createElement('input');
+      nestedHost.attachShadow({ mode: 'open' }).append(nestedInput);
+      host.append(nestedHost);
+      let result: boolean | undefined;
+      host.addEventListener('keydown', (e) => {
+        result = isEventFromSlottedContent(e, host);
+      });
+
+      nestedInput.dispatchEvent(
+        new Event('keydown', { bubbles: true, composed: true })
+      );
+
+      expect(result).toBe(true);
+    });
+
+    it('returns false when the host is not in the event path', () => {
+      const { host } = createHostWithSlot();
+      const outside = document.createElement('input');
+      document.body.append(outside);
+      let result: boolean | undefined;
+      outside.addEventListener('keydown', (e) => {
+        result = isEventFromSlottedContent(e, host);
+      });
+
+      outside.dispatchEvent(
+        new Event('keydown', { bubbles: true, composed: true })
+      );
+
+      expect(result).toBe(false);
     });
   });
 });

@@ -907,6 +907,108 @@ regressionTest(
 );
 
 regressionTest(
+  'should navigate to first and last item with Home and End',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu start-expanded>
+          <ix-menu-item>Item A</ix-menu-item>
+          <ix-menu-item>Item B</ix-menu-item>
+          <ix-menu-item>Item C</ix-menu-item>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    const itemB = page.getByRole('menuitem', { name: 'Item B' });
+    await expect(itemB).toHaveAttribute('aria-posinset');
+    await itemB.focus();
+    await expect(itemB).toBeFocused();
+
+    await page.keyboard.press('End');
+    await expect(page.getByRole('menuitem', { name: 'Item C' })).toBeFocused();
+
+    await page.keyboard.press('Home');
+    await expect(page.getByRole('menuitem', { name: 'Item A' })).toBeFocused();
+  }
+);
+
+regressionTest(
+  'should keep navigation keys in a text field nested in a menu item',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu start-expanded>
+          <ix-menu-item>Item A</ix-menu-item>
+          <ix-menu-item><ix-input label="Search"></ix-input></ix-menu-item>
+          <ix-menu-item>Item C</ix-menu-item>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    await page
+      .locator('ix-application')
+      .evaluate((app: HTMLIxApplicationElement) => (app.breakpoints = ['lg']));
+
+    await expect(
+      page.getByRole('menuitem', { name: 'Item A' })
+    ).toHaveAttribute('aria-posinset');
+
+    const field = page.getByRole('textbox', { name: 'Search' });
+    await field.click();
+    await page.keyboard.type('ab');
+
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      await page.keyboard.press(key);
+      await expect(field).toBeFocused();
+    }
+
+    // Home moved the caret to the start and End back to the end of the value
+    await page.keyboard.type('c');
+    await expect(field).toHaveValue('abc');
+
+    const results = await makeAxeBuilder().include('ix-menu-item').analyze();
+    expect(results.violations).toEqual([]);
+  }
+);
+
+regressionTest(
+  'should keep navigation keys in a text field outside of a navigable menu item',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu start-expanded>
+          <ix-menu-item>Item A</ix-menu-item>
+          <div>
+            <ix-menu-item><ix-input label="Search"></ix-input></ix-menu-item>
+          </div>
+          <ix-menu-item>Item C</ix-menu-item>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    await page
+      .locator('ix-application')
+      .evaluate((app: HTMLIxApplicationElement) => (app.breakpoints = ['lg']));
+
+    await expect(
+      page.getByRole('menuitem', { name: 'Item A' })
+    ).toHaveAttribute('aria-posinset');
+
+    const field = page.getByRole('textbox', { name: 'Search' });
+    await field.click();
+    await page.keyboard.type('ab');
+
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      await page.keyboard.press(key);
+      await expect(field).toBeFocused();
+    }
+
+    await page.keyboard.type('c');
+    await expect(field).toHaveValue('abc');
+  }
+);
+
+regressionTest(
   'should set tabindex=-1 on anchor wrappers around menu items',
   async ({ mount, page }) => {
     await mount(`
