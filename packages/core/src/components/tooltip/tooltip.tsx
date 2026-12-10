@@ -46,6 +46,10 @@ const INTERACTIVE_HIDE_DELAY = 150;
 const numberToPixel = (value?: number | null) =>
   value !== null ? `${value}px` : '';
 
+type AnchorWithDescribedByElements = Element & {
+  ariaDescribedByElements?: Element[] | null;
+};
+
 let tooltipInstance = 0;
 
 /**
@@ -113,6 +117,7 @@ export class Tooltip {
   private hideTooltipTimeout?: NodeJS.Timeout;
   private showTooltipTimeout?: NodeJS.Timeout;
   private visibleFor?: Element;
+  private readonly describedAnchors = new Map<Element, string>();
 
   private disposeAutoUpdate?: () => void;
   private disposeTriggerListener?: () => void;
@@ -205,14 +210,112 @@ export class Tooltip {
     }, hideDelay);
   }
 
+  // The visible anchor is described by the host while the tooltip is open.
+  // Only references added here are removed again, so descriptions set by
+  // the application stay untouched.
   private setAnchorElement(anchorElement?: Element) {
+    this.unlinkAllAnchorDescriptions();
     if (!anchorElement) {
       this.visibleFor = undefined;
       this.visible = false;
     } else {
       this.visibleFor = anchorElement;
       this.visible = true;
+      this.linkAnchorDescription(anchorElement);
     }
+  }
+
+  // A reference is only valid if the tooltip lives in the same tree as the
+  // anchor or in a tree that contains the anchor's shadow tree
+  private canReference(anchor: Element) {
+    const hostRoot = this.hostElement.getRootNode();
+    let root = anchor.getRootNode();
+    while (root !== hostRoot) {
+      if (!(root instanceof ShadowRoot)) {
+        return false;
+      }
+      root = root.host.getRootNode();
+    }
+    return true;
+  }
+
+  private linkAnchorDescription(anchor: Element) {
+    if (this.describedAnchors.has(anchor) || !this.canReference(anchor)) {
+      return;
+    }
+    if (!this.hostElement.id) {
+      this.hostElement.id = `ix-tooltip-${this.instance}`;
+    }
+    const id = this.hostElement.id;
+
+    if (anchor.getRootNode() === this.hostElement.getRootNode()) {
+      const ids = (anchor.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter(Boolean);
+      if (!ids.includes(id)) {
+        anchor.setAttribute('aria-describedby', [...ids, id].join(' '));
+        this.describedAnchors.set(anchor, id);
+      }
+      return;
+    }
+
+    // Id references do not cross shadow boundaries
+    const anchorWithElements = anchor as AnchorWithDescribedByElements;
+    if (!('ariaDescribedByElements' in anchorWithElements)) {
+      return;
+    }
+    const elements = anchorWithElements.ariaDescribedByElements ?? [];
+    if (!elements.includes(this.hostElement)) {
+      anchorWithElements.ariaDescribedByElements = [
+        ...elements,
+        this.hostElement,
+      ];
+      this.describedAnchors.set(anchor, id);
+    }
+  }
+
+  private unlinkAllAnchorDescriptions() {
+    for (const anchor of [...this.describedAnchors.keys()]) {
+      this.unlinkAnchorDescription(anchor);
+    }
+  }
+
+  private unlinkAnchorDescription(anchor: Element) {
+    const id = this.describedAnchors.get(anchor);
+    this.describedAnchors.delete(anchor);
+    if (id === undefined) {
+      return;
+    }
+
+    const attribute = anchor.getAttribute('aria-describedby');
+    if (attribute !== null) {
+      const ids = attribute
+        .split(/\s+/)
+        .filter((value) => value && value !== id);
+      if (ids.length) {
+        anchor.setAttribute('aria-describedby', ids.join(' '));
+      } else {
+        anchor.removeAttribute('aria-describedby');
+      }
+    }
+
+    const anchorWithElements = anchor as AnchorWithDescribedByElements;
+    const elements = anchorWithElements.ariaDescribedByElements;
+    if (elements?.includes(this.hostElement)) {
+      const remaining = elements.filter((el) => el !== this.hostElement);
+      anchorWithElements.ariaDescribedByElements = remaining.length
+        ? remaining
+        : null;
+    }
+  }
+
+  // Applications label the closed tooltip host themselves (e.g. ix-badge).
+  // A label is only allowed on an element with a role, so keep it.
+  private get hasOwnAccessibleName() {
+    return (
+      this.hostElement.hasAttribute('aria-label') ||
+      this.hostElement.hasAttribute('aria-labelledby')
+    );
   }
 
   private computeArrowPosition({
@@ -397,6 +500,9 @@ export class Tooltip {
     this.disposeTriggerListener?.();
 
     const triggerElementList = await this.queryAnchorElements();
+    if (!this.hostElement.isConnected) {
+      return;
+    }
 
     if (!triggerElementList) {
       return;
@@ -553,6 +659,7 @@ export class Tooltip {
   disconnectedCallback() {
     this.hasDisconnected = true;
     this.clearTimeouts();
+    this.unlinkAllAnchorDescriptions();
 
     this.disposeAutoUpdate?.();
     this.disposeTriggerListener?.();
@@ -572,7 +679,10 @@ export class Tooltip {
 
   render() {
     return (
-      <Host role="tooltip" class={{ visible: this.visible }}>
+      <Host
+        role={this.visible || this.hasOwnAccessibleName ? 'tooltip' : undefined}
+        class={{ visible: this.visible }}
+      >
         <dialog
           ref={this.dialogRef}
           id={'tooltip-' + this.instance}
