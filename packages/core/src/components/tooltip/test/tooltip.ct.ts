@@ -146,9 +146,9 @@ regressionTest.describe('a11y', () => {
       const tooltip = page.locator('ix-tooltip');
       await expect(tooltip).toHaveAttribute('hydrated');
       await expect(tooltip).not.toHaveAttribute('role');
-      await expect(page.locator('button.test')).not.toHaveAttribute(
-        'aria-describedby'
-      );
+      await expect(
+        page.getByRole('button', { name: 'button', exact: true })
+      ).not.toHaveAttribute('aria-describedby');
 
       const results = await makeAxeBuilder().analyze();
       expect(
@@ -165,7 +165,7 @@ regressionTest.describe('a11y', () => {
         <button class="test">Save</button>
       `);
       const tooltip = page.locator('ix-tooltip');
-      const button = page.locator('button.test');
+      const button = page.getByRole('button', { name: 'Save', exact: true });
       await expect(tooltip).toHaveAttribute('hydrated');
       await expect(tooltip).not.toHaveAttribute('role');
       await expect(button).not.toHaveAttribute('aria-describedby');
@@ -201,7 +201,10 @@ regressionTest.describe('a11y', () => {
         host.attachShadow({ mode: 'open' }).append(tooltip);
         document.querySelector('#mount')!.append(host);
       });
-      await page.locator('button.test').focus();
+      await expect(
+        page.locator('test-tooltip-host ix-tooltip')
+      ).toHaveAttribute('hydrated');
+      await page.getByRole('button', { name: 'Save', exact: true }).focus();
       await expect(
         page.locator('test-tooltip-host ix-tooltip.visible')
       ).toHaveCount(1);
@@ -238,7 +241,7 @@ regressionTest.describe('a11y', () => {
 
       const tooltip = page.locator('ix-tooltip');
       await expect(tooltip).toHaveAttribute('hydrated');
-      await page.locator('button.test').focus();
+      await page.getByRole('button', { name: 'Save', exact: true }).focus();
       await expect(tooltip).toHaveClass(/visible/);
 
       const linked = await page.evaluate(() => {

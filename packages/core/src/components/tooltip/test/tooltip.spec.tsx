@@ -202,9 +202,49 @@ describe('ix-tooltip accessibility semantics', () => {
   }
 
   it('has no role while closed', async () => {
-    const { tooltip } = await mountWithElementReference(createAnchor());
+    const { tooltip } = await mountClosed(createAnchor());
 
     expect(tooltip).not.toHaveAttribute('role');
+  });
+
+  it('does not treat an empty aria-label as a name', async () => {
+    const { root, waitForChanges } = await render(
+      <ix-tooltip aria-label=" "></ix-tooltip>
+    );
+    await waitForChanges();
+
+    expect(root).not.toHaveAttribute('role');
+  });
+
+  it('keeps application element references on a same-tree anchor', async () => {
+    const anchor = createAnchor();
+    const help = document.createElement('span');
+    const state = { elements: [help] as Element[] | null };
+    Object.defineProperty(anchor, 'ariaDescribedByElements', {
+      get: () => state.elements,
+      set: (value) => (state.elements = value),
+    });
+    const { tooltip } = await mountClosed(anchor);
+
+    await open(tooltip, anchor);
+    expect(state.elements).toEqual([help, tooltip]);
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+
+    await close(tooltip);
+    expect(state.elements).toEqual([help]);
+  });
+
+  it('describes the anchor again when an open tooltip is reconnected', async () => {
+    const anchor = createAnchor();
+    const { tooltip } = await mountWithElementReference(anchor);
+    const parent = tooltip.parentElement as HTMLElement;
+
+    tooltip.remove();
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+
+    parent.append(tooltip);
+    await open(tooltip, anchor);
+    expect(anchor.getAttribute('aria-describedby')).toBe(tooltip.id);
   });
 
   it('keeps the tooltip role when the host has an aria-label', async () => {

@@ -210,9 +210,6 @@ export class Tooltip {
     }, hideDelay);
   }
 
-  // The visible anchor is described by the host while the tooltip is open.
-  // Only references added here are removed again, so descriptions set by
-  // the application stay untouched.
   private setAnchorElement(anchorElement?: Element) {
     this.unlinkAllAnchorDescriptions();
     if (!anchorElement) {
@@ -225,8 +222,7 @@ export class Tooltip {
     }
   }
 
-  // A reference is only valid if the tooltip lives in the same tree as the
-  // anchor or in a tree that contains the anchor's shadow tree
+  // References only work within one tree or into a shadow tree of it
   private canReference(anchor: Element) {
     const hostRoot = this.hostElement.getRootNode();
     let root = anchor.getRootNode();
@@ -248,19 +244,29 @@ export class Tooltip {
     }
     const id = this.hostElement.id;
 
-    if (anchor.getRootNode() === this.hostElement.getRootNode()) {
-      const ids = (anchor.getAttribute('aria-describedby') ?? '')
-        .split(/\s+/)
-        .filter(Boolean);
-      if (!ids.includes(id)) {
-        anchor.setAttribute('aria-describedby', [...ids, id].join(' '));
+    const anchorWithElements = anchor as AnchorWithDescribedByElements;
+    const sameTree = anchor.getRootNode() === this.hostElement.getRootNode();
+    const attributeIds = (anchor.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+
+    // Setting ariaDescribedByElements empties the attribute
+    const hasElementReferences =
+      attributeIds.length === 0 &&
+      (anchorWithElements.ariaDescribedByElements?.length ?? 0) > 0;
+
+    if (sameTree && !hasElementReferences) {
+      if (!attributeIds.includes(id)) {
+        anchor.setAttribute(
+          'aria-describedby',
+          [...attributeIds, id].join(' ')
+        );
         this.describedAnchors.set(anchor, id);
       }
       return;
     }
 
     // Id references do not cross shadow boundaries
-    const anchorWithElements = anchor as AnchorWithDescribedByElements;
     if (!('ariaDescribedByElements' in anchorWithElements)) {
       return;
     }
@@ -309,12 +315,10 @@ export class Tooltip {
     }
   }
 
-  // Applications label the closed tooltip host themselves (e.g. ix-badge).
-  // A label is only allowed on an element with a role, so keep it.
+  // A label requires a role, so keep it (e.g. ix-badge)
   private get hasOwnAccessibleName() {
-    return (
-      this.hostElement.hasAttribute('aria-label') ||
-      this.hostElement.hasAttribute('aria-labelledby')
+    return ['aria-label', 'aria-labelledby'].some(
+      (name) => (this.hostElement.getAttribute(name) ?? '').trim() !== ''
     );
   }
 
@@ -660,6 +664,8 @@ export class Tooltip {
     this.hasDisconnected = true;
     this.clearTimeouts();
     this.unlinkAllAnchorDescriptions();
+    this.visibleFor = undefined;
+    this.visible = false;
 
     this.disposeAutoUpdate?.();
     this.disposeTriggerListener?.();
