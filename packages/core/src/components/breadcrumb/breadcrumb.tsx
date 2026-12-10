@@ -198,6 +198,9 @@ export class Breadcrumb extends Mixin(...DefaultMixins) {
                 return (
                   <ix-dropdown-item
                     label={label}
+                    href={item.href}
+                    target={item.target}
+                    rel={item.rel}
                     onClick={() => {
                       this.onItemClick({
                         breadcrumbKey: item.breadcrumbKey,
