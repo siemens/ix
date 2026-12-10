@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "contract": "siemens-ix-system-token-manifest",
   "provenance": {
-    "tokenSourceVersion": "0.17.0",
-    "tokenBuildId": "64b9ed031624f7715db4fa29b211ae8e14c1607fc75203d293472e720d3f94b9"
+    "tokenSourceVersion": "1.0.0",
+    "tokenBuildId": "9e714fe0a881bd95985c9dbd280b2faa30e5ccb5bb3c9d9fc77a5a2351dd102b"
   },
   "coverage": {
     "modes": [
@@ -5023,7 +5023,7 @@
       "group": "sizing.size",
       "type": "sizing",
       "sourceType": "dimension",
-      "description": "Hairline. Active-state indicator bars and focus underlines.",
+      "description": "Hairline. Active-state indicator bars.",
       "applicability": {
         "modes": [
           "dark",
@@ -5359,7 +5359,7 @@
       "group": "sizing.size",
       "type": "sizing",
       "sourceType": "dimension",
-      "description": "Checkbox and radio hit area. Smallest inline avatar.",
+      "description": "Checkbox and radio hit area.",
       "applicability": {
         "modes": [
           "dark",
