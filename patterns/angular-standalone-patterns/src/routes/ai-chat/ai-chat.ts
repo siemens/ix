@@ -69,7 +69,6 @@ import {
   IxChatUserMessage,
   IxChatWelcome,
   IxChip,
-  IxCodeBlock,
   IxDropdown,
   IxDropdownItem,
   IxIconButton,
@@ -179,6 +178,16 @@ const demoHighlight: CodeBlockHighlight = (code) => {
 };
 
 const markdownOptions: MarkdownOptions = { highlight: demoHighlight };
+
+const toCodeMarkdown = ({
+  code,
+  language,
+  filename,
+}: {
+  code: string;
+  language: string;
+  filename: string;
+}) => `\`\`\`${language} [${filename}]\n${code}\n\`\`\``;
 
 const showcasePrompt = 'Show everything you can render';
 
@@ -591,7 +600,6 @@ function copyText(text: string) {
     IxChatUserMessage,
     IxChatWelcome,
     IxChip,
-    IxCodeBlock,
     IxDropdown,
     IxDropdownItem,
     IxIconButton,
@@ -606,7 +614,7 @@ export class AiChat implements OnDestroy {
   readonly suggestions = suggestions;
   readonly showcasePrompt = showcasePrompt;
   readonly markdownOptions = markdownOptions;
-  readonly demoHighlight = demoHighlight;
+  readonly toCodeMarkdown = toCodeMarkdown;
 
   readonly messages = signal<Message[]>([]);
   readonly draft = signal('');

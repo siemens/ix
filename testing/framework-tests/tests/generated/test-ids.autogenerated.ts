@@ -236,7 +236,6 @@ export const testIds = [
   "content-header-with-slot",
   "content-header-text-overflow",
   "content-header-no-back",
-  "code-block",
   "chip",
   "checkbox",
   "checkbox-indeterminate",

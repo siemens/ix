@@ -66,7 +66,6 @@ import ChatWelcome from './preview-examples/chat-welcome.vue';
 import CheckboxIndeterminate from './preview-examples/checkbox-indeterminate.vue';
 import Checkbox from './preview-examples/checkbox.vue';
 import Chip from './preview-examples/chip.vue';
-import CodeBlock from './preview-examples/code-block.vue';
 import ContentHeaderNoBack from './preview-examples/content-header-no-back.vue';
 import ContentHeader from './preview-examples/content-header.vue';
 import ContentHeaderTextOverflow from './preview-examples/content-header-text-overflow.vue';
@@ -367,7 +366,6 @@ const routes: IxPreviewRoutes = {
   '/preview/form-checkbox-group-indeterminate': FormCheckboxGroupIndeterminate,
   '/preview/checkbox': Checkbox,
   '/preview/chip': Chip,
-  '/preview/code-block': CodeBlock,
   '/preview/custom-field': CustomField,
   '/preview/custom-field-validation': CustomFieldValidation,
   '/preview/date-dropdown': DateDropdown,

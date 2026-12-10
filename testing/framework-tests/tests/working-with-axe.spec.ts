@@ -89,7 +89,6 @@ import './generated/chat-welcome-axe.spec';
 // Markdown tests
 import './generated/markdown-axe.spec';
 import './generated/markdown-custom-component-axe.spec';
-import './generated/code-block-axe.spec';
 
 // Badge tests
 import './generated/badge-axe.spec';

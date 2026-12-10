@@ -28,7 +28,6 @@ export { IxChatWelcome } from './ix-chat-welcome.js';
 export { IxCheckbox } from './ix-checkbox.js';
 export { IxCheckboxGroup } from './ix-checkbox-group.js';
 export { IxChip } from './ix-chip.js';
-export { IxCodeBlock } from './ix-code-block.js';
 export { IxCol } from './ix-col.js';
 export { IxContent } from './ix-content.js';
 export { IxContentHeader } from './ix-content-header.js';

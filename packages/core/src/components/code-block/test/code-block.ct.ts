@@ -36,7 +36,7 @@ regressionTest('renders', async ({ mount, page }) => {
 });
 
 regressionTest(
-  'header shows the language and an optional filename with a document icon',
+  'header shows the language and an optional filename',
   async ({ mount, page }) => {
     await mount(`
       <ix-code-block language="typescript" filename="answer.ts" code="const answer = 42;"></ix-code-block>
@@ -50,10 +50,6 @@ regressionTest(
 
     await expect(withFile.locator('.language')).toHaveText('typescript');
     await expect(withFile.locator('.filename')).toHaveText('answer.ts');
-    await expect(withFile.locator('.filename ix-icon')).toHaveAttribute(
-      'aria-hidden',
-      'true'
-    );
 
     await expect(withoutFile.locator('.language')).toHaveText('bash');
     await expect(withoutFile.locator('.filename')).toHaveCount(0);
@@ -61,11 +57,86 @@ regressionTest(
 );
 
 regressionTest(
+  'language falls back to the filename extension, then to PlainText',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-code-block filename="src/a.test.ts" code="ls"></ix-code-block>
+      <ix-code-block filename="Makefile" code="ls"></ix-code-block>
+      <ix-code-block filename=".gitignore" code="ls"></ix-code-block>
+      <ix-code-block code="ls"></ix-code-block>
+      <ix-code-block code="ls" i18n-plain-text="Klartext"></ix-code-block>
+    `);
+
+    const languages = page.locator('ix-code-block .language');
+    await expect(languages).toHaveText([
+      'ts',
+      'PlainText',
+      'PlainText',
+      'PlainText',
+      'Klartext',
+    ]);
+  }
+);
+
+regressionTest('shows line numbers unless hidden', async ({ mount, page }) => {
+  await mount(`
+      <ix-code-block></ix-code-block>
+      <ix-code-block hide-line-numbers></ix-code-block>
+    `);
+  await page.evaluate(() => {
+    document.querySelectorAll('ix-code-block').forEach((el) => {
+      el.code = 'a\nb\nc\n';
+    });
+  });
+
+  const [withNumbers, withoutNumbers] = [
+    page.locator('ix-code-block').nth(0),
+    page.locator('ix-code-block').nth(1),
+  ];
+  const lineNumbers = withNumbers.locator('.line-numbers');
+  await expect(lineNumbers).toHaveText('1\n2\n3');
+  await expect(lineNumbers).toHaveAttribute('aria-hidden', 'true');
+  await expect(withoutNumbers.locator('pre code')).toHaveText('a\nb\nc\n');
+  await expect(withoutNumbers.locator('.line-numbers')).toHaveCount(0);
+});
+
+regressionTest(
+  'does not wrap long lines but scrolls horizontally',
+  async ({ mount, page }) => {
+    await page.setViewportSize({ width: 400, height: 400 });
+    await mount(`<ix-code-block></ix-code-block>`);
+    await page
+      .locator('ix-code-block')
+      .evaluate((el: HTMLIxCodeBlockElement) => {
+        el.code = 'x'.repeat(500);
+      });
+
+    const body = page.locator('ix-code-block pre.body');
+    await expect(body).toHaveCSS('white-space', 'pre');
+    await expect(body).toHaveCSS('overflow-x', 'auto');
+    const { scrollWidth, clientWidth } = await body.evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }));
+    expect(scrollWidth).toBeGreaterThan(clientWidth);
+  }
+);
+
+regressionTest('copy button can be disabled', async ({ mount, page }) => {
+  await mount(`<ix-code-block code="ls" disable-copy></ix-code-block>`);
+
+  const codeBlock = page.locator('ix-code-block');
+  await expect(codeBlock).toHaveAttribute('hydrated');
+  await expect(codeBlock.getByRole('button')).toHaveCount(0);
+  await expect(codeBlock.getByRole('status')).toHaveCount(0);
+});
+
+regressionTest(
   'copy button writes the code to the clipboard and shows a temporary Copied state',
   async ({ mount, page }) => {
     await page.clock.install();
     await mount(
-      `<ix-code-block language="typescript" code="const answer = 42;"></ix-code-block>`
+      `<ix-code-block language="typescript" code="const answer = 42;\nconsole.log(answer);"></ix-code-block>`
     );
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', {
@@ -83,14 +154,19 @@ regressionTest(
     await copyButton.click();
 
     expect(await page.evaluate(() => (window as TestWindow).__copiedText)).toBe(
-      'const answer = 42;'
+      'const answer = 42;\nconsole.log(answer);'
     );
     await expect(codeBlock.getByRole('status')).toHaveText('Copied');
     await expect(
       codeBlock.getByRole('button', { name: 'Copied' })
     ).toBeFocused();
+    const tooltip = codeBlock.locator('ix-tooltip');
+    await expect(tooltip).toHaveClass(/visible/);
+    await expect(tooltip).toHaveText('Copied');
 
     await page.clock.runFor(1500);
+
+    await expect(tooltip).not.toHaveClass(/visible/);
 
     await expect(codeBlock.getByRole('status')).toHaveText('');
     await expect(
@@ -276,5 +352,31 @@ regressionTest(
     });
 
     await expect(codeBlock.getByRole('status')).toHaveText('');
+  }
+);
+
+regressionTest(
+  'uses the code font for header and code but not for the tooltip',
+  async ({ mount, page }) => {
+    await mount(
+      `<ix-code-block filename="a.ts" code="ls"></ix-code-block><div class="ref typography-body">x</div>`
+    );
+
+    const codeBlock = page.locator('ix-code-block');
+    const fontOf = (selector: string) =>
+      codeBlock
+        .locator(selector)
+        .first()
+        .evaluate((el) => getComputedStyle(el).fontFamily);
+    const mono = await fontOf('pre code');
+    const body = await page
+      .locator('.ref')
+      .evaluate((el) => getComputedStyle(el).fontFamily);
+
+    expect(mono).not.toBe(body);
+    expect(await fontOf('.filename')).toBe(mono);
+    expect(await fontOf('.language')).toBe(mono);
+    expect(await fontOf('.line-numbers')).toBe(mono);
+    expect(await fontOf('ix-tooltip')).not.toBe(mono);
   }
 );

@@ -33,7 +33,6 @@ import { defineCustomElement as defineIxChatWelcome } from '@siemens/ix/componen
 import { defineCustomElement as defineIxCheckbox } from '@siemens/ix/components/ix-checkbox.js';
 import { defineCustomElement as defineIxCheckboxGroup } from '@siemens/ix/components/ix-checkbox-group.js';
 import { defineCustomElement as defineIxChip } from '@siemens/ix/components/ix-chip.js';
-import { defineCustomElement as defineIxCodeBlock } from '@siemens/ix/components/ix-code-block.js';
 import { defineCustomElement as defineIxCol } from '@siemens/ix/components/ix-col.js';
 import { defineCustomElement as defineIxContent } from '@siemens/ix/components/ix-content.js';
 import { defineCustomElement as defineIxContentHeader } from '@siemens/ix/components/ix-content-header.js';
@@ -943,29 +942,6 @@ export declare interface IxChip extends Components.IxChip {
    */
   closeChip: EventEmitter<IxChipCustomEvent<any>>;
 }
-
-
-@ProxyCmp({
-  defineCustomElementFn: defineIxCodeBlock,
-  inputs: ['code', 'filename', 'highlight', 'i18nCopied', 'i18nCopy', 'language']
-})
-@Component({
-  selector: 'ix-code-block',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '<ng-content></ng-content>',
-  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['code', 'filename', 'highlight', 'i18nCopied', 'i18nCopy', 'language'],
-})
-export class IxCodeBlock {
-  protected el: HTMLIxCodeBlockElement;
-  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
-    c.detach();
-    this.el = r.nativeElement;
-  }
-}
-
-
-export declare interface IxCodeBlock extends Components.IxCodeBlock {}
 
 
 @ProxyCmp({

@@ -8,9 +8,8 @@
  */
 import type { Components } from '@siemens/ix/components';
 import { h } from '@stencil/core';
-import type { ArgTypes, Meta, StoryObj } from '@storybook/web-components-vite';
+import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { stencil } from '@utils/stencil-render';
-import { makeArgTypes } from './utils/generic-render';
 
 type Element = Components.IxCodeBlock;
 
@@ -64,15 +63,21 @@ const meta = {
   title: 'Example/Code Block',
   tags: [],
   render: stencil((args) => <ix-code-block {...args}></ix-code-block>),
-  argTypes: makeArgTypes<Partial<ArgTypes<Element>>>(
-    'ix-code-block',
-    {},
-    true,
-    ['highlight']
-  ),
+  argTypes: {
+    code: { control: 'text' },
+    language: { control: 'text' },
+    filename: { control: 'text' },
+    hideLineNumbers: { control: 'boolean' },
+    disableCopy: { control: 'boolean' },
+    i18nCopy: { control: 'text' },
+    i18nCopied: { control: 'text' },
+    i18nPlainText: { control: 'text' },
+  },
   args: {
     code: sampleCode,
     language: 'tsx',
+    hideLineNumbers: false,
+    disableCopy: false,
   },
 } satisfies Meta<Element>;
 
@@ -84,6 +89,31 @@ export const Default: Story = {};
 export const WithFilename: Story = {
   args: {
     filename: 'greeting.tsx',
+  },
+};
+
+export const LanguageFromFilename: Story = {
+  args: {
+    language: undefined,
+    filename: 'greeting.tsx',
+  },
+};
+
+export const PlainText: Story = {
+  args: {
+    language: undefined,
+  },
+};
+
+export const WithoutLineNumbers: Story = {
+  args: {
+    hideLineNumbers: true,
+  },
+};
+
+export const CopyDisabled: Story = {
+  args: {
+    disableCopy: true,
   },
 };
 

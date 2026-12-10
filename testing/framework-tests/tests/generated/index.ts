@@ -104,8 +104,6 @@ import './checkbox-indeterminate.spec.ts';
 import './checkbox.spec.ts';
 import './chip-axe.spec.ts';
 import './chip.spec.ts';
-import './code-block-axe.spec.ts';
-import './code-block.spec.ts';
 import './content-axe.spec.ts';
 import './content-header-axe.spec.ts';
 import './content-header-no-back-axe.spec.ts';

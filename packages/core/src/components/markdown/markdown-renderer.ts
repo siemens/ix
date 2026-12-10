@@ -141,6 +141,15 @@ const applyTagAttributes = (
 
 const FILENAME_META = /\[([^\]]+)\]/;
 
+// Stencil only detects child components (so `ix-markdown` defines them) from
+// `createElement` calls outside of classes.
+const createIxElement = {
+  checkbox: (document: Document) => document.createElement('ix-checkbox'),
+  codeBlock: (document: Document) => document.createElement('ix-code-block'),
+  divider: (document: Document) => document.createElement('ix-divider'),
+  iconButton: (document: Document) => document.createElement('ix-icon-button'),
+};
+
 /**
  * Converts Markdown into DOM nodes without ever assigning HTML strings.
  * Every created element receives `scopeClass` so scoped component styles apply.
@@ -282,7 +291,7 @@ export class MarkdownRenderer {
 
   private renderTaskItem(node: ListItem, checked: boolean): HTMLElement {
     const item = this.createElement('li', 'task-list-item');
-    const checkbox = this.document.createElement('ix-checkbox');
+    const checkbox = createIxElement.checkbox(this.document);
     checkbox.checked = checked;
     checkbox.disabled = true;
 
@@ -421,7 +430,7 @@ export class MarkdownRenderer {
       case 'html':
         return this.renderHtml(node, parent);
       case 'thematicBreak':
-        return this.document.createElement('ix-divider');
+        return createIxElement.divider(this.document);
       case 'footnoteReference':
         return this.renderFootnoteReference(node);
       case 'definition':
@@ -601,7 +610,7 @@ export class MarkdownRenderer {
   }
 
   private createActionButton(icon: string, label: string) {
-    const button = this.document.createElement('ix-icon-button');
+    const button = createIxElement.iconButton(this.document);
     button.classList.add(this.scopeClass);
     button.variant = 'tertiary';
     button.size = '16';
@@ -615,7 +624,7 @@ export class MarkdownRenderer {
     language?: string | null,
     meta?: string | null
   ): HTMLElement {
-    const block = this.document.createElement('ix-code-block');
+    const block = createIxElement.codeBlock(this.document);
     block.code = value;
     if (language) {
       block.language = language;

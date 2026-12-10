@@ -72,7 +72,6 @@ import ChatWelcome from '../preview-examples/chat-welcome';
 import Checkbox from '../preview-examples/checkbox';
 import CheckboxIndeterminate from '../preview-examples/checkbox-indeterminate';
 import Chip from '../preview-examples/chip';
-import CodeBlock from '../preview-examples/code-block';
 import ContentExample from '../preview-examples/content';
 import ContentHeader from '../preview-examples/content-header';
 import ContentHeaderNoBack from '../preview-examples/content-header-no-back';
@@ -372,7 +371,6 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     CheckboxIndeterminate,
     Checkbox,
     Chip,
-    CodeBlock,
     CustomField,
     CustomFieldValidation,
     DateDropdown,

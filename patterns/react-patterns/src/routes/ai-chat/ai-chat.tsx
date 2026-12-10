@@ -61,7 +61,6 @@ import {
   IxChatUserMessage,
   IxChatWelcome,
   IxChip,
-  IxCodeBlock,
   IxDropdown,
   IxDropdownItem,
   IxIconButton,
@@ -183,6 +182,16 @@ const demoHighlight: CodeBlockHighlight = (code) => {
 };
 
 const markdownOptions: MarkdownOptions = { highlight: demoHighlight };
+
+const toCodeMarkdown = ({
+  code,
+  language,
+  filename,
+}: {
+  code: string;
+  language: string;
+  filename: string;
+}) => `\`\`\`${language} [${filename}]\n${code}\n\`\`\``;
 
 const showcasePrompt = 'Show everything you can render';
 
@@ -601,12 +610,10 @@ function TraceDetail({ detail }: { detail: StepDetail }) {
       )}
       {detail.code && (
         <IxChatTraceItemSection heading="Code" collapsible>
-          <IxCodeBlock
-            code={detail.code.code}
-            language={detail.code.language}
-            filename={detail.code.filename}
-            highlight={demoHighlight}
-          ></IxCodeBlock>
+          <IxMarkdown
+            markdown={toCodeMarkdown(detail.code)}
+            options={markdownOptions}
+          ></IxMarkdown>
         </IxChatTraceItemSection>
       )}
       {detail.output && (

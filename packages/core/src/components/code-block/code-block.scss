@@ -14,9 +14,9 @@
 :host {
   display: flex;
   flex-direction: column;
+  gap: cv.get-var('code-block--gap');
   min-width: 0;
-  padding: cv.get-var('code-block--padding-y')
-    cv.get-var('code-block--padding-x');
+  overflow: hidden;
   border: cv.get-var('code-block--border-width') solid
     cv.get-var('code-block--border-color');
   border-radius: cv.get-var('code-block--border-radius');
@@ -29,47 +29,68 @@
     display: flex;
     align-items: center;
     gap: cv.get-var('code-block-header--gap');
-    margin-bottom: cv.get-var('code-block-header--margin-bottom');
-    font: cv.get-var('code-block-header--font');
+    padding: cv.get-var('code-block-header--padding-y')
+      cv.get-var('code-block-header--padding-x');
+    border-bottom: cv.get-var('code-block--border-width') solid
+      cv.get-var('code-block--border-color');
   }
 
-  .filename {
-    display: inline-flex;
+  .label {
+    display: flex;
+    flex: 1 1 auto;
     align-items: center;
-    gap: cv.get-var('code-block-filename--gap');
+    gap: cv.get-var('code-block-label--gap');
     min-width: 0;
-    padding: 0 cv.get-var('code-block-filename--padding-x');
-    border: cv.get-var('code-block--border-width') solid
-      cv.get-var('code-block-filename--border-color');
-    border-radius: cv.get-var('code-block-filename--border-radius');
-  }
-
-  .filename-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font: cv.get-var('code-block-header--font');
     white-space: nowrap;
   }
 
+  .filename {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: cv.get-var('code-block-filename--color');
+  }
+
   .language {
+    flex-shrink: 0;
     color: cv.get-var('code-block-language--color');
   }
 
-  .filename + .language {
-    color: cv.get-var('code-block-language-with-filename--color');
+  .copy {
+    margin-inline-start: auto;
   }
 
-  .copied {
-    margin-inline-start: auto;
-    color: cv.get-var('code-block-copied--color');
+  .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .content {
+    display: flex;
+    gap: cv.get-var('code-block-content--gap');
+    padding: cv.get-var('code-block-content--padding-y')
+      cv.get-var('code-block-content--padding-x');
+    font: cv.get-var('code-block-content--font');
+  }
+
+  .line-numbers {
+    flex-shrink: 0;
+    color: cv.get-var('code-block-line-numbers--color');
+    text-align: end;
+    white-space: pre;
+    user-select: none;
   }
 
   .body {
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
-    overflow: auto;
-    font: cv.get-var('code-block-body--font');
-  }
-
-  .highlighted {
+    overflow-x: auto;
+    overflow-y: hidden;
     white-space: pre;
   }
 

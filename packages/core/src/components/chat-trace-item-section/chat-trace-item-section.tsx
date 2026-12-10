@@ -26,7 +26,7 @@ import { hasFocusInDefaultSlot } from '../utils/shadow-dom';
  * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
  *
  * @since 6.1.0
- * @slot - Section content, e.g. text, an `ix-markdown`, an `ix-code-block` or `ix-chip`/`ix-pill` entities
+ * @slot - Section content, e.g. text, an `ix-markdown` (also for code) or `ix-chip`/`ix-pill` entities
  */
 @Component({
   tag: 'ix-chat-trace-item-section',

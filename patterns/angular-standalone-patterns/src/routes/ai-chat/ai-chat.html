@@ -93,12 +93,10 @@ LICENSE file in the root directory of this source tree.
         </ix-chat-trace-item-section>
         } @if (detail.code) {
         <ix-chat-trace-item-section heading="Code" collapsible>
-          <ix-code-block
-            [code]="detail.code.code"
-            [language]="detail.code.language"
-            [filename]="detail.code.filename"
-            [highlight]="demoHighlight"
-          ></ix-code-block>
+          <ix-markdown
+            [markdown]="toCodeMarkdown(detail.code)"
+            [options]="markdownOptions"
+          ></ix-markdown>
         </ix-chat-trace-item-section>
         } @if (detail.output) {
         <ix-chat-trace-item-section heading="Output" collapsible>

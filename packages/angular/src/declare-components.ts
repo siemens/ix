@@ -29,7 +29,6 @@ export const DIRECTIVES = [
   d.IxCheckbox,
   d.IxCheckboxGroup,
   d.IxChip,
-  d.IxCodeBlock,
   d.IxCol,
   d.IxContent,
   d.IxContentHeader,

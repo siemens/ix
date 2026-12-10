@@ -62,7 +62,6 @@ import {
   IxChatUserMessage,
   IxChatWelcome,
   IxChip,
-  IxCodeBlock,
   IxDropdown,
   IxDropdownItem,
   IxIconButton,
@@ -184,6 +183,16 @@ const demoHighlight: CodeBlockHighlight = (code) => {
 };
 
 const markdownOptions: MarkdownOptions = { highlight: demoHighlight };
+
+const toCodeMarkdown = ({
+  code,
+  language,
+  filename,
+}: {
+  code: string;
+  language: string;
+  filename: string;
+}) => `\`\`\`${language} [${filename}]\n${code}\n\`\`\``;
 
 const showcasePrompt = 'Show everything you can render';
 
@@ -933,12 +942,10 @@ function removeAttachment(id: number) {
                 heading="Code"
                 collapsible
               >
-                <IxCodeBlock
-                  :code="step.detail.code.code"
-                  :language="step.detail.code.language"
-                  :filename="step.detail.code.filename"
-                  :highlight="demoHighlight"
-                ></IxCodeBlock>
+                <IxMarkdown
+                  :markdown="toCodeMarkdown(step.detail.code)"
+                  :options="markdownOptions"
+                ></IxMarkdown>
               </IxChatTraceItemSection>
               <IxChatTraceItemSection
                 v-if="step.detail.output"

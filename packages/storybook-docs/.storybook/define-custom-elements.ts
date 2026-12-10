@@ -27,7 +27,6 @@ import { defineCustomElement as ixChatWelcome } from '@siemens/ix/components/ix-
 import { defineCustomElement as ixCheckbox } from '@siemens/ix/components/ix-checkbox.js';
 import { defineCustomElement as ixCheckboxGroup } from '@siemens/ix/components/ix-checkbox-group.js';
 import { defineCustomElement as ixChip } from '@siemens/ix/components/ix-chip.js';
-import { defineCustomElement as ixCodeBlock } from '@siemens/ix/components/ix-code-block.js';
 import { defineCustomElement as ixCol } from '@siemens/ix/components/ix-col.js';
 import { defineCustomElement as ixContent } from '@siemens/ix/components/ix-content.js';
 import { defineCustomElement as ixContentHeader } from '@siemens/ix/components/ix-content-header.js';
@@ -149,7 +148,6 @@ ixChatWelcome();
 ixCheckbox();
 ixCheckboxGroup();
 ixChip();
-ixCodeBlock();
 ixCol();
 ixContent();
 ixContentHeader();

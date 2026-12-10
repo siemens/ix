@@ -1324,6 +1324,8 @@ export namespace Components {
         "variant": ChipVariant;
     }
     /**
+     * Displays code with line numbers and a header showing the filename, the
+     * language and a copy button. Used by `ix-markdown` to render fenced code.
      * @since 6.1.0
      */
     interface IxCodeBlock {
@@ -1333,9 +1335,19 @@ export namespace Components {
          */
         "code": string;
         /**
-          * Optional filename, shown as a chip in the header.
+          * Hide the copy button.
+          * @default false
+         */
+        "disableCopy": boolean;
+        /**
+          * Optional filename, shown in the header.
          */
         "filename"?: string;
+        /**
+          * Hide the line numbers.
+          * @default false
+         */
+        "hideLineNumbers": boolean;
         /**
           * Optional syntax highlighter. Receives the code and language and returns a DOM node that replaces the plain code body. HTML strings are not supported.
          */
@@ -1351,7 +1363,12 @@ export namespace Components {
          */
         "i18nCopy": string;
         /**
-          * Language of the code, shown as a label in the header.
+          * Language label shown when no language is set or can be derived from the filename.
+          * @default 'PlainText'
+         */
+        "i18nPlainText": string;
+        /**
+          * Language of the code, shown as a label in the header. Falls back to the extension of `filename`, then to `i18nPlainText`.
          */
         "language"?: string;
     }
@@ -7086,6 +7103,8 @@ declare global {
         new (): HTMLIxChipElement;
     };
     /**
+     * Displays code with line numbers and a header showing the filename, the
+     * language and a copy button. Used by `ix-markdown` to render fenced code.
      * @since 6.1.0
      */
     interface HTMLIxCodeBlockElement extends Components.IxCodeBlock, HTMLStencilElement {
@@ -10324,6 +10343,8 @@ declare namespace LocalJSX {
         "variant"?: ChipVariant;
     }
     /**
+     * Displays code with line numbers and a header showing the filename, the
+     * language and a copy button. Used by `ix-markdown` to render fenced code.
      * @since 6.1.0
      */
     interface IxCodeBlock {
@@ -10333,9 +10354,19 @@ declare namespace LocalJSX {
          */
         "code"?: string;
         /**
-          * Optional filename, shown as a chip in the header.
+          * Hide the copy button.
+          * @default false
+         */
+        "disableCopy"?: boolean;
+        /**
+          * Optional filename, shown in the header.
          */
         "filename"?: string;
+        /**
+          * Hide the line numbers.
+          * @default false
+         */
+        "hideLineNumbers"?: boolean;
         /**
           * Optional syntax highlighter. Receives the code and language and returns a DOM node that replaces the plain code body. HTML strings are not supported.
          */
@@ -10351,7 +10382,12 @@ declare namespace LocalJSX {
          */
         "i18nCopy"?: string;
         /**
-          * Language of the code, shown as a label in the header.
+          * Language label shown when no language is set or can be derived from the filename.
+          * @default 'PlainText'
+         */
+        "i18nPlainText"?: string;
+        /**
+          * Language of the code, shown as a label in the header. Falls back to the extension of `filename`, then to `i18nPlainText`.
          */
         "language"?: string;
     }
@@ -15729,6 +15765,9 @@ declare namespace LocalJSX {
         "code": string;
         "language": string;
         "filename": string;
+        "hideLineNumbers": boolean;
+        "disableCopy": boolean;
+        "i18nPlainText": string;
         "i18nCopy": string;
         "i18nCopied": string;
     }
@@ -17055,6 +17094,8 @@ declare module "@stencil/core" {
              */
             "ix-chip": LocalJSX.IntrinsicElements["ix-chip"] & JSXBase.HTMLAttributes<HTMLIxChipElement>;
             /**
+             * Displays code with line numbers and a header showing the filename, the
+             * language and a copy button. Used by `ix-markdown` to render fenced code.
              * @since 6.1.0
              */
             "ix-code-block": LocalJSX.IntrinsicElements["ix-code-block"] & JSXBase.HTMLAttributes<HTMLIxCodeBlockElement>;
