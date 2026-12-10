@@ -122,6 +122,7 @@ regressionTest('renders', async ({ mount, page }) => {
   await expect(item).toHaveAttribute('role', 'treeitem');
   await expect(item.locator('.icon-toggle')).toHaveCSS('width', '24px');
   await expect(item.locator('.icon-toggle')).toHaveCSS('height', '24px');
+  await expect(item.locator('.icon-toggle ix-icon')).toHaveCSS('width', '20px');
 });
 
 regressionTest(
@@ -1739,5 +1740,35 @@ regressionTest(
 
     const events = await page.evaluate(() => (window as any).__treeEvents);
     expect(events).toEqual(['toggled:a', 'clicked:a']);
+  }
+);
+
+regressionTest(
+  'disabled item uses the disabled text colour without opacity',
+  async ({ mount, page }) => {
+    await mount(
+      `<ix-tree-item text="Disabled" has-children disabled></ix-tree-item>`
+    );
+    const item = page.locator('ix-tree-item');
+    await expect(item).toHaveAttribute('hydrated');
+
+    const disabledColor = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.color = 'var(--si-sys-color-text-disabled)';
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+
+    await expect(item).toHaveCSS('opacity', '1');
+    await expect(item.locator('.tree-node-text')).toHaveCSS(
+      'color',
+      disabledColor
+    );
+    await expect(item.locator('.icon-toggle ix-icon')).toHaveCSS(
+      'color',
+      disabledColor
+    );
   }
 );

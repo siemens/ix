@@ -19,10 +19,13 @@
     (
       'input--background': sys.$si-sys-color-background-1,
       'input--background--autofill': rgba(0, 0, 0, 0),
+      'input--background--focus': sys.$si-sys-color-background-4,
       'input--background--hover': sys.$si-sys-color-background-4,
       'input--background--invalid': sys.$si-sys-color-background-1,
+      'input--background--invalid--focus': sys.$si-sys-color-background-4,
       'input--background--invalid--hover': sys.$si-sys-color-background-4,
       'input--background--warning': sys.$si-sys-color-background-1,
+      'input--background--warning--focus': sys.$si-sys-color-background-4,
       'input--background--warning--hover': sys.$si-sys-color-background-4,
       'input--border-color': sys.$si-sys-color-border-2,
       'input--border-color--autofill': sys.$si-sys-color-border-2,

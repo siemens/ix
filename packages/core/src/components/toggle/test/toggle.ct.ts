@@ -6,7 +6,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   expectFormValue,
   preventFormSubmission,
@@ -221,5 +221,133 @@ regressionTest(
     const toggle = page.getByRole('switch', { name: 'Option' });
     await toggle.click({ force: true });
     await expect(toggle).toHaveJSProperty('checked', false);
+  }
+);
+
+regressionTest(
+  'keeps the thumb inset equal on every side in each density',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-toggle id="off"></ix-toggle>
+      <ix-toggle id="on" checked></ix-toggle>
+      <ix-toggle id="indeterminate" indeterminate></ix-toggle>
+    `);
+
+    for (const id of ['off', 'on', 'indeterminate']) {
+      await expect(page.locator(`#${id}`)).toHaveAttribute('hydrated');
+    }
+
+    const insets = (id: string) =>
+      page.locator(`#${id}`).evaluate((host) => {
+        const track = host.shadowRoot!.querySelector('.switch')!;
+        const slider = host.shadowRoot!.querySelector('.slider')!;
+        const thumb = getComputedStyle(slider, '::before');
+        const trackBox = track.getBoundingClientRect();
+        const sliderBox = slider.getBoundingClientRect();
+        const offset =
+          thumb.transform === 'none' ? 0 : new DOMMatrix(thumb.transform).m41;
+        const left =
+          sliderBox.x -
+          trackBox.x +
+          Number.parseFloat(getComputedStyle(slider).borderLeftWidth) +
+          Number.parseFloat(thumb.left) +
+          offset;
+        const size = Number.parseFloat(thumb.width);
+        return {
+          left: Math.round(left),
+          right: Math.round(trackBox.width - left - size),
+          vertical: Math.round((trackBox.height - size) / 2),
+        };
+      });
+
+    for (const density of ['default', 'compact']) {
+      await page
+        .locator('body')
+        .evaluate(
+          (body, value) => body.setAttribute('data-ix-density', value),
+          density
+        );
+
+      const off = await insets('off');
+      expect(off.left).toBe(off.vertical);
+
+      const on = await insets('on');
+      expect(on.right).toBe(on.vertical);
+
+      const indeterminate = await insets('indeterminate');
+      expect(indeterminate.left).toBe(indeterminate.right);
+    }
+  }
+);
+
+const toggleColors = (page: Page, id: string) =>
+  page.locator(`#${id}`).evaluate((host) => {
+    const root = host.shadowRoot!;
+    const slider = getComputedStyle(root.querySelector('.slider')!);
+    return {
+      opacity: getComputedStyle(root.querySelector('.switch')!).opacity,
+      track: slider.backgroundColor,
+      border: slider.borderTopColor,
+      thumb: getComputedStyle(root.querySelector('.slider')!, '::before')
+        .backgroundColor,
+    };
+  });
+
+const resolveColor = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.createElement('div');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, token);
+
+regressionTest(
+  'indeterminate uses the checked colours',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-toggle id="on" checked></ix-toggle>
+      <ix-toggle id="indeterminate" indeterminate></ix-toggle>
+      <ix-toggle id="on-invalid" checked class="ix-invalid"></ix-toggle>
+      <ix-toggle id="indeterminate-invalid" indeterminate class="ix-invalid"></ix-toggle>
+    `);
+    await expect(page.locator('#indeterminate-invalid')).toHaveAttribute(
+      'hydrated'
+    );
+
+    expect(await toggleColors(page, 'indeterminate')).toEqual(
+      await toggleColors(page, 'on')
+    );
+    expect(await toggleColors(page, 'indeterminate-invalid')).toEqual(
+      await toggleColors(page, 'on-invalid')
+    );
+  }
+);
+
+regressionTest(
+  'disabled uses the disabled colour tokens without opacity',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-toggle id="off" disabled></ix-toggle>
+      <ix-toggle id="on" disabled checked></ix-toggle>
+      <ix-toggle id="indeterminate" disabled indeterminate></ix-toggle>
+    `);
+    await expect(page.locator('#indeterminate')).toHaveAttribute('hydrated');
+
+    expect(await toggleColors(page, 'off')).toEqual({
+      opacity: '1',
+      track: await resolveColor(page, '--si-sys-color-background-2'),
+      border: await resolveColor(page, '--si-sys-color-border-3'),
+      thumb: await resolveColor(page, '--si-sys-color-text-disabled'),
+    });
+
+    const on = await toggleColors(page, 'on');
+    expect(on).toMatchObject({
+      opacity: '1',
+      track: await resolveColor(page, '--si-sys-color-text-disabled'),
+      thumb: await resolveColor(page, '--si-sys-color-text-inverse'),
+    });
+    expect(await toggleColors(page, 'indeterminate')).toEqual(on);
   }
 );
