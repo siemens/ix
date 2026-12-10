@@ -701,7 +701,7 @@ importers:
   packages/angular:
     dependencies:
       '@siemens/ix':
-        specifier: ~6.1.0
+        specifier: ~6.1.1
         version: link:../core
       '@siemens/ix-icons':
         specifier: ^4.0.0
@@ -1010,7 +1010,7 @@ importers:
   packages/react:
     dependencies:
       '@siemens/ix':
-        specifier: ~6.1.0
+        specifier: ~6.1.1
         version: link:../core
       '@siemens/ix-icons':
         specifier: ^4.0.0
@@ -1174,7 +1174,7 @@ importers:
   packages/vue:
     dependencies:
       '@siemens/ix':
-        specifier: ~6.1.0
+        specifier: ~6.1.1
         version: link:../core
       '@siemens/ix-icons':
         specifier: ^4.0.0
@@ -8272,6 +8272,7 @@ packages:
   dts-resolver@2.1.3:
     resolution: {integrity: sha512-bihc7jPC90VrosXNzK0LTE2cuLP6jr0Ro8jk+kMugHReJVLIpHz/xadeq3MhuwyO4TD4OA3L1Q8pBBFRc08Tsw==}
     engines: {node: '>=20.19.0'}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -10656,6 +10657,7 @@ packages:
   ng-packagr@21.2.7:
     resolution: {integrity: sha512-G1LWptU48IbGQcAqW77JfPpGwga5dI+XUOsyBDD1zPuA1QeLqnQTPqV4tSkbL8WZJwwmqgttRrL89DD35p8vuQ==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
+    deprecated: This package is deprecated. Use the Angular CLI library builder (@angular/build:library) instead.
     hasBin: true
     peerDependencies:
       '@angular/compiler-cli': ^21.0.0 || ^21.2.0-next

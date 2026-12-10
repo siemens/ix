@@ -1,5 +1,12 @@
 # @siemens/ix-react
 
+## 6.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`f9a1d0c`](https://github.com/siemens/ix/commit/f9a1d0cffb1f8635d7b49afc5cf1f65f61b10e1f), [`ef083d5`](https://github.com/siemens/ix/commit/ef083d5bd5382a323ed02c971a6f75e38640a24d)]:
+  - @siemens/ix@6.1.1
+
 ## 6.1.0
 
 ### Patch Changes
