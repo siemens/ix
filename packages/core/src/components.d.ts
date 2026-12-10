@@ -4308,7 +4308,7 @@ export namespace Components {
     /**
      * Floating panel anchored to a trigger element.
      * @documentation https://ix.siemens.io/docs/components/popover/guide.md
-     * @figma-main-component-id 145668:12518
+     * @figma-main-component-id 113333:30670
      * @since 5.1.0
      */
     interface IxPopover {
@@ -7869,7 +7869,7 @@ declare global {
     /**
      * Floating panel anchored to a trigger element.
      * @documentation https://ix.siemens.io/docs/components/popover/guide.md
-     * @figma-main-component-id 145668:12518
+     * @figma-main-component-id 113333:30670
      * @since 5.1.0
      */
     interface HTMLIxPopoverElement extends Omit<Components.IxPopover, "showPopover" | "hidePopover">, HTMLStencilElement {
@@ -13052,7 +13052,7 @@ declare namespace LocalJSX {
     /**
      * Floating panel anchored to a trigger element.
      * @documentation https://ix.siemens.io/docs/components/popover/guide.md
-     * @figma-main-component-id 145668:12518
+     * @figma-main-component-id 113333:30670
      * @since 5.1.0
      */
     interface IxPopover {
@@ -16710,7 +16710,7 @@ declare module "@stencil/core" {
             /**
              * Floating panel anchored to a trigger element.
              * @documentation https://ix.siemens.io/docs/components/popover/guide.md
-             * @figma-main-component-id 145668:12518
+             * @figma-main-component-id 113333:30670
              * @since 5.1.0
              */
             "ix-popover": LocalJSX.IntrinsicElements["ix-popover"] & JSXBase.HTMLAttributes<HTMLIxPopoverElement>;

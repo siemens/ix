@@ -55,7 +55,7 @@
   // color-scheme is always "light dark" in the combined theme, so query this.
   @container style(--theme-color-schema: dark) {
     .popover-container:has(.spike) {
-      filter: cv.get-var('popover--elevation-filter--dark');
+      @include cv.set-var('popover--elevation-filter', $elevation-filter-dark);
     }
   }
 

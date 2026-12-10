@@ -14,7 +14,14 @@
 @use 'tokens/system' as sys;
 @use 'mixins/component-vars' as cv;
 
+// Opacities copied from shadow-30 per theme: design-tokens has no per-layer
+// colour tokens yet; switch to them once exported to drop the dark override.
 $shadow-black: var(--si-ref-color-main-brand-black);
+// Dark-schema value for popover--elevation-filter, applied in popover.scss.
+$elevation-filter-dark: drop-shadow(
+    0px 2px 3px rgb(from $shadow-black r g b / 0.6)
+  )
+  drop-shadow(0px -0.25px 1px rgb(from $shadow-black r g b / 0.2));
 
 :host {
   @include cv.define-vars(
@@ -28,9 +35,6 @@ $shadow-black: var(--si-ref-color-main-brand-black);
       'popover--elevation-filter':
         drop-shadow(0px 2px 3px rgb(from $shadow-black r g b / 0.14))
         drop-shadow(0px -0.25px 1px rgb(from $shadow-black r g b / 0.08)),
-      'popover--elevation-filter--dark':
-        drop-shadow(0px 2px 3px rgb(from $shadow-black r g b / 0.6))
-        drop-shadow(0px -0.25px 1px rgb(from $shadow-black r g b / 0.2)),
       'popover-close--color': sys.$si-sys-color-text-secondary,
       'popover-close-button--background': transparent,
       'popover-close-button--background--active':
