@@ -771,6 +771,60 @@ regressionTest.describe('ix-badge', () => {
         });
       }
     );
+
+    regressionTest(
+      'preserves standalone host semantics after dynamic ARIA updates',
+      async ({ mount, page, makeAxeBuilder }) => {
+        await mount(
+          `<ix-badge label="3" role="status" aria-label="Initial"></ix-badge>`
+        );
+        const badge = new BadgePage(page);
+        await badge.expectHydrated();
+
+        for (const label of ['Updated', 'Updated again']) {
+          await badge.host.evaluate(
+            (element, label) => element.setAttribute('aria-label', label),
+            label
+          );
+          await expect(page.getByRole('status', { name: label })).toBeVisible();
+          await badge.setLabel('4');
+          await expect(badge.host).toHaveAccessibleName(label);
+          await expect(badge.indicator).not.toHaveAttribute('aria-label');
+          expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+        }
+
+        await badge.host.evaluate((element) =>
+          element.setAttribute('aria-live', 'polite')
+        );
+        await expect(badge.host).toHaveAttribute('aria-live', 'polite');
+        await badge.host.evaluate((element) =>
+          element.removeAttribute('aria-live')
+        );
+        await expect(badge.host).not.toHaveAttribute('aria-live');
+        await expect(badge.host).toHaveRole('status');
+      }
+    );
+
+    regressionTest(
+      'removes dynamic ARIA from an attached badge wrapper',
+      async ({ mount, page, makeAxeBuilder }) => {
+        await mount(
+          `<ix-badge label="3"><ix-button>Notifications</ix-button></ix-badge>`
+        );
+        const badge = new BadgePage(page);
+        await badge.expectHydrated();
+        await badge.expectAttached();
+
+        await badge.host.evaluate((element) => {
+          element.setAttribute('role', 'status');
+          element.setAttribute('aria-label', 'Updated');
+        });
+        await expect(badge.host).not.toHaveAttribute('role');
+        await expect(badge.host).not.toHaveAttribute('aria-label');
+        await badge.expectAttachedTextLabelA11y('Notifications', '3');
+        expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+      }
+    );
   });
 
   regressionTest.describe('tooltip', () => {

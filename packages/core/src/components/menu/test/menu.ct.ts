@@ -46,6 +46,34 @@ regressionTest('renders', async ({ mount, page }) => {
 });
 
 regressionTest(
+  'accessibility after expanding and collapsing the menu',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu>
+          <ix-menu-item>Home</ix-menu-item>
+        </ix-menu>
+      </ix-application>
+    `);
+    const menu = page.locator('ix-menu');
+    await expect(menu).toHaveAttribute('hydrated');
+    const toggleHost = menu.locator('ix-menu-expand-icon ix-icon-button');
+    const toggle = toggleHost.getByRole('button');
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+
+    for (const expanded of [true, false, true, false]) {
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+      expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+      await expect(toggleHost).not.toHaveAttribute('aria-expanded');
+      await expect(toggleHost).not.toHaveAttribute('aria-label');
+    }
+  }
+);
+
+regressionTest(
   'should open settings when showSettings is initially true',
   async ({ mount, page }) => {
     await mount(`
@@ -854,7 +882,10 @@ regressionTest(
     await expect(items).toHaveCount(3);
 
     // Wait for roving tabindex to be initialised (set by rAF in componentDidLoad)
-    await expect(items.first()).toHaveAttribute('aria-setsize', '3');
+    await expect(items.first().getByRole('menuitem')).toHaveAttribute(
+      'aria-setsize',
+      '3'
+    );
 
     // Tab through skip link and burger button to reach menu navigation container
     await page.keyboard.press('Tab');
@@ -1075,10 +1106,9 @@ regressionTest(
       document.documentElement.dataset.ixColorSchema = 'dark';
     });
 
-    await expect(page.locator('ix-menu #toggleTheme')).toHaveAttribute(
-      'aria-checked',
-      'true'
-    );
+    await expect(
+      page.locator('ix-menu #toggleTheme').getByRole('menuitemcheckbox')
+    ).toBeChecked();
   }
 );
 

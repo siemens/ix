@@ -19,7 +19,8 @@
   box-sizing: border-box;
 }
 
-:root {
+:root,
+:host {
   @media (prefers-reduced-motion: no-preference) {
     scroll-behavior: smooth;
   }
