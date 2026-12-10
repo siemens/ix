@@ -70,7 +70,7 @@ export class TabSet {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['id'],
+      attributeFilter: ['id', 'tab-key'],
     });
 
     this.onPanelComponentsChange();
