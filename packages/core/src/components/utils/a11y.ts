@@ -262,6 +262,8 @@ export const renderHostDescriptionSlot = (onChange: () => void): VNode =>
   h('slot', { name: HOST_DESCRIPTION_SLOT, onSlotchange: onChange });
 
 let descriptionId = 0;
+// Reused when a framework re-render drops the element, so targets keep no stale id
+const descriptionIds = new WeakMap<HTMLElement, Map<string, string>>();
 
 /** Describes `targets` via a light DOM child of `owner` (IDREFs can't reach into shadow roots). Returns its id. */
 export const syncDescription = (
@@ -289,7 +291,13 @@ export const syncDescription = (
     owner.appendChild(element);
   }
   if (!element.id) {
-    element.id = `ix-${slot}-${++descriptionId}`;
+    let ids = descriptionIds.get(owner);
+    if (!ids) {
+      ids = new Map();
+      descriptionIds.set(owner, ids);
+    }
+    element.id = ids.get(slot) ?? `ix-${slot}-${++descriptionId}`;
+    ids.set(slot, element.id);
   }
 
   if (text) {

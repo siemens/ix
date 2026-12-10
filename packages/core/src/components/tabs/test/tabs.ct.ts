@@ -1015,6 +1015,8 @@ regressionTest.describe('counter', () => {
 
       const tab = page.getByRole('tab');
       await expect(tab).toHaveAccessibleDescription('3');
+      const describedBy = (await tab.getAttribute('aria-describedby')) ?? '';
+      expect(describedBy).not.toBe('');
 
       // React updates a lone text child like this, dropping injected nodes
       await tab.evaluate((el) => {
@@ -1022,6 +1024,7 @@ regressionTest.describe('counter', () => {
       });
       await expect(tab).toHaveAccessibleName('Inbox');
       await expect(tab).toHaveAccessibleDescription('3');
+      await expect(tab).toHaveAttribute('aria-describedby', describedBy);
     }
   );
 

@@ -102,6 +102,19 @@ describe('syncDescription', () => {
     expect(host.children).toHaveLength(0);
     expect(host.hasAttribute('aria-describedby')).toBe(false);
   });
+
+  it('reuses the id when the description element was removed externally', () => {
+    const host = document.createElement('div');
+
+    syncDescription(host, '3');
+    const description = getDescription(host);
+    const id = description?.id;
+    description?.remove();
+
+    syncDescription(host, '3');
+    expect(getDescription(host)?.id).toBe(id);
+    expect(host.getAttribute('aria-describedby')).toBe(id);
+  });
 });
 
 describe('syncDescription with targets', () => {

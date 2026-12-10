@@ -235,7 +235,7 @@
     cursor: default;
   }
 
-  // TODO: remove once ix-badge supports a disabled state
+  // TODO(EIX-647): remove once ix-badge supports a disabled state
   .tab-counter,
   .rounded-counter {
     @include cv.set-var(
