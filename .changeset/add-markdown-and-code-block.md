@@ -17,7 +17,7 @@ Add the `ix-markdown` component, including Angular, React and Vue wrappers.
 
 Fenced code blocks show a header with an optional filename (set in the fence meta, e.g. ```` ```ts [answer.ts] ````) and the language. The language is taken from the fence, falls back to the filename extension and otherwise shows "PlainText". Code is shown with line numbers and does not wrap; long lines scroll horizontally. A copy button copies the code (without line numbers) and confirms with a "Copied" tooltip. Pass a `highlight(code, language)` function (`CodeBlockHighlight`) via `options.highlight` to return a DOM node that replaces the plain code body, or `undefined` to keep plain text.
 
-Syntax highlighting is opt-in through the new `@siemens/ix/code-highlight` entry point. Install the optional peer dependency `highlight.js` (v11) and pass `createHighlightJs()` as the highlighter:
+Syntax highlighting is opt-in through the new `@siemens/ix/code-highlight` entry point. Install `highlight.js` (v11) and pass `createHighlightJs()` as the highlighter:
 
 ```ts
 import { createHighlightJs } from '@siemens/ix/code-highlight';
