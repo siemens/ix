@@ -380,3 +380,47 @@ regressionTest(
     expect(await fontOf('ix-tooltip')).not.toBe(mono);
   }
 );
+
+regressionTest(
+  'colors highlight.js tokens with code color tokens',
+  async ({ mount, page }) => {
+    await mount(`<ix-code-block></ix-code-block>`);
+    await page.evaluate(() => {
+      const codeBlock = document.querySelector('ix-code-block');
+      if (!codeBlock) {
+        throw new Error('ix-code-block not found');
+      }
+      codeBlock.highlight = () => {
+        const fragment = document.createDocumentFragment();
+        for (const scope of ['keyword', 'string', 'comment']) {
+          const token = document.createElement('span');
+          token.className = `hljs-${scope}`;
+          token.textContent = scope;
+          fragment.append(token, ' ');
+        }
+        return fragment;
+      };
+      codeBlock.code = 'keyword string comment';
+    });
+
+    const codeBlock = page.locator('ix-code-block');
+    const expectTokenColor = async (scope: string, token: string) => {
+      const expected = await codeBlock.evaluate((el, token) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(${token})`;
+        el.shadowRoot!.appendChild(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      }, token);
+      await expect(codeBlock.locator(`.hljs-${scope}`)).toHaveCSS(
+        'color',
+        expected
+      );
+    };
+
+    await expectTokenColor('keyword', '--si-sys-color-code-2');
+    await expectTokenColor('string', '--si-sys-color-code-6');
+    await expectTokenColor('comment', '--si-sys-color-code-8');
+  }
+);

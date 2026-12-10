@@ -21,6 +21,7 @@
   "include": ["src", "../../testing/visual-regressions/tests/_test"],
   "exclude": [
     "node_modules",
+    "src/code-highlight",
     "playwright.config.ts",
     "playwright-ct.config.ts",
     "src/**/*.ct.ts",

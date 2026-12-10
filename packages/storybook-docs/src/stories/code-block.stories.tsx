@@ -7,6 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 import type { Components } from '@siemens/ix/components';
+import { createHighlightJs } from '@siemens/ix/code-highlight';
 import { h } from '@stencil/core';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { stencil } from '@utils/stencil-render';
@@ -27,37 +28,7 @@ export class Greeting {
 const longLineCode = `const columns = ['timestamp', 'deviceId', 'temperature', 'pressure', 'vibration', 'status', 'operator', 'location', 'firmwareVersion'];
 const rows = await fetch('https://example.com/api/v1/plants/plant-42/lines/line-7/machines/machine-13/telemetry?from=2026-01-01&to=2026-01-31');`;
 
-const tokenPattern =
-  /(\/\/.*$)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(import|from|export|class|const|let|return|await|new|if|else)\b|\b(\d+(?:\.\d+)?)\b/gm;
-
-const tokenColors = [
-  'var(--si-sys-color-text-secondary)',
-  'var(--si-sys-color-code-6)',
-  'var(--si-sys-color-code-7)',
-  'var(--si-sys-color-code-4)',
-];
-
-/**
- * Minimal demo highlighter for comments, strings, keywords and numbers.
- * Real applications plug in a library such as highlight.js or Shiki.
- */
-function demoHighlight(code: string): Node {
-  const fragment = document.createDocumentFragment();
-  let lastIndex = 0;
-
-  for (const match of code.matchAll(tokenPattern)) {
-    fragment.append(code.slice(lastIndex, match.index));
-    const group = match.slice(1).findIndex((value) => value !== undefined);
-    const token = document.createElement('span');
-    token.style.color = tokenColors[group];
-    token.textContent = match[0];
-    fragment.append(token);
-    lastIndex = match.index + match[0].length;
-  }
-
-  fragment.append(code.slice(lastIndex));
-  return fragment;
-}
+const highlight = createHighlightJs();
 
 const meta = {
   title: 'Example/Code Block',
@@ -132,9 +103,9 @@ export const Localized: Story = {
   },
 };
 
-export const CustomHighlight: Story = {
+export const Highlighted: Story = {
   render: stencil((args) => (
-    <ix-code-block {...args} highlight={demoHighlight}></ix-code-block>
+    <ix-code-block {...args} highlight={highlight}></ix-code-block>
   )),
   args: {
     filename: 'greeting.tsx',

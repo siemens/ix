@@ -8,11 +8,12 @@
     "visual-regression": "playwright test --config=playwright.config.ts"
   },
   "devDependencies": {
+    "@esbuild/linux-arm64": "catalog:",
     "@playwright/test": "catalog:",
     "@siemens/ix": "workspace:*",
     "@siemens/ix-icons": "catalog:",
     "@types/node": "catalog:",
-    "vite": "catalog:",
-    "@esbuild/linux-arm64": "catalog:"
+    "highlight.js": "^11.12.0",
+    "vite": "catalog:"
   }
 }

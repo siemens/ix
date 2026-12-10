@@ -15,4 +15,14 @@ Add the `ix-markdown` component, including Angular, React and Vue wrappers.
 - **Options:** the `options` property takes one plain, shareable object with remark `plugins`, `components` that map Markdown node types or Directive names to a custom-element tag name or a factory (`MarkdownComponentFactory`, which can report actions through `emitAction`), `extensions` and `highlight`. The related types are exported from `@siemens/ix`.
 - **Security:** rendering is safe by default. Raw HTML is shown as text (only `<br>` becomes a line break), links are limited to http(s), mailto and relative URLs and open in a new tab, images are limited to http(s) URLs, and Directives only pass allowlisted attributes. These rules also apply to plugin output. Content renders on the client only.
 
-Fenced code blocks show a header with an optional filename (set in the fence meta, e.g. ```` ```ts [answer.ts] ````) and the language. The language is taken from the fence, falls back to the filename extension and otherwise shows "PlainText". Code is shown with line numbers and does not wrap; long lines scroll horizontally. A copy button copies the code (without line numbers) and confirms with a "Copied" tooltip. Pass a `highlight(code, language)` function (`CodeBlockHighlight`) via `options.highlight` to return a DOM node that replaces the plain code body.
+Fenced code blocks show a header with an optional filename (set in the fence meta, e.g. ```` ```ts [answer.ts] ````) and the language. The language is taken from the fence, falls back to the filename extension and otherwise shows "PlainText". Code is shown with line numbers and does not wrap; long lines scroll horizontally. A copy button copies the code (without line numbers) and confirms with a "Copied" tooltip. Pass a `highlight(code, language)` function (`CodeBlockHighlight`) via `options.highlight` to return a DOM node that replaces the plain code body, or `undefined` to keep plain text.
+
+Syntax highlighting is opt-in through the new `@siemens/ix/code-highlight` entry point. Install the optional peer dependency `highlight.js` (v11) and pass `createHighlightJs()` as the highlighter:
+
+```ts
+import { createHighlightJs } from '@siemens/ix/code-highlight';
+
+markdown.options = { highlight: createHighlightJs() };
+```
+
+bash, css, javascript, json, markdown, python, scss, typescript and xml/html are registered by default; add more with `createHighlightJs({ languages: { rust } })`. Code in other languages is shown as plain text. Tokens are colored with the iX code color tokens (`--si-sys-color-code-1` to `-12`), and the highlighted output is rebuilt as DOM without inserting HTML.

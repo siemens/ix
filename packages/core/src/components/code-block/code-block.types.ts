@@ -9,5 +9,9 @@
 
 /**
  * Turns code into highlighted DOM. Must return a DOM node, never an HTML string.
+ * Return `undefined` to render the code as plain text.
  */
-export type CodeBlockHighlight = (code: string, language?: string) => Node;
+export type CodeBlockHighlight = (
+  code: string,
+  language?: string
+) => Node | undefined;

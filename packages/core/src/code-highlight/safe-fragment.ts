@@ -1,0 +1,54 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+// highlight.js emits `hljs-*` scopes plus sub-scope modifiers like `function_`.
+const HLJS_CLASS = /^hljs-[\w-]+$|^[a-z][\w-]*_$/;
+
+function copySafeNodes(source: Node, target: Node) {
+  source.childNodes.forEach((child) => {
+    if (child.nodeType === Node.TEXT_NODE) {
+      target.appendChild(document.createTextNode(child.textContent ?? ''));
+      return;
+    }
+
+    if (child.nodeType !== Node.ELEMENT_NODE) {
+      return;
+    }
+
+    const element = child as Element;
+    if (element.tagName !== 'SPAN') {
+      // Keep the text of unexpected elements, drop the element itself.
+      target.appendChild(document.createTextNode(element.textContent ?? ''));
+      return;
+    }
+
+    const span = document.createElement('span');
+    const classes = Array.from(element.classList).filter((name) =>
+      HLJS_CLASS.test(name)
+    );
+    if (classes.length > 0) {
+      span.className = classes.join(' ');
+    }
+    copySafeNodes(element, span);
+    target.appendChild(span);
+  });
+}
+
+/**
+ * Converts highlight.js HTML into new DOM. The HTML is parsed in an inert
+ * document and only text and `span` elements with highlight.js classes are kept.
+ */
+export function toSafeFragment(html: string): DocumentFragment {
+  const parsed = new DOMParser().parseFromString(
+    `<!DOCTYPE html><body>${html}`,
+    'text/html'
+  );
+  const fragment = document.createDocumentFragment();
+  copySafeNodes(parsed.body, fragment);
+  return fragment;
+}

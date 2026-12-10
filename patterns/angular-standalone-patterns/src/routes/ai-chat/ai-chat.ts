@@ -19,10 +19,10 @@ import type {
   ChatAttachmentStatus,
   ChatPromptSuggestion,
   ChatTraceItemState,
-  CodeBlockHighlight,
   MarkdownAction,
   MarkdownOptions,
 } from '@siemens/ix';
+import { createHighlightJs } from '@siemens/ix/code-highlight';
 import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
@@ -146,38 +146,7 @@ type Run = {
   startedAt: number;
 };
 
-const tokenPattern =
-  /(\/\/.*$)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(import|from|export|class|const|let|return|await|new|if|else)\b|\b(\d+(?:\.\d+)?)\b/gm;
-
-const tokenColors = [
-  'var(--si-sys-color-text-secondary)',
-  'var(--si-sys-color-code-6)',
-  'var(--si-sys-color-code-7)',
-  'var(--si-sys-color-code-4)',
-];
-
-// Minimal highlighter for comments, strings, keywords and numbers.
-// Real applications plug in a library such as highlight.js or Shiki.
-const demoHighlight: CodeBlockHighlight = (code) => {
-  const fragment = document.createDocumentFragment();
-  let lastIndex = 0;
-
-  for (const match of code.matchAll(tokenPattern)) {
-    const start = match.index ?? 0;
-    fragment.append(code.slice(lastIndex, start));
-    const group = match.slice(1).findIndex((value) => value !== undefined);
-    const token = document.createElement('span');
-    token.style.color = tokenColors[group];
-    token.textContent = match[0];
-    fragment.append(token);
-    lastIndex = start + match[0].length;
-  }
-
-  fragment.append(code.slice(lastIndex));
-  return fragment;
-};
-
-const markdownOptions: MarkdownOptions = { highlight: demoHighlight };
+const markdownOptions: MarkdownOptions = { highlight: createHighlightJs() };
 
 const toCodeMarkdown = ({
   code,

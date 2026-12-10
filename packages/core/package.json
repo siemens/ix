@@ -27,6 +27,7 @@
     "dist/",
     "components/",
     "loader/",
+    "code-highlight/",
     "scss/",
     "hydrate/",
     "api-docs/",
@@ -60,6 +61,11 @@
       "types": "./components/index.d.ts",
       "import": "./components/index.js",
       "default": "./components/index.js"
+    },
+    "./code-highlight": {
+      "types": "./code-highlight/index.d.ts",
+      "import": "./code-highlight/index.js",
+      "default": "./code-highlight/index.js"
     },
     "./dist/siemens-ix/siemens-ix.css": "./dist/siemens-ix/siemens-ix.css",
     "./dist/siemens-ix/siemens-ix-base.css": "./dist/siemens-ix/siemens-ix-base.css",
@@ -119,8 +125,9 @@
     "./api-docs/*": "./api-docs/*"
   },
   "scripts": {
-    "build": "stencil build --prod && npm run build.scss",
+    "build": "stencil build --prod && npm run build.scss && npm run build.code-highlight",
     "build.scss": "tsx ./scripts/build/build-css.ts",
+    "build.code-highlight": "tsc -p tsconfig.code-highlight.json",
     "build.watch": "stencil build --watch",
     "lint": "eslint src",
     "lint:fix": "npm run lint -- --fix",
@@ -143,7 +150,8 @@
       "remark-gfm",
       "remark-parse",
       "remend",
-      "unified"
+      "unified",
+      "highlight.js"
     ]
   },
   "devDependencies": {
@@ -175,6 +183,7 @@
     "eslint-config-ix": "workspace:*",
     "eslint-plugin-react": "^7.35.0",
     "fs-extra": "^10.1.0",
+    "highlight.js": "^11.12.0",
     "http-server": "^14.1.1",
     "jest": "^29.7.0",
     "jest-cli": "^29.7.0",
