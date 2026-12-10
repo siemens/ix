@@ -17,6 +17,17 @@ declare global {
   }
 }
 
+regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
+  await mount(`
+    <ix-button>Default</ix-button>
+    <ix-button disabled>Disabled</ix-button>
+    <ix-button loading>Loading</ix-button>
+  `);
+
+  const { violations } = await makeAxeBuilder().analyze();
+  expect(violations).toEqual([]);
+});
+
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`<ix-button>Content</ix-button>`);
   const button = page.locator('ix-button');

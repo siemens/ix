@@ -71,10 +71,16 @@ const getSpinnerSize = (btnProps: BaseButtonProps): SpinnerSize => {
   }
 };
 
+export const preventDisabledClick = (event: Event, disabled: boolean) => {
+  if (disabled) {
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  }
+};
+
 const handleOnClick = (e: Event, props: BaseButtonProps) => {
   if (props.disabled || props.loading) {
-    e.preventDefault();
-    e.stopPropagation();
+    preventDisabledClick(e, true);
     return;
   }
   if (props.onClick) {

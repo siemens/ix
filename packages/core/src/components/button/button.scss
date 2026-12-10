@@ -17,8 +17,3 @@
 :host {
   min-width: cv.get-var('button--min-width');
 }
-
-// Host must receive clicks so they are swallowed instead of reaching the parent
-:host(.disabled) {
-  pointer-events: auto;
-}
