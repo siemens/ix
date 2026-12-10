@@ -29,7 +29,7 @@
 
 ## Events
 
-- `checkedChange` - An event will be dispatched each time the slide-toggle changes its value.
+- `checkedChange` - Emitted when the toggle changes its checked state. Call `preventDefault()` to revert `checked` and `indeterminate` to their previous values, including changes made inside the handler. To apply a different value instead, set `checked` after the event has been dispatched.
 - `ixBlur` - An event will be dispatched each time the toggle is blurred.
 
 ## Methods
