@@ -3066,6 +3066,51 @@ export declare interface IxSplitButton extends Components.IxSplitButton {
 
 
 @ProxyCmp({
+  inputs: ['action', 'ariaLabelCloseButton', 'ariaLabelIcon', 'dismissible', 'hideIcon', 'message', 'variant']
+})
+@Component({
+  selector: 'ix-system-banner',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['action', 'ariaLabelCloseButton', 'ariaLabelIcon', 'dismissible', 'hideIcon', 'message', 'variant'],
+  outputs: ['actionClick', 'closeClicked', 'closeAnimationCompleted'],
+  standalone: false
+})
+export class IxSystemBanner {
+  protected el: HTMLIxSystemBannerElement;
+  @Output() actionClick = new EventEmitter<IxSystemBannerCustomEvent<IIxSystemBannerSystemBannerAction>>();
+  @Output() closeClicked = new EventEmitter<IxSystemBannerCustomEvent<void>>();
+  @Output() closeAnimationCompleted = new EventEmitter<IxSystemBannerCustomEvent<void>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxSystemBannerCustomEvent } from '@siemens/ix';
+import type { SystemBannerAction as IIxSystemBannerSystemBannerAction } from '@siemens/ix';
+
+export declare interface IxSystemBanner extends Components.IxSystemBanner {
+  /**
+   * Emitted when the action is clicked. Call `preventDefault()` on the event
+to cancel the navigation of an action with `href`. @since 6.2.0
+   */
+  actionClick: EventEmitter<IxSystemBannerCustomEvent<IIxSystemBannerSystemBannerAction>>;
+  /**
+   * Emitted when the close button is clicked. Call `preventDefault()` on the
+event to keep the banner open. @since 6.2.0
+   */
+  closeClicked: EventEmitter<IxSystemBannerCustomEvent<void>>;
+  /**
+   * Emitted after the close animation has finished and the banner is hidden. @since 6.2.0
+   */
+  closeAnimationCompleted: EventEmitter<IxSystemBannerCustomEvent<void>>;
+}
+
+
+@ProxyCmp({
   inputs: ['ariaLabelCloseButton', 'closable', 'counter', 'disabled', 'icon', 'label', 'selected', 'tabKey']
 })
 @Component({

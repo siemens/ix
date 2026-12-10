@@ -440,6 +440,8 @@ import './split-button-axe.spec.ts';
 import './split-button-icons-axe.spec.ts';
 import './split-button-icons.spec.ts';
 import './split-button.spec.ts';
+import './system-banner-axe.spec.ts';
+import './system-banner.spec.ts';
 import './tabs-axe.spec.ts';
 import './tabs-overflow-axe.spec.ts';
 import './tabs-overflow.spec.ts';

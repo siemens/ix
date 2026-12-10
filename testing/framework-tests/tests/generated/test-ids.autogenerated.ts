@@ -47,6 +47,7 @@ export const testIds = [
   "tabs",
   "tabs-rounded",
   "tabs-overflow",
+  "system-banner",
   "split-button",
   "split-button-icons",
   "spinner",

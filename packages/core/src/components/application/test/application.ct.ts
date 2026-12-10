@@ -6,7 +6,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect } from '@playwright/test';
+import { expect, Locator } from '@playwright/test';
 import { regressionTest, viewPorts } from '@utils/test';
 
 regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
@@ -466,3 +466,60 @@ regressionTest(
     await expect(application).toHaveClass(/breakpoint-lg/);
   }
 );
+
+regressionTest.describe('banner slot', () => {
+  const app = (style = '') => `
+    <ix-application style="height: 20rem; ${style}">
+      <ix-system-banner slot="banner" message="Banner" dismissible></ix-system-banner>
+      <ix-application-header name="My application"></ix-application-header>
+      <ix-content>Page content</ix-content>
+    </ix-application>
+  `;
+
+  regressionTest(
+    'shows the banner above the header and restores the layout when closed',
+    async ({ mount, page }) => {
+      await mount(app());
+      const application = page.locator('ix-application');
+      const banner = page.locator('ix-system-banner');
+      const header = page.locator('ix-application-header');
+      await expect(application).toHaveClass(/banner-visible/);
+
+      const rect = (locator: Locator) =>
+        locator.evaluate((el) => el.getBoundingClientRect().toJSON());
+      const bannerRect = await rect(banner);
+      expect(bannerRect.height).toBeGreaterThan(0);
+      expect((await rect(header)).top).toBeGreaterThanOrEqual(
+        bannerRect.bottom
+      );
+
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(banner).toBeHidden();
+      await expect(application).not.toHaveClass(/banner-visible/);
+      const applicationTop = (await rect(application)).top;
+      await expect
+        .poll(async () => (await rect(header)).top)
+        .toBe(applicationTop);
+    }
+  );
+
+  regressionTest(
+    'moves the top safe area from the header to the banner',
+    async ({ mount, page }) => {
+      await mount(app('--ix-safe-area-inset-top: 20px'));
+      const application = page.locator('ix-application');
+      const banner = page.locator('ix-system-banner');
+      const header = page.locator('ix-application-header');
+      await expect(application).toHaveClass(/banner-visible/);
+
+      await expect(banner).toHaveCSS('padding-top', '20px');
+      await expect(header).toHaveCSS('padding-top', '0px');
+
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(application).not.toHaveClass(/banner-visible/);
+      await expect(header).toHaveCSS('padding-top', '20px');
+    }
+  );
+});

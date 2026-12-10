@@ -28,6 +28,7 @@ const DEFAULT_SKIP_LINK_FOOTER_TARGET_ID = 'ix-application-footer';
  *
  * @documentation https://ix.siemens.io/docs/components/application/guide.md
  *
+ * @slot banner - System banner shown above the application header, typically an `ix-system-banner`. Available since 6.2.0.
  * @slot application-header - Application header, typically an `ix-application-header`.
  * @slot menu - Application menu, typically an `ix-menu`.
  * @slot application-sidebar - Application sidebar content.
@@ -135,10 +136,13 @@ export class Application {
   @State() breakpoint: Breakpoint = 'lg';
   @State() applicationSidebarSlotted = false;
   @State() footerSlotted = false;
+  @State() bannerVisible = false;
 
   private contextProvider?: ContextProvider<typeof ApplicationLayoutContext>;
   private mainElement?: HTMLElement;
   private footerElement?: HTMLElement;
+  private bannerElement?: HTMLElement;
+  private bannerObserver?: ResizeObserver;
 
   get menu(): HTMLIxMenuElement | null {
     return this.hostElement.querySelector('ix-menu');
@@ -239,12 +243,28 @@ export class Application {
     this.forceLayoutChange(this.forceBreakpoint);
   }
 
+  connectedCallback() {
+    // Re-attaches after the element was moved in the DOM.
+    if (this.bannerObserver && this.bannerElement) {
+      this.bannerObserver.observe(this.bannerElement);
+    }
+  }
+
   componentDidLoad() {
     this.updateFooterSlotted();
+
+    // Size-based, so closing, hiding and removing the banner are all covered.
+    this.bannerObserver = new ResizeObserver(([entry]) => {
+      this.bannerVisible = entry.contentRect.height > 0;
+    });
+    if (this.bannerElement) {
+      this.bannerObserver.observe(this.bannerElement);
+    }
   }
 
   disconnectedCallback() {
     this.modeDisposable?.dispose();
+    this.bannerObserver?.disconnect();
   }
 
   @Watch('theme')
@@ -292,6 +312,7 @@ export class Application {
         data-role=""
         class={{
           [`breakpoint-${this.breakpoint}`]: true,
+          'banner-visible': this.bannerVisible,
         }}
       >
         {!this.disableSkipLinks && (
@@ -318,6 +339,9 @@ export class Application {
             )}
           </ul>
         )}
+        <div class="banner" ref={(element) => (this.bannerElement = element)}>
+          <slot name="banner"></slot>
+        </div>
         <slot name="application-header"></slot>
         <div class="application">
           <slot name="menu"></slot>

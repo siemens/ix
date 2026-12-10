@@ -250,6 +250,7 @@ import SliderValidation from './preview-examples/slider-validation';
 import Spinner from './preview-examples/spinner';
 import SpinnerLarge from './preview-examples/spinner-large';
 import SplitButton from './preview-examples/split-button';
+import SystemBanner from './preview-examples/system-banner';
 import SplitButtonIcons from './preview-examples/split-button-icons';
 import Tabs from './preview-examples/tabs';
 import TabsOverflow from './preview-examples/tabs-overflow';
@@ -498,6 +499,7 @@ const routes: IxPreviewRoutes = {
   '/preview/spinner': Spinner,
   '/preview/split-button-icons': SplitButtonIcons,
   '/preview/split-button': SplitButton,
+  '/preview/system-banner': SystemBanner,
   '/preview/tabs-rounded': TabsRounded,
   '/preview/tabs': Tabs,
   '/preview/tabs-overflow': TabsOverflow,

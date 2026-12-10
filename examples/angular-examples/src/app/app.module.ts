@@ -259,6 +259,7 @@ import SliderValidation from '../preview-examples/slider-validation';
 import Spinner from '../preview-examples/spinner';
 import SpinnerLarge from '../preview-examples/spinner-large';
 import SplitButton from '../preview-examples/split-button';
+import SystemBanner from '../preview-examples/system-banner';
 import SplitButtonIcons from '../preview-examples/split-button-icons';
 import Tabs from '../preview-examples/tabs';
 import TabsOverflow from '../preview-examples/tabs-overflow';
@@ -524,6 +525,7 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     Spinner,
     SplitButtonIcons,
     SplitButton,
+    SystemBanner,
     TabsRounded,
     Tabs,
     TabsOverflow,

@@ -1,0 +1,95 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+// Internal: these CSS custom properties are implementation details of the
+// component, not a public API. They are not covered by semantic versioning and
+// can change or be removed in any release without notice.
+
+@use 'sass:map';
+@use 'tokens/system' as sys;
+@use 'mixins/component-vars' as cv;
+
+// Token names differ per status (`error` reuses danger), so map explicitly.
+$system-banner-variant-values: (
+  information: (
+    background: sys.$si-sys-color-background-information,
+    hover: sys.$si-sys-color-background-information-hover,
+    active: sys.$si-sys-color-background-information-active,
+    color: sys.$si-sys-color-text-on-information,
+  ),
+  success: (
+    background: sys.$si-sys-color-background-success,
+    hover: sys.$si-sys-color-background-success-hover,
+    active: sys.$si-sys-color-background-success-active,
+    color: sys.$si-sys-color-text-on-success,
+  ),
+  caution: (
+    background: sys.$si-sys-color-background-caution,
+    hover: sys.$si-sys-color-background-caution-hover,
+    active: sys.$si-sys-color-background-caution-active,
+    color: sys.$si-sys-color-text-on-caution,
+  ),
+  warning: (
+    background: sys.$si-sys-color-background-warning,
+    hover: sys.$si-sys-color-background-warning-hover,
+    active: sys.$si-sys-color-background-warning-active,
+    color: sys.$si-sys-color-text-on-warning,
+  ),
+  error: (
+    background: sys.$si-sys-color-background-danger,
+    hover: sys.$si-sys-color-background-danger-hover,
+    active: sys.$si-sys-color-background-danger-active,
+    color: sys.$si-sys-color-text-on-danger,
+  ),
+  danger: (
+    background: sys.$si-sys-color-background-danger,
+    hover: sys.$si-sys-color-background-danger-hover,
+    active: sys.$si-sys-color-background-danger-active,
+    color: sys.$si-sys-color-text-on-danger,
+  ),
+  critical: (
+    background: sys.$si-sys-color-background-critical,
+    hover: sys.$si-sys-color-background-critical-hover,
+    active: sys.$si-sys-color-background-critical-active,
+    color: sys.$si-sys-color-text-on-critical,
+  ),
+);
+
+:host {
+  @include cv.define-vars(
+    (
+      'system-banner--background':
+        map.get($system-banner-variant-values, information, background),
+      'system-banner--background--hover':
+        map.get($system-banner-variant-values, information, hover),
+      'system-banner--background--active':
+        map.get($system-banner-variant-values, information, active),
+      'system-banner--color':
+        map.get($system-banner-variant-values, information, color),
+    )
+  );
+
+  @include cv.define-vars(
+    (
+      'system-banner--padding-x': sys.$si-sys-sizing-spacing-x-40,
+      'system-banner--gap': sys.$si-sys-sizing-spacing-x-40,
+      'system-banner-content--padding-y': sys.$si-sys-sizing-spacing-y-20,
+      'system-banner-content--gap': sys.$si-sys-sizing-spacing-x-20,
+      'system-banner-status-icon--size': sys.$si-sys-sizing-size-50,
+      'system-banner-close--size': sys.$si-sys-sizing-size-70,
+      'system-banner-close--border-radius': sys.$si-sys-sizing-border-radius-xs,
+      'system-banner-action--border-radius':
+        sys.$si-sys-sizing-border-radius-xs,
+      'system-banner--outline-width--focus':
+        sys.$si-sys-sizing-focus-ring-width,
+      'system-banner--outline-offset--focus':
+        sys.$si-sys-sizing-focus-ring-offset,
+    )
+  );
+}

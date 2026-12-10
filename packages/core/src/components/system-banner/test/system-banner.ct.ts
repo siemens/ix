@@ -1,0 +1,332 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { expect, Locator, Page } from '@playwright/test';
+import {
+  iconAlarm,
+  iconClose,
+  iconError,
+  iconInfo,
+  iconSuccess,
+  iconWarning,
+  iconWarningOctagon,
+  iconWarningRhomb,
+} from '@siemens/ix-icons/icons';
+import { regressionTest } from '@utils/test';
+
+const icons = {
+  iconAlarm,
+  iconClose,
+  iconError,
+  iconInfo,
+  iconSuccess,
+  iconWarning,
+  iconWarningOctagon,
+  iconWarningRhomb,
+};
+
+const variants = [
+  { variant: 'information', label: 'Information', role: 'status' },
+  { variant: 'success', label: 'Success', role: 'status' },
+  { variant: 'caution', label: 'Caution', role: 'status' },
+  { variant: 'warning', label: 'Warning', role: 'alert' },
+  { variant: 'error', label: 'Error', role: 'alert' },
+  { variant: 'danger', label: 'Danger', role: 'alert' },
+  { variant: 'critical', label: 'Critical', role: 'alert' },
+] as const;
+
+const details = { id: 'details', label: 'Details' };
+
+// The action is an object property, so it is set from script.
+async function setAction(
+  page: Page,
+  action: { id: string; label: string; href?: string; target?: string }
+) {
+  const banner = page.locator('ix-system-banner');
+  await banner.evaluate((el: HTMLIxSystemBannerElement, value) => {
+    el.action = value as HTMLIxSystemBannerElement['action'];
+  }, action);
+  await expect(banner.getByText(action.label)).toBeVisible();
+}
+
+// Listener is attached before acting; returns a getter for expect.poll.
+async function recordEvents(locator: Locator, eventName: string) {
+  await locator.evaluate((el, name) => {
+    const host = el as HTMLElement & { __events?: Record<string, unknown[]> };
+    const store = (host.__events ??= {});
+    store[name] = [];
+    el.addEventListener(name, (event) =>
+      store[name].push((event as CustomEvent).detail ?? null)
+    );
+  }, eventName);
+
+  return () =>
+    locator.evaluate(
+      (el, name) =>
+        (el as HTMLElement & { __events: Record<string, unknown[]> }).__events[
+          name
+        ],
+      eventName
+    );
+}
+
+regressionTest.describe('ix-system-banner', () => {
+  regressionTest('renders', async ({ mount, page }) => {
+    await mount(`<ix-system-banner message="Message"></ix-system-banner>`, {
+      icons,
+    });
+    const banner = page.locator('ix-system-banner');
+
+    await expect(banner).toHaveAttribute('hydrated');
+    await expect(banner).toHaveAttribute('variant', 'information');
+    await expect(banner.getByRole('status')).toContainText('Message');
+    await expect(
+      banner.getByRole('img', { name: 'Information' })
+    ).toBeVisible();
+    await expect(banner.getByRole('button')).toHaveCount(0);
+  });
+
+  for (const { variant, label, role } of variants) {
+    regressionTest(
+      `${variant} exposes ${role} role and status label`,
+      async ({ mount, page }) => {
+        await mount(
+          `<ix-system-banner variant="${variant}" message="Message"></ix-system-banner>`,
+          { icons }
+        );
+        const region = page.locator('ix-system-banner').getByRole(role);
+
+        await expect(region).toBeVisible();
+        await expect(region.getByRole('img', { name: label })).toBeVisible();
+      }
+    );
+  }
+
+  regressionTest(
+    'keeps the status in the live region when the icon is hidden',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner variant="warning" message="Message" hide-icon></ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+
+      await expect(banner.getByRole('img')).toHaveCount(0);
+      await expect(banner.getByRole('alert')).toHaveText(/Warning\s*Message/);
+    }
+  );
+
+  regressionTest(
+    'slotted content replaces message',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner message="Fallback"><b>Rich</b> message</ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+
+      await expect(banner.getByText('Rich')).toBeVisible();
+      await expect(banner.getByText('Fallback')).toBeHidden();
+    }
+  );
+
+  regressionTest('overrides accessible labels', async ({ mount, page }) => {
+    await mount(
+      `<ix-system-banner
+        variant="warning"
+        message="Message"
+        dismissible
+        aria-label-icon="Achtung"
+        aria-label-close-button="Schließen"
+      ></ix-system-banner>`,
+      { icons }
+    );
+    const banner = page.locator('ix-system-banner');
+
+    await expect(banner.getByRole('img', { name: 'Achtung' })).toBeVisible();
+    await expect(
+      banner.getByRole('button', { name: 'Schließen' })
+    ).toBeVisible();
+  });
+
+  regressionTest(
+    'emits actionClick with the action',
+    async ({ mount, page }) => {
+      await mount(`<ix-system-banner message="Message"></ix-system-banner>`, {
+        icons,
+      });
+      const banner = page.locator('ix-system-banner');
+      await setAction(page, details);
+
+      const actionClicks = await recordEvents(banner, 'actionClick');
+      await banner.getByRole('button', { name: 'Details' }).click();
+
+      await expect.poll(actionClicks).toEqual([details]);
+    }
+  );
+
+  regressionTest(
+    'renders href actions as links and lets actionClick cancel navigation',
+    async ({ mount, page }) => {
+      await mount(`<ix-system-banner message="Message"></ix-system-banner>`, {
+        icons,
+      });
+      const banner = page.locator('ix-system-banner');
+      await setAction(page, {
+        id: 'docs',
+        label: 'Docs',
+        href: '#docs',
+        target: '_blank',
+      });
+      const link = banner.getByRole('link', { name: 'Docs' });
+
+      await expect(link).toHaveAttribute('href', '#docs');
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+      await banner.evaluate((el) =>
+        el.addEventListener('actionClick', (event) => event.preventDefault())
+      );
+      const pagesBefore = page.context().pages().length;
+      await link.click();
+
+      expect(page.context().pages()).toHaveLength(pagesBefore);
+    }
+  );
+
+  regressionTest(
+    'closes after closeClicked and hides when the animation completes',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+
+      const closeClicks = await recordEvents(banner, 'closeClicked');
+      const animationsCompleted = await recordEvents(
+        banner,
+        'closeAnimationCompleted'
+      );
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect.poll(closeClicks).toHaveLength(1);
+      await expect.poll(animationsCompleted).toHaveLength(1);
+      await expect(banner).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'stays open when closeClicked is prevented',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+      await banner.evaluate((el) =>
+        el.addEventListener('closeClicked', (event) => event.preventDefault())
+      );
+
+      const closeClicks = await recordEvents(banner, 'closeClicked');
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+      await expect.poll(closeClicks).toHaveLength(1);
+
+      await expect(banner).toBeVisible();
+      await expect(banner).not.toHaveClass(/\bclosed\b/);
+    }
+  );
+
+  regressionTest(
+    'tabs through the action, then the close button',
+    async ({ mount, page }) => {
+      await mount(
+        `<button>Before</button>
+        <ix-system-banner message="Message" dismissible></ix-system-banner>
+        <button>After</button>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+      await setAction(page, details);
+
+      await page.getByRole('button', { name: 'Before' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(
+        banner.getByRole('button', { name: 'Details' })
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(
+        banner.getByRole('button', { name: 'Close banner' })
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'After' })).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'activates the action and close with Enter and Space',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+      await setAction(page, details);
+
+      const actionClicks = await recordEvents(banner, 'actionClick');
+      await banner.getByRole('button', { name: 'Details' }).focus();
+      await page.keyboard.press('Enter');
+      await expect.poll(actionClicks).toEqual([details]);
+
+      const closeClicks = await recordEvents(banner, 'closeClicked');
+      await banner.getByRole('button', { name: 'Close banner' }).focus();
+      await page.keyboard.press('Space');
+      await expect.poll(closeClicks).toHaveLength(1);
+      await expect(banner).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'hides immediately with reduced motion',
+    async ({ mount, page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await mount(
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(banner).toBeHidden();
+    }
+  );
+
+  regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+    await mount(
+      variants
+        .map(
+          ({ variant }) =>
+            `<ix-system-banner variant="${variant}" message="Message" dismissible></ix-system-banner>`
+        )
+        .join(''),
+      { icons }
+    );
+    await page
+      .locator('ix-system-banner')
+      .evaluateAll((elements: HTMLIxSystemBannerElement[], action) => {
+        elements.forEach((el) => (el.action = action));
+      }, details);
+    await expect(
+      page.locator('ix-system-banner .action').first()
+    ).toBeVisible();
+
+    const results = await makeAxeBuilder().analyze();
+    expect(results.violations).toEqual([]);
+  });
+});

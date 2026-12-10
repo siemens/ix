@@ -42,6 +42,8 @@ interface MessageTypeConfig {
  *
  * @documentation https://ix.siemens.io/docs/components/messagebar/code.md
  * @figma-main-component-id 103814:17693
+ * @deprecated since 6.2.0. Use `ix-system-banner` for application-wide
+ * messages or `ix-inline-notification` for contextual messages.
  *
  * @slot - Message content.
  */

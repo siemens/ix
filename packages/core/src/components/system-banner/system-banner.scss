@@ -1,0 +1,143 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@use 'sass:map';
+@use 'mixins/shadow-dom/component';
+@use 'mixins/fonts';
+@use 'mixins/hover';
+@use 'mixins/component-vars' as cv;
+@use './system-banner.vars' as *;
+
+:host {
+  display: block;
+  // On the host, so padding added by ix-application gets the banner color.
+  background-color: cv.get-var('system-banner--background');
+  color: cv.get-var('system-banner--color');
+
+  @include component.ix-component;
+  @include fonts.typography-body;
+}
+
+@each $variant, $values in $system-banner-variant-values {
+  :host([variant='#{$variant}']) {
+    @include cv.set-var(
+      'system-banner--background',
+      map.get($values, background)
+    );
+    @include cv.set-var(
+      'system-banner--background--hover',
+      map.get($values, hover)
+    );
+    @include cv.set-var(
+      'system-banner--background--active',
+      map.get($values, active)
+    );
+    @include cv.set-var('system-banner--color', map.get($values, color));
+  }
+}
+
+:host(.closed) {
+  display: none;
+}
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: cv.get-var('system-banner--gap');
+  padding-inline: cv.get-var('system-banner--padding-x');
+}
+
+.center {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-block: cv.get-var('system-banner-content--padding-y');
+  // Inline flow keeps wrapped text centered with the action after it.
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.content {
+  display: inline;
+}
+
+.status-icon {
+  display: inline-block;
+  margin-inline-end: cv.get-var('system-banner-content--gap');
+  margin-block-start: calc(
+    (1lh - #{cv.get-var('system-banner-status-icon--size')}) / 2
+  );
+  // Centers the icon on the first text line.
+  vertical-align: top;
+  color: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.action {
+  margin-inline-start: cv.get-var('system-banner-content--gap');
+  padding: 0;
+  border: none;
+  border-radius: cv.get-var('system-banner-action--border-radius');
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+
+  // Focus uses the status text color, which contrasts with every background.
+  @include hover.focus-visible {
+    outline: cv.get-var('system-banner--outline-width--focus') solid
+      cv.get-var('system-banner--color');
+    outline-offset: cv.get-var('system-banner--outline-offset--focus');
+  }
+}
+
+.close-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: cv.get-var('system-banner-close--size');
+  height: cv.get-var('system-banner-close--size');
+  padding: 0;
+  border: none;
+  border-radius: cv.get-var('system-banner-close--border-radius');
+  background-color: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  @include hover.hover {
+    background-color: cv.get-var('system-banner--background--hover');
+  }
+
+  @include hover.active {
+    background-color: cv.get-var('system-banner--background--active');
+  }
+
+  // Focus ring sits inside the button, as in Figma.
+  @include hover.focus-visible {
+    outline: cv.get-var('system-banner--outline-width--focus') solid
+      cv.get-var('system-banner--color');
+    outline-offset: calc(
+      -1 * #{cv.get-var('system-banner--outline-width--focus')}
+    );
+  }
+}

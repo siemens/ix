@@ -219,6 +219,7 @@ import './spinner-axe.spec.ts';
 import './spinner-large-axe.spec.ts';
 import './split-button-axe.spec.ts';
 import './split-button-icons-axe.spec.ts';
+import './system-banner-axe.spec.ts';
 import './tabs-axe.spec.ts';
 import './tabs-overflow-axe.spec.ts';
 import './tabs-rounded-axe.spec.ts';

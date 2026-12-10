@@ -1,0 +1,20 @@
+- main:
+  - list:
+    - listitem:
+      - link "Skip to main content":
+        - /url: "#ix-application-main-content"
+  - alert:
+    - img "Warning"
+    - text: /Scheduled maintenance on Saturday from \d+:\d+ to \d+:\d+ UTC\. Some services may be unavailable\./
+  - button "Details"
+  - button "Close banner"
+  - banner:
+    - heading "My Application" [level=1]
+  - navigation:
+    - button "Expand"
+    - menubar "Application Navigation":
+      - menuitem "Item 1"
+      - menuitem "Item 2"
+  - complementary
+  - main:
+    - heading "My Content Page" [level=2]

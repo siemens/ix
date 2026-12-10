@@ -211,6 +211,7 @@
       "slots": [
         "application-header",
         "application-sidebar",
+        "banner",
         "bottom",
         "default",
         "menu"
@@ -7640,7 +7641,7 @@
     },
     {
       "tag": "ix-message-bar",
-      "deprecated": false,
+      "deprecated": true,
       "properties": [
         {
           "name": "persistent",
@@ -10256,6 +10257,118 @@
         {
           "name": "buttonClick",
           "detail": "MouseEvent",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
+      "cssProperties": [],
+      "slots": [
+        "default"
+      ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-system-banner",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "action",
+          "type": "undefined | { id: string; label: string; href?: string | undefined; target?: \"_self\" | \"_blank\" | \"_parent\" | \"_top\" | undefined; }",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "ariaLabelCloseButton",
+          "attribute": "aria-label-close-button",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Close banner'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "ariaLabelIcon",
+          "attribute": "aria-label-icon",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "dismissible",
+          "attribute": "dismissible",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "hideIcon",
+          "attribute": "hide-icon",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "attribute": "message",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "attribute": "variant",
+          "type": "\"caution\" | \"critical\" | \"danger\" | \"error\" | \"information\" | \"success\" | \"warning\"",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "'information'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [
+        {
+          "name": "actionClick",
+          "detail": "{ id: string; label: string; href?: string | undefined; target?: \"_self\" | \"_blank\" | \"_parent\" | \"_top\" | undefined; }",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        },
+        {
+          "name": "closeAnimationCompleted",
+          "detail": "void",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        },
+        {
+          "name": "closeClicked",
+          "detail": "void",
           "bubbles": true,
           "cancelable": true,
           "composed": true,

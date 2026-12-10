@@ -1,0 +1,128 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
+    />
+    <title>Stencil Component Starter</title>
+    <style>
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin: 0.5rem;
+      }
+
+      .app {
+        height: 12rem;
+        margin: 0.5rem;
+      }
+
+      .app ix-application {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <ix-application>
+        <ix-system-banner
+          class="with-action"
+          slot="banner"
+          variant="warning"
+          message="Banner above the application header"
+          dismissible
+        ></ix-system-banner>
+        <ix-application-header name="My Application"></ix-application-header>
+        <ix-menu>
+          <ix-menu-item>Item 1</ix-menu-item>
+        </ix-menu>
+        <ix-content>Content</ix-content>
+      </ix-application>
+    </div>
+    <div class="stack">
+      <ix-system-banner
+        class="with-action"
+        variant="information"
+        message="Message"
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="success"
+        message="Message"
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="caution"
+        message="Message"
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="warning"
+        message="Message"
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="error"
+        message="Message"
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="danger"
+        message="Message"
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="critical"
+        message="Message"
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        variant="success"
+        message="Message without action"
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="caution"
+        message="Message without icon"
+        hide-icon
+        dismissible
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="danger"
+        message="Message without close button"
+      ></ix-system-banner>
+      <ix-system-banner
+        class="with-action"
+        variant="information"
+        message="Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum."
+        dismissible
+      ></ix-system-banner>
+    </div>
+    <script>
+      document
+        .querySelectorAll('ix-system-banner.with-action')
+        .forEach((element) => {
+          element.action = { id: 'action', label: 'Action' };
+        });
+    </script>
+    <script src="./../../utils/test/runtime/main.ts" type="module"></script>
+  </body>
+</html>
