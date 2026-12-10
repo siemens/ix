@@ -1,5 +1,17 @@
 # @siemens/ix
 
+## 6.1.1
+
+### Patch Changes
+
+- [#3060](https://github.com/siemens/ix/pull/3060) [`f9a1d0c`](https://github.com/siemens/ix/commit/f9a1d0cffb1f8635d7b49afc5cf1f65f61b10e1f) Thanks [@chintankavathia](https://github.com/chintankavathia)! - Scope foundation `--theme-z-index-*`, `--ix-safe-area-inset-*`, scrollbar, and reset smooth-scrolling styles to `:host` alongside `:root` / `body` so they apply inside Shadow DOM micro-frontends without global `:root` styles.
+
+  Fixes [#3054](https://github.com/siemens/ix/issues/3054)
+
+- [#3068](https://github.com/siemens/ix/pull/3068) [`ef083d5`](https://github.com/siemens/ix/commit/ef083d5bd5382a323ed02c971a6f75e38640a24d) Thanks [@alexkaduk](https://github.com/alexkaduk)! - **ix-toggle**: Document that calling `preventDefault()` on `checkedChange` reverts `checked` and `indeterminate` to their previous values, including changes made inside the handler. To apply a different value instead, set `checked` after the event has been dispatched.
+
+  Fixes [#3048](https://github.com/siemens/ix/issues/3048)
+
 ## 6.1.0
 
 ### Minor Changes
