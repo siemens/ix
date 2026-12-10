@@ -8,6 +8,7 @@
  */
 @use '../mixins/scrollbar';
 
-body:not(.disable-scrollbar) {
+body:not(.disable-scrollbar),
+:host(:not(.disable-scrollbar)) {
   @include scrollbar.scrollbar;
 }
