@@ -168,24 +168,36 @@ describe('ix-tooltip accessibility semantics', () => {
     }
   }
 
+  let flushChanges: () => Promise<void> = async () => {};
+
   async function mountClosed(anchor: HTMLElement, id?: string) {
     const { root, waitForChanges } = await render(
       <ix-tooltip show-delay={0} id={id}></ix-tooltip>
     );
+    flushChanges = waitForChanges;
     reattach(anchor);
     await waitForChanges();
     return { tooltip: root as HTMLIxTooltipElement, waitForChanges };
   }
 
-  async function open(tooltip: HTMLIxTooltipElement, anchor: Element) {
-    await tooltip.showTooltip(anchor);
-    await flushTimeout(20);
+  async function runTimers(action: () => Promise<void>) {
+    vi.useFakeTimers();
+    try {
+      const pending = action();
+      await vi.advanceTimersByTimeAsync(0);
+      await pending;
+      await vi.advanceTimersByTimeAsync(0);
+    } finally {
+      vi.useRealTimers();
+    }
+    await flushChanges();
   }
 
-  async function close(tooltip: HTMLIxTooltipElement) {
-    await tooltip.hideTooltip(0);
-    await flushTimeout(20);
-  }
+  const open = (tooltip: HTMLIxTooltipElement, anchor: Element) =>
+    runTimers(() => tooltip.showTooltip(anchor));
+
+  const close = (tooltip: HTMLIxTooltipElement) =>
+    runTimers(() => tooltip.hideTooltip(0));
 
   async function mountWithElementReference(anchor: HTMLElement, id?: string) {
     const { tooltip } = await mountClosed(anchor, id);
@@ -254,6 +266,15 @@ describe('ix-tooltip accessibility semantics', () => {
     await waitForChanges();
 
     expect(root.getAttribute('role')).toBe('tooltip');
+  });
+
+  it('removes a generated host id when closed', async () => {
+    const anchor = createAnchor();
+    const { tooltip } = await mountWithElementReference(anchor);
+    expect(tooltip.id).not.toBe('');
+
+    await close(tooltip);
+    expect(tooltip).not.toHaveAttribute('id');
   });
 
   it('describes the anchor only while the tooltip is open', async () => {

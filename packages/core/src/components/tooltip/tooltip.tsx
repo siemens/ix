@@ -50,6 +50,13 @@ type AnchorWithDescribedByElements = Element & {
   ariaDescribedByElements?: Element[] | null;
 };
 
+// These forward host ARIA attributes to an inner button
+const ARIA_FORWARDING_ANCHORS = [
+  'ix-button',
+  'ix-icon-button',
+  'ix-toggle-button',
+];
+
 let tooltipInstance = 0;
 
 /**
@@ -113,11 +120,17 @@ export class Tooltip {
   @Element() hostElement!: HTMLIxTooltipElement;
 
   @State() private visible = false;
+  @State() private hasOwnAccessibleName = false;
 
   private hideTooltipTimeout?: NodeJS.Timeout;
   private showTooltipTimeout?: NodeJS.Timeout;
   private visibleFor?: Element;
-  private readonly describedAnchors = new Map<Element, string>();
+  private readonly describedAnchors = new Map<
+    Element,
+    { target: Element; id: string }
+  >();
+  private generatedId?: string;
+  private disposeNameObserver?: () => void;
 
   private disposeAutoUpdate?: () => void;
   private disposeTriggerListener?: () => void;
@@ -211,7 +224,7 @@ export class Tooltip {
   }
 
   private setAnchorElement(anchorElement?: Element) {
-    this.unlinkAllAnchorDescriptions();
+    this.unlinkAllAnchorDescriptions(anchorElement);
     if (!anchorElement) {
       this.visibleFor = undefined;
       this.visible = false;
@@ -236,17 +249,22 @@ export class Tooltip {
   }
 
   private linkAnchorDescription(anchor: Element) {
-    if (this.describedAnchors.has(anchor) || !this.canReference(anchor)) {
+    if (this.describedAnchors.has(anchor)) {
+      return;
+    }
+    const target = this.getDescribeTarget(anchor);
+    if (!this.canReference(target)) {
       return;
     }
     if (!this.hostElement.id) {
-      this.hostElement.id = `ix-tooltip-${this.instance}`;
+      this.generatedId = `ix-tooltip-${this.instance}`;
+      this.hostElement.id = this.generatedId;
     }
     const id = this.hostElement.id;
 
-    const anchorWithElements = anchor as AnchorWithDescribedByElements;
-    const sameTree = anchor.getRootNode() === this.hostElement.getRootNode();
-    const attributeIds = (anchor.getAttribute('aria-describedby') ?? '')
+    const anchorWithElements = target as AnchorWithDescribedByElements;
+    const sameTree = target.getRootNode() === this.hostElement.getRootNode();
+    const attributeIds = (target.getAttribute('aria-describedby') ?? '')
       .split(/\s+/)
       .filter(Boolean);
 
@@ -257,11 +275,11 @@ export class Tooltip {
 
     if (sameTree && !hasElementReferences) {
       if (!attributeIds.includes(id)) {
-        anchor.setAttribute(
+        target.setAttribute(
           'aria-describedby',
           [...attributeIds, id].join(' ')
         );
-        this.describedAnchors.set(anchor, id);
+        this.describedAnchors.set(anchor, { target, id });
       }
       return;
     }
@@ -276,36 +294,53 @@ export class Tooltip {
         ...elements,
         this.hostElement,
       ];
-      this.describedAnchors.set(anchor, id);
+      this.describedAnchors.set(anchor, { target, id });
     }
   }
 
-  private unlinkAllAnchorDescriptions() {
-    for (const anchor of [...this.describedAnchors.keys()]) {
-      this.unlinkAnchorDescription(anchor);
+  private getDescribeTarget(anchor: Element): Element {
+    if (ARIA_FORWARDING_ANCHORS.includes(anchor.localName)) {
+      return anchor.shadowRoot?.querySelector('button') ?? anchor;
     }
+    return anchor;
+  }
+
+  private unlinkAllAnchorDescriptions(except?: Element) {
+    for (const anchor of [...this.describedAnchors.keys()]) {
+      if (anchor !== except) {
+        this.unlinkAnchorDescription(anchor);
+      }
+    }
+    if (this.describedAnchors.size) {
+      return;
+    }
+    if (this.generatedId && this.hostElement.id === this.generatedId) {
+      this.hostElement.removeAttribute('id');
+    }
+    this.generatedId = undefined;
   }
 
   private unlinkAnchorDescription(anchor: Element) {
-    const id = this.describedAnchors.get(anchor);
+    const linked = this.describedAnchors.get(anchor);
     this.describedAnchors.delete(anchor);
-    if (id === undefined) {
+    if (!linked) {
       return;
     }
+    const { target, id } = linked;
 
-    const attribute = anchor.getAttribute('aria-describedby');
+    const attribute = target.getAttribute('aria-describedby');
     if (attribute !== null) {
       const ids = attribute
         .split(/\s+/)
         .filter((value) => value && value !== id);
       if (ids.length) {
-        anchor.setAttribute('aria-describedby', ids.join(' '));
+        target.setAttribute('aria-describedby', ids.join(' '));
       } else {
-        anchor.removeAttribute('aria-describedby');
+        target.removeAttribute('aria-describedby');
       }
     }
 
-    const anchorWithElements = anchor as AnchorWithDescribedByElements;
+    const anchorWithElements = target as AnchorWithDescribedByElements;
     const elements = anchorWithElements.ariaDescribedByElements;
     if (elements?.includes(this.hostElement)) {
       const remaining = elements.filter((el) => el !== this.hostElement);
@@ -316,10 +351,26 @@ export class Tooltip {
   }
 
   // A label requires a role, so keep it (e.g. ix-badge)
-  private get hasOwnAccessibleName() {
-    return ['aria-label', 'aria-labelledby'].some(
-      (name) => (this.hostElement.getAttribute(name) ?? '').trim() !== ''
-    );
+  private updateOwnAccessibleName() {
+    const host = this.hostElement;
+    const root = host.getRootNode() as Document | ShadowRoot;
+    const labelledBy = (host.getAttribute('aria-labelledby') ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    this.hasOwnAccessibleName =
+      (host.getAttribute('aria-label') ?? '').trim() !== '' ||
+      labelledBy.some((id) => !!root.getElementById?.(id));
+  }
+
+  private observeOwnAccessibleName() {
+    this.disposeNameObserver?.();
+    this.updateOwnAccessibleName();
+    const observer = new MutationObserver(() => this.updateOwnAccessibleName());
+    observer.observe(this.hostElement, {
+      attributes: true,
+      attributeFilter: ['aria-label', 'aria-labelledby'],
+    });
+    this.disposeNameObserver = () => observer.disconnect();
   }
 
   private computeArrowPosition({
@@ -539,6 +590,9 @@ export class Tooltip {
             element: element,
             eventType: 'focusin',
             callback: () => {
+              // Screen readers read the description when focus lands, so
+              // link it immediately instead of waiting for the show delay
+              this.linkAnchorDescription(element);
               this.showTooltip(element);
             },
           },
@@ -546,6 +600,9 @@ export class Tooltip {
             element: element,
             eventType: 'focusout',
             callback: () => {
+              if (this.visibleFor !== element) {
+                this.unlinkAnchorDescription(element);
+              }
               this.hideTooltip();
             },
           },
@@ -646,6 +703,7 @@ export class Tooltip {
   }
 
   componentWillLoad() {
+    this.observeOwnAccessibleName();
     this.registerTriggerListener();
   }
 
@@ -655,6 +713,7 @@ export class Tooltip {
 
   connectedCallback() {
     if (this.hasDisconnected) {
+      this.observeOwnAccessibleName();
       this.registerTriggerListener();
       this.registerDomChangeListener();
     }
@@ -671,7 +730,9 @@ export class Tooltip {
     this.disposeTriggerListener?.();
     this.disposeTooltipListener?.();
     this.disposeDomChangeListener?.();
+    this.disposeNameObserver?.();
   }
+
   private handleTitleIconSlotChange(e: Event) {
     const slot = e.target as HTMLSlotElement;
     const elements = getSlottedElements<HTMLElement>(slot);
