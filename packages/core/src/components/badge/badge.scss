@@ -7,6 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+@use 'mixins/a11y';
 @use 'mixins/shadow-dom/component';
 @use './badge.vars' as *;
 @use 'mixins/component-vars' as cv;
@@ -336,17 +337,8 @@ $status-icon-variants: danger, critical, warning, caution, information, success;
 }
 
 /* SR-only description slot (light DOM for aria-describedby). */
-:host ::slotted(.description) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
+:host ::slotted([slot='description']) {
+  @include a11y.visually-hidden;
 }
 
 :host(.enable-animation) .indicator {
