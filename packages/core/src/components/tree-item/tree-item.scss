@@ -111,7 +111,7 @@
 }
 
 :host(.disabled) {
-  opacity: cv.get-var('tree-item--opacity');
+  color: cv.get-var('tree-item--color--disabled');
   pointer-events: none;
 }
 
