@@ -6,7 +6,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { regressionTest } from '@utils/test';
 
 regressionTest.describe('aggrid', () => {
@@ -224,6 +224,40 @@ regressionTest.describe('aggrid', () => {
     expect(
       await page.screenshot({ fullPage: true, animations: 'disabled' })
     ).toMatchSnapshot();
+  });
+
+  regressionTest.describe('row background', () => {
+    const getRowBackgrounds = async (page: Page) => {
+      const evenRow = page.locator('.ag-center-cols-container .ag-row-even');
+      const oddRow = page.locator('.ag-center-cols-container .ag-row-odd');
+      await expect(oddRow.first()).toBeVisible();
+      return {
+        even: await evenRow
+          .first()
+          .evaluate((element) => getComputedStyle(element).backgroundColor),
+        odd: await oddRow
+          .first()
+          .evaluate((element) => getComputedStyle(element).backgroundColor),
+      };
+    };
+
+    regressionTest(
+      'uses the same color for odd and even rows by default',
+      async ({ page }) => {
+        await page.goto('basic/basic.html');
+        const { even, odd } = await getRowBackgrounds(page);
+        expect(odd).toBe(even);
+      }
+    );
+
+    regressionTest(
+      'uses a different color for odd rows when striped',
+      async ({ page }) => {
+        await page.goto('striped/striped.html');
+        const { even, odd } = await getRowBackgrounds(page);
+        expect(odd).not.toBe(even);
+      }
+    );
   });
 
   regressionTest.describe('header checkbox', () => {
