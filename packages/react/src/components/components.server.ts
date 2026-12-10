@@ -12,7 +12,7 @@ import { createComponent, type HydrateModule, type SerializeShadowRootOptions } 
 
 // @ts-ignore - ignore potential type issues as the project is importing itself
 import * as clientComponents from "@siemens/ix";
-import { type BorderlessChangedEvent, type BreadcrumbClick, type CustomCloseEvent, type CustomLabelChangeEvent, type DateChangeEvent, type DateInputValidityState, type DateRangeChangeEvent, type DateTimeDateChangeEvent, type DateTimeInputValidityState, type DateTimeSelectEvent, type ExpandedChangedEvent, type FilterState, type InputState, type IxApplicationHeaderCustomEvent, type IxBlindCustomEvent, type IxBreadcrumbCustomEvent, type IxCardListCustomEvent, type IxCategoryFilterCustomEvent, type IxChatAttachmentCustomEvent, type IxChatInputCustomEvent, type IxCheckboxCustomEvent, type IxChipCustomEvent, type IxContentHeaderCustomEvent, type IxDateDropdownCustomEvent, type IxDateInputCustomEvent, type IxDatePickerCustomEvent, type IxDatetimeInputCustomEvent, type IxDatetimePickerCustomEvent, type IxDropdownButtonCustomEvent, type IxDropdownCustomEvent, type IxEmptyStateCustomEvent, type IxEventListItemCustomEvent, type IxExpandingSearchCustomEvent, type IxFilterChipCustomEvent, type IxFlipTileCustomEvent, type IxGroupCustomEvent, type IxGroupItemCustomEvent, type IxIconToggleButtonCustomEvent, type IxInputCustomEvent, type IxListCustomEvent, type IxListItemCustomEvent, type IxMenuAboutCustomEvent, type IxMenuAboutItemCustomEvent, type IxMenuAboutNewsCustomEvent, type IxMenuAvatarCustomEvent, type IxMenuAvatarItemCustomEvent, type IxMenuCustomEvent, type IxMenuSettingsCustomEvent, type IxMessageBarCustomEvent, type IxModalCustomEvent, type IxModalHeaderCustomEvent, type IxNumberInputCustomEvent, type IxPaginationCustomEvent, type IxPaneCustomEvent, type IxPopoverCustomEvent, type IxPopoverHeaderCustomEvent, type IxRadioCustomEvent, type IxRadioGroupCustomEvent, type IxSelectCustomEvent, type IxSelectItemCustomEvent, type IxSliderCustomEvent, type IxSplitButtonCustomEvent, type IxTabItemCustomEvent, type IxTabsCustomEvent, type IxTextareaCustomEvent, type IxTimeInputCustomEvent, type IxTimePickerCustomEvent, type IxToastCustomEvent, type IxToggleButtonCustomEvent, type IxToggleCustomEvent, type IxUploadCustomEvent, type IxWorkflowStepsCustomEvent, type ListItemOrderChangeEvent, type TabClickDetail, type TimeInputValidityState, type VariantChangedEvent } from "@siemens/ix";
+import { type BorderlessChangedEvent, type BreadcrumbClick, type ChatPromptSuggestion, type CustomCloseEvent, type CustomLabelChangeEvent, type DateChangeEvent, type DateInputValidityState, type DateRangeChangeEvent, type DateTimeDateChangeEvent, type DateTimeInputValidityState, type DateTimeSelectEvent, type ExpandedChangedEvent, type FilterState, type InputState, type IxApplicationHeaderCustomEvent, type IxBlindCustomEvent, type IxBreadcrumbCustomEvent, type IxCardListCustomEvent, type IxCategoryFilterCustomEvent, type IxChatActivityTraceCustomEvent, type IxChatAttachmentCustomEvent, type IxChatInputCustomEvent, type IxChatTraceItemCustomEvent, type IxChatTraceItemSectionCustomEvent, type IxChatWelcomeCustomEvent, type IxCheckboxCustomEvent, type IxChipCustomEvent, type IxContentHeaderCustomEvent, type IxDateDropdownCustomEvent, type IxDateInputCustomEvent, type IxDatePickerCustomEvent, type IxDatetimeInputCustomEvent, type IxDatetimePickerCustomEvent, type IxDropdownButtonCustomEvent, type IxDropdownCustomEvent, type IxEmptyStateCustomEvent, type IxEventListItemCustomEvent, type IxExpandingSearchCustomEvent, type IxFilterChipCustomEvent, type IxFlipTileCustomEvent, type IxGroupCustomEvent, type IxGroupItemCustomEvent, type IxIconToggleButtonCustomEvent, type IxInputCustomEvent, type IxListCustomEvent, type IxListItemCustomEvent, type IxMarkdownCustomEvent, type IxMenuAboutCustomEvent, type IxMenuAboutItemCustomEvent, type IxMenuAboutNewsCustomEvent, type IxMenuAvatarCustomEvent, type IxMenuAvatarItemCustomEvent, type IxMenuCustomEvent, type IxMenuSettingsCustomEvent, type IxMessageBarCustomEvent, type IxModalCustomEvent, type IxModalHeaderCustomEvent, type IxNumberInputCustomEvent, type IxPaginationCustomEvent, type IxPaneCustomEvent, type IxPopoverCustomEvent, type IxPopoverHeaderCustomEvent, type IxRadioCustomEvent, type IxRadioGroupCustomEvent, type IxSelectCustomEvent, type IxSelectItemCustomEvent, type IxSliderCustomEvent, type IxSplitButtonCustomEvent, type IxTabItemCustomEvent, type IxTabsCustomEvent, type IxTextareaCustomEvent, type IxTimeInputCustomEvent, type IxTimePickerCustomEvent, type IxToastCustomEvent, type IxToggleButtonCustomEvent, type IxToggleCustomEvent, type IxUploadCustomEvent, type IxWorkflowStepsCustomEvent, type ListItemOrderChangeEvent, type MarkdownAction, type TabClickDetail, type TimeInputValidityState, type VariantChangedEvent } from "@siemens/ix";
 import type { Components } from "@siemens/ix/components";
 import { IxActionCard as IxActionCardElement } from "@siemens/ix/components/ix-action-card.js";
 import { IxApplicationHeader as IxApplicationHeaderElement } from "@siemens/ix/components/ix-application-header.js";
@@ -29,14 +29,19 @@ import { IxCardList as IxCardListElement } from "@siemens/ix/components/ix-card-
 import { IxCardTitle as IxCardTitleElement } from "@siemens/ix/components/ix-card-title.js";
 import { IxCard as IxCardElement } from "@siemens/ix/components/ix-card.js";
 import { IxCategoryFilter as IxCategoryFilterElement } from "@siemens/ix/components/ix-category-filter.js";
+import { IxChatActivityTrace as IxChatActivityTraceElement } from "@siemens/ix/components/ix-chat-activity-trace.js";
 import { IxChatAiMessage as IxChatAiMessageElement } from "@siemens/ix/components/ix-chat-ai-message.js";
 import { IxChatAttachment as IxChatAttachmentElement } from "@siemens/ix/components/ix-chat-attachment.js";
 import { IxChatInput as IxChatInputElement } from "@siemens/ix/components/ix-chat-input.js";
+import { IxChatTraceItemSection as IxChatTraceItemSectionElement } from "@siemens/ix/components/ix-chat-trace-item-section.js";
+import { IxChatTraceItem as IxChatTraceItemElement } from "@siemens/ix/components/ix-chat-trace-item.js";
 import { IxChatUserMessage as IxChatUserMessageElement } from "@siemens/ix/components/ix-chat-user-message.js";
+import { IxChatWelcome as IxChatWelcomeElement } from "@siemens/ix/components/ix-chat-welcome.js";
 import { IxChat as IxChatElement } from "@siemens/ix/components/ix-chat.js";
 import { IxCheckboxGroup as IxCheckboxGroupElement } from "@siemens/ix/components/ix-checkbox-group.js";
 import { IxCheckbox as IxCheckboxElement } from "@siemens/ix/components/ix-checkbox.js";
 import { IxChip as IxChipElement } from "@siemens/ix/components/ix-chip.js";
+import { IxCodeBlock as IxCodeBlockElement } from "@siemens/ix/components/ix-code-block.js";
 import { IxCol as IxColElement } from "@siemens/ix/components/ix-col.js";
 import { IxContentHeader as IxContentHeaderElement } from "@siemens/ix/components/ix-content-header.js";
 import { IxContent as IxContentElement } from "@siemens/ix/components/ix-content.js";
@@ -77,6 +82,7 @@ import { IxLinkButton as IxLinkButtonElement } from "@siemens/ix/components/ix-l
 import { IxListItemSeparator as IxListItemSeparatorElement } from "@siemens/ix/components/ix-list-item-separator.js";
 import { IxListItem as IxListItemElement } from "@siemens/ix/components/ix-list-item.js";
 import { IxList as IxListElement } from "@siemens/ix/components/ix-list.js";
+import { IxMarkdown as IxMarkdownElement } from "@siemens/ix/components/ix-markdown.js";
 import { IxMenuAboutItem as IxMenuAboutItemElement } from "@siemens/ix/components/ix-menu-about-item.js";
 import { IxMenuAboutNews as IxMenuAboutNewsElement } from "@siemens/ix/components/ix-menu-about-news.js";
 import { IxMenuAbout as IxMenuAboutElement } from "@siemens/ix/components/ix-menu-about.js";
@@ -429,9 +435,25 @@ export type IxChatEvents = NonNullable<unknown>;
 
 export const IxChat: StencilReactComponent<IxChatElement, IxChatEvents, Components.IxChat> = /*@__PURE__*/ createComponent<IxChatElement, IxChatEvents, Components.IxChat>({
     tagName: 'ix-chat',
-    properties: {},
+    properties: {
+        suppressAutoScroll: 'suppress-auto-scroll',
+        i18nScrollToLatest: 'i18n-scroll-to-latest'
+    },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxChat as StencilReactComponent<IxChatElement, IxChatEvents, Components.IxChat>,
+    serializeShadowRoot
+});
+
+export type IxChatActivityTraceEvents = { onExpandedChange: EventName<IxChatActivityTraceCustomEvent<boolean>> };
+
+export const IxChatActivityTrace: StencilReactComponent<IxChatActivityTraceElement, IxChatActivityTraceEvents, Components.IxChatActivityTrace> = /*@__PURE__*/ createComponent<IxChatActivityTraceElement, IxChatActivityTraceEvents, Components.IxChatActivityTrace>({
+    tagName: 'ix-chat-activity-trace',
+    properties: {
+        summary: 'summary',
+        expanded: 'expanded'
+    },
+    hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
+    clientModule: clientComponents.IxChatActivityTrace as StencilReactComponent<IxChatActivityTraceElement, IxChatActivityTraceEvents, Components.IxChatActivityTrace>,
     serializeShadowRoot
 });
 
@@ -469,13 +491,15 @@ export type IxChatInputEvents = {
     onValueChange: EventName<IxChatInputCustomEvent<string>>,
     onIxBlur: EventName<IxChatInputCustomEvent<void>>,
     onIxChange: EventName<IxChatInputCustomEvent<string>>,
-    onPromptSubmit: EventName<IxChatInputCustomEvent<string>>
+    onPromptSubmit: EventName<IxChatInputCustomEvent<string>>,
+    onPromptInterrupt: EventName<IxChatInputCustomEvent<void>>
 };
 
 export const IxChatInput: StencilReactComponent<IxChatInputElement, IxChatInputEvents, Components.IxChatInput> = /*@__PURE__*/ createComponent<IxChatInputElement, IxChatInputEvents, Components.IxChatInput>({
     tagName: 'ix-chat-input',
     properties: {
         state: 'state',
+        interruptible: 'interruptible',
         name: 'name',
         placeholder: 'placeholder',
         value: 'value',
@@ -486,6 +510,7 @@ export const IxChatInput: StencilReactComponent<IxChatInputElement, IxChatInputE
         characterLimit: 'character-limit',
         i18nCharacterLimitReached: 'i18n-character-limit-reached',
         i18nCharacterLimitWarning: 'i18n-character-limit-warning',
+        i18nStopGenerating: 'i18n-stop-generating',
         characterLimitWarningThreshold: 'character-limit-warning-threshold',
         minRows: 'min-rows',
         maxRows: 'max-rows',
@@ -497,6 +522,39 @@ export const IxChatInput: StencilReactComponent<IxChatInputElement, IxChatInputE
     serializeShadowRoot
 });
 
+export type IxChatTraceItemEvents = { onExpandedChange: EventName<IxChatTraceItemCustomEvent<boolean>> };
+
+export const IxChatTraceItem: StencilReactComponent<IxChatTraceItemElement, IxChatTraceItemEvents, Components.IxChatTraceItem> = /*@__PURE__*/ createComponent<IxChatTraceItemElement, IxChatTraceItemEvents, Components.IxChatTraceItem>({
+    tagName: 'ix-chat-trace-item',
+    properties: {
+        label: 'label',
+        icon: 'icon',
+        state: 'state',
+        expanded: 'expanded',
+        i18nStateRunning: 'i18n-state-running',
+        i18nStateCompleted: 'i18n-state-completed',
+        i18nStateWarning: 'i18n-state-warning',
+        i18nStateFailed: 'i18n-state-failed'
+    },
+    hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
+    clientModule: clientComponents.IxChatTraceItem as StencilReactComponent<IxChatTraceItemElement, IxChatTraceItemEvents, Components.IxChatTraceItem>,
+    serializeShadowRoot
+});
+
+export type IxChatTraceItemSectionEvents = { onExpandedChange: EventName<IxChatTraceItemSectionCustomEvent<boolean>> };
+
+export const IxChatTraceItemSection: StencilReactComponent<IxChatTraceItemSectionElement, IxChatTraceItemSectionEvents, Components.IxChatTraceItemSection> = /*@__PURE__*/ createComponent<IxChatTraceItemSectionElement, IxChatTraceItemSectionEvents, Components.IxChatTraceItemSection>({
+    tagName: 'ix-chat-trace-item-section',
+    properties: {
+        heading: 'heading',
+        collapsible: 'collapsible',
+        expanded: 'expanded'
+    },
+    hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
+    clientModule: clientComponents.IxChatTraceItemSection as StencilReactComponent<IxChatTraceItemSectionElement, IxChatTraceItemSectionEvents, Components.IxChatTraceItemSection>,
+    serializeShadowRoot
+});
+
 export type IxChatUserMessageEvents = NonNullable<unknown>;
 
 export const IxChatUserMessage: StencilReactComponent<IxChatUserMessageElement, IxChatUserMessageEvents, Components.IxChatUserMessage> = /*@__PURE__*/ createComponent<IxChatUserMessageElement, IxChatUserMessageEvents, Components.IxChatUserMessage>({
@@ -504,6 +562,16 @@ export const IxChatUserMessage: StencilReactComponent<IxChatUserMessageElement, 
     properties: { message: 'message' },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxChatUserMessage as StencilReactComponent<IxChatUserMessageElement, IxChatUserMessageEvents, Components.IxChatUserMessage>,
+    serializeShadowRoot
+});
+
+export type IxChatWelcomeEvents = { onSuggestionSelect: EventName<IxChatWelcomeCustomEvent<ChatPromptSuggestion>> };
+
+export const IxChatWelcome: StencilReactComponent<IxChatWelcomeElement, IxChatWelcomeEvents, Components.IxChatWelcome> = /*@__PURE__*/ createComponent<IxChatWelcomeElement, IxChatWelcomeEvents, Components.IxChatWelcome>({
+    tagName: 'ix-chat-welcome',
+    properties: { heading: 'heading' },
+    hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
+    clientModule: clientComponents.IxChatWelcome as StencilReactComponent<IxChatWelcomeElement, IxChatWelcomeEvents, Components.IxChatWelcome>,
     serializeShadowRoot
 });
 
@@ -568,6 +636,22 @@ export const IxChip: StencilReactComponent<IxChipElement, IxChipEvents, Componen
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxChip as StencilReactComponent<IxChipElement, IxChipEvents, Components.IxChip>,
+    serializeShadowRoot
+});
+
+export type IxCodeBlockEvents = NonNullable<unknown>;
+
+export const IxCodeBlock: StencilReactComponent<IxCodeBlockElement, IxCodeBlockEvents, Components.IxCodeBlock> = /*@__PURE__*/ createComponent<IxCodeBlockElement, IxCodeBlockEvents, Components.IxCodeBlock>({
+    tagName: 'ix-code-block',
+    properties: {
+        code: 'code',
+        language: 'language',
+        filename: 'filename',
+        i18nCopy: 'i18n-copy',
+        i18nCopied: 'i18n-copied'
+    },
+    hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
+    clientModule: clientComponents.IxCodeBlock as StencilReactComponent<IxCodeBlockElement, IxCodeBlockEvents, Components.IxCodeBlock>,
     serializeShadowRoot
 });
 
@@ -1388,6 +1472,21 @@ export const IxListItemSeparator: StencilReactComponent<IxListItemSeparatorEleme
     properties: {},
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxListItemSeparator as StencilReactComponent<IxListItemSeparatorElement, IxListItemSeparatorEvents, Components.IxListItemSeparator>,
+    serializeShadowRoot
+});
+
+export type IxMarkdownEvents = { onActionClick: EventName<IxMarkdownCustomEvent<MarkdownAction>> };
+
+export const IxMarkdown: StencilReactComponent<IxMarkdownElement, IxMarkdownEvents, Components.IxMarkdown> = /*@__PURE__*/ createComponent<IxMarkdownElement, IxMarkdownEvents, Components.IxMarkdown>({
+    tagName: 'ix-markdown',
+    properties: {
+        markdown: 'markdown',
+        streaming: 'streaming',
+        i18nCopyTable: 'i18n-copy-table',
+        i18nDownloadTable: 'i18n-download-table'
+    },
+    hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
+    clientModule: clientComponents.IxMarkdown as StencilReactComponent<IxMarkdownElement, IxMarkdownEvents, Components.IxMarkdown>,
     serializeShadowRoot
 });
 

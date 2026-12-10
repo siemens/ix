@@ -39,6 +39,79 @@ regressionTest.describe('chat', () => {
       fullPage: true,
     });
   });
+
+  regressionTest('input interrupt states', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 400 });
+    await page.goto('chat/interrupt');
+
+    await page
+      .locator('ix-chat-input[state="interrupting"] ix-spinner')
+      .waitFor();
+
+    await expect(page).toHaveScreenshot({
+      animations: 'disabled',
+      fullPage: true,
+    });
+  });
+
+  regressionTest('scroll to latest button', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 500 });
+    await page.goto('chat/scroll-to-latest');
+
+    const chat = page.locator('ix-chat');
+    await chat.evaluate((element: HTMLIxChatElement) => element.scrollToTop());
+    await expect(
+      page.getByRole('button', { name: 'Scroll to latest' })
+    ).toBeVisible();
+
+    await expect(page).toHaveScreenshot({
+      animations: 'disabled',
+      fullPage: true,
+    });
+  });
+
+  regressionTest('markdown in ai message', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 760 });
+    await page.goto('chat/markdown');
+
+    await page.locator('ix-markdown ix-message-bar').waitFor();
+    await page.locator('ix-markdown ix-button').waitFor();
+
+    await expect(page).toHaveScreenshot({
+      animations: 'disabled',
+      fullPage: true,
+    });
+  });
+
+  regressionTest('activity trace', async ({ page }) => {
+    await page.setViewportSize({ width: 680, height: 520 });
+    await page.goto('chat/activity-trace');
+
+    await page
+      .locator('ix-chat-trace-item[state="running"] ix-spinner')
+      .waitFor();
+    await page.getByText('Compressor C-12').waitFor();
+
+    await expect(page).toHaveScreenshot({
+      animations: 'disabled',
+      fullPage: true,
+    });
+  });
+
+  regressionTest('welcome screen with suggestions', async ({ page }) => {
+    await page.setViewportSize({ width: 720, height: 520 });
+    await page.goto('chat/welcome');
+
+    await page.getByRole('button', { name: 'Summarize open alarms' }).waitFor();
+    await page
+      .getByRole('button', { name: 'Create a weekly status report' })
+      .waitFor();
+
+    await expect(page).toHaveScreenshot({
+      animations: 'disabled',
+      fullPage: true,
+    });
+  });
 });
 
 regressionTest(

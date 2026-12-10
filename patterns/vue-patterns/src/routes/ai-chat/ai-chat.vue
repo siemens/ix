@@ -1,0 +1,1096 @@
+<!--
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+-->
+
+<script setup lang="ts">
+import type {
+  ChatAttachmentStatus,
+  ChatPromptSuggestion,
+  ChatTraceItemState,
+  CodeBlockHighlight,
+  MarkdownAction,
+  MarkdownOptions,
+} from '@siemens/ix';
+import { addIcons } from '@siemens/ix-icons';
+import {
+  iconAdd,
+  iconAi,
+  iconAlarm,
+  iconAttach,
+  iconBulb,
+  iconCalculator,
+  iconCode,
+  iconCogwheel,
+  iconContextMenu,
+  iconCopy,
+  iconDocument,
+  iconError,
+  iconGlobe,
+  iconImage,
+  iconInfo,
+  iconListText,
+  iconMaintenance,
+  iconMicrophone,
+  iconMoreMenu,
+  iconPdfDocument,
+  iconPen,
+  iconRefresh,
+  iconSearch,
+  iconShare,
+  iconSuccess,
+  iconThumbDown,
+  iconThumbDownFilled,
+  iconThumbUp,
+  iconThumbUpFilled,
+  iconTrend,
+  iconWarning,
+} from '@siemens/ix-icons/icons';
+import {
+  IxButton,
+  IxChat,
+  IxChatActivityTrace,
+  IxChatAiMessage,
+  IxChatAttachment,
+  IxChatInput,
+  IxChatTraceItem,
+  IxChatTraceItemSection,
+  IxChatUserMessage,
+  IxChatWelcome,
+  IxChip,
+  IxCodeBlock,
+  IxDropdown,
+  IxDropdownItem,
+  IxIconButton,
+  IxMarkdown,
+  IxPill,
+} from '@siemens/ix-vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue';
+
+// Icons referenced by name in markdown directives (e.g. `icon=add`) must be registered.
+addIcons({
+  iconAdd,
+  iconError,
+  iconInfo,
+  iconShare,
+  iconSuccess,
+  iconTrend,
+  iconWarning,
+});
+
+type StepDetail = {
+  input?: string;
+  entities?: string[];
+  code?: { code: string; language: string; filename: string };
+  output?: string;
+};
+
+type Step = {
+  icon: string;
+  running: string;
+  done: string;
+  stopped: string;
+  state?: ChatTraceItemState;
+  detail?: StepDetail;
+};
+
+type Answer = {
+  summary: string;
+  steps: Step[];
+  markdown: string;
+  followUps: string[];
+};
+
+type SentAttachment = { fileName: string; icon: string };
+
+type DraftAttachment = SentAttachment & {
+  id: number;
+  status: ChatAttachmentStatus;
+};
+
+type TraceStep = {
+  icon: string;
+  label: string;
+  state: ChatTraceItemState;
+  detail?: StepDetail;
+};
+
+type UserMessage = {
+  kind: 'user';
+  id: number;
+  text: string;
+  attachments: SentAttachment[];
+};
+
+type AiMessage = {
+  kind: 'ai';
+  id: number;
+  prompt: string;
+  steps: TraceStep[];
+  summary?: string;
+  summaryMeta?: string;
+  expanded: boolean;
+  markdown: string;
+  streaming: boolean;
+  status: 'running' | 'completed' | 'stopped';
+  rating?: 'up' | 'down';
+};
+
+type Message = UserMessage | AiMessage;
+
+type ChatState = 'input' | 'processing' | 'interrupting';
+
+type Run = {
+  aiId: number;
+  answer: Answer;
+  plan: Step[];
+  tokens: string[];
+  startedAt: number;
+};
+
+const tokenPattern =
+  /(\/\/.*$)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(import|from|export|class|const|let|return|await|new|if|else)\b|\b(\d+(?:\.\d+)?)\b/gm;
+
+const tokenColors = [
+  'var(--si-sys-color-text-secondary)',
+  'var(--si-sys-color-code-6)',
+  'var(--si-sys-color-code-7)',
+  'var(--si-sys-color-code-4)',
+];
+
+// Minimal highlighter for comments, strings, keywords and numbers.
+// Real applications plug in a library such as highlight.js or Shiki.
+const demoHighlight: CodeBlockHighlight = (code) => {
+  const fragment = document.createDocumentFragment();
+  let lastIndex = 0;
+
+  for (const match of code.matchAll(tokenPattern)) {
+    const start = match.index ?? 0;
+    fragment.append(code.slice(lastIndex, start));
+    const group = match.slice(1).findIndex((value) => value !== undefined);
+    const token = document.createElement('span');
+    token.style.color = tokenColors[group];
+    token.textContent = match[0];
+    fragment.append(token);
+    lastIndex = start + match[0].length;
+  }
+
+  fragment.append(code.slice(lastIndex));
+  return fragment;
+};
+
+const markdownOptions: MarkdownOptions = { highlight: demoHighlight };
+
+const showcasePrompt = 'Show everything you can render';
+
+const suggestions: ChatPromptSuggestion[] = [
+  { label: 'Summarize the open alarms', icon: iconAlarm },
+  { label: 'Which assets need maintenance first?', icon: iconMaintenance },
+  {
+    label: 'Draft a status update',
+    prompt: 'Draft a status update for the plant manager',
+    icon: iconPen,
+  },
+];
+
+const mockFiles = [
+  { fileName: 'shift_report.pdf', icon: iconPdfDocument, fails: false },
+  { fileName: 'vibration_trend.csv', icon: iconDocument, fails: false },
+  { fileName: 'press_13.jpg', icon: iconImage, fails: true },
+];
+
+const markdownActionPrompts: Record<string, string> = {
+  'create-work-order': 'Create a work order for press 13',
+  'show-trend': 'Show the vibration trend of press 13',
+  'send-update': 'Send the update to the plant manager',
+};
+
+const thinkingStep: Step = {
+  icon: iconBulb,
+  running: 'Thinking…',
+  done: 'Planned the answer',
+  stopped: 'Stopped thinking',
+};
+
+const writingStep: Step = {
+  icon: iconAi,
+  running: 'Writing the answer',
+  done: 'Wrote the answer',
+  stopped: 'Stopped writing the answer',
+};
+
+const answers: Record<
+  'alarms' | 'maintenance' | 'status' | 'showcase',
+  Answer
+> = {
+  alarms: {
+    summary: 'Analyzed the open alarms',
+    steps: [
+      {
+        icon: iconSearch,
+        running: 'Searching the alarm log',
+        done: 'Searched the alarm log',
+        stopped: 'Stopped searching the alarm log',
+        detail: {
+          input: 'Open alarms of line 7 in the last 24 hours',
+          entities: ['Press 13', 'Conveyor 4', 'Robot 2'],
+          output: 'Found 5 open alarms on 3 assets.',
+        },
+      },
+      {
+        icon: iconPdfDocument,
+        running: 'Reading shift_report.pdf',
+        done: 'Could not read shift_report.pdf',
+        stopped: 'Stopped reading shift_report.pdf',
+        state: 'failed',
+        detail: {
+          output:
+            'The file is password protected. The answer is based on the alarm log only.',
+        },
+      },
+    ],
+    markdown: [
+      '## Open alarms on line 7',
+      '',
+      'There are **5 open alarms** on 3 assets. Press 13 needs attention first.',
+      '',
+      '| Asset | Alarm | Severity | Since |',
+      '| :---- | :---- | :------- | ----: |',
+      '| Press 13 | Hydraulic pressure low | High | 06:12 |',
+      '| Press 13 | Oil temperature high | Medium | 06:40 |',
+      '| Conveyor 4 | Belt slip detected | Medium | 07:05 |',
+      '| Robot 2 | Gripper torque warning | Low | 07:30 |',
+      '| Robot 2 | Cycle time deviation | Low | 08:15 |',
+      '',
+      ':::callout{type=danger heading="Press 13"}',
+      'Hydraulic pressure dropped below 180 bar twice in the last hour. Stop the press if it drops below 160 bar.',
+      ':::',
+      '',
+      '### Recommended order',
+      '',
+      '1. Inspect the hydraulic unit of **press 13**.',
+      '2. Re-tension the belt of *conveyor 4* during the next break.',
+      '3. Recalibrate the gripper of robot 2 at the end of the shift.',
+      '',
+      '> The shift report could not be read, so the notes of the last shift are not included.',
+      '',
+      '::button[Create work order]{variant=primary icon=add action=create-work-order}',
+    ].join('\n'),
+    followUps: [
+      'Create a work order for press 13',
+      'Who is on call for line 7?',
+      'Show the vibration trend of press 13',
+      'Draft a status update',
+    ],
+  },
+  maintenance: {
+    summary: 'Prioritized the maintenance plans',
+    steps: [
+      {
+        icon: iconSearch,
+        running: 'Searching the maintenance plans',
+        done: 'Searched the maintenance plans',
+        stopped: 'Stopped searching the maintenance plans',
+        detail: {
+          input: 'Assets of line 7 with due or overdue maintenance',
+          entities: ['Press 13', 'Compressor C-12', 'Pump P-102'],
+          output: 'Found 3 assets with due maintenance.',
+        },
+      },
+      {
+        icon: iconCalculator,
+        running: 'Calculating the remaining useful life',
+        done: 'Calculated the remaining useful life',
+        stopped: 'Stopped calculating the remaining useful life',
+        detail: {
+          code: {
+            code: [
+              '// Average wear in percent per day',
+              'const wearPerDay = 0.8;',
+              '',
+              'export const remainingLife = (wear: number, limit = 100) =>',
+              '  Math.floor((limit - wear) / wearPerDay);',
+            ].join('\n'),
+            language: 'ts',
+            filename: 'remaining-life.ts',
+          },
+          output:
+            'Press 13: 6 days, compressor C-12: 18 days, pump P-102: 41 days',
+        },
+      },
+      {
+        icon: iconCogwheel,
+        running: 'Checking spare parts in the ERP system',
+        done: 'Skipped the spare parts check',
+        stopped: 'Stopped checking spare parts',
+        state: 'warning',
+        detail: {
+          output:
+            'The ERP system did not answer within 5 s. Check the spare parts manually.',
+        },
+      },
+    ],
+    markdown: [
+      '## Maintenance priorities',
+      '',
+      'Based on the remaining useful life, service the assets in this order:',
+      '',
+      '1. **Press 13** :pill[6 days]{variant=alarm icon=error}',
+      '   Replace the hydraulic seals and check the pressure accumulator.',
+      '2. **Compressor C-12** :pill[18 days]{variant=warning icon=warning}',
+      '   Vibration increased by 12 % in the last week.',
+      '3. **Pump P-102** :pill[41 days]{variant=success icon=success}',
+      '   No action needed before the next regular service.',
+      '',
+      '### Checklist for press 13',
+      '',
+      '- [x] Order hydraulic seals',
+      '- [x] Book the service technician',
+      '- [ ] Plan the downtime with production',
+      '- [ ] Update the maintenance log',
+      '',
+      ':::callout{type=warning heading="Spare parts not checked"}',
+      'The ERP system did not answer. Check the stock of hydraulic seals before you plan the downtime.',
+      ':::',
+      '',
+      ':::callout{type=tip heading="Recommendation"}',
+      'Combine the service of press 13 with the tool change on Thursday to save one hour of downtime.',
+      ':::',
+      '',
+      ':button[Create work order]{variant=primary icon=add action=create-work-order} :button[Show trend]{variant=secondary icon=trend action=show-trend}',
+    ].join('\n'),
+    followUps: [
+      'Create a work order for press 13',
+      'Show the spare parts of press 13',
+      'Summarize the open alarms',
+      'Draft a status update',
+    ],
+  },
+  status: {
+    summary: 'Drafted the status update',
+    steps: [
+      {
+        icon: iconDocument,
+        running: 'Reading the KPI dashboard',
+        done: 'Read the KPI dashboard',
+        stopped: 'Stopped reading the KPI dashboard',
+        detail: {
+          input: 'KPI dashboard of line 7, current week',
+          output: 'OEE 84 %, scrap rate 2.1 %, 2 unplanned stops',
+        },
+      },
+      {
+        icon: iconListText,
+        running: 'Summarizing the shift notes',
+        done: 'Summarized the shift notes',
+        stopped: 'Stopped summarizing the shift notes',
+        detail: {
+          entities: ['Early shift', 'Late shift', 'Night shift'],
+          output: '3 shift notes, 2 of them mention press 13.',
+        },
+      },
+    ],
+    markdown: [
+      '# Status update: line 7',
+      '',
+      'Hello Anna, here is the status of **line 7** for this week.',
+      '',
+      '## Key figures',
+      '',
+      '| KPI | This week | Target |',
+      '| :-- | --------: | -----: |',
+      '| OEE | 84 % | 85 % |',
+      '| Scrap rate | 2.1 % | 2.5 % |',
+      '| Unplanned stops | 2 | 0 |',
+      '',
+      '## Highlights',
+      '',
+      '- The scrap rate is below the target for the *third week* in a row :icon{name=success label="On target"}',
+      '- Press 13 had two unplanned stops because of low hydraulic pressure',
+      '- The new tool change procedure saves 40 minutes per change',
+      '',
+      '## Next steps',
+      '',
+      '1. Service press 13 on Thursday',
+      '2. Review the tool change procedure with the late shift',
+      '',
+      '> The line is stable. Press 13 is the only open topic.',
+      '',
+      'Questions? Write to [line7@example.com](mailto:line7@example.com).',
+      '',
+      '::button[Send update]{variant=primary icon=share action=send-update}',
+    ].join('\n'),
+    followUps: [
+      'Make the update shorter',
+      'Add the open alarms',
+      'Which assets need maintenance first?',
+      'Translate the update to German',
+    ],
+  },
+  showcase: {
+    summary: 'Prepared the line 7 health report',
+    steps: [
+      {
+        icon: iconSearch,
+        running: 'Searching the line 7 telemetry',
+        done: 'Searched the line 7 telemetry',
+        stopped: 'Stopped searching the line 7 telemetry',
+        detail: {
+          input: 'Vibration and OEE of line 7 in the last 24 hours',
+          entities: ['Press 13', 'Pump P-102', 'Compressor C-12', 'Robot 2'],
+          output: 'Read 4 time series with 5,760 values.',
+        },
+      },
+      {
+        icon: iconCode,
+        running: 'Reading check.ts',
+        done: 'Read check.ts',
+        stopped: 'Stopped reading check.ts',
+        detail: {
+          code: {
+            code: [
+              '// Vibration limit in mm/s',
+              'const limit = 6.5;',
+              '',
+              'export const isCritical = (value: number) => value > limit;',
+            ].join('\n'),
+            language: 'ts',
+            filename: 'check.ts',
+          },
+        },
+      },
+      {
+        icon: iconDocument,
+        running: 'Reading archive_2025.xlsx',
+        done: 'Could not read archive_2025.xlsx',
+        stopped: 'Stopped reading archive_2025.xlsx',
+        state: 'failed',
+        detail: { output: 'The file format is not supported.' },
+      },
+      {
+        icon: iconCalculator,
+        running: 'Calculating the OEE',
+        done: 'Calculated the OEE',
+        stopped: 'Stopped calculating the OEE',
+        detail: {
+          input: 'Availability 92 %, performance 95 %, quality 96 %',
+          output: 'OEE = 0.92 × 0.95 × 0.96 = 84 %',
+        },
+      },
+    ],
+    markdown: [
+      '# Line 7 health report',
+      '',
+      'This is a **mocked answer**. The demo does not process your prompt, but it shows *every* element the chat can render. ~~Live data~~ Sample data is used.',
+      '',
+      '## Summary',
+      '',
+      'Line 7 runs at **84 % OEE**. Use `isCritical()` to compare vibration values with the limit of `6.5 mm/s`. :pill[2 warnings]{variant=warning icon=warning}',
+      '',
+      '### Assets',
+      '',
+      '| Asset | Status | Vibration (mm/s) | OEE |',
+      '| :---- | :----- | ---------------: | --: |',
+      '| Press 13 | Warning | 7.4 | 78 % |',
+      '| Pump P-102 | Warning | 6.9 | 82 % |',
+      '| Compressor C-12 | Normal | 3.2 | 88 % |',
+      '| Robot 2 | Normal | 2.1 | 91 % |',
+      '',
+      '### Findings',
+      '',
+      '- Vibration',
+      '  - Press 13 is above the limit',
+      '  - Pump P-102 is close to the limit',
+      '- Throughput is stable :icon{name=info label="Information"}',
+      '',
+      '1. Inspect press 13',
+      '2. Check the bearings of pump P-102',
+      '   1. Measure the temperature',
+      '   2. Compare it with the last service',
+      '',
+      '#### Tasks',
+      '',
+      '- [x] Collect sensor data',
+      '- [x] Calculate the OEE',
+      '- [ ] Schedule the maintenance window',
+      '',
+      '> Vibration above the limit for more than 24 hours shortens the bearing life by up to 30 %.[^1]',
+      '',
+      '### Check function',
+      '',
+      '```ts [check.ts]',
+      '// Vibration limit in mm/s',
+      'const limit = 6.5;',
+      '',
+      'export const isCritical = (value: number) => value > limit;',
+      "export const label = (value: number) => (isCritical(value) ? 'critical' : 'normal');",
+      '```',
+      '',
+      ':::callout{type=info heading="Data source"}',
+      'The values come from the mocked telemetry of the last 24 hours.',
+      ':::',
+      '',
+      ':::callout{type=success}',
+      'Robot 2 and compressor C-12 run within the expected range.',
+      ':::',
+      '',
+      ':::callout{type=warning heading="Archive not read"}',
+      'archive_2025.xlsx could not be read, so the yearly comparison is missing.',
+      ':::',
+      '',
+      ':::callout{type=danger heading="Press 13"}',
+      'Plan an inspection within the next 24 hours.',
+      ':::',
+      '',
+      '---',
+      '',
+      'Read more in the [iX documentation](https://ix.siemens.io) or write to [maintenance@example.com](mailto:maintenance@example.com).',
+      '',
+      ':button[Create work order]{variant=primary icon=add action=create-work-order} :button[Show trend]{variant=secondary icon=trend action=show-trend}',
+      '',
+      '[^1]: Based on mocked bearing data. Real values depend on the asset.',
+    ].join('\n'),
+    followUps: [
+      'Which assets need maintenance first?',
+      'Summarize the open alarms',
+      'Draft a status update for the plant manager',
+      'Explain the OEE calculation',
+    ],
+  },
+};
+
+// The demo never processes the prompt, it only picks a mocked answer.
+function pickAnswer(prompt: string) {
+  if (/alarm/i.test(prompt)) {
+    return answers.alarms;
+  }
+  if (/maint|service|inspect|work order|spare/i.test(prompt)) {
+    return answers.maintenance;
+  }
+  if (/status|update|draft|report/i.test(prompt)) {
+    return answers.status;
+  }
+  return answers.showcase;
+}
+
+function copyText(text: string) {
+  navigator.clipboard?.writeText(text).catch(() => {});
+}
+
+const inputRef = useTemplateRef<InstanceType<typeof IxChatInput>>('chatInput');
+
+const messages = ref<Message[]>([]);
+const draft = ref('');
+const attachments = ref<DraftAttachment[]>([]);
+const chatState = ref<ChatState>('input');
+const followUps = ref<string[]>([]);
+const followUpOffset = ref(0);
+
+let nextId = 1;
+let uploadCount = 0;
+let run: Run | undefined;
+let answerTimer: number | undefined;
+let interruptTimer: number | undefined;
+const uploadTimers = new Set<number>();
+
+const visibleFollowUps = computed(() =>
+  [0, 1].map(
+    (index) =>
+      followUps.value[(followUpOffset.value + index) % followUps.value.length]
+  )
+);
+
+onBeforeUnmount(() => {
+  window.clearTimeout(answerTimer);
+  window.clearTimeout(interruptTimer);
+  uploadTimers.forEach((timer) => window.clearTimeout(timer));
+});
+
+function findAi(id: number) {
+  return messages.value.find(
+    (message): message is AiMessage =>
+      message.kind === 'ai' && message.id === id
+  );
+}
+
+function showFollowUps(prompts: string[]) {
+  followUps.value = prompts;
+  followUpOffset.value = 0;
+}
+
+function refreshFollowUps() {
+  followUpOffset.value = (followUpOffset.value + 2) % followUps.value.length;
+}
+
+function finishStep(current: Run, index: number) {
+  const step = current.plan[index];
+  const item = findAi(current.aiId)?.steps[index];
+  if (item) {
+    item.label = step.done;
+    item.state = step.state ?? 'completed';
+    item.detail = step.detail;
+  }
+}
+
+function completeAnswer(current: Run) {
+  const { aiId, answer, plan, startedAt } = current;
+  const seconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+
+  finishStep(current, plan.length - 1);
+  const ai = findAi(aiId);
+  if (ai) {
+    ai.markdown = answer.markdown;
+    ai.streaming = false;
+    ai.summary = answer.summary;
+    ai.summaryMeta = `${plan.length} steps, ${seconds} s`;
+    ai.status = 'completed';
+  }
+
+  run = undefined;
+  showFollowUps(answer.followUps);
+  chatState.value = 'input';
+}
+
+function streamAnswer(current: Run, count: number) {
+  if (count >= current.tokens.length) {
+    completeAnswer(current);
+    return;
+  }
+
+  const next = count + 3;
+  const ai = findAi(current.aiId);
+  if (ai) {
+    ai.markdown = current.tokens.slice(0, next).join('');
+    ai.streaming = true;
+  }
+  answerTimer = window.setTimeout(() => streamAnswer(current, next), 40);
+}
+
+function runStep(current: Run, index: number) {
+  const step = current.plan[index];
+  findAi(current.aiId)?.steps.push({
+    icon: step.icon,
+    label: step.running,
+    state: 'running',
+  });
+
+  if (index === current.plan.length - 1) {
+    streamAnswer(current, 0);
+    return;
+  }
+
+  answerTimer = window.setTimeout(
+    () => {
+      finishStep(current, index);
+      runStep(current, index + 1);
+    },
+    index === 0 ? 1200 : 900
+  );
+}
+
+function startAnswer(ai: AiMessage) {
+  const answer = pickAnswer(ai.prompt);
+  const current: Run = {
+    aiId: ai.id,
+    answer,
+    plan: [thinkingStep, ...answer.steps, writingStep],
+    tokens: answer.markdown.match(/\s*\S+/g) ?? [],
+    startedAt: Date.now(),
+  };
+
+  ai.steps = [];
+  ai.summary = undefined;
+  ai.summaryMeta = undefined;
+  ai.expanded = false;
+  ai.markdown = '';
+  ai.streaming = false;
+  ai.status = 'running';
+  ai.rating = undefined;
+
+  run = current;
+  showFollowUps([]);
+  chatState.value = 'processing';
+  runStep(current, 0);
+}
+
+function interruptAnswer() {
+  const current = run;
+  if (!current) {
+    return;
+  }
+
+  window.clearTimeout(answerTimer);
+  run = undefined;
+
+  const ai = findAi(current.aiId);
+  if (ai) {
+    const index = ai.steps.length - 1;
+    ai.steps[index].label = current.plan[index].stopped;
+    ai.steps[index].state = 'warning';
+    ai.streaming = false;
+    ai.status = 'stopped';
+  }
+
+  chatState.value = 'interrupting';
+  interruptTimer = window.setTimeout(() => {
+    chatState.value = 'input';
+  }, 600);
+}
+
+function sendPrompt(text: string, sent: SentAttachment[] = []) {
+  const prompt = text.trim();
+
+  if (!prompt || chatState.value !== 'input') {
+    return;
+  }
+
+  messages.value.push(
+    { kind: 'user', id: nextId++, text: prompt, attachments: sent },
+    {
+      kind: 'ai',
+      id: nextId++,
+      prompt,
+      steps: [],
+      expanded: false,
+      markdown: '',
+      streaming: false,
+      status: 'running',
+    }
+  );
+
+  const ai = messages.value[messages.value.length - 1] as AiMessage;
+  startAnswer(ai);
+}
+
+function submitInput({ detail }: CustomEvent<string>) {
+  if (!detail.trim() || chatState.value !== 'input') {
+    return;
+  }
+
+  const sent = attachments.value
+    .filter(({ status }) => status === 'default')
+    .map(({ fileName, icon }) => ({ fileName, icon }));
+
+  attachments.value = [];
+  draft.value = '';
+  sendPrompt(detail, sent);
+}
+
+function selectSuggestion({ detail }: CustomEvent<ChatPromptSuggestion>) {
+  sendPrompt(detail.prompt ?? detail.label);
+}
+
+function handleMarkdownAction({ detail }: CustomEvent<MarkdownAction>) {
+  const prompt = markdownActionPrompts[detail.name];
+  if (prompt) {
+    sendPrompt(prompt);
+  }
+}
+
+function regenerate(ai: AiMessage) {
+  if (chatState.value === 'input') {
+    startAnswer(ai);
+  }
+}
+
+function rate(ai: AiMessage, rating: 'up' | 'down') {
+  ai.rating = ai.rating === rating ? undefined : rating;
+}
+
+function editPrompt(text: string) {
+  draft.value = text;
+  inputRef.value?.$el.focusInput();
+}
+
+function attachFile() {
+  const file = mockFiles[uploadCount++ % mockFiles.length];
+  const id = nextId++;
+
+  attachments.value.push({
+    id,
+    fileName: file.fileName,
+    icon: file.icon,
+    status: 'loading',
+  });
+
+  // Simulate the upload
+  const timer = window.setTimeout(() => {
+    uploadTimers.delete(timer);
+    const attachment = attachments.value.find((current) => current.id === id);
+    if (attachment) {
+      attachment.status = file.fails ? 'failed' : 'default';
+    }
+  }, 1200);
+  uploadTimers.add(timer);
+}
+
+function removeAttachment(id: number) {
+  attachments.value = attachments.value.filter(
+    (attachment) => attachment.id !== id
+  );
+}
+</script>
+
+<template>
+  <IxChat class="chat-example__chat" style="height: 36rem">
+    <IxChatWelcome
+      slot="welcome"
+      heading="How can I help you today?"
+      :promptSuggestions="suggestions"
+      @suggestionSelect="selectSuggestion"
+    >
+      <p>
+        This demo answers with mocked responses. Your prompt is not processed
+        and never leaves the page.
+      </p>
+      <IxButton
+        slot="suggestions"
+        variant="secondary"
+        @click="sendPrompt(showcasePrompt)"
+      >
+        Show everything you can render
+      </IxButton>
+    </IxChatWelcome>
+
+    <template v-for="message in messages" :key="message.id">
+      <IxChatUserMessage v-if="message.kind === 'user'" :message="message.text">
+        <IxChatAttachment
+          v-for="(attachment, index) in message.attachments"
+          :key="index"
+          slot="attachments"
+          :fileName="attachment.fileName"
+          :icon="attachment.icon"
+          hideRemoveButton
+        ></IxChatAttachment>
+        <IxIconButton
+          slot="actions"
+          aria-label="Copy message"
+          :icon="iconCopy"
+          size="24"
+          variant="subtle-tertiary"
+          @click="copyText(message.text)"
+        ></IxIconButton>
+        <IxIconButton
+          slot="actions"
+          aria-label="Edit message"
+          :icon="iconPen"
+          size="24"
+          variant="subtle-tertiary"
+          @click="editPrompt(message.text)"
+        ></IxIconButton>
+        <IxIconButton
+          :id="`user-more-${message.id}`"
+          slot="actions"
+          aria-label="Show more actions"
+          :icon="iconMoreMenu"
+          size="24"
+          variant="subtle-tertiary"
+        ></IxIconButton>
+      </IxChatUserMessage>
+
+      <IxChatAiMessage v-else>
+        <IxChatActivityTrace
+          slot="trace"
+          :summary="message.summary"
+          :expanded="message.expanded"
+          @expandedChange="message.expanded = $event.detail"
+        >
+          <span v-if="message.summaryMeta" slot="summary">
+            {{ message.summary }} · {{ message.summaryMeta }}
+          </span>
+          <IxChatTraceItem
+            v-for="(step, index) in message.steps"
+            :key="index"
+            :label="step.label"
+            :icon="step.icon"
+            :state="step.state"
+          >
+            <template v-if="step.detail">
+              <IxChatTraceItemSection v-if="step.detail.input" heading="Input">
+                <p>{{ step.detail.input }}</p>
+              </IxChatTraceItemSection>
+              <IxChatTraceItemSection
+                v-if="step.detail.entities"
+                heading="Entities"
+              >
+                <div style="display: flex; flex-wrap: wrap; gap: 0.25rem">
+                  <IxPill
+                    v-for="entity in step.detail.entities"
+                    :key="entity"
+                    variant="neutral"
+                    outline
+                  >
+                    {{ entity }}
+                  </IxPill>
+                </div>
+              </IxChatTraceItemSection>
+              <IxChatTraceItemSection
+                v-if="step.detail.code"
+                heading="Code"
+                collapsible
+              >
+                <IxCodeBlock
+                  :code="step.detail.code.code"
+                  :language="step.detail.code.language"
+                  :filename="step.detail.code.filename"
+                  :highlight="demoHighlight"
+                ></IxCodeBlock>
+              </IxChatTraceItemSection>
+              <IxChatTraceItemSection
+                v-if="step.detail.output"
+                heading="Output"
+                collapsible
+              >
+                <p>{{ step.detail.output }}</p>
+              </IxChatTraceItemSection>
+            </template>
+          </IxChatTraceItem>
+        </IxChatActivityTrace>
+
+        <IxMarkdown
+          v-if="message.markdown"
+          :markdown="message.markdown"
+          :streaming="message.streaming"
+          :options="markdownOptions"
+          @actionClick="handleMarkdownAction"
+        ></IxMarkdown>
+
+        <template v-if="message.status !== 'running'">
+          <IxIconButton
+            slot="actions"
+            aria-label="Copy"
+            :icon="iconCopy"
+            size="24"
+            variant="subtle-tertiary"
+            @click="copyText(message.markdown)"
+          ></IxIconButton>
+          <IxIconButton
+            slot="actions"
+            aria-label="Regenerate"
+            :icon="iconRefresh"
+            size="24"
+            variant="subtle-tertiary"
+            :disabled="chatState !== 'input'"
+            @click="regenerate(message)"
+          ></IxIconButton>
+          <IxIconButton
+            slot="actions"
+            aria-label="Good response"
+            :aria-pressed="message.rating === 'up' ? 'true' : 'false'"
+            :icon="message.rating === 'up' ? iconThumbUpFilled : iconThumbUp"
+            size="24"
+            variant="subtle-tertiary"
+            @click="rate(message, 'up')"
+          ></IxIconButton>
+          <IxIconButton
+            slot="actions"
+            aria-label="Bad response"
+            :aria-pressed="message.rating === 'down' ? 'true' : 'false'"
+            :icon="
+              message.rating === 'down' ? iconThumbDownFilled : iconThumbDown
+            "
+            size="24"
+            variant="subtle-tertiary"
+            @click="rate(message, 'down')"
+          ></IxIconButton>
+          <IxIconButton
+            :id="`ai-more-${message.id}`"
+            slot="actions"
+            aria-label="More actions"
+            :icon="iconContextMenu"
+            size="24"
+            variant="subtle-tertiary"
+          ></IxIconButton>
+        </template>
+
+        <IxChip
+          v-if="message.status === 'completed'"
+          slot="sources"
+          :icon="iconGlobe"
+          outline
+          variant="neutral"
+          aria-label="Show sources"
+        >
+          Sources
+        </IxChip>
+      </IxChatAiMessage>
+    </template>
+
+    <IxChatInput
+      ref="chatInput"
+      v-model="draft"
+      slot="prompt"
+      placeholder="Ask about alarms, maintenance or the line status..."
+      :characterLimit="500"
+      interruptible
+      :state="chatState"
+      @promptSubmit="submitInput"
+      @promptInterrupt="interruptAnswer"
+    >
+      <IxChatAttachment
+        v-for="attachment in attachments"
+        :key="attachment.id"
+        slot="attachments"
+        :fileName="attachment.fileName"
+        :icon="attachment.icon"
+        :status="attachment.status"
+        @removeClick="removeAttachment(attachment.id)"
+      ></IxChatAttachment>
+      <IxIconButton
+        slot="start"
+        aria-label="Attach file"
+        :icon="iconAttach"
+        size="24"
+        variant="subtle-tertiary"
+        @click="attachFile"
+      ></IxIconButton>
+      <IxIconButton
+        slot="end"
+        aria-label="Record voice input"
+        :icon="iconMicrophone"
+        size="24"
+        variant="subtle-tertiary"
+      ></IxIconButton>
+
+      <template v-if="followUps.length > 0">
+        <IxIconButton
+          slot="follow-up"
+          aria-label="Refresh follow-up prompts"
+          :icon="iconRefresh"
+          variant="secondary"
+          @click="refreshFollowUps"
+        ></IxIconButton>
+        <IxButton
+          v-for="prompt in visibleFollowUps"
+          :key="prompt"
+          slot="follow-up"
+          variant="secondary"
+          @click="sendPrompt(prompt)"
+        >
+          {{ prompt }}
+        </IxButton>
+      </template>
+    </IxChatInput>
+  </IxChat>
+
+  <template v-for="message in messages" :key="message.id">
+    <IxDropdown
+      v-if="message.kind === 'user'"
+      :trigger="`user-more-${message.id}`"
+    >
+      <IxDropdownItem label="Share"></IxDropdownItem>
+      <IxDropdownItem label="Save as prompt template"></IxDropdownItem>
+    </IxDropdown>
+    <IxDropdown
+      v-else-if="message.status !== 'running'"
+      :trigger="`ai-more-${message.id}`"
+    >
+      <IxDropdownItem label="Share"></IxDropdownItem>
+      <IxDropdownItem label="Report"></IxDropdownItem>
+    </IxDropdown>
+  </template>
+</template>

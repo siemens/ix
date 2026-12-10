@@ -1514,18 +1514,98 @@
     {
       "tag": "ix-chat",
       "deprecated": false,
-      "properties": [],
-      "methods": [],
+      "properties": [
+        {
+          "name": "i18nScrollToLatest",
+          "attribute": "i18n-scroll-to-latest",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Scroll to latest'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "suppressAutoScroll",
+          "attribute": "suppress-auto-scroll",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "scrollToBottom",
+          "signature": "scrollToBottom() => Promise<void>",
+          "deprecated": false
+        },
+        {
+          "name": "scrollToTop",
+          "signature": "scrollToTop() => Promise<void>",
+          "deprecated": false
+        }
+      ],
       "events": [],
       "cssProperties": [],
       "slots": [
         "default",
-        "prompt"
+        "prompt",
+        "welcome"
       ],
       "cssParts": [
         "messages",
         "prompt"
       ],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-chat-activity-trace",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "expanded",
+          "attribute": "expanded",
+          "type": "boolean",
+          "mutable": true,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "summary",
+          "attribute": "summary",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [
+        {
+          "name": "expandedChange",
+          "detail": "boolean",
+          "bubbles": false,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
+      "cssProperties": [],
+      "slots": [
+        "default",
+        "summary"
+      ],
+      "cssParts": [],
       "cssStates": []
     },
     {
@@ -1538,7 +1618,8 @@
       "slots": [
         "actions",
         "default",
-        "sources"
+        "sources",
+        "trace"
       ],
       "cssParts": [],
       "cssStates": []
@@ -1708,8 +1789,30 @@
           "deprecated": false
         },
         {
+          "name": "i18nStopGenerating",
+          "attribute": "i18n-stop-generating",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Stop generating'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "insertLineBreakOnEnter",
           "attribute": "insert-line-break-on-enter",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "interruptible",
+          "attribute": "interruptible",
           "type": "boolean",
           "mutable": false,
           "reflectToAttribute": false,
@@ -1785,7 +1888,7 @@
         {
           "name": "state",
           "attribute": "state",
-          "type": "\"input\" | \"processing\" | undefined",
+          "type": "\"input\" | \"interrupting\" | \"processing\" | undefined",
           "mutable": false,
           "reflectToAttribute": false,
           "default": "'input'",
@@ -1846,6 +1949,14 @@
           "deprecated": false
         },
         {
+          "name": "promptInterrupt",
+          "detail": "void",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        },
+        {
           "name": "promptSubmit",
           "detail": "string",
           "bubbles": true,
@@ -1873,6 +1984,170 @@
       "cssStates": []
     },
     {
+      "tag": "ix-chat-trace-item",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "expanded",
+          "attribute": "expanded",
+          "type": "boolean",
+          "mutable": true,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStateCompleted",
+          "attribute": "i18n-state-completed",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'completed'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStateFailed",
+          "attribute": "i18n-state-failed",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'failed'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStateRunning",
+          "attribute": "i18n-state-running",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'running'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStateWarning",
+          "attribute": "i18n-state-warning",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'warning'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "icon",
+          "attribute": "icon",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "attribute": "label",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "state",
+          "attribute": "state",
+          "type": "\"completed\" | \"failed\" | \"running\" | \"warning\"",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'completed'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [
+        {
+          "name": "expandedChange",
+          "detail": "boolean",
+          "bubbles": false,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
+      "cssProperties": [],
+      "slots": [
+        "default"
+      ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-chat-trace-item-section",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "collapsible",
+          "attribute": "collapsible",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "expanded",
+          "attribute": "expanded",
+          "type": "boolean",
+          "mutable": true,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "heading",
+          "attribute": "heading",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [
+        {
+          "name": "expandedChange",
+          "detail": "boolean",
+          "bubbles": false,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
+      "cssProperties": [],
+      "slots": [
+        "default"
+      ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
       "tag": "ix-chat-user-message",
       "deprecated": false,
       "properties": [
@@ -1894,6 +2169,49 @@
         "actions",
         "attachments",
         "default"
+      ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-chat-welcome",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "heading",
+          "attribute": "heading",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "promptSuggestions",
+          "type": "ChatPromptSuggestion[] | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [
+        {
+          "name": "suggestionSelect",
+          "detail": "{ label: string; prompt?: string | undefined; icon?: string | undefined; }",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
+      "cssProperties": [],
+      "slots": [
+        "default",
+        "suggestions"
       ],
       "cssParts": [],
       "cssStates": []
@@ -2245,6 +2563,80 @@
       "slots": [
         "default"
       ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-code-block",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "code",
+          "attribute": "code",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "''",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "filename",
+          "attribute": "filename",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "highlight",
+          "type": "((code: string, language?: string | undefined) => Node) | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nCopied",
+          "attribute": "i18n-copied",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Copied'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nCopy",
+          "attribute": "i18n-copy",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Copy code'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "language",
+          "attribute": "language",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [],
+      "cssProperties": [],
+      "slots": [],
       "cssParts": [],
       "cssStates": []
     },
@@ -6718,6 +7110,80 @@
       "properties": [],
       "methods": [],
       "events": [],
+      "cssProperties": [],
+      "slots": [],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-markdown",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "i18nCopyTable",
+          "attribute": "i18n-copy-table",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Copy table as CSV'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nDownloadTable",
+          "attribute": "i18n-download-table",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Download table as CSV'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "markdown",
+          "attribute": "markdown",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "''",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "options",
+          "type": "undefined | { plugins?: Pluggable[] | undefined; components?: MarkdownComponents | undefined; extensions?: MarkdownExtension[] | undefined; highlight?: CodeBlockHighlight | undefined; }",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "streaming",
+          "attribute": "streaming",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [
+        {
+          "name": "actionClick",
+          "detail": "{ name: string; attributes: Record<string, string>; }",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
       "cssProperties": [],
       "slots": [],
       "cssParts": [],

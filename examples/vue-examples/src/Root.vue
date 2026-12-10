@@ -57,12 +57,16 @@ import Card from './preview-examples/card.vue';
 import CategoryFilterSuggestions from './preview-examples/category-filter-suggestions.vue';
 import CategoryFilter from './preview-examples/category-filter.vue';
 import Chat from './preview-examples/chat.vue';
+import ChatActivityTrace from './preview-examples/chat-activity-trace.vue';
 import ChatAiMessage from './preview-examples/chat-ai-message.vue';
 import ChatInput from './preview-examples/chat-input.vue';
+import ChatMessageActions from './preview-examples/chat-message-actions.vue';
 import ChatUserMessage from './preview-examples/chat-user-message.vue';
+import ChatWelcome from './preview-examples/chat-welcome.vue';
 import CheckboxIndeterminate from './preview-examples/checkbox-indeterminate.vue';
 import Checkbox from './preview-examples/checkbox.vue';
 import Chip from './preview-examples/chip.vue';
+import CodeBlock from './preview-examples/code-block.vue';
 import ContentHeaderNoBack from './preview-examples/content-header-no-back.vue';
 import ContentHeader from './preview-examples/content-header.vue';
 import ContentHeaderTextOverflow from './preview-examples/content-header-text-overflow.vue';
@@ -197,6 +201,8 @@ import LinkButtonExternal from './preview-examples/link-button-external.vue';
 import LinkButtonFile from './preview-examples/link-button-file.vue';
 import LinkButtonAction from './preview-examples/link-button-action.vue';
 import Loading from './preview-examples/loading.vue';
+import Markdown from './preview-examples/markdown.vue';
+import MarkdownCustomComponent from './preview-examples/markdown-custom-component.vue';
 import MenuCategory from './preview-examples/menu-category.vue';
 import MenuWithBottomTabs from './preview-examples/menu-with-bottom-tabs.vue';
 import MessageBar from './preview-examples/message-bar.vue';
@@ -351,13 +357,17 @@ const routes: IxPreviewRoutes = {
   '/preview/category-filter-suggestions.vue': CategoryFilterSuggestions,
   '/preview/category-filter': CategoryFilter,
   '/preview/chat': Chat,
+  '/preview/chat-activity-trace': ChatActivityTrace,
   '/preview/chat-ai-message': ChatAiMessage,
   '/preview/chat-input': ChatInput,
+  '/preview/chat-message-actions': ChatMessageActions,
   '/preview/chat-user-message': ChatUserMessage,
+  '/preview/chat-welcome': ChatWelcome,
   '/preview/checkbox-indeterminate': CheckboxIndeterminate,
   '/preview/form-checkbox-group-indeterminate': FormCheckboxGroupIndeterminate,
   '/preview/checkbox': Checkbox,
   '/preview/chip': Chip,
+  '/preview/code-block': CodeBlock,
   '/preview/custom-field': CustomField,
   '/preview/custom-field-validation': CustomFieldValidation,
   '/preview/date-dropdown': DateDropdown,
@@ -560,6 +570,8 @@ const routes: IxPreviewRoutes = {
   '/preview/link-button-file': LinkButtonFile,
   '/preview/link-button-action': LinkButtonAction,
   '/preview/loading': Loading,
+  '/preview/markdown': Markdown,
+  '/preview/markdown-custom-component': MarkdownCustomComponent,
   '/preview/menu-category': MenuCategory,
   '/preview/menu-with-bottom-tabs': MenuWithBottomTabs,
   '/preview/message': Message,

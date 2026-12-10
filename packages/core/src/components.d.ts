@@ -19,7 +19,10 @@ import { FilterState } from "./components/category-filter/filter-state";
 import { LogicalFilterOperator } from "./components/category-filter/logical-filter-operator";
 import { InputState } from "./components/category-filter/input-state";
 import { ChatAttachmentStatus } from "./components/chat-attachment/chat-attachment.types";
+import { ChatTraceItemState } from "./components/chat-trace-item/chat-trace-item.types";
+import { ChatPromptSuggestion } from "./components/chat-welcome/chat-welcome.types";
 import { ChipVariant } from "./components/chip/chip.types";
+import { CodeBlockHighlight } from "./components/code-block/code-block.types";
 import { ColumnSize } from "./components/col/col.types";
 import { ContentHeaderTextOverflow, ContentHeaderVariant } from "./components/content-header/content-header.types";
 import { CssGridTemplateType } from "./components/css-grid/css-grid.types";
@@ -46,6 +49,8 @@ import { KeyValueLabelPosition } from "./components/key-value/key-value.types";
 import { KpiState } from "./components/kpi/kpi.types";
 import { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent } from "./components/list/list.types";
 import { ListItemActionSlotAlignment, ListItemVariant } from "./components/list-item/list-item.types";
+import { MarkdownOptions } from "./components/markdown/markdown.types";
+import { MarkdownAction } from "./components/markdown/markdown";
 import { CustomCloseEvent, CustomLabelChangeEvent } from "./components/utils/menu-tabs/menu-tabs-utils";
 import { MessageBarType } from "./components/message-bar/message-bar.types";
 import { IxModalSize } from "./components/modal/modal.types";
@@ -81,7 +86,10 @@ export { FilterState } from "./components/category-filter/filter-state";
 export { LogicalFilterOperator } from "./components/category-filter/logical-filter-operator";
 export { InputState } from "./components/category-filter/input-state";
 export { ChatAttachmentStatus } from "./components/chat-attachment/chat-attachment.types";
+export { ChatTraceItemState } from "./components/chat-trace-item/chat-trace-item.types";
+export { ChatPromptSuggestion } from "./components/chat-welcome/chat-welcome.types";
 export { ChipVariant } from "./components/chip/chip.types";
+export { CodeBlockHighlight } from "./components/code-block/code-block.types";
 export { ColumnSize } from "./components/col/col.types";
 export { ContentHeaderTextOverflow, ContentHeaderVariant } from "./components/content-header/content-header.types";
 export { CssGridTemplateType } from "./components/css-grid/css-grid.types";
@@ -108,6 +116,8 @@ export { KeyValueLabelPosition } from "./components/key-value/key-value.types";
 export { KpiState } from "./components/kpi/kpi.types";
 export { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent } from "./components/list/list.types";
 export { ListItemActionSlotAlignment, ListItemVariant } from "./components/list-item/list-item.types";
+export { MarkdownOptions } from "./components/markdown/markdown.types";
+export { MarkdownAction } from "./components/markdown/markdown";
 export { CustomCloseEvent, CustomLabelChangeEvent } from "./components/utils/menu-tabs/menu-tabs-utils";
 export { MessageBarType } from "./components/message-bar/message-bar.types";
 export { IxModalSize } from "./components/modal/modal.types";
@@ -852,6 +862,59 @@ export namespace Components {
      * @since 5.2.0
      */
     interface IxChat {
+        /**
+          * i18n accessible label for the scroll-to-latest button.
+          * @since 6.1.0
+          * @default 'Scroll to latest'
+         */
+        "i18nScrollToLatest": string;
+        /**
+          * Scrolls to the latest content and resumes Auto-scroll. Scrolling is animated unless the user prefers reduced motion.
+          * @since 6.1.0
+         */
+        "scrollToBottom": () => Promise<void>;
+        /**
+          * Scrolls to the first message. Auto-scroll stops until the user returns to the bottom. Scrolling is animated unless the user prefers reduced motion.
+          * @since 6.1.0
+         */
+        "scrollToTop": () => Promise<void>;
+        /**
+          * If true, the chat does not keep the latest content in view (Auto-scroll) and does not show the scroll-to-latest button. Use `scrollToBottom()` and `scrollToTop()` to scroll programmatically.  By default, the chat follows added messages and growing message content while the user is at the bottom. Auto-scroll stops when the user scrolls away from the bottom and resumes when the user returns to the bottom, activates the scroll-to-latest button or a new `ix-chat-user-message` is added as the latest message (a direct child of `ix-chat`).
+          * @since 6.1.0
+          * @default false
+         */
+        "suppressAutoScroll": boolean;
+    }
+    /**
+     * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
+     * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
+     * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
+     * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
+     * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+     * `expanded="false"` when the response is complete.
+     * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
+     * (e.g. a header from the start of the response), set `expanded` together with the summary.
+     * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+     * The component is controlled and has no orchestration logic: the application decides when to show the
+     * summary, which items to expand and what to announce to screen readers.
+     * Mapping from Element chat messages:
+     * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
+     * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
+     * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+     * detail of an `ix-chat-trace-item`.
+     * @since 6.1.0
+     */
+    interface IxChatActivityTrace {
+        /**
+          * Whether the Trace items are shown while a `summary` is set.
+          * @default false
+         */
+        "expanded": boolean;
+        /**
+          * Trace summary, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `summary` slot is set, the Trace items are always shown without a header. Content in the `summary` slot takes precedence.
+         */
+        "summary"?: string;
     }
     /**
      * @documentation https://ix.siemens.io/docs/components/ai-message/guide.md
@@ -945,10 +1008,22 @@ export namespace Components {
          */
         "i18nCharacterLimitWarning": string;
         /**
+          * i18n accessible label for the stop button shown while processing or interrupting.
+          * @since 6.1.0
+          * @default 'Stop generating'
+         */
+        "i18nStopGenerating": string;
+        /**
           * If true, pressing Enter inserts a line break instead of submitting the prompt.
           * @default false
          */
         "insertLineBreakOnEnter": boolean;
+        /**
+          * If true, the stop button is enabled while `state` is `processing` and emits `promptInterrupt` when activated. If false, the stop button is shown disabled while processing.
+          * @since 6.1.0
+          * @default false
+         */
+        "interruptible": boolean;
         /**
           * The maximum length of the chat input.
          */
@@ -978,10 +1053,10 @@ export namespace Components {
          */
         "readonly": boolean;
         /**
-          * The state of the chat input, which can be either 'input' or 'processing'.
+          * The state of the chat input.  - `input`: The user can enter and submit a prompt. - `processing`: A response is being generated. Submitting is blocked and the stop button is shown. - `interrupting`: An Interrupt was requested and is being processed. Submitting is blocked and the stop button is disabled and shows progress.
           * @default 'input'
          */
-        "state"?: 'input' | 'processing';
+        "state"?: 'input' | 'processing' | 'interrupting';
         /**
           * Accessible label for the native textarea.
           * @default 'Chat input'
@@ -994,6 +1069,83 @@ export namespace Components {
         "value": string;
     }
     /**
+     * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
+     * Place it inside `ix-chat-activity-trace`.
+     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
+     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+     * Without detail content the item is rendered as static text. With detail content the label becomes a
+     * toggle button that shows and hides the detail. On hover and on keyboard focus, a
+     * chevron replaces the marker icon (a running item keeps its spinner).
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+     * If the detail is hidden while it has focus, focus moves to the toggle button.
+     * While the AI works and nothing specific is running, show a single running Trace item with a generic
+     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+     * explanatory label such as "Stopped".
+     * @since 6.1.0
+     */
+    interface IxChatTraceItem {
+        /**
+          * Whether the detail is shown. Has no effect while the item has no detail.
+          * @default false
+         */
+        "expanded": boolean;
+        /**
+          * i18n state text for `completed` used in the accessible name.
+          * @default 'completed'
+         */
+        "i18nStateCompleted": string;
+        /**
+          * i18n state text for `failed` used in the accessible name.
+          * @default 'failed'
+         */
+        "i18nStateFailed": string;
+        /**
+          * i18n state text for `running` used in the accessible name.
+          * @default 'running'
+         */
+        "i18nStateRunning": string;
+        /**
+          * i18n state text for `warning` used in the accessible name.
+          * @default 'warning'
+         */
+        "i18nStateWarning": string;
+        /**
+          * Icon that indicates the type of the step. Any iX icon can be used. Recommended icons for the base types:  - reasoning: `bulb` - retrieval: `search` - computation: `calculator` - generation: `ai` - system action: `cogwheel` - workflow: `chain-step` - read: `document` - summary: `list-text` - generic: `circle-dot` (used when no icon is set)
+         */
+        "icon"?: string;
+        /**
+          * Label of the step, e.g. "Reading page.tsx" while running and "Read page.tsx" once completed.
+         */
+        "label"?: string;
+        /**
+          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `warning`: The step completed with warnings, e.g. partial results or an Interrupt. - `failed`: The step failed.
+          * @default 'completed'
+         */
+        "state": ChatTraceItemState;
+    }
+    /**
+     * One titled part of a Trace item's detail, such as its input, its output or its key findings.
+     * Use one section per unit of data so that each part can be updated on its own (e.g. append streaming output).
+     * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
+     * @since 6.1.0
+     */
+    interface IxChatTraceItemSection {
+        /**
+          * If true, the heading is rendered as a toggle button that shows and hides the content. Requires `heading`; without a heading the content is always shown.
+          * @default false
+         */
+        "collapsible": boolean;
+        /**
+          * Whether the content of a collapsible section is shown.
+          * @default false
+         */
+        "expanded": boolean;
+        /**
+          * Heading of the section, e.g. "Input", "Output" or "Findings".
+         */
+        "heading"?: string;
+    }
+    /**
      * @documentation https://ix.siemens.io/docs/components/user-message/guide.md
      * @figma-main-component-id 133528:33294
      * @since 5.2.0
@@ -1003,6 +1155,21 @@ export namespace Components {
           * Text displayed in the user message bubble.
          */
         "message"?: string;
+    }
+    /**
+     * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
+     * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+     * @since 6.1.0
+     */
+    interface IxChatWelcome {
+        /**
+          * Greeting displayed as heading, e.g. "How can I help you today?"
+         */
+        "heading"?: string;
+        /**
+          * Prompt suggestions rendered as secondary buttons before the `suggestions` slot
+         */
+        "promptSuggestions"?: ChatPromptSuggestion[];
     }
     /**
      * Lets users select an option or toggle a single value on or off.
@@ -1155,6 +1322,38 @@ export namespace Components {
           * @default 'accent'
          */
         "variant": ChipVariant;
+    }
+    /**
+     * @since 6.1.0
+     */
+    interface IxCodeBlock {
+        /**
+          * The code to display.
+          * @default ''
+         */
+        "code": string;
+        /**
+          * Optional filename, shown as a chip in the header.
+         */
+        "filename"?: string;
+        /**
+          * Optional syntax highlighter. Receives the code and language and returns a DOM node that replaces the plain code body. HTML strings are not supported.
+         */
+        "highlight"?: CodeBlockHighlight;
+        /**
+          * Label announced and shown after the code was copied.
+          * @default 'Copied'
+         */
+        "i18nCopied": string;
+        /**
+          * Accessible label of the copy button.
+          * @default 'Copy code'
+         */
+        "i18nCopy": string;
+        /**
+          * Language of the code, shown as a label in the header.
+         */
+        "language"?: string;
     }
     /**
      * Column within the responsive layout grid.
@@ -3408,6 +3607,38 @@ export namespace Components {
      * @since 6.0.0
      */
     interface IxListItemSeparator {
+    }
+    /**
+     * Renders Markdown with iX look and feel. Raw HTML is shown as text,
+     * only `<br>` becomes a line break. Links are limited to http(s), mailto and
+     * relative URLs, images to http(s) URLs.
+     * @since 6.1.0
+     */
+    interface IxMarkdown {
+        /**
+          * Accessible name of the button that copies a table as CSV.
+          * @default 'Copy table as CSV'
+         */
+        "i18nCopyTable": string;
+        /**
+          * Accessible name of the button that downloads a table as CSV file.
+          * @default 'Download table as CSV'
+         */
+        "i18nDownloadTable": string;
+        /**
+          * Markdown source to render.
+          * @default ''
+         */
+        "markdown": string;
+        /**
+          * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions` and a `highlight` hook for fenced code. A plain object that can be shared between views. Replace the object to apply changes.
+         */
+        "options"?: MarkdownOptions;
+        /**
+          * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. The unfinished last block is repaired for display, completed blocks keep their DOM. When it turns `false`, the final result is reconciled.
+          * @default false
+         */
+        "streaming": boolean;
     }
     /**
      * Primary side navigation menu of the application shell.
@@ -6066,6 +6297,10 @@ export interface IxCategoryFilterCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxCategoryFilterElement;
 }
+export interface IxChatActivityTraceCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxChatActivityTraceElement;
+}
 export interface IxChatAttachmentCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatAttachmentElement;
@@ -6073,6 +6308,18 @@ export interface IxChatAttachmentCustomEvent<T> extends CustomEvent<T> {
 export interface IxChatInputCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatInputElement;
+}
+export interface IxChatTraceItemCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxChatTraceItemElement;
+}
+export interface IxChatTraceItemSectionCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxChatTraceItemSectionElement;
+}
+export interface IxChatWelcomeCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxChatWelcomeElement;
 }
 export interface IxCheckboxCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -6161,6 +6408,10 @@ export interface IxListCustomEvent<T> extends CustomEvent<T> {
 export interface IxListItemCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxListItemElement;
+}
+export interface IxMarkdownCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxMarkdownElement;
 }
 export interface IxMenuCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -6589,6 +6840,43 @@ declare global {
         prototype: HTMLIxChatElement;
         new (): HTMLIxChatElement;
     };
+    interface HTMLIxChatActivityTraceElementEventMap {
+        "expandedChange": boolean;
+    }
+    /**
+     * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
+     * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
+     * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
+     * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
+     * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+     * `expanded="false"` when the response is complete.
+     * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
+     * (e.g. a header from the start of the response), set `expanded` together with the summary.
+     * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+     * The component is controlled and has no orchestration logic: the application decides when to show the
+     * summary, which items to expand and what to announce to screen readers.
+     * Mapping from Element chat messages:
+     * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
+     * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
+     * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+     * detail of an `ix-chat-trace-item`.
+     * @since 6.1.0
+     */
+    interface HTMLIxChatActivityTraceElement extends Components.IxChatActivityTrace, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxChatActivityTraceElementEventMap>(type: K, listener: (this: HTMLIxChatActivityTraceElement, ev: IxChatActivityTraceCustomEvent<HTMLIxChatActivityTraceElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxChatActivityTraceElementEventMap>(type: K, listener: (this: HTMLIxChatActivityTraceElement, ev: IxChatActivityTraceCustomEvent<HTMLIxChatActivityTraceElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxChatActivityTraceElement: {
+        prototype: HTMLIxChatActivityTraceElement;
+        new (): HTMLIxChatActivityTraceElement;
+    };
     /**
      * @documentation https://ix.siemens.io/docs/components/ai-message/guide.md
      * @figma-main-component-id 133528:33343
@@ -6628,6 +6916,7 @@ declare global {
         "ixBlur": void;
         "ixChange": string;
         "promptSubmit": string;
+        "promptInterrupt": void;
     }
     /**
      * @documentation https://ix.siemens.io/docs/components/chat-input/guide.md
@@ -6649,6 +6938,61 @@ declare global {
         prototype: HTMLIxChatInputElement;
         new (): HTMLIxChatInputElement;
     };
+    interface HTMLIxChatTraceItemElementEventMap {
+        "expandedChange": boolean;
+    }
+    /**
+     * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
+     * Place it inside `ix-chat-activity-trace`.
+     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
+     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+     * Without detail content the item is rendered as static text. With detail content the label becomes a
+     * toggle button that shows and hides the detail. On hover and on keyboard focus, a
+     * chevron replaces the marker icon (a running item keeps its spinner).
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+     * If the detail is hidden while it has focus, focus moves to the toggle button.
+     * While the AI works and nothing specific is running, show a single running Trace item with a generic
+     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+     * explanatory label such as "Stopped".
+     * @since 6.1.0
+     */
+    interface HTMLIxChatTraceItemElement extends Components.IxChatTraceItem, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxChatTraceItemElementEventMap>(type: K, listener: (this: HTMLIxChatTraceItemElement, ev: IxChatTraceItemCustomEvent<HTMLIxChatTraceItemElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxChatTraceItemElementEventMap>(type: K, listener: (this: HTMLIxChatTraceItemElement, ev: IxChatTraceItemCustomEvent<HTMLIxChatTraceItemElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxChatTraceItemElement: {
+        prototype: HTMLIxChatTraceItemElement;
+        new (): HTMLIxChatTraceItemElement;
+    };
+    interface HTMLIxChatTraceItemSectionElementEventMap {
+        "expandedChange": boolean;
+    }
+    /**
+     * One titled part of a Trace item's detail, such as its input, its output or its key findings.
+     * Use one section per unit of data so that each part can be updated on its own (e.g. append streaming output).
+     * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
+     * @since 6.1.0
+     */
+    interface HTMLIxChatTraceItemSectionElement extends Components.IxChatTraceItemSection, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxChatTraceItemSectionElementEventMap>(type: K, listener: (this: HTMLIxChatTraceItemSectionElement, ev: IxChatTraceItemSectionCustomEvent<HTMLIxChatTraceItemSectionElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxChatTraceItemSectionElementEventMap>(type: K, listener: (this: HTMLIxChatTraceItemSectionElement, ev: IxChatTraceItemSectionCustomEvent<HTMLIxChatTraceItemSectionElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxChatTraceItemSectionElement: {
+        prototype: HTMLIxChatTraceItemSectionElement;
+        new (): HTMLIxChatTraceItemSectionElement;
+    };
     /**
      * @documentation https://ix.siemens.io/docs/components/user-message/guide.md
      * @figma-main-component-id 133528:33294
@@ -6659,6 +7003,28 @@ declare global {
     var HTMLIxChatUserMessageElement: {
         prototype: HTMLIxChatUserMessageElement;
         new (): HTMLIxChatUserMessageElement;
+    };
+    interface HTMLIxChatWelcomeElementEventMap {
+        "suggestionSelect": ChatPromptSuggestion;
+    }
+    /**
+     * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
+     * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+     * @since 6.1.0
+     */
+    interface HTMLIxChatWelcomeElement extends Components.IxChatWelcome, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxChatWelcomeElementEventMap>(type: K, listener: (this: HTMLIxChatWelcomeElement, ev: IxChatWelcomeCustomEvent<HTMLIxChatWelcomeElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxChatWelcomeElementEventMap>(type: K, listener: (this: HTMLIxChatWelcomeElement, ev: IxChatWelcomeCustomEvent<HTMLIxChatWelcomeElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxChatWelcomeElement: {
+        prototype: HTMLIxChatWelcomeElement;
+        new (): HTMLIxChatWelcomeElement;
     };
     interface HTMLIxCheckboxElementEventMap {
         "checkedChange": boolean;
@@ -6718,6 +7084,15 @@ declare global {
     var HTMLIxChipElement: {
         prototype: HTMLIxChipElement;
         new (): HTMLIxChipElement;
+    };
+    /**
+     * @since 6.1.0
+     */
+    interface HTMLIxCodeBlockElement extends Components.IxCodeBlock, HTMLStencilElement {
+    }
+    var HTMLIxCodeBlockElement: {
+        prototype: HTMLIxCodeBlockElement;
+        new (): HTMLIxCodeBlockElement;
     };
     /**
      * Column within the responsive layout grid.
@@ -7442,6 +7817,29 @@ declare global {
     var HTMLIxListItemSeparatorElement: {
         prototype: HTMLIxListItemSeparatorElement;
         new (): HTMLIxListItemSeparatorElement;
+    };
+    interface HTMLIxMarkdownElementEventMap {
+        "actionClick": MarkdownAction;
+    }
+    /**
+     * Renders Markdown with iX look and feel. Raw HTML is shown as text,
+     * only `<br>` becomes a line break. Links are limited to http(s), mailto and
+     * relative URLs, images to http(s) URLs.
+     * @since 6.1.0
+     */
+    interface HTMLIxMarkdownElement extends Components.IxMarkdown, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxMarkdownElementEventMap>(type: K, listener: (this: HTMLIxMarkdownElement, ev: IxMarkdownCustomEvent<HTMLIxMarkdownElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxMarkdownElementEventMap>(type: K, listener: (this: HTMLIxMarkdownElement, ev: IxMarkdownCustomEvent<HTMLIxMarkdownElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxMarkdownElement: {
+        prototype: HTMLIxMarkdownElement;
+        new (): HTMLIxMarkdownElement;
     };
     interface HTMLIxMenuElementEventMap {
         "expandChange": boolean;
@@ -8521,13 +8919,18 @@ declare global {
         "ix-card-title": HTMLIxCardTitleElement;
         "ix-category-filter": HTMLIxCategoryFilterElement;
         "ix-chat": HTMLIxChatElement;
+        "ix-chat-activity-trace": HTMLIxChatActivityTraceElement;
         "ix-chat-ai-message": HTMLIxChatAiMessageElement;
         "ix-chat-attachment": HTMLIxChatAttachmentElement;
         "ix-chat-input": HTMLIxChatInputElement;
+        "ix-chat-trace-item": HTMLIxChatTraceItemElement;
+        "ix-chat-trace-item-section": HTMLIxChatTraceItemSectionElement;
         "ix-chat-user-message": HTMLIxChatUserMessageElement;
+        "ix-chat-welcome": HTMLIxChatWelcomeElement;
         "ix-checkbox": HTMLIxCheckboxElement;
         "ix-checkbox-group": HTMLIxCheckboxGroupElement;
         "ix-chip": HTMLIxChipElement;
+        "ix-code-block": HTMLIxCodeBlockElement;
         "ix-col": HTMLIxColElement;
         "ix-content": HTMLIxContentElement;
         "ix-content-header": HTMLIxContentHeaderElement;
@@ -8572,6 +8975,7 @@ declare global {
         "ix-list": HTMLIxListElement;
         "ix-list-item": HTMLIxListItemElement;
         "ix-list-item-separator": HTMLIxListItemSeparatorElement;
+        "ix-markdown": HTMLIxMarkdownElement;
         "ix-menu": HTMLIxMenuElement;
         "ix-menu-about": HTMLIxMenuAboutElement;
         "ix-menu-about-item": HTMLIxMenuAboutItemElement;
@@ -9415,6 +9819,53 @@ declare namespace LocalJSX {
      * @since 5.2.0
      */
     interface IxChat {
+        /**
+          * i18n accessible label for the scroll-to-latest button.
+          * @since 6.1.0
+          * @default 'Scroll to latest'
+         */
+        "i18nScrollToLatest"?: string;
+        /**
+          * If true, the chat does not keep the latest content in view (Auto-scroll) and does not show the scroll-to-latest button. Use `scrollToBottom()` and `scrollToTop()` to scroll programmatically.  By default, the chat follows added messages and growing message content while the user is at the bottom. Auto-scroll stops when the user scrolls away from the bottom and resumes when the user returns to the bottom, activates the scroll-to-latest button or a new `ix-chat-user-message` is added as the latest message (a direct child of `ix-chat`).
+          * @since 6.1.0
+          * @default false
+         */
+        "suppressAutoScroll"?: boolean;
+    }
+    /**
+     * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
+     * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
+     * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
+     * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
+     * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+     * `expanded="false"` when the response is complete.
+     * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
+     * (e.g. a header from the start of the response), set `expanded` together with the summary.
+     * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+     * The component is controlled and has no orchestration logic: the application decides when to show the
+     * summary, which items to expand and what to announce to screen readers.
+     * Mapping from Element chat messages:
+     * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
+     * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
+     * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+     * detail of an `ix-chat-trace-item`.
+     * @since 6.1.0
+     */
+    interface IxChatActivityTrace {
+        /**
+          * Whether the Trace items are shown while a `summary` is set.
+          * @default false
+         */
+        "expanded"?: boolean;
+        /**
+          * Emitted when the user toggles the summary, with the requested `expanded` value. Call `preventDefault()` to keep the current state. The event does not bubble.
+         */
+        "onExpandedChange"?: (event: IxChatActivityTraceCustomEvent<boolean>) => void;
+        /**
+          * Trace summary, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `summary` slot is set, the Trace items are always shown without a header. Content in the `summary` slot takes precedence.
+         */
+        "summary"?: string;
     }
     /**
      * @documentation https://ix.siemens.io/docs/components/ai-message/guide.md
@@ -9509,10 +9960,22 @@ declare namespace LocalJSX {
          */
         "i18nCharacterLimitWarning"?: string;
         /**
+          * i18n accessible label for the stop button shown while processing or interrupting.
+          * @since 6.1.0
+          * @default 'Stop generating'
+         */
+        "i18nStopGenerating"?: string;
+        /**
           * If true, pressing Enter inserts a line break instead of submitting the prompt.
           * @default false
          */
         "insertLineBreakOnEnter"?: boolean;
+        /**
+          * If true, the stop button is enabled while `state` is `processing` and emits `promptInterrupt` when activated. If false, the stop button is shown disabled while processing.
+          * @since 6.1.0
+          * @default false
+         */
+        "interruptible"?: boolean;
         /**
           * The maximum length of the chat input.
          */
@@ -9540,6 +10003,11 @@ declare namespace LocalJSX {
          */
         "onIxChange"?: (event: IxChatInputCustomEvent<string>) => void;
         /**
+          * Event emitted when the user activates the stop button while `interruptible` is set and `state` is `processing`. Use it to cancel the running request and set `state` to `interrupting` until the Interrupt is confirmed.
+          * @since 6.1.0
+         */
+        "onPromptInterrupt"?: (event: IxChatInputCustomEvent<void>) => void;
+        /**
           * Event emitted when the prompt is submitted by the send button or Enter key.
          */
         "onPromptSubmit"?: (event: IxChatInputCustomEvent<string>) => void;
@@ -9558,10 +10026,10 @@ declare namespace LocalJSX {
          */
         "readonly"?: boolean;
         /**
-          * The state of the chat input, which can be either 'input' or 'processing'.
+          * The state of the chat input.  - `input`: The user can enter and submit a prompt. - `processing`: A response is being generated. Submitting is blocked and the stop button is shown. - `interrupting`: An Interrupt was requested and is being processed. Submitting is blocked and the stop button is disabled and shows progress.
           * @default 'input'
          */
-        "state"?: 'input' | 'processing';
+        "state"?: 'input' | 'processing' | 'interrupting';
         /**
           * Accessible label for the native textarea.
           * @default 'Chat input'
@@ -9574,6 +10042,91 @@ declare namespace LocalJSX {
         "value"?: string;
     }
     /**
+     * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
+     * Place it inside `ix-chat-activity-trace`.
+     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
+     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+     * Without detail content the item is rendered as static text. With detail content the label becomes a
+     * toggle button that shows and hides the detail. On hover and on keyboard focus, a
+     * chevron replaces the marker icon (a running item keeps its spinner).
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+     * If the detail is hidden while it has focus, focus moves to the toggle button.
+     * While the AI works and nothing specific is running, show a single running Trace item with a generic
+     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+     * explanatory label such as "Stopped".
+     * @since 6.1.0
+     */
+    interface IxChatTraceItem {
+        /**
+          * Whether the detail is shown. Has no effect while the item has no detail.
+          * @default false
+         */
+        "expanded"?: boolean;
+        /**
+          * i18n state text for `completed` used in the accessible name.
+          * @default 'completed'
+         */
+        "i18nStateCompleted"?: string;
+        /**
+          * i18n state text for `failed` used in the accessible name.
+          * @default 'failed'
+         */
+        "i18nStateFailed"?: string;
+        /**
+          * i18n state text for `running` used in the accessible name.
+          * @default 'running'
+         */
+        "i18nStateRunning"?: string;
+        /**
+          * i18n state text for `warning` used in the accessible name.
+          * @default 'warning'
+         */
+        "i18nStateWarning"?: string;
+        /**
+          * Icon that indicates the type of the step. Any iX icon can be used. Recommended icons for the base types:  - reasoning: `bulb` - retrieval: `search` - computation: `calculator` - generation: `ai` - system action: `cogwheel` - workflow: `chain-step` - read: `document` - summary: `list-text` - generic: `circle-dot` (used when no icon is set)
+         */
+        "icon"?: string;
+        /**
+          * Label of the step, e.g. "Reading page.tsx" while running and "Read page.tsx" once completed.
+         */
+        "label"?: string;
+        /**
+          * Emitted when the user toggles the detail, with the requested `expanded` value. Call `preventDefault()` to keep the current state. The event does not bubble.
+         */
+        "onExpandedChange"?: (event: IxChatTraceItemCustomEvent<boolean>) => void;
+        /**
+          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `warning`: The step completed with warnings, e.g. partial results or an Interrupt. - `failed`: The step failed.
+          * @default 'completed'
+         */
+        "state"?: ChatTraceItemState;
+    }
+    /**
+     * One titled part of a Trace item's detail, such as its input, its output or its key findings.
+     * Use one section per unit of data so that each part can be updated on its own (e.g. append streaming output).
+     * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
+     * @since 6.1.0
+     */
+    interface IxChatTraceItemSection {
+        /**
+          * If true, the heading is rendered as a toggle button that shows and hides the content. Requires `heading`; without a heading the content is always shown.
+          * @default false
+         */
+        "collapsible"?: boolean;
+        /**
+          * Whether the content of a collapsible section is shown.
+          * @default false
+         */
+        "expanded"?: boolean;
+        /**
+          * Heading of the section, e.g. "Input", "Output" or "Findings".
+         */
+        "heading"?: string;
+        /**
+          * Emitted when the user toggles a collapsible section, with the requested `expanded` value. Call `preventDefault()` to keep the current state. The event does not bubble.
+         */
+        "onExpandedChange"?: (event: IxChatTraceItemSectionCustomEvent<boolean>) => void;
+    }
+    /**
      * @documentation https://ix.siemens.io/docs/components/user-message/guide.md
      * @figma-main-component-id 133528:33294
      * @since 5.2.0
@@ -9583,6 +10136,25 @@ declare namespace LocalJSX {
           * Text displayed in the user message bubble.
          */
         "message"?: string;
+    }
+    /**
+     * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
+     * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+     * @since 6.1.0
+     */
+    interface IxChatWelcome {
+        /**
+          * Greeting displayed as heading, e.g. "How can I help you today?"
+         */
+        "heading"?: string;
+        /**
+          * Emitted when the user selects an item of `promptSuggestions`, with the item as detail
+         */
+        "onSuggestionSelect"?: (event: IxChatWelcomeCustomEvent<ChatPromptSuggestion>) => void;
+        /**
+          * Prompt suggestions rendered as secondary buttons before the `suggestions` slot
+         */
+        "promptSuggestions"?: ChatPromptSuggestion[];
     }
     /**
      * Lets users select an option or toggle a single value on or off.
@@ -9750,6 +10322,38 @@ declare namespace LocalJSX {
           * @default 'accent'
          */
         "variant"?: ChipVariant;
+    }
+    /**
+     * @since 6.1.0
+     */
+    interface IxCodeBlock {
+        /**
+          * The code to display.
+          * @default ''
+         */
+        "code"?: string;
+        /**
+          * Optional filename, shown as a chip in the header.
+         */
+        "filename"?: string;
+        /**
+          * Optional syntax highlighter. Receives the code and language and returns a DOM node that replaces the plain code body. HTML strings are not supported.
+         */
+        "highlight"?: CodeBlockHighlight;
+        /**
+          * Label announced and shown after the code was copied.
+          * @default 'Copied'
+         */
+        "i18nCopied"?: string;
+        /**
+          * Accessible label of the copy button.
+          * @default 'Copy code'
+         */
+        "i18nCopy"?: string;
+        /**
+          * Language of the code, shown as a label in the header.
+         */
+        "language"?: string;
     }
     /**
      * Column within the responsive layout grid.
@@ -12085,6 +12689,42 @@ declare namespace LocalJSX {
      * @since 6.0.0
      */
     interface IxListItemSeparator {
+    }
+    /**
+     * Renders Markdown with iX look and feel. Raw HTML is shown as text,
+     * only `<br>` becomes a line break. Links are limited to http(s), mailto and
+     * relative URLs, images to http(s) URLs.
+     * @since 6.1.0
+     */
+    interface IxMarkdown {
+        /**
+          * Accessible name of the button that copies a table as CSV.
+          * @default 'Copy table as CSV'
+         */
+        "i18nCopyTable"?: string;
+        /**
+          * Accessible name of the button that downloads a table as CSV file.
+          * @default 'Download table as CSV'
+         */
+        "i18nDownloadTable"?: string;
+        /**
+          * Markdown source to render.
+          * @default ''
+         */
+        "markdown"?: string;
+        /**
+          * Emitted when a button Directive with an `action` attribute is clicked or a Custom component calls `emitAction`.
+         */
+        "onActionClick"?: (event: IxMarkdownCustomEvent<MarkdownAction>) => void;
+        /**
+          * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions` and a `highlight` hook for fenced code. A plain object that can be shared between views. Replace the object to apply changes.
+         */
+        "options"?: MarkdownOptions;
+        /**
+          * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. The unfinished last block is repaired for display, completed blocks keep their DOM. When it turns `false`, the final result is reconciled.
+          * @default false
+         */
+        "streaming"?: boolean;
     }
     /**
      * Primary side navigation menu of the application shell.
@@ -14995,6 +15635,14 @@ declare namespace LocalJSX {
         "ariaLabelFilterInput": string;
         "enableTopLayer": boolean;
     }
+    interface IxChatAttributes {
+        "suppressAutoScroll": boolean;
+        "i18nScrollToLatest": string;
+    }
+    interface IxChatActivityTraceAttributes {
+        "summary": string;
+        "expanded": boolean;
+    }
     interface IxChatAttachmentAttributes {
         "fileName": string;
         "status": ChatAttachmentStatus;
@@ -15004,7 +15652,8 @@ declare namespace LocalJSX {
         "removeAriaLabel": string;
     }
     interface IxChatInputAttributes {
-        "state": 'input' | 'processing';
+        "state": 'input' | 'processing' | 'interrupting';
+        "interruptible": boolean;
         "name": string;
         "placeholder": string;
         "value": string;
@@ -15015,14 +15664,33 @@ declare namespace LocalJSX {
         "characterLimit": number;
         "i18nCharacterLimitReached": string;
         "i18nCharacterLimitWarning": string;
+        "i18nStopGenerating": string;
         "characterLimitWarningThreshold": number;
         "minRows": number;
         "maxRows": number;
         "insertLineBreakOnEnter": boolean;
         "disclaimer": string;
     }
+    interface IxChatTraceItemAttributes {
+        "label": string;
+        "icon": string;
+        "state": ChatTraceItemState;
+        "expanded": boolean;
+        "i18nStateRunning": string;
+        "i18nStateCompleted": string;
+        "i18nStateWarning": string;
+        "i18nStateFailed": string;
+    }
+    interface IxChatTraceItemSectionAttributes {
+        "heading": string;
+        "collapsible": boolean;
+        "expanded": boolean;
+    }
     interface IxChatUserMessageAttributes {
         "message": string;
+    }
+    interface IxChatWelcomeAttributes {
+        "heading": string;
     }
     interface IxCheckboxAttributes {
         "name": string;
@@ -15056,6 +15724,13 @@ declare namespace LocalJSX {
         "tooltipText": string;
         "centerContent": boolean;
         "ariaLabelCloseButton": string;
+    }
+    interface IxCodeBlockAttributes {
+        "code": string;
+        "language": string;
+        "filename": string;
+        "i18nCopy": string;
+        "i18nCopied": string;
     }
     interface IxColAttributes {
         "size": ColumnSize;
@@ -15498,6 +16173,12 @@ declare namespace LocalJSX {
         "divider": boolean;
         "actionOnHover": boolean;
         "actionSlotAlignment": ListItemActionSlotAlignment;
+    }
+    interface IxMarkdownAttributes {
+        "markdown": string;
+        "streaming": boolean;
+        "i18nCopyTable": string;
+        "i18nDownloadTable": string;
     }
     interface IxMenuAttributes {
         "showSettings": boolean;
@@ -16051,14 +16732,19 @@ declare namespace LocalJSX {
         "ix-card-list": Omit<IxCardList, keyof IxCardListAttributes> & { [K in keyof IxCardList & keyof IxCardListAttributes]?: IxCardList[K] } & { [K in keyof IxCardList & keyof IxCardListAttributes as `attr:${K}`]?: IxCardListAttributes[K] } & { [K in keyof IxCardList & keyof IxCardListAttributes as `prop:${K}`]?: IxCardList[K] };
         "ix-card-title": IxCardTitle;
         "ix-category-filter": Omit<IxCategoryFilter, keyof IxCategoryFilterAttributes> & { [K in keyof IxCategoryFilter & keyof IxCategoryFilterAttributes]?: IxCategoryFilter[K] } & { [K in keyof IxCategoryFilter & keyof IxCategoryFilterAttributes as `attr:${K}`]?: IxCategoryFilterAttributes[K] } & { [K in keyof IxCategoryFilter & keyof IxCategoryFilterAttributes as `prop:${K}`]?: IxCategoryFilter[K] };
-        "ix-chat": IxChat;
+        "ix-chat": Omit<IxChat, keyof IxChatAttributes> & { [K in keyof IxChat & keyof IxChatAttributes]?: IxChat[K] } & { [K in keyof IxChat & keyof IxChatAttributes as `attr:${K}`]?: IxChatAttributes[K] } & { [K in keyof IxChat & keyof IxChatAttributes as `prop:${K}`]?: IxChat[K] };
+        "ix-chat-activity-trace": Omit<IxChatActivityTrace, keyof IxChatActivityTraceAttributes> & { [K in keyof IxChatActivityTrace & keyof IxChatActivityTraceAttributes]?: IxChatActivityTrace[K] } & { [K in keyof IxChatActivityTrace & keyof IxChatActivityTraceAttributes as `attr:${K}`]?: IxChatActivityTraceAttributes[K] } & { [K in keyof IxChatActivityTrace & keyof IxChatActivityTraceAttributes as `prop:${K}`]?: IxChatActivityTrace[K] };
         "ix-chat-ai-message": IxChatAiMessage;
         "ix-chat-attachment": Omit<IxChatAttachment, keyof IxChatAttachmentAttributes> & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes]?: IxChatAttachment[K] } & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes as `attr:${K}`]?: IxChatAttachmentAttributes[K] } & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes as `prop:${K}`]?: IxChatAttachment[K] };
         "ix-chat-input": Omit<IxChatInput, keyof IxChatInputAttributes> & { [K in keyof IxChatInput & keyof IxChatInputAttributes]?: IxChatInput[K] } & { [K in keyof IxChatInput & keyof IxChatInputAttributes as `attr:${K}`]?: IxChatInputAttributes[K] } & { [K in keyof IxChatInput & keyof IxChatInputAttributes as `prop:${K}`]?: IxChatInput[K] };
+        "ix-chat-trace-item": Omit<IxChatTraceItem, keyof IxChatTraceItemAttributes> & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes]?: IxChatTraceItem[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `attr:${K}`]?: IxChatTraceItemAttributes[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `prop:${K}`]?: IxChatTraceItem[K] };
+        "ix-chat-trace-item-section": Omit<IxChatTraceItemSection, keyof IxChatTraceItemSectionAttributes> & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes]?: IxChatTraceItemSection[K] } & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes as `attr:${K}`]?: IxChatTraceItemSectionAttributes[K] } & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes as `prop:${K}`]?: IxChatTraceItemSection[K] };
         "ix-chat-user-message": Omit<IxChatUserMessage, keyof IxChatUserMessageAttributes> & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes]?: IxChatUserMessage[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `attr:${K}`]?: IxChatUserMessageAttributes[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `prop:${K}`]?: IxChatUserMessage[K] };
+        "ix-chat-welcome": Omit<IxChatWelcome, keyof IxChatWelcomeAttributes> & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes]?: IxChatWelcome[K] } & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes as `attr:${K}`]?: IxChatWelcomeAttributes[K] } & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes as `prop:${K}`]?: IxChatWelcome[K] };
         "ix-checkbox": Omit<IxCheckbox, keyof IxCheckboxAttributes> & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes]?: IxCheckbox[K] } & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes as `attr:${K}`]?: IxCheckboxAttributes[K] } & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes as `prop:${K}`]?: IxCheckbox[K] };
         "ix-checkbox-group": Omit<IxCheckboxGroup, keyof IxCheckboxGroupAttributes> & { [K in keyof IxCheckboxGroup & keyof IxCheckboxGroupAttributes]?: IxCheckboxGroup[K] } & { [K in keyof IxCheckboxGroup & keyof IxCheckboxGroupAttributes as `attr:${K}`]?: IxCheckboxGroupAttributes[K] } & { [K in keyof IxCheckboxGroup & keyof IxCheckboxGroupAttributes as `prop:${K}`]?: IxCheckboxGroup[K] };
         "ix-chip": Omit<IxChip, keyof IxChipAttributes> & { [K in keyof IxChip & keyof IxChipAttributes]?: IxChip[K] } & { [K in keyof IxChip & keyof IxChipAttributes as `attr:${K}`]?: IxChipAttributes[K] } & { [K in keyof IxChip & keyof IxChipAttributes as `prop:${K}`]?: IxChip[K] };
+        "ix-code-block": Omit<IxCodeBlock, keyof IxCodeBlockAttributes> & { [K in keyof IxCodeBlock & keyof IxCodeBlockAttributes]?: IxCodeBlock[K] } & { [K in keyof IxCodeBlock & keyof IxCodeBlockAttributes as `attr:${K}`]?: IxCodeBlockAttributes[K] } & { [K in keyof IxCodeBlock & keyof IxCodeBlockAttributes as `prop:${K}`]?: IxCodeBlock[K] };
         "ix-col": Omit<IxCol, keyof IxColAttributes> & { [K in keyof IxCol & keyof IxColAttributes]?: IxCol[K] } & { [K in keyof IxCol & keyof IxColAttributes as `attr:${K}`]?: IxColAttributes[K] } & { [K in keyof IxCol & keyof IxColAttributes as `prop:${K}`]?: IxCol[K] };
         "ix-content": IxContent;
         "ix-content-header": Omit<IxContentHeader, keyof IxContentHeaderAttributes> & { [K in keyof IxContentHeader & keyof IxContentHeaderAttributes]?: IxContentHeader[K] } & { [K in keyof IxContentHeader & keyof IxContentHeaderAttributes as `attr:${K}`]?: IxContentHeaderAttributes[K] } & { [K in keyof IxContentHeader & keyof IxContentHeaderAttributes as `prop:${K}`]?: IxContentHeader[K] };
@@ -16103,6 +16789,7 @@ declare namespace LocalJSX {
         "ix-list": Omit<IxList, keyof IxListAttributes> & { [K in keyof IxList & keyof IxListAttributes]?: IxList[K] } & { [K in keyof IxList & keyof IxListAttributes as `attr:${K}`]?: IxListAttributes[K] } & { [K in keyof IxList & keyof IxListAttributes as `prop:${K}`]?: IxList[K] };
         "ix-list-item": Omit<IxListItem, keyof IxListItemAttributes> & { [K in keyof IxListItem & keyof IxListItemAttributes]?: IxListItem[K] } & { [K in keyof IxListItem & keyof IxListItemAttributes as `attr:${K}`]?: IxListItemAttributes[K] } & { [K in keyof IxListItem & keyof IxListItemAttributes as `prop:${K}`]?: IxListItem[K] };
         "ix-list-item-separator": IxListItemSeparator;
+        "ix-markdown": Omit<IxMarkdown, keyof IxMarkdownAttributes> & { [K in keyof IxMarkdown & keyof IxMarkdownAttributes]?: IxMarkdown[K] } & { [K in keyof IxMarkdown & keyof IxMarkdownAttributes as `attr:${K}`]?: IxMarkdownAttributes[K] } & { [K in keyof IxMarkdown & keyof IxMarkdownAttributes as `prop:${K}`]?: IxMarkdown[K] };
         "ix-menu": Omit<IxMenu, keyof IxMenuAttributes> & { [K in keyof IxMenu & keyof IxMenuAttributes]?: IxMenu[K] } & { [K in keyof IxMenu & keyof IxMenuAttributes as `attr:${K}`]?: IxMenuAttributes[K] } & { [K in keyof IxMenu & keyof IxMenuAttributes as `prop:${K}`]?: IxMenu[K] };
         "ix-menu-about": Omit<IxMenuAbout, keyof IxMenuAboutAttributes> & { [K in keyof IxMenuAbout & keyof IxMenuAboutAttributes]?: IxMenuAbout[K] } & { [K in keyof IxMenuAbout & keyof IxMenuAboutAttributes as `attr:${K}`]?: IxMenuAboutAttributes[K] } & { [K in keyof IxMenuAbout & keyof IxMenuAboutAttributes as `prop:${K}`]?: IxMenuAbout[K] };
         "ix-menu-about-item": Omit<IxMenuAboutItem, keyof IxMenuAboutItemAttributes> & { [K in keyof IxMenuAboutItem & keyof IxMenuAboutItemAttributes]?: IxMenuAboutItem[K] } & { [K in keyof IxMenuAboutItem & keyof IxMenuAboutItemAttributes as `attr:${K}`]?: IxMenuAboutItemAttributes[K] } & { [K in keyof IxMenuAboutItem & keyof IxMenuAboutItemAttributes as `prop:${K}`]?: IxMenuAboutItem[K] } & OneOf<"tabKey", IxMenuAboutItem["tabKey"], IxMenuAboutItemAttributes["tabKey"]>;
@@ -16273,6 +16960,27 @@ declare module "@stencil/core" {
              */
             "ix-chat": LocalJSX.IntrinsicElements["ix-chat"] & JSXBase.HTMLAttributes<HTMLIxChatElement>;
             /**
+             * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
+             * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
+             * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
+             * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
+             * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+             * `expanded="false"` when the response is complete.
+             * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
+             * (e.g. a header from the start of the response), set `expanded` together with the summary.
+             * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+             * The component is controlled and has no orchestration logic: the application decides when to show the
+             * summary, which items to expand and what to announce to screen readers.
+             * Mapping from Element chat messages:
+             * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
+             * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
+             * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
+             * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+             * detail of an `ix-chat-trace-item`.
+             * @since 6.1.0
+             */
+            "ix-chat-activity-trace": LocalJSX.IntrinsicElements["ix-chat-activity-trace"] & JSXBase.HTMLAttributes<HTMLIxChatActivityTraceElement>;
+            /**
              * @documentation https://ix.siemens.io/docs/components/ai-message/guide.md
              * @figma-main-component-id 133528:33343
              * @since 5.2.0
@@ -16292,11 +17000,40 @@ declare module "@stencil/core" {
              */
             "ix-chat-input": LocalJSX.IntrinsicElements["ix-chat-input"] & JSXBase.HTMLAttributes<HTMLIxChatInputElement>;
             /**
+             * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
+             * Place it inside `ix-chat-activity-trace`.
+             * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
+             * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+             * Without detail content the item is rendered as static text. With detail content the label becomes a
+             * toggle button that shows and hides the detail. On hover and on keyboard focus, a
+             * chevron replaces the marker icon (a running item keeps its spinner).
+             * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+             * If the detail is hidden while it has focus, focus moves to the toggle button.
+             * While the AI works and nothing specific is running, show a single running Trace item with a generic
+             * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+             * explanatory label such as "Stopped".
+             * @since 6.1.0
+             */
+            "ix-chat-trace-item": LocalJSX.IntrinsicElements["ix-chat-trace-item"] & JSXBase.HTMLAttributes<HTMLIxChatTraceItemElement>;
+            /**
+             * One titled part of a Trace item's detail, such as its input, its output or its key findings.
+             * Use one section per unit of data so that each part can be updated on its own (e.g. append streaming output).
+             * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
+             * @since 6.1.0
+             */
+            "ix-chat-trace-item-section": LocalJSX.IntrinsicElements["ix-chat-trace-item-section"] & JSXBase.HTMLAttributes<HTMLIxChatTraceItemSectionElement>;
+            /**
              * @documentation https://ix.siemens.io/docs/components/user-message/guide.md
              * @figma-main-component-id 133528:33294
              * @since 5.2.0
              */
             "ix-chat-user-message": LocalJSX.IntrinsicElements["ix-chat-user-message"] & JSXBase.HTMLAttributes<HTMLIxChatUserMessageElement>;
+            /**
+             * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
+             * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+             * @since 6.1.0
+             */
+            "ix-chat-welcome": LocalJSX.IntrinsicElements["ix-chat-welcome"] & JSXBase.HTMLAttributes<HTMLIxChatWelcomeElement>;
             /**
              * Lets users select an option or toggle a single value on or off.
              * @documentation https://ix.siemens.io/docs/components/checkbox/guide.md
@@ -16317,6 +17054,10 @@ declare module "@stencil/core" {
              * @figma-main-component-id 286:1758
              */
             "ix-chip": LocalJSX.IntrinsicElements["ix-chip"] & JSXBase.HTMLAttributes<HTMLIxChipElement>;
+            /**
+             * @since 6.1.0
+             */
+            "ix-code-block": LocalJSX.IntrinsicElements["ix-code-block"] & JSXBase.HTMLAttributes<HTMLIxCodeBlockElement>;
             /**
              * Column within the responsive layout grid.
              * @documentation https://ix.siemens.io/docs/components/layout-grid/guide.md
@@ -16574,6 +17315,13 @@ declare module "@stencil/core" {
              * @since 6.0.0
              */
             "ix-list-item-separator": LocalJSX.IntrinsicElements["ix-list-item-separator"] & JSXBase.HTMLAttributes<HTMLIxListItemSeparatorElement>;
+            /**
+             * Renders Markdown with iX look and feel. Raw HTML is shown as text,
+             * only `<br>` becomes a line break. Links are limited to http(s), mailto and
+             * relative URLs, images to http(s) URLs.
+             * @since 6.1.0
+             */
+            "ix-markdown": LocalJSX.IntrinsicElements["ix-markdown"] & JSXBase.HTMLAttributes<HTMLIxMarkdownElement>;
             /**
              * Primary side navigation menu of the application shell.
              * @documentation https://ix.siemens.io/docs/components/application-menu/guide.md

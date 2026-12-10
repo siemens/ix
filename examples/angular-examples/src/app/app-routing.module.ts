@@ -54,12 +54,16 @@ import CardList from '../preview-examples/card-list';
 import CategoryFilter from '../preview-examples/category-filter';
 import CategoryFilterSuggestions from '../preview-examples/category-filter-suggestions';
 import Chat from '../preview-examples/chat';
+import ChatActivityTrace from '../preview-examples/chat-activity-trace';
 import ChatAiMessage from '../preview-examples/chat-ai-message';
 import ChatInput from '../preview-examples/chat-input';
+import ChatMessageActions from '../preview-examples/chat-message-actions';
 import ChatUserMessage from '../preview-examples/chat-user-message';
+import ChatWelcome from '../preview-examples/chat-welcome';
 import Checkbox from '../preview-examples/checkbox';
 import CheckboxIndeterminate from '../preview-examples/checkbox-indeterminate';
 import Chip from '../preview-examples/chip';
+import CodeBlock from '../preview-examples/code-block';
 import ContentExample from '../preview-examples/content';
 import ContentHeader from '../preview-examples/content-header';
 import ContentHeaderNoBack from '../preview-examples/content-header-no-back';
@@ -193,6 +197,8 @@ import LinkButtonExternal from '../preview-examples/link-button-external';
 import LinkButtonFile from '../preview-examples/link-button-file';
 import LinkButtonAction from '../preview-examples/link-button-action';
 import Loading from '../preview-examples/loading';
+import Markdown from '../preview-examples/markdown';
+import MarkdownCustomComponent from '../preview-examples/markdown-custom-component';
 import MenuCategory from '../preview-examples/menu-category';
 import MenuWithBottomTabs from '../preview-examples/menu-with-bottom-tabs';
 import Message from '../preview-examples/message';
@@ -483,6 +489,10 @@ const routes: Routes = [
         component: Chat,
       },
       {
+        path: 'chat-activity-trace',
+        component: ChatActivityTrace,
+      },
+      {
         path: 'chat-ai-message',
         component: ChatAiMessage,
       },
@@ -491,8 +501,16 @@ const routes: Routes = [
         component: ChatInput,
       },
       {
+        path: 'chat-message-actions',
+        component: ChatMessageActions,
+      },
+      {
         path: 'chat-user-message',
         component: ChatUserMessage,
+      },
+      {
+        path: 'chat-welcome',
+        component: ChatWelcome,
       },
       {
         path: 'checkbox-indeterminate',
@@ -525,6 +543,10 @@ const routes: Routes = [
       {
         path: 'chip',
         component: Chip,
+      },
+      {
+        path: 'code-block',
+        component: CodeBlock,
       },
       {
         path: 'date-dropdown',
@@ -940,6 +962,14 @@ const routes: Routes = [
       {
         path: 'loading',
         component: Loading,
+      },
+      {
+        path: 'markdown',
+        component: Markdown,
+      },
+      {
+        path: 'markdown-custom-component',
+        component: MarkdownCustomComponent,
       },
       {
         path: 'menu-category',

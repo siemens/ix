@@ -79,9 +79,17 @@ import './generated/info-page-illustration.spec';
 
 // Chat tests
 import './generated/chat.spec';
+import './generated/chat-activity-trace.spec';
 import './generated/chat-ai-message.spec';
 import './generated/chat-input.spec';
+import './generated/chat-message-actions.spec';
 import './generated/chat-user-message.spec';
+import './generated/chat-welcome.spec';
+
+// Markdown tests
+import './generated/markdown.spec';
+import './generated/markdown-custom-component.spec';
+import './generated/code-block.spec';
 
 // Badge tests
 import './generated/badge.spec';
