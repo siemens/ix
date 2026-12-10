@@ -175,7 +175,7 @@ regressionTest.describe('a11y', () => {
       await expect(tooltip).toHaveAttribute('role', 'tooltip');
       const id = await tooltip.getAttribute('id');
       expect(id).toMatch(/^ix-tooltip-\d+$/);
-      await expect(button).toHaveAttribute('aria-describedby', id!);
+      await expect(button).toHaveAttribute('aria-describedby', id ?? '');
       await expect(button).toHaveAccessibleDescription('Save the item');
 
       await page.keyboard.press('Escape');
