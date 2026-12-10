@@ -42,6 +42,7 @@ import { EmptyStateLayout } from "./components/empty-state/empty-state.types";
 import { MakeRef } from "./components/utils/make-ref";
 import { FlipTileVariant } from "./components/flip-tile/flip-tile.types";
 import { IconButtonVariant } from "./components/icon-button/icon-button.types";
+import { InlineNotificationAction, InlineNotificationSize } from "./components/inline-notification/inline-notification.types";
 import { KeyValueLabelPosition } from "./components/key-value/key-value.types";
 import { KpiState } from "./components/kpi/kpi.types";
 import { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent } from "./components/list/list.types";
@@ -104,6 +105,7 @@ export { EmptyStateLayout } from "./components/empty-state/empty-state.types";
 export { MakeRef } from "./components/utils/make-ref";
 export { FlipTileVariant } from "./components/flip-tile/flip-tile.types";
 export { IconButtonVariant } from "./components/icon-button/icon-button.types";
+export { InlineNotificationAction, InlineNotificationSize } from "./components/inline-notification/inline-notification.types";
 export { KeyValueLabelPosition } from "./components/key-value/key-value.types";
 export { KpiState } from "./components/kpi/kpi.types";
 export { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent } from "./components/list/list.types";
@@ -2963,6 +2965,60 @@ export namespace Components {
           * @since 6.0.0
          */
         "titleText": string;
+    }
+    /**
+     * Contextual message shown inside a section of a page, for example above a
+     * form, inside a card or inside a table.
+     * @figma-main-component-id 149997:25224
+     * @since 6.2.0
+     */
+    interface IxInlineNotification {
+        /**
+          * Link-style actions. `small` renders at most 1 action, `large` at most 2. Clicking an action emits `actionClick` with the action object.
+          * @since 6.2.0
+          * @default []
+         */
+        "actions": InlineNotificationAction[];
+        /**
+          * Accessible label of the close button.
+          * @since 6.2.0
+          * @default 'Close notification'
+         */
+        "ariaLabelCloseButton": string;
+        /**
+          * Accessible label of the status icon. Defaults to the variant name, for example "Warning".
+          * @since 6.2.0
+         */
+        "ariaLabelIcon"?: string;
+        /**
+          * Shows a close button that lets the user dismiss the notification.
+          * @since 6.2.0
+          * @default false
+         */
+        "dismissible": boolean;
+        /**
+          * Optional title shown before the message.
+          * @since 6.2.0
+         */
+        "heading"?: string;
+        /**
+          * Message text. Slotted content takes precedence.
+          * @since 6.2.0
+         */
+        "message"?: string;
+        /**
+          * Layout size. `small` shows everything in one row (up to 1 action), `large` stacks title, message and up to 2 actions.
+          * @since 6.2.0
+          * @default 'small'
+         */
+        "size": InlineNotificationSize;
+        /**
+          * Status variant, determining the status icon and colors. `error` is an additional status that uses the danger colors.
+          * @since 6.2.0
+          * @default 'information'
+         */
+        "variant": | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
+    | 'error';
     }
     /**
      * Text input for entering and validating a single-line value.
@@ -6150,6 +6206,10 @@ export interface IxIconToggleButtonCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxIconToggleButtonElement;
 }
+export interface IxInlineNotificationCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxInlineNotificationElement;
+}
 export interface IxInputCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxInputElement;
@@ -7294,6 +7354,31 @@ declare global {
     var HTMLIxInfoPageElement: {
         prototype: HTMLIxInfoPageElement;
         new (): HTMLIxInfoPageElement;
+    };
+    interface HTMLIxInlineNotificationElementEventMap {
+        "actionClick": InlineNotificationAction;
+        "closeClicked": void;
+        "closeAnimationCompleted": void;
+    }
+    /**
+     * Contextual message shown inside a section of a page, for example above a
+     * form, inside a card or inside a table.
+     * @figma-main-component-id 149997:25224
+     * @since 6.2.0
+     */
+    interface HTMLIxInlineNotificationElement extends Components.IxInlineNotification, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxInlineNotificationElementEventMap>(type: K, listener: (this: HTMLIxInlineNotificationElement, ev: IxInlineNotificationCustomEvent<HTMLIxInlineNotificationElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxInlineNotificationElementEventMap>(type: K, listener: (this: HTMLIxInlineNotificationElement, ev: IxInlineNotificationCustomEvent<HTMLIxInlineNotificationElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxInlineNotificationElement: {
+        prototype: HTMLIxInlineNotificationElement;
+        new (): HTMLIxInlineNotificationElement;
     };
     interface HTMLIxInputElementEventMap {
         "valueChange": string;
@@ -8562,6 +8647,7 @@ declare global {
         "ix-icon-button": HTMLIxIconButtonElement;
         "ix-icon-toggle-button": HTMLIxIconToggleButtonElement;
         "ix-info-page": HTMLIxInfoPageElement;
+        "ix-inline-notification": HTMLIxInlineNotificationElement;
         "ix-input": HTMLIxInputElement;
         "ix-key-value": HTMLIxKeyValueElement;
         "ix-key-value-list": HTMLIxKeyValueListElement;
@@ -11628,6 +11714,75 @@ declare namespace LocalJSX {
           * @since 6.0.0
          */
         "titleText": string;
+    }
+    /**
+     * Contextual message shown inside a section of a page, for example above a
+     * form, inside a card or inside a table.
+     * @figma-main-component-id 149997:25224
+     * @since 6.2.0
+     */
+    interface IxInlineNotification {
+        /**
+          * Link-style actions. `small` renders at most 1 action, `large` at most 2. Clicking an action emits `actionClick` with the action object.
+          * @since 6.2.0
+          * @default []
+         */
+        "actions"?: InlineNotificationAction[];
+        /**
+          * Accessible label of the close button.
+          * @since 6.2.0
+          * @default 'Close notification'
+         */
+        "ariaLabelCloseButton"?: string;
+        /**
+          * Accessible label of the status icon. Defaults to the variant name, for example "Warning".
+          * @since 6.2.0
+         */
+        "ariaLabelIcon"?: string;
+        /**
+          * Shows a close button that lets the user dismiss the notification.
+          * @since 6.2.0
+          * @default false
+         */
+        "dismissible"?: boolean;
+        /**
+          * Optional title shown before the message.
+          * @since 6.2.0
+         */
+        "heading"?: string;
+        /**
+          * Message text. Slotted content takes precedence.
+          * @since 6.2.0
+         */
+        "message"?: string;
+        /**
+          * Emitted when an action is clicked. Call `preventDefault()` on the event to cancel the navigation of an action with `href`.
+          * @since 6.2.0
+         */
+        "onActionClick"?: (event: IxInlineNotificationCustomEvent<InlineNotificationAction>) => void;
+        /**
+          * Emitted after the close animation has finished and the notification is hidden.
+          * @since 6.2.0
+         */
+        "onCloseAnimationCompleted"?: (event: IxInlineNotificationCustomEvent<void>) => void;
+        /**
+          * Emitted when the close button is clicked. Call `preventDefault()` on the event to keep the notification open.
+          * @since 6.2.0
+         */
+        "onCloseClicked"?: (event: IxInlineNotificationCustomEvent<void>) => void;
+        /**
+          * Layout size. `small` shows everything in one row (up to 1 action), `large` stacks title, message and up to 2 actions.
+          * @since 6.2.0
+          * @default 'small'
+         */
+        "size"?: InlineNotificationSize;
+        /**
+          * Status variant, determining the status icon and colors. `error` is an additional status that uses the danger colors.
+          * @since 6.2.0
+          * @default 'information'
+         */
+        "variant"?: | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
+    | 'error';
     }
     /**
      * Text input for entering and validating a single-line value.
@@ -15413,6 +15568,16 @@ declare namespace LocalJSX {
         "titleText": string;
         "description": string;
     }
+    interface IxInlineNotificationAttributes {
+        "variant": | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
+    | 'error';
+        "size": InlineNotificationSize;
+        "heading": string;
+        "message": string;
+        "dismissible": boolean;
+        "ariaLabelCloseButton": string;
+        "ariaLabelIcon": string;
+    }
     interface IxInputAttributes {
         "type": 'text' | 'email' | 'password' | 'tel' | 'url';
         "name": string;
@@ -16093,6 +16258,7 @@ declare namespace LocalJSX {
         "ix-icon-button": Omit<IxIconButton, keyof IxIconButtonAttributes> & { [K in keyof IxIconButton & keyof IxIconButtonAttributes]?: IxIconButton[K] } & { [K in keyof IxIconButton & keyof IxIconButtonAttributes as `attr:${K}`]?: IxIconButtonAttributes[K] } & { [K in keyof IxIconButton & keyof IxIconButtonAttributes as `prop:${K}`]?: IxIconButton[K] };
         "ix-icon-toggle-button": Omit<IxIconToggleButton, keyof IxIconToggleButtonAttributes> & { [K in keyof IxIconToggleButton & keyof IxIconToggleButtonAttributes]?: IxIconToggleButton[K] } & { [K in keyof IxIconToggleButton & keyof IxIconToggleButtonAttributes as `attr:${K}`]?: IxIconToggleButtonAttributes[K] } & { [K in keyof IxIconToggleButton & keyof IxIconToggleButtonAttributes as `prop:${K}`]?: IxIconToggleButton[K] };
         "ix-info-page": Omit<IxInfoPage, keyof IxInfoPageAttributes> & { [K in keyof IxInfoPage & keyof IxInfoPageAttributes]?: IxInfoPage[K] } & { [K in keyof IxInfoPage & keyof IxInfoPageAttributes as `attr:${K}`]?: IxInfoPageAttributes[K] } & { [K in keyof IxInfoPage & keyof IxInfoPageAttributes as `prop:${K}`]?: IxInfoPage[K] } & OneOf<"titleText", IxInfoPage["titleText"], IxInfoPageAttributes["titleText"]>;
+        "ix-inline-notification": Omit<IxInlineNotification, keyof IxInlineNotificationAttributes> & { [K in keyof IxInlineNotification & keyof IxInlineNotificationAttributes]?: IxInlineNotification[K] } & { [K in keyof IxInlineNotification & keyof IxInlineNotificationAttributes as `attr:${K}`]?: IxInlineNotificationAttributes[K] } & { [K in keyof IxInlineNotification & keyof IxInlineNotificationAttributes as `prop:${K}`]?: IxInlineNotification[K] };
         "ix-input": Omit<IxInput, keyof IxInputAttributes> & { [K in keyof IxInput & keyof IxInputAttributes]?: IxInput[K] } & { [K in keyof IxInput & keyof IxInputAttributes as `attr:${K}`]?: IxInputAttributes[K] } & { [K in keyof IxInput & keyof IxInputAttributes as `prop:${K}`]?: IxInput[K] };
         "ix-key-value": Omit<IxKeyValue, keyof IxKeyValueAttributes> & { [K in keyof IxKeyValue & keyof IxKeyValueAttributes]?: IxKeyValue[K] } & { [K in keyof IxKeyValue & keyof IxKeyValueAttributes as `attr:${K}`]?: IxKeyValueAttributes[K] } & { [K in keyof IxKeyValue & keyof IxKeyValueAttributes as `prop:${K}`]?: IxKeyValue[K] } & OneOf<"label", IxKeyValue["label"], IxKeyValueAttributes["label"]>;
         "ix-key-value-list": Omit<IxKeyValueList, keyof IxKeyValueListAttributes> & { [K in keyof IxKeyValueList & keyof IxKeyValueListAttributes]?: IxKeyValueList[K] } & { [K in keyof IxKeyValueList & keyof IxKeyValueListAttributes as `attr:${K}`]?: IxKeyValueListAttributes[K] } & { [K in keyof IxKeyValueList & keyof IxKeyValueListAttributes as `prop:${K}`]?: IxKeyValueList[K] };
@@ -16513,6 +16679,13 @@ declare module "@stencil/core" {
              * @since 6.0.0
              */
             "ix-info-page": LocalJSX.IntrinsicElements["ix-info-page"] & JSXBase.HTMLAttributes<HTMLIxInfoPageElement>;
+            /**
+             * Contextual message shown inside a section of a page, for example above a
+             * form, inside a card or inside a table.
+             * @figma-main-component-id 149997:25224
+             * @since 6.2.0
+             */
+            "ix-inline-notification": LocalJSX.IntrinsicElements["ix-inline-notification"] & JSXBase.HTMLAttributes<HTMLIxInlineNotificationElement>;
             /**
              * Text input for entering and validating a single-line value.
              * @documentation https://ix.siemens.io/docs/components/input/guide.md

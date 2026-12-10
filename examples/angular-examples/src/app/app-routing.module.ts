@@ -125,6 +125,7 @@ import EmptyStateCompact from '../preview-examples/empty-state-compact';
 import EmptyStateCompactBreak from '../preview-examples/empty-state-compact-break';
 import InfoPage from '../preview-examples/info-page';
 import InfoPageIllustration from '../preview-examples/info-page-illustration';
+import InlineNotification from '../preview-examples/inline-notification';
 import EventList from '../preview-examples/event-list';
 import EventListCompact from '../preview-examples/event-list-compact';
 import EventListCustomItemHeight from '../preview-examples/event-list-custom-item-height';
@@ -744,6 +745,10 @@ const routes: Routes = [
       {
         path: 'info-page-illustration',
         component: InfoPageIllustration,
+      },
+      {
+        path: 'inline-notification',
+        component: InlineNotification,
       },
       {
         path: 'event-list',

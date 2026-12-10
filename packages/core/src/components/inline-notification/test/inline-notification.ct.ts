@@ -1,0 +1,370 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+import { expect, Locator, Page } from '@playwright/test';
+import {
+  iconAlarmFilled,
+  iconCircleFilled,
+  iconClose,
+  iconErrorFilled,
+  iconInfoFilled,
+  iconOctagonFilled,
+  iconRhombFilled,
+  iconSquareFilled,
+  iconSuccessFilled,
+  iconTriangleFilled,
+  iconWarningFilled,
+  iconWarningOctagonFilled,
+  iconWarningRhombFilled,
+} from '@siemens/ix-icons/icons';
+import { regressionTest } from '@utils/test';
+
+const icons = {
+  iconAlarmFilled,
+  iconCircleFilled,
+  iconClose,
+  iconErrorFilled,
+  iconInfoFilled,
+  iconOctagonFilled,
+  iconRhombFilled,
+  iconSquareFilled,
+  iconSuccessFilled,
+  iconTriangleFilled,
+  iconWarningFilled,
+  iconWarningOctagonFilled,
+  iconWarningRhombFilled,
+};
+
+const variants = [
+  { variant: 'information', label: 'Information', role: 'status' },
+  { variant: 'success', label: 'Success', role: 'status' },
+  { variant: 'caution', label: 'Caution', role: 'status' },
+  { variant: 'warning', label: 'Warning', role: 'alert' },
+  { variant: 'error', label: 'Error', role: 'alert' },
+  { variant: 'danger', label: 'Danger', role: 'alert' },
+  { variant: 'critical', label: 'Critical', role: 'alert' },
+] as const;
+
+const twoActions = [
+  { id: 'retry', label: 'Retry' },
+  { id: 'details', label: 'Details' },
+];
+
+// Actions are an array property, so they are set from script.
+async function setActions(page: Page, actions: { label: string }[]) {
+  const notification = page.locator('ix-inline-notification');
+  await notification.evaluate((el: HTMLIxInlineNotificationElement, value) => {
+    el.actions = value as HTMLIxInlineNotificationElement['actions'];
+  }, actions);
+  await expect(notification.getByText(actions[0].label)).toBeVisible();
+}
+
+// Listener is attached before acting; returns a getter for expect.poll.
+async function recordEvents(locator: Locator, eventName: string) {
+  await locator.evaluate((el, name) => {
+    const host = el as HTMLElement & { __events?: Record<string, unknown[]> };
+    const store = (host.__events ??= {});
+    store[name] = [];
+    el.addEventListener(name, (event) =>
+      store[name].push((event as CustomEvent).detail ?? null)
+    );
+  }, eventName);
+
+  return () =>
+    locator.evaluate(
+      (el, name) =>
+        (el as HTMLElement & { __events: Record<string, unknown[]> }).__events[
+          name
+        ],
+      eventName
+    );
+}
+
+regressionTest.describe('ix-inline-notification', () => {
+  regressionTest('renders', async ({ mount, page }) => {
+    await mount(
+      `<ix-inline-notification heading="Title" message="Message"></ix-inline-notification>`,
+      { icons }
+    );
+    const notification = page.locator('ix-inline-notification');
+
+    await expect(notification).toHaveAttribute('hydrated');
+    await expect(notification).toHaveAttribute('variant', 'information');
+    await expect(notification).toHaveAttribute('size', 'small');
+    await expect(notification.getByRole('status')).toContainText('Title');
+    await expect(notification.getByRole('status')).toContainText('Message');
+    await expect(
+      notification.getByRole('button', { name: 'Close notification' })
+    ).toHaveCount(0);
+  });
+
+  for (const { variant, label, role } of variants) {
+    regressionTest(
+      `${variant} exposes ${role} role and status label`,
+      async ({ mount, page }) => {
+        await mount(
+          `<ix-inline-notification variant="${variant}" message="Message"></ix-inline-notification>`,
+          { icons }
+        );
+        const region = page.locator('ix-inline-notification').getByRole(role);
+
+        await expect(region).toBeVisible();
+        await expect(region.getByRole('img', { name: label })).toBeVisible();
+      }
+    );
+  }
+
+  regressionTest(
+    'slotted content replaces message',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Fallback"><b>Rich</b> message</ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+
+      await expect(notification.getByText('Rich')).toBeVisible();
+      await expect(notification.getByText('Fallback')).toBeHidden();
+    }
+  );
+
+  regressionTest('overrides accessible labels', async ({ mount, page }) => {
+    await mount(
+      `<ix-inline-notification
+        variant="warning"
+        message="Message"
+        dismissible
+        aria-label-icon="Achtung"
+        aria-label-close-button="Schließen"
+      ></ix-inline-notification>`,
+      { icons }
+    );
+    const notification = page.locator('ix-inline-notification');
+
+    await expect(
+      notification.getByRole('img', { name: 'Achtung' })
+    ).toBeVisible();
+    await expect(
+      notification.getByRole('button', { name: 'Schließen' })
+    ).toBeVisible();
+  });
+
+  regressionTest(
+    'limits actions to 1 in small and 2 in large size',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Message"></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await setActions(page, [...twoActions, { id: 'more', label: 'More' }]);
+
+      await expect(notification.getByRole('button')).toHaveText(['Retry']);
+
+      await notification.evaluate((el: HTMLIxInlineNotificationElement) => {
+        el.size = 'large';
+      });
+
+      await expect(notification.getByRole('button')).toHaveText([
+        'Retry',
+        'Details',
+      ]);
+    }
+  );
+
+  regressionTest(
+    'emits actionClick with the action',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification size="large" message="Message"></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await setActions(page, twoActions);
+
+      const actionClicks = await recordEvents(notification, 'actionClick');
+      await notification.getByRole('button', { name: 'Details' }).click();
+
+      await expect
+        .poll(actionClicks)
+        .toEqual([{ id: 'details', label: 'Details' }]);
+    }
+  );
+
+  regressionTest(
+    'renders href actions as links and lets actionClick cancel navigation',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Message"></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await setActions(page, [
+        { id: 'docs', label: 'Docs', href: '#docs', target: '_blank' },
+      ]);
+      const link = notification.getByRole('link', { name: 'Docs' });
+
+      await expect(link).toHaveAttribute('href', '#docs');
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+      await notification.evaluate((el) =>
+        el.addEventListener('actionClick', (event) => event.preventDefault())
+      );
+      const pagesBefore = page.context().pages().length;
+      await link.click();
+
+      expect(page.context().pages()).toHaveLength(pagesBefore);
+    }
+  );
+
+  regressionTest(
+    'closes after closeClicked and hides when the animation completes',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+
+      const closeClicks = await recordEvents(notification, 'closeClicked');
+      const animationsCompleted = await recordEvents(
+        notification,
+        'closeAnimationCompleted'
+      );
+      await notification
+        .getByRole('button', { name: 'Close notification' })
+        .click();
+
+      await expect.poll(closeClicks).toHaveLength(1);
+      await expect.poll(animationsCompleted).toHaveLength(1);
+      await expect(notification).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'stays open when closeClicked is prevented',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await notification.evaluate((el) =>
+        el.addEventListener('closeClicked', (event) => event.preventDefault())
+      );
+
+      const closeClicks = await recordEvents(notification, 'closeClicked');
+      await notification
+        .getByRole('button', { name: 'Close notification' })
+        .click();
+      await expect.poll(closeClicks).toHaveLength(1);
+
+      await expect(notification).toBeVisible();
+      await expect(notification).not.toHaveClass(/\bclosed\b/);
+    }
+  );
+
+  regressionTest(
+    'tabs through actions, then the close button',
+    async ({ mount, page }) => {
+      await mount(
+        `<button>Before</button>
+        <ix-inline-notification size="large" heading="Title" message="Message" dismissible></ix-inline-notification>
+        <button>After</button>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await setActions(page, twoActions);
+
+      await page.getByRole('button', { name: 'Before' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(
+        notification.getByRole('button', { name: 'Retry' })
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(
+        notification.getByRole('button', { name: 'Details' })
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(
+        notification.getByRole('button', { name: 'Close notification' })
+      ).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'After' })).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'activates actions and close with Enter and Space',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await setActions(page, [twoActions[0]]);
+
+      const actionClicks = await recordEvents(notification, 'actionClick');
+      await notification.getByRole('button', { name: 'Retry' }).focus();
+      await page.keyboard.press('Enter');
+      await expect.poll(actionClicks).toEqual([twoActions[0]]);
+
+      const closeClicks = await recordEvents(notification, 'closeClicked');
+      await notification
+        .getByRole('button', { name: 'Close notification' })
+        .focus();
+      await page.keyboard.press('Space');
+      await expect.poll(closeClicks).toHaveLength(1);
+      await expect(notification).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'hides immediately with reduced motion',
+    async ({ mount, page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await mount(
+        `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+
+      await notification
+        .getByRole('button', { name: 'Close notification' })
+        .click();
+
+      await expect(notification).toBeHidden();
+    }
+  );
+
+  regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+    await mount(
+      ['small', 'large']
+        .flatMap((size) =>
+          variants.map(
+            ({ variant }) =>
+              `<ix-inline-notification size="${size}" variant="${variant}" heading="Title" message="Message" dismissible></ix-inline-notification>`
+          )
+        )
+        .join(''),
+      { icons }
+    );
+    await page
+      .locator('ix-inline-notification')
+      .evaluateAll((elements: HTMLIxInlineNotificationElement[], actions) => {
+        elements.forEach((el) => (el.actions = actions));
+      }, twoActions);
+    await expect(
+      page.locator('ix-inline-notification .action').first()
+    ).toBeVisible();
+
+    const results = await makeAxeBuilder().analyze();
+    expect(results.violations).toEqual([]);
+  });
+});

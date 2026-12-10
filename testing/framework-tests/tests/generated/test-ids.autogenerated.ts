@@ -130,6 +130,7 @@ export const testIds = [
   "input-legacy-disabled",
   "input-label",
   "input-disabled",
+  "inline-notification",
   "info-page",
   "info-page-illustration",
   "icon-toggle-button-tertiary",

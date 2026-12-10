@@ -1,0 +1,169 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
+    />
+    <title>Stencil Component Starter</title>
+    <style>
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        align-items: start;
+        gap: 0.5rem;
+        margin: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid">
+      <ix-inline-notification
+        class="one-action"
+        variant="information"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="two-actions"
+        size="large"
+        variant="information"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="one-action"
+        variant="success"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="two-actions"
+        size="large"
+        variant="success"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="one-action"
+        variant="caution"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="two-actions"
+        size="large"
+        variant="caution"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="one-action"
+        variant="warning"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="two-actions"
+        size="large"
+        variant="warning"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="one-action"
+        variant="error"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="two-actions"
+        size="large"
+        variant="error"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="one-action"
+        variant="danger"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="two-actions"
+        size="large"
+        variant="danger"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="one-action"
+        variant="critical"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="two-actions"
+        size="large"
+        variant="critical"
+        heading="Title"
+        message="Message"
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="one-action"
+        variant="critical"
+        heading="This is a longer very critical title"
+        message="Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut"
+      ></ix-inline-notification>
+      <ix-inline-notification
+        class="two-actions"
+        size="large"
+        variant="information"
+        heading="This is a longer information title"
+        message="Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua."
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        variant="warning"
+        message="Message without title or action"
+      ></ix-inline-notification>
+    </div>
+    <script>
+      document
+        .querySelectorAll('ix-inline-notification.one-action')
+        .forEach((element) => {
+          element.actions = [{ id: 'action', label: 'Action' }];
+        });
+      document
+        .querySelectorAll('ix-inline-notification.two-actions')
+        .forEach((element) => {
+          element.actions = [
+            { id: 'action-1', label: 'Action 1' },
+            { id: 'action-2', label: 'Action 2' },
+          ];
+        });
+    </script>
+    <script src="./../../utils/test/runtime/main.ts" type="module"></script>
+  </body>
+</html>

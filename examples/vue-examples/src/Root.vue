@@ -129,6 +129,7 @@ import EmptyStateCompact from './preview-examples/empty-state-compact.vue';
 import EmptyState from './preview-examples/empty-state.vue';
 import InfoPage from './preview-examples/info-page.vue';
 import InfoPageIllustration from './preview-examples/info-page-illustration.vue';
+import InlineNotification from './preview-examples/inline-notification.vue';
 import EventListCompact from './preview-examples/event-list-compact.vue';
 import EventListCustomItemHeight from './preview-examples/event-list-custom-item-height.vue';
 import EventListCustomItemHeightInNumber from './preview-examples/event-list-custom-item-height-in-number.vue';
@@ -404,6 +405,7 @@ const routes: IxPreviewRoutes = {
   '/preview/empty-state': EmptyState,
   '/preview/info-page': InfoPage,
   '/preview/info-page-illustration': InfoPageIllustration,
+  '/preview/inline-notification': InlineNotification,
   '/preview/event-list': EventList,
   '/preview/event-list-compact': EventListCompact,
   '/preview/event-list-custom-item-height': EventListCustomItemHeight,

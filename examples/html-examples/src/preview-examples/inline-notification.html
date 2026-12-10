@@ -1,0 +1,60 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inline notification example</title>
+    <link rel="stylesheet" href="./inline-notification.css" />
+  </head>
+
+  <body>
+    <div class="inline-notifications">
+      <ix-inline-notification
+        id="update"
+        variant="information"
+        heading="Update available"
+        message="Firmware 2.4 is ready to install."
+        dismissible
+      ></ix-inline-notification>
+      <ix-inline-notification
+        variant="warning"
+        message="Sensor S-12 reports values outside the expected range."
+      ></ix-inline-notification>
+      <ix-inline-notification
+        id="report"
+        variant="error"
+        size="large"
+        heading="Report could not be generated"
+        message="The data source did not respond in time. Try again or check the connection settings."
+        dismissible
+      ></ix-inline-notification>
+    </div>
+
+    <script>
+      const update = document.getElementById('update');
+      update.actions = [{ id: 'install', label: 'Install' }];
+
+      const report = document.getElementById('report');
+      report.actions = [
+        { id: 'retry', label: 'Try again' },
+        { id: 'settings', label: 'Open settings' },
+      ];
+
+      document.querySelectorAll('ix-inline-notification').forEach((element) => {
+        element.addEventListener('actionClick', ({ detail }) => {
+          console.log('Action clicked:', detail.id);
+        });
+      });
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>

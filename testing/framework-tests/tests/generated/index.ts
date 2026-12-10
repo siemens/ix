@@ -274,6 +274,8 @@ import './info-page-axe.spec.ts';
 import './info-page-illustration-axe.spec.ts';
 import './info-page-illustration.spec.ts';
 import './info-page.spec.ts';
+import './inline-notification-axe.spec.ts';
+import './inline-notification.spec.ts';
 import './input-axe.spec.ts';
 import './input-disabled-axe.spec.ts';
 import './input-disabled.spec.ts';
