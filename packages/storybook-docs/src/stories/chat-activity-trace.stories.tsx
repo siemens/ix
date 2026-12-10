@@ -23,14 +23,16 @@ type Element = Components.IxChatActivityTrace;
 function createDetailedItem() {
   return (
     <ix-chat-trace-item label="Searched maintenance logs" icon={iconSearch}>
-      <ix-chat-trace-item-section heading="Asset">
+      <div>
+        <ix-typography format="h6">Asset</ix-typography>
         <ix-pill variant="neutral" outline>
           Compressor C-12
         </ix-pill>
-      </ix-chat-trace-item-section>
-      <ix-chat-trace-item-section heading="Output" collapsible>
+      </div>
+      <div>
+        <ix-typography format="h6">Output</ix-typography>
         <p>Found 3 vibration alarms in the last 7 days.</p>
-      </ix-chat-trace-item-section>
+      </div>
     </ix-chat-trace-item>
   );
 }
@@ -61,7 +63,7 @@ const meta = {
   title: 'Example/Chat Activity Trace',
   tags: [],
   args: {
-    summary: 'Analyzed compressor data',
+    label: 'Analyzed compressor data',
     expanded: true,
   },
   render: stencil((args) =>
@@ -77,7 +79,7 @@ const meta = {
         <ix-chat-trace-item
           label="Read service-schedule.xlsx"
           icon={iconDocument}
-          state="failed"
+          state="error"
         ></ix-chat-trace-item>,
         <ix-chat-trace-item
           label="Stopped checking spare parts"
@@ -101,7 +103,7 @@ export const Default: Story = {};
  * with a generic label instead of a loading indicator.
  */
 export const Waiting: Story = {
-  args: { summary: undefined, expanded: false },
+  args: { label: undefined, expanded: false },
   render: stencil((args) =>
     renderInMessage(args, [
       <ix-chat-trace-item
@@ -114,10 +116,10 @@ export const Waiting: Story = {
 };
 
 /**
- * Without `summary` the Trace items are shown flat while the response is running.
+ * Without `label` the Trace items are shown flat while the response is running.
  */
 export const Running: Story = {
-  args: { summary: undefined, expanded: false },
+  args: { label: undefined, expanded: false },
   render: stencil((args) =>
     renderInMessage(args, [
       createDetailedItem(),
@@ -131,10 +133,10 @@ export const Running: Story = {
 };
 
 /**
- * When the response is complete, set `summary` and collapse the Activity trace.
+ * When the response is complete, set `label` and collapse the Activity trace.
  */
 export const Completed: Story = {
-  args: { summary: 'Analyzed compressor data', expanded: false },
+  args: { label: 'Analyzed compressor data', expanded: false },
   render: stencil((args) =>
     renderInMessage(
       args,
@@ -151,14 +153,14 @@ export const Completed: Story = {
 };
 
 /**
- * Use the `summary` slot for custom summary content, e.g. metadata such as the duration.
+ * Use the `label` slot for custom label content, e.g. metadata such as the duration.
  */
 export const CustomSummary: Story = {
-  args: { summary: undefined, expanded: false },
+  args: { label: undefined, expanded: false },
   render: stencil((args) => (
     <ix-chat-ai-message>
       <ix-chat-activity-trace slot="trace" {...args}>
-        <span slot="summary">Analyzed compressor data · 2 steps · 12 s</span>
+        <span slot="label">Analyzed compressor data · 2 steps · 12 s</span>
         {createDetailedItem()}
         <ix-chat-trace-item
           label="Read vibration-trend.csv"
@@ -171,11 +173,11 @@ export const CustomSummary: Story = {
 };
 
 /**
- * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary
+ * For nested steps (execution trace), place an `ix-chat-activity-trace` without label
  * in the detail of a Trace item.
  */
 export const Nested: Story = {
-  args: { summary: undefined, expanded: false },
+  args: { label: undefined, expanded: false },
   render: stencil((args) =>
     renderInMessage(args, [
       <ix-chat-trace-item label="Explored 2 files" icon={iconSearch} expanded>

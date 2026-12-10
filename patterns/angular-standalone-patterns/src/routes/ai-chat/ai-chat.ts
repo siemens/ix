@@ -31,6 +31,7 @@ import {
   iconAttach,
   iconBulb,
   iconCalculator,
+  iconChevronRightSmall,
   iconCode,
   iconCogwheel,
   iconContextMenu,
@@ -65,7 +66,6 @@ import {
   IxChatAttachment,
   IxChatInput,
   IxChatTraceItem,
-  IxChatTraceItemSection,
   IxChatUserMessage,
   IxChatWelcome,
   IxChip,
@@ -75,6 +75,7 @@ import {
   IxMarkdown,
   IxPill,
 } from '@siemens/ix-angular/standalone';
+import { TraceSection } from './trace-section';
 
 type StepDetail = {
   input?: string;
@@ -219,7 +220,7 @@ const answers: Record<
         running: 'Reading shift_report.pdf',
         done: 'Could not read shift_report.pdf',
         stopped: 'Stopped reading shift_report.pdf',
-        state: 'failed',
+        state: 'error',
         detail: {
           output:
             'The file is password protected. The answer is based on the alarm log only.',
@@ -441,7 +442,7 @@ const answers: Record<
         running: 'Reading archive_2025.xlsx',
         done: 'Could not read archive_2025.xlsx',
         stopped: 'Stopped reading archive_2025.xlsx',
-        state: 'failed',
+        state: 'error',
         detail: { output: 'The file format is not supported.' },
       },
       {
@@ -565,8 +566,7 @@ function copyText(text: string) {
     IxChatAttachment,
     IxChatInput,
     IxChatTraceItem,
-    IxChatTraceItemSection,
-    IxChatUserMessage,
+      IxChatUserMessage,
     IxChatWelcome,
     IxChip,
     IxDropdown,
@@ -574,6 +574,7 @@ function copyText(text: string) {
     IxIconButton,
     IxMarkdown,
     IxPill,
+    TraceSection,
   ],
 })
 export class AiChat implements OnDestroy {
@@ -613,6 +614,7 @@ export class AiChat implements OnDestroy {
       iconAttach,
       iconBulb,
       iconCalculator,
+      iconChevronRightSmall,
       iconCode,
       iconCogwheel,
       iconContextMenu,

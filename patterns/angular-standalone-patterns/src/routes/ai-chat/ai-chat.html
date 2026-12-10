@@ -67,12 +67,12 @@ LICENSE file in the root directory of this source tree.
   <ix-chat-ai-message>
     <ix-chat-activity-trace
       slot="trace"
-      [summary]="message.summary"
+      [label]="message.summary"
       [expanded]="message.expanded"
       (expandedChange)="setExpanded(message.id, $event.detail)"
     >
       @if (message.summaryMeta) {
-      <span slot="summary">{{ message.summary }} · {{ message.summaryMeta }}</span>
+      <span slot="label">{{ message.summary }} · {{ message.summaryMeta }}</span>
       } @for (step of message.steps; track $index) {
       <ix-chat-trace-item
         [label]="step.label"
@@ -80,28 +80,28 @@ LICENSE file in the root directory of this source tree.
         [state]="step.state"
       >
         @if (step.detail; as detail) { @if (detail.input) {
-        <ix-chat-trace-item-section heading="Input">
+        <app-trace-section heading="Input">
           <p>{{ detail.input }}</p>
-        </ix-chat-trace-item-section>
+        </app-trace-section>
         } @if (detail.entities) {
-        <ix-chat-trace-item-section heading="Entities">
+        <app-trace-section heading="Entities">
           <div style="display: flex; flex-wrap: wrap; gap: 0.25rem">
             @for (entity of detail.entities; track entity) {
             <ix-pill variant="neutral" outline>{{ entity }}</ix-pill>
             }
           </div>
-        </ix-chat-trace-item-section>
+        </app-trace-section>
         } @if (detail.code) {
-        <ix-chat-trace-item-section heading="Code" collapsible>
+        <app-trace-section heading="Code" collapsible>
           <ix-markdown
             [markdown]="toCodeMarkdown(detail.code)"
             [options]="markdownOptions"
           ></ix-markdown>
-        </ix-chat-trace-item-section>
+        </app-trace-section>
         } @if (detail.output) {
-        <ix-chat-trace-item-section heading="Output" collapsible>
+        <app-trace-section heading="Output" collapsible>
           <p>{{ detail.output }}</p>
-        </ix-chat-trace-item-section>
+        </app-trace-section>
         } }
       </ix-chat-trace-item>
       }

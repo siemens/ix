@@ -31,9 +31,8 @@
     align-items: center;
     gap: cv.get-var('chat-activity-trace-header--gap');
     max-width: 100%;
-    min-height: cv.get-var('chat-activity-trace-header--min-height');
     margin: 0;
-    padding: 0;
+    padding: cv.get-var('chat-activity-trace-header--padding-block') 0;
     border: none;
     border-radius: cv.get-var('chat-activity-trace-header--border-radius');
     background: transparent;
@@ -53,7 +52,7 @@
     }
   }
 
-  .summary {
+  .label {
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -70,7 +69,6 @@
   .items {
     display: flex;
     flex-direction: column;
-    gap: cv.get-var('chat-activity-trace-items--gap');
     min-width: 0;
   }
 }

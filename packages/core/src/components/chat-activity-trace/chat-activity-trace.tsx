@@ -29,29 +29,29 @@ import {
  * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
  * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
  *
- * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
- * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
- * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+ * Without a label the Trace items are shown flat without a header (e.g. while the response is running).
+ * Once a label is set (the `label` property or content in the `label` slot), a toggle header shows
+ * the label and controls the visibility of the Trace items, e.g. set `label` and
  * `expanded="false"` when the response is complete.
- * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
- * (e.g. a header from the start of the response), set `expanded` together with the summary.
- * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+ * The Trace items keep their DOM identity and focus when the label appears. To keep them visible
+ * (e.g. a header from the start of the response), set `expanded` together with the label.
+ * If the Trace items are hidden while one of them has focus, focus moves to the label toggle.
  *
  * The component is controlled and has no orchestration logic: the application decides when to show the
- * summary, which items to expand and what to announce to screen readers.
+ * label, which items to expand and what to announce to screen readers.
  *
  * Mapping from Element chat messages:
  * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
- * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
- * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
+ * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
+ * and `loading` maps to `state="running"`.
  *
- * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+ * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
  * detail of an `ix-chat-trace-item`.
  *
  * @since 6.1.0
  * @slot - Trace items (`ix-chat-trace-item`)
- * @slot summary - Custom Trace summary content, e.g. text with metadata such as the duration or number of steps.
- * Replaces the `summary` property. The content is part of the toggle button, so do not place interactive elements in it.
+ * @slot label - Custom label content, e.g. text with metadata such as the duration or number of steps.
+ * Replaces the `label` property. The content is part of the toggle button, so do not place interactive elements in it.
  */
 @Component({
   tag: 'ix-chat-activity-trace',
@@ -60,20 +60,20 @@ import {
 })
 export class ChatActivityTrace {
   /**
-   * Trace summary, e.g. "Answer generated from 3 sources".
+   * Label of the Activity trace, e.g. "Answer generated from 3 sources".
    * If set, a toggle header is shown that controls the visibility of the Trace items.
-   * If neither this property nor the `summary` slot is set, the Trace items are always shown without a header.
-   * Content in the `summary` slot takes precedence.
+   * If neither this property nor the `label` slot is set, the Trace items are always shown without a header.
+   * Content in the `label` slot takes precedence.
    */
-  @Prop() summary?: string;
+  @Prop() label?: string;
 
   /**
-   * Whether the Trace items are shown while a `summary` is set.
+   * Whether the Trace items are shown while a `label` is set.
    */
   @Prop({ mutable: true, reflect: true }) expanded: boolean = false;
 
   /**
-   * Emitted when the user toggles the summary, with the requested `expanded` value.
+   * Emitted when the user toggles the label, with the requested `expanded` value.
    * Call `preventDefault()` to keep the current state.
    * The event does not bubble.
    */
@@ -81,27 +81,27 @@ export class ChatActivityTrace {
 
   @Element() hostElement!: HTMLIxChatActivityTraceElement;
 
-  @State() hasSummarySlot = false;
+  @State() hasLabelSlot = false;
 
   private toggleButton?: HTMLButtonElement;
   private itemsContainer?: HTMLDivElement;
   private moveFocusToToggle = false;
 
   componentWillLoad() {
-    this.hasSummarySlot = hasNamedSlotContent(this.hostElement, 'summary');
+    this.hasLabelSlot = hasNamedSlotContent(this.hostElement, 'label');
   }
 
-  private hasSummary() {
-    return !!this.summary || this.hasSummarySlot;
+  private hasLabel() {
+    return !!this.label || this.hasLabelSlot;
   }
 
   private isListVisible() {
-    return !this.hasSummary() || this.expanded;
+    return !this.hasLabel() || this.expanded;
   }
 
-  private handleSummarySlotChange(event: Event) {
+  private handleLabelSlotChange(event: Event) {
     const slot = event.target as HTMLSlotElement;
-    this.hasSummarySlot = slot
+    this.hasLabelSlot = slot
       .assignedNodes()
       .some((node) => isContentNode(node));
   }
@@ -131,12 +131,12 @@ export class ChatActivityTrace {
   }
 
   render() {
-    const hasSummary = this.hasSummary();
+    const hasLabel = this.hasLabel();
     const isListVisible = this.isListVisible();
 
     return (
-      <Host class={{ 'has-summary': hasSummary }}>
-        <div class="header" hidden={!hasSummary}>
+      <Host class={{ 'has-label': hasLabel }}>
+        <div class="header" hidden={!hasLabel}>
           <button
             type="button"
             class="toggle"
@@ -151,12 +151,12 @@ export class ChatActivityTrace {
               size="20"
               aria-hidden="true"
             ></ix-icon>
-            <span class="summary">
+            <span class="label">
               <slot
-                name="summary"
-                onSlotchange={(event) => this.handleSummarySlotChange(event)}
+                name="label"
+                onSlotchange={(event) => this.handleLabelSlotChange(event)}
               >
-                {this.summary}
+                {this.label}
               </slot>
             </span>
           </button>

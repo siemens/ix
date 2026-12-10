@@ -35,12 +35,12 @@ regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
     <ix-chat-activity-trace>
       <ix-chat-trace-item label="Thinking…" state="running"></ix-chat-trace-item>
       <ix-chat-trace-item label="Read page.tsx" icon="document" state="completed">
-        <ix-chat-trace-item-section heading="Output">42 lines</ix-chat-trace-item-section>
+        <p>42 lines</p>
       </ix-chat-trace-item>
       <ix-chat-trace-item label="Search sources" state="warning" expanded>
-        <ix-chat-trace-item-section heading="Findings">Partial results</ix-chat-trace-item-section>
+        <p>Partial results</p>
       </ix-chat-trace-item>
-      <ix-chat-trace-item label="Run tests" state="failed"></ix-chat-trace-item>
+      <ix-chat-trace-item label="Run tests" state="error"></ix-chat-trace-item>
     </ix-chat-activity-trace>
   `,
     { icons: { iconDocument } }
@@ -63,7 +63,7 @@ regressionTest(
         <ix-chat-trace-item label="Plan answer" state="running"><p>Detail</p></ix-chat-trace-item>
         <ix-chat-trace-item label="Read page.tsx" state="completed"><p>Detail</p></ix-chat-trace-item>
         <ix-chat-trace-item label="Search sources" state="warning"><p>Detail</p></ix-chat-trace-item>
-        <ix-chat-trace-item label="Run tests" state="failed"><p>Detail</p></ix-chat-trace-item>
+        <ix-chat-trace-item label="Run tests" state="error"><p>Detail</p></ix-chat-trace-item>
       </ix-chat-activity-trace>
     `);
 
@@ -83,7 +83,7 @@ regressionTest(
       })
     ).toBeVisible();
     await expect(
-      page.getByRole('button', { name: 'Run tests, failed', exact: true })
+      page.getByRole('button', { name: 'Run tests, error', exact: true })
     ).toBeVisible();
   }
 );
@@ -91,7 +91,7 @@ regressionTest(
 regressionTest('supports translated state texts', async ({ mount, page }) => {
   await mount(`
       <ix-chat-activity-trace>
-        <ix-chat-trace-item label="Datei lesen" state="failed" i18n-state-failed="fehlgeschlagen">
+        <ix-chat-trace-item label="Datei lesen" state="error" i18n-state-error="fehlgeschlagen">
           <p>Detail</p>
         </ix-chat-trace-item>
       </ix-chat-activity-trace>
@@ -110,13 +110,13 @@ regressionTest(
   async ({ mount, page }) => {
     await mount(`
       <ix-chat-activity-trace>
-        <ix-chat-trace-item label="Read page.tsx" state="failed"></ix-chat-trace-item>
+        <ix-chat-trace-item label="Read page.tsx" state="error"></ix-chat-trace-item>
       </ix-chat-activity-trace>
     `);
 
     await expect(page.getByRole('list')).toMatchAriaSnapshot(`
       - list:
-        - listitem: Read page.tsx, failed
+        - listitem: Read page.tsx, error
     `);
     await expect(page.getByRole('button')).toHaveCount(0);
     await expect(
@@ -139,10 +139,9 @@ regressionTest(
     await expect(page.getByRole('button')).toHaveCount(0);
 
     await page.locator('ix-chat-trace-item').evaluate((item) => {
-      const section = document.createElement('ix-chat-trace-item-section');
-      section.heading = 'Input';
-      section.textContent = 'SELECT * FROM alarms';
-      item.appendChild(section);
+      const detail = document.createElement('p');
+      detail.textContent = 'SELECT * FROM alarms';
+      item.appendChild(detail);
     });
 
     await expect(
@@ -178,7 +177,7 @@ regressionTest(
     await mount(`
       <ix-chat-activity-trace>
         <ix-chat-trace-item label="Read page.tsx" state="completed">
-          <ix-chat-trace-item-section heading="Output"><p>42 lines</p></ix-chat-trace-item-section>
+          <p>42 lines</p>
         </ix-chat-trace-item>
       </ix-chat-activity-trace>
     `);
@@ -283,18 +282,23 @@ regressionTest(
 );
 
 regressionTest(
-  'keeps the spinner of a running Trace item on hover and while expanded',
+  'replaces the spinner of a running Trace item with the chevron on hover',
   async ({ mount, page }) => {
     await mount(`
       <ix-chat-activity-trace>
-        <ix-chat-trace-item label="Reading page.tsx" state="running" expanded><p>Detail</p></ix-chat-trace-item>
+        <ix-chat-trace-item label="Reading page.tsx" state="running"><p>Detail</p></ix-chat-trace-item>
       </ix-chat-activity-trace>
     `);
     const item = page.locator('ix-chat-trace-item');
+    const spinner = item.locator('.state-icon');
+    const chevron = item.locator('.chevron');
+
+    await expect(spinner).toHaveCSS('opacity', '1');
+    await expect(chevron).toHaveCSS('opacity', '0');
 
     await page.getByRole('button', { name: 'Reading page.tsx' }).hover();
-    await expect(item.locator('.state-icon')).toHaveCSS('opacity', '1');
-    await expect(item.locator('.chevron')).toHaveCSS('opacity', '0');
+    await expect(spinner).toHaveCSS('opacity', '0');
+    await expect(chevron).toHaveCSS('opacity', '1');
   }
 );
 

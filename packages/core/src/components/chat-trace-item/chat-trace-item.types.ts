@@ -7,4 +7,4 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-export type ChatTraceItemState = 'running' | 'completed' | 'warning' | 'failed';
+export type ChatTraceItemState = 'running' | 'completed' | 'warning' | 'error';

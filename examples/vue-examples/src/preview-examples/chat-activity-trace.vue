@@ -13,8 +13,8 @@ import {
   IxChatActivityTrace,
   IxChatAiMessage,
   IxChatTraceItem,
-  IxChatTraceItemSection,
   IxPill,
+  IxTypography,
 } from '@siemens/ix-vue';
 import {
   iconCogwheel,
@@ -34,14 +34,16 @@ const expanded = ref(true);
         :expanded="expanded"
         @expandedChange="expanded = $event.detail"
       >
-        <span slot="summary">Analyzed compressor data · 4 steps · 12 s</span>
+        <span slot="label">Analyzed compressor data · 4 steps · 12 s</span>
         <IxChatTraceItem label="Searched maintenance logs" :icon="iconSearch">
-          <IxChatTraceItemSection heading="Asset">
+          <div>
+            <IxTypography format="h6">Asset</IxTypography>
             <IxPill variant="neutral" outline>Compressor C-12</IxPill>
-          </IxChatTraceItemSection>
-          <IxChatTraceItemSection heading="Output" collapsible>
+          </div>
+          <div>
+            <IxTypography format="h6">Output</IxTypography>
             <p>Found 3 vibration alarms in the last 7 days.</p>
-          </IxChatTraceItemSection>
+          </div>
         </IxChatTraceItem>
         <IxChatTraceItem label="Explored 2 files" :icon="iconSearch" expanded>
           <IxChatActivityTrace>
@@ -58,7 +60,7 @@ const expanded = ref(true);
         <IxChatTraceItem
           label="Read service-schedule.xlsx"
           :icon="iconDocument"
-          state="failed"
+          state="error"
         ></IxChatTraceItem>
         <IxChatTraceItem
           label="Stopped checking spare parts"

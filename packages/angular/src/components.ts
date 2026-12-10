@@ -458,14 +458,14 @@ export declare interface IxChat extends Components.IxChat {}
 
 
 @ProxyCmp({
-  inputs: ['expanded', 'summary']
+  inputs: ['expanded', 'label']
 })
 @Component({
   selector: 'ix-chat-activity-trace',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['expanded', 'summary'],
+  inputs: ['expanded', 'label'],
   outputs: ['expandedChange'],
   standalone: false
 })
@@ -483,7 +483,7 @@ import type { IxChatActivityTraceCustomEvent } from '@siemens/ix';
 
 export declare interface IxChatActivityTrace extends Components.IxChatActivityTrace {
   /**
-   * Emitted when the user toggles the summary, with the requested `expanded` value.
+   * Emitted when the user toggles the label, with the requested `expanded` value.
 Call `preventDefault()` to keep the current state.
 The event does not bubble.
    */
@@ -605,14 +605,14 @@ Use it to cancel the running request and set `state` to `interrupting` until the
 
 
 @ProxyCmp({
-  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateFailed', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state']
+  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state']
 })
 @Component({
   selector: 'ix-chat-trace-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateFailed', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state'],
+  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state'],
   outputs: ['expandedChange'],
   standalone: false
 })
@@ -635,40 +635,6 @@ Call `preventDefault()` to keep the current state.
 The event does not bubble.
    */
   expandedChange: EventEmitter<IxChatTraceItemCustomEvent<boolean>>;
-}
-
-
-@ProxyCmp({
-  inputs: ['collapsible', 'expanded', 'heading']
-})
-@Component({
-  selector: 'ix-chat-trace-item-section',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '<ng-content></ng-content>',
-  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['collapsible', 'expanded', 'heading'],
-  outputs: ['expandedChange'],
-  standalone: false
-})
-export class IxChatTraceItemSection {
-  protected el: HTMLIxChatTraceItemSectionElement;
-  @Output() expandedChange = new EventEmitter<IxChatTraceItemSectionCustomEvent<boolean>>();
-  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
-    c.detach();
-    this.el = r.nativeElement;
-  }
-}
-
-
-import type { IxChatTraceItemSectionCustomEvent } from '@siemens/ix';
-
-export declare interface IxChatTraceItemSection extends Components.IxChatTraceItemSection {
-  /**
-   * Emitted when the user toggles a collapsible section, with the requested `expanded` value.
-Call `preventDefault()` to keep the current state.
-The event does not bubble.
-   */
-  expandedChange: EventEmitter<IxChatTraceItemSectionCustomEvent<boolean>>;
 }
 
 

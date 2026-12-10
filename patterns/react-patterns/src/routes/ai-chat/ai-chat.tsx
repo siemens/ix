@@ -23,6 +23,7 @@ import {
   iconAttach,
   iconBulb,
   iconCalculator,
+  iconChevronRightSmall,
   iconCode,
   iconCogwheel,
   iconContextMenu,
@@ -57,17 +58,19 @@ import {
   IxChatAttachment,
   IxChatInput,
   IxChatTraceItem,
-  IxChatTraceItemSection,
   IxChatUserMessage,
   IxChatWelcome,
   IxChip,
   IxDropdown,
   IxDropdownItem,
+  IxIcon,
   IxIconButton,
   IxMarkdown,
   IxPill,
+  IxTypography,
 } from '@siemens/ix-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import './ai-chat.css';
 
 // Icons referenced by name in markdown directives (e.g. `icon=add`) must be registered.
 addIcons({
@@ -223,7 +226,7 @@ const answers: Record<
         running: 'Reading shift_report.pdf',
         done: 'Could not read shift_report.pdf',
         stopped: 'Stopped reading shift_report.pdf',
-        state: 'failed',
+        state: 'error',
         detail: {
           output:
             'The file is password protected. The answer is based on the alarm log only.',
@@ -445,7 +448,7 @@ const answers: Record<
         running: 'Reading archive_2025.xlsx',
         done: 'Could not read archive_2025.xlsx',
         stopped: 'Stopped reading archive_2025.xlsx',
-        state: 'failed',
+        state: 'error',
         detail: { output: 'The file format is not supported.' },
       },
       {
@@ -558,16 +561,64 @@ function copyText(text: string) {
   navigator.clipboard?.writeText(text).catch(() => {});
 }
 
+function TraceSection({
+  heading,
+  collapsible = false,
+  children,
+}: {
+  heading: string;
+  collapsible?: boolean;
+  children: ReactNode;
+}) {
+  const contentId = useId();
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div className="trace-section">
+      {collapsible ? (
+        <button
+          type="button"
+          className="trace-section__heading trace-section__toggle"
+          aria-expanded={expanded}
+          aria-controls={contentId}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <IxIcon
+            className={`trace-section__chevron${
+              expanded ? ' trace-section__chevron--expanded' : ''
+            }`}
+            name={iconChevronRightSmall}
+            size="16"
+            aria-hidden="true"
+          ></IxIcon>
+          <IxTypography format="h6">{heading}</IxTypography>
+        </button>
+      ) : (
+        <IxTypography format="h6" className="trace-section__heading">
+          {heading}
+        </IxTypography>
+      )}
+      <div
+        id={contentId}
+        className="trace-section__content"
+        hidden={collapsible && !expanded}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function TraceDetail({ detail }: { detail: StepDetail }) {
   return (
     <>
       {detail.input && (
-        <IxChatTraceItemSection heading="Input">
+        <TraceSection heading="Input">
           <p>{detail.input}</p>
-        </IxChatTraceItemSection>
+        </TraceSection>
       )}
       {detail.entities && (
-        <IxChatTraceItemSection heading="Entities">
+        <TraceSection heading="Entities">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem' }}>
             {detail.entities.map((entity) => (
               <IxPill key={entity} variant="neutral" outline>
@@ -575,20 +626,20 @@ function TraceDetail({ detail }: { detail: StepDetail }) {
               </IxPill>
             ))}
           </div>
-        </IxChatTraceItemSection>
+        </TraceSection>
       )}
       {detail.code && (
-        <IxChatTraceItemSection heading="Code" collapsible>
+        <TraceSection heading="Code" collapsible>
           <IxMarkdown
             markdown={toCodeMarkdown(detail.code)}
             options={markdownOptions}
           ></IxMarkdown>
-        </IxChatTraceItemSection>
+        </TraceSection>
       )}
       {detail.output && (
-        <IxChatTraceItemSection heading="Output" collapsible>
+        <TraceSection heading="Output" collapsible>
           <p>{detail.output}</p>
-        </IxChatTraceItemSection>
+        </TraceSection>
       )}
     </>
   );
@@ -929,14 +980,14 @@ export default function AiChat() {
             <IxChatAiMessage key={message.id}>
               <IxChatActivityTrace
                 slot="trace"
-                summary={message.summary}
+                label={message.summary}
                 expanded={message.expanded}
                 onExpandedChange={({ detail }) =>
                   updateAi(message.id, (ai) => ({ ...ai, expanded: detail }))
                 }
               >
                 {message.summaryMeta && (
-                  <span slot="summary">
+                  <span slot="label">
                     {message.summary} · {message.summaryMeta}
                   </span>
                 )}

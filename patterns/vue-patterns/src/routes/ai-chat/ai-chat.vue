@@ -58,7 +58,6 @@ import {
   IxChatAttachment,
   IxChatInput,
   IxChatTraceItem,
-  IxChatTraceItemSection,
   IxChatUserMessage,
   IxChatWelcome,
   IxChip,
@@ -69,6 +68,7 @@ import {
   IxPill,
 } from '@siemens/ix-vue';
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue';
+import TraceSection from './trace-section.vue';
 
 // Icons referenced by name in markdown directives (e.g. `icon=add`) must be registered.
 addIcons({
@@ -224,7 +224,7 @@ const answers: Record<
         running: 'Reading shift_report.pdf',
         done: 'Could not read shift_report.pdf',
         stopped: 'Stopped reading shift_report.pdf',
-        state: 'failed',
+        state: 'error',
         detail: {
           output:
             'The file is password protected. The answer is based on the alarm log only.',
@@ -446,7 +446,7 @@ const answers: Record<
         running: 'Reading archive_2025.xlsx',
         done: 'Could not read archive_2025.xlsx',
         stopped: 'Stopped reading archive_2025.xlsx',
-        state: 'failed',
+        state: 'error',
         detail: { output: 'The file format is not supported.' },
       },
       {
@@ -873,11 +873,11 @@ function removeAttachment(id: number) {
       <IxChatAiMessage v-else>
         <IxChatActivityTrace
           slot="trace"
-          :summary="message.summary"
+          :label="message.summary"
           :expanded="message.expanded"
           @expandedChange="message.expanded = $event.detail"
         >
-          <span v-if="message.summaryMeta" slot="summary">
+          <span v-if="message.summaryMeta" slot="label">
             {{ message.summary }} · {{ message.summaryMeta }}
           </span>
           <IxChatTraceItem
@@ -888,13 +888,10 @@ function removeAttachment(id: number) {
             :state="step.state"
           >
             <template v-if="step.detail">
-              <IxChatTraceItemSection v-if="step.detail.input" heading="Input">
+              <TraceSection v-if="step.detail.input" heading="Input">
                 <p>{{ step.detail.input }}</p>
-              </IxChatTraceItemSection>
-              <IxChatTraceItemSection
-                v-if="step.detail.entities"
-                heading="Entities"
-              >
+              </TraceSection>
+              <TraceSection v-if="step.detail.entities" heading="Entities">
                 <div style="display: flex; flex-wrap: wrap; gap: 0.25rem">
                   <IxPill
                     v-for="entity in step.detail.entities"
@@ -905,24 +902,20 @@ function removeAttachment(id: number) {
                     {{ entity }}
                   </IxPill>
                 </div>
-              </IxChatTraceItemSection>
-              <IxChatTraceItemSection
-                v-if="step.detail.code"
-                heading="Code"
-                collapsible
-              >
+              </TraceSection>
+              <TraceSection v-if="step.detail.code" heading="Code" collapsible>
                 <IxMarkdown
                   :markdown="toCodeMarkdown(step.detail.code)"
                   :options="markdownOptions"
                 ></IxMarkdown>
-              </IxChatTraceItemSection>
-              <IxChatTraceItemSection
+              </TraceSection>
+              <TraceSection
                 v-if="step.detail.output"
                 heading="Output"
                 collapsible
               >
                 <p>{{ step.detail.output }}</p>
-              </IxChatTraceItemSection>
+              </TraceSection>
             </template>
           </IxChatTraceItem>
         </IxChatActivityTrace>

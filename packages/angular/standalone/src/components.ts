@@ -27,7 +27,6 @@ import { defineCustomElement as defineIxChatAiMessage } from '@siemens/ix/compon
 import { defineCustomElement as defineIxChatAttachment } from '@siemens/ix/components/ix-chat-attachment.js';
 import { defineCustomElement as defineIxChatInput } from '@siemens/ix/components/ix-chat-input.js';
 import { defineCustomElement as defineIxChatTraceItem } from '@siemens/ix/components/ix-chat-trace-item.js';
-import { defineCustomElement as defineIxChatTraceItemSection } from '@siemens/ix/components/ix-chat-trace-item-section.js';
 import { defineCustomElement as defineIxChatUserMessage } from '@siemens/ix/components/ix-chat-user-message.js';
 import { defineCustomElement as defineIxChatWelcome } from '@siemens/ix/components/ix-chat-welcome.js';
 import { defineCustomElement as defineIxCheckbox } from '@siemens/ix/components/ix-checkbox.js';
@@ -578,14 +577,14 @@ export declare interface IxChat extends Components.IxChat {}
 
 @ProxyCmp({
   defineCustomElementFn: defineIxChatActivityTrace,
-  inputs: ['expanded', 'summary']
+  inputs: ['expanded', 'label']
 })
 @Component({
   selector: 'ix-chat-activity-trace',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['expanded', 'summary'],
+  inputs: ['expanded', 'label'],
   outputs: ['expandedChange'],
 })
 export class IxChatActivityTrace {
@@ -602,7 +601,7 @@ import type { IxChatActivityTraceCustomEvent } from '@siemens/ix/components';
 
 export declare interface IxChatActivityTrace extends Components.IxChatActivityTrace {
   /**
-   * Emitted when the user toggles the summary, with the requested `expanded` value.
+   * Emitted when the user toggles the label, with the requested `expanded` value.
 Call `preventDefault()` to keep the current state.
 The event does not bubble.
    */
@@ -725,14 +724,14 @@ Use it to cancel the running request and set `state` to `interrupting` until the
 
 @ProxyCmp({
   defineCustomElementFn: defineIxChatTraceItem,
-  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateFailed', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state']
+  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state']
 })
 @Component({
   selector: 'ix-chat-trace-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateFailed', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state'],
+  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state'],
   outputs: ['expandedChange'],
 })
 export class IxChatTraceItem {
@@ -754,40 +753,6 @@ Call `preventDefault()` to keep the current state.
 The event does not bubble.
    */
   expandedChange: EventEmitter<IxChatTraceItemCustomEvent<boolean>>;
-}
-
-
-@ProxyCmp({
-  defineCustomElementFn: defineIxChatTraceItemSection,
-  inputs: ['collapsible', 'expanded', 'heading']
-})
-@Component({
-  selector: 'ix-chat-trace-item-section',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '<ng-content></ng-content>',
-  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['collapsible', 'expanded', 'heading'],
-  outputs: ['expandedChange'],
-})
-export class IxChatTraceItemSection {
-  protected el: HTMLIxChatTraceItemSectionElement;
-  @Output() expandedChange = new EventEmitter<IxChatTraceItemSectionCustomEvent<boolean>>();
-  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
-    c.detach();
-    this.el = r.nativeElement;
-  }
-}
-
-
-import type { IxChatTraceItemSectionCustomEvent } from '@siemens/ix/components';
-
-export declare interface IxChatTraceItemSection extends Components.IxChatTraceItemSection {
-  /**
-   * Emitted when the user toggles a collapsible section, with the requested `expanded` value.
-Call `preventDefault()` to keep the current state.
-The event does not bubble.
-   */
-  expandedChange: EventEmitter<IxChatTraceItemSectionCustomEvent<boolean>>;
 }
 
 

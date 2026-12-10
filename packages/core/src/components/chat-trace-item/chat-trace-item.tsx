@@ -35,14 +35,14 @@ import {
  * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
  * Place it inside `ix-chat-activity-trace`.
  *
- * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
- * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+ * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+ * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
  *
  * Without detail content the item is rendered as static text. With detail content the label becomes a
  * toggle button that shows and hides the detail. On hover and on keyboard focus, a
- * chevron replaces the marker icon (a running item keeps its spinner).
+ * chevron replaces the marker icon or spinner.
  *
- * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+ * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
  * If the detail is hidden while it has focus, focus moves to the toggle button.
  *
  * While the AI works and nothing specific is running, show a single running Trace item with a generic
@@ -50,7 +50,7 @@ import {
  * explanatory label such as "Stopped".
  *
  * @since 6.1.0
- * @slot - Detail of the step. Use one `ix-chat-trace-item-section` per unit of data (each input, the output, key findings),
+ * @slot - Detail of the step, e.g. the input, the output or key findings,
  * or a nested `ix-chat-activity-trace` for sub-steps.
  */
 @Component({
@@ -88,7 +88,7 @@ export class ChatTraceItem {
    * - `running`: The step is in progress. Shows a spinner and sets `aria-busy`.
    * - `completed`: The step finished successfully.
    * - `warning`: The step completed with warnings, e.g. partial results or an Interrupt.
-   * - `failed`: The step failed.
+   * - `error`: The step failed.
    */
   @Prop() state: ChatTraceItemState = 'completed';
 
@@ -116,10 +116,10 @@ export class ChatTraceItem {
   @Prop({ attribute: 'i18n-state-warning' }) i18nStateWarning = 'warning';
 
   /**
-   * i18n state text for `failed` used in the accessible name.
+   * i18n state text for `error` used in the accessible name.
    */
 
-  @Prop({ attribute: 'i18n-state-failed' }) i18nStateFailed = 'failed';
+  @Prop({ attribute: 'i18n-state-error' }) i18nStateError = 'error';
 
   /**
    * Emitted when the user toggles the detail, with the requested `expanded` value.
@@ -179,8 +179,8 @@ export class ChatTraceItem {
         return this.i18nStateRunning;
       case 'warning':
         return this.i18nStateWarning;
-      case 'failed':
-        return this.i18nStateFailed;
+      case 'error':
+        return this.i18nStateError;
       default:
         return this.i18nStateCompleted;
     }
@@ -194,7 +194,7 @@ export class ChatTraceItem {
     const name =
       this.state === 'warning'
         ? iconWarning
-        : this.state === 'failed'
+        : this.state === 'error'
           ? iconError
           : (this.icon ?? iconCircleDot);
 

@@ -105,7 +105,7 @@ regressionTest(
   async ({ mount, page, makeAxeBuilder }) => {
     await mount(`
       <ix-chat-ai-message>
-        <ix-chat-activity-trace slot="trace" summary="Answer generated from 1 source">
+        <ix-chat-activity-trace slot="trace" label="Answer generated from 1 source">
           <ix-chat-trace-item label="Read alarms" state="completed"></ix-chat-trace-item>
         </ix-chat-activity-trace>
         <p>Three alarms need attention.</p>

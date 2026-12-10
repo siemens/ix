@@ -888,33 +888,33 @@ export namespace Components {
     /**
      * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
      * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
-     * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
-     * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
-     * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+     * Without a label the Trace items are shown flat without a header (e.g. while the response is running).
+     * Once a label is set (the `label` property or content in the `label` slot), a toggle header shows
+     * the label and controls the visibility of the Trace items, e.g. set `label` and
      * `expanded="false"` when the response is complete.
-     * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
-     * (e.g. a header from the start of the response), set `expanded` together with the summary.
-     * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+     * The Trace items keep their DOM identity and focus when the label appears. To keep them visible
+     * (e.g. a header from the start of the response), set `expanded` together with the label.
+     * If the Trace items are hidden while one of them has focus, focus moves to the label toggle.
      * The component is controlled and has no orchestration logic: the application decides when to show the
-     * summary, which items to expand and what to announce to screen readers.
+     * label, which items to expand and what to announce to screen readers.
      * Mapping from Element chat messages:
      * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
-     * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
-     * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
-     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+     * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
+     * and `loading` maps to `state="running"`.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
      * detail of an `ix-chat-trace-item`.
      * @since 6.1.0
      */
     interface IxChatActivityTrace {
         /**
-          * Whether the Trace items are shown while a `summary` is set.
+          * Whether the Trace items are shown while a `label` is set.
           * @default false
          */
         "expanded": boolean;
         /**
-          * Trace summary, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `summary` slot is set, the Trace items are always shown without a header. Content in the `summary` slot takes precedence.
+          * Label of the Activity trace, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `label` slot is set, the Trace items are always shown without a header. Content in the `label` slot takes precedence.
          */
-        "summary"?: string;
+        "label"?: string;
     }
     /**
      * @documentation https://ix.siemens.io/docs/components/ai-message/guide.md
@@ -1071,12 +1071,12 @@ export namespace Components {
     /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
      * Place it inside `ix-chat-activity-trace`.
-     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
-     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
      * Without detail content the item is rendered as static text. With detail content the label becomes a
      * toggle button that shows and hides the detail. On hover and on keyboard focus, a
-     * chevron replaces the marker icon (a running item keeps its spinner).
-     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+     * chevron replaces the marker icon or spinner.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
      * If the detail is hidden while it has focus, focus moves to the toggle button.
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
      * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
@@ -1095,10 +1095,10 @@ export namespace Components {
          */
         "i18nStateCompleted": string;
         /**
-          * i18n state text for `failed` used in the accessible name.
-          * @default 'failed'
+          * i18n state text for `error` used in the accessible name.
+          * @default 'error'
          */
-        "i18nStateFailed": string;
+        "i18nStateError": string;
         /**
           * i18n state text for `running` used in the accessible name.
           * @default 'running'
@@ -1118,32 +1118,10 @@ export namespace Components {
          */
         "label"?: string;
         /**
-          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `warning`: The step completed with warnings, e.g. partial results or an Interrupt. - `failed`: The step failed.
+          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `warning`: The step completed with warnings, e.g. partial results or an Interrupt. - `error`: The step failed.
           * @default 'completed'
          */
         "state": ChatTraceItemState;
-    }
-    /**
-     * One titled part of a Trace item's detail, such as its input, its output or its key findings.
-     * Use one section per unit of data so that each part can be updated on its own (e.g. append streaming output).
-     * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
-     * @since 6.1.0
-     */
-    interface IxChatTraceItemSection {
-        /**
-          * If true, the heading is rendered as a toggle button that shows and hides the content. Requires `heading`; without a heading the content is always shown.
-          * @default false
-         */
-        "collapsible": boolean;
-        /**
-          * Whether the content of a collapsible section is shown.
-          * @default false
-         */
-        "expanded": boolean;
-        /**
-          * Heading of the section, e.g. "Input", "Output" or "Findings".
-         */
-        "heading"?: string;
     }
     /**
      * @documentation https://ix.siemens.io/docs/components/user-message/guide.md
@@ -6330,10 +6308,6 @@ export interface IxChatTraceItemCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatTraceItemElement;
 }
-export interface IxChatTraceItemSectionCustomEvent<T> extends CustomEvent<T> {
-    detail: T;
-    target: HTMLIxChatTraceItemSectionElement;
-}
 export interface IxChatWelcomeCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatWelcomeElement;
@@ -6863,20 +6837,20 @@ declare global {
     /**
      * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
      * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
-     * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
-     * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
-     * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+     * Without a label the Trace items are shown flat without a header (e.g. while the response is running).
+     * Once a label is set (the `label` property or content in the `label` slot), a toggle header shows
+     * the label and controls the visibility of the Trace items, e.g. set `label` and
      * `expanded="false"` when the response is complete.
-     * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
-     * (e.g. a header from the start of the response), set `expanded` together with the summary.
-     * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+     * The Trace items keep their DOM identity and focus when the label appears. To keep them visible
+     * (e.g. a header from the start of the response), set `expanded` together with the label.
+     * If the Trace items are hidden while one of them has focus, focus moves to the label toggle.
      * The component is controlled and has no orchestration logic: the application decides when to show the
-     * summary, which items to expand and what to announce to screen readers.
+     * label, which items to expand and what to announce to screen readers.
      * Mapping from Element chat messages:
      * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
-     * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
-     * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
-     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+     * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
+     * and `loading` maps to `state="running"`.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
      * detail of an `ix-chat-trace-item`.
      * @since 6.1.0
      */
@@ -6961,12 +6935,12 @@ declare global {
     /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
      * Place it inside `ix-chat-activity-trace`.
-     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
-     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
      * Without detail content the item is rendered as static text. With detail content the label becomes a
      * toggle button that shows and hides the detail. On hover and on keyboard focus, a
-     * chevron replaces the marker icon (a running item keeps its spinner).
-     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+     * chevron replaces the marker icon or spinner.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
      * If the detail is hidden while it has focus, focus moves to the toggle button.
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
      * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
@@ -6986,29 +6960,6 @@ declare global {
     var HTMLIxChatTraceItemElement: {
         prototype: HTMLIxChatTraceItemElement;
         new (): HTMLIxChatTraceItemElement;
-    };
-    interface HTMLIxChatTraceItemSectionElementEventMap {
-        "expandedChange": boolean;
-    }
-    /**
-     * One titled part of a Trace item's detail, such as its input, its output or its key findings.
-     * Use one section per unit of data so that each part can be updated on its own (e.g. append streaming output).
-     * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
-     * @since 6.1.0
-     */
-    interface HTMLIxChatTraceItemSectionElement extends Components.IxChatTraceItemSection, HTMLStencilElement {
-        addEventListener<K extends keyof HTMLIxChatTraceItemSectionElementEventMap>(type: K, listener: (this: HTMLIxChatTraceItemSectionElement, ev: IxChatTraceItemSectionCustomEvent<HTMLIxChatTraceItemSectionElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
-        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
-        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
-        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
-        removeEventListener<K extends keyof HTMLIxChatTraceItemSectionElementEventMap>(type: K, listener: (this: HTMLIxChatTraceItemSectionElement, ev: IxChatTraceItemSectionCustomEvent<HTMLIxChatTraceItemSectionElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
-        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
-        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
-        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
-    }
-    var HTMLIxChatTraceItemSectionElement: {
-        prototype: HTMLIxChatTraceItemSectionElement;
-        new (): HTMLIxChatTraceItemSectionElement;
     };
     /**
      * @documentation https://ix.siemens.io/docs/components/user-message/guide.md
@@ -8943,7 +8894,6 @@ declare global {
         "ix-chat-attachment": HTMLIxChatAttachmentElement;
         "ix-chat-input": HTMLIxChatInputElement;
         "ix-chat-trace-item": HTMLIxChatTraceItemElement;
-        "ix-chat-trace-item-section": HTMLIxChatTraceItemSectionElement;
         "ix-chat-user-message": HTMLIxChatUserMessageElement;
         "ix-chat-welcome": HTMLIxChatWelcomeElement;
         "ix-checkbox": HTMLIxCheckboxElement;
@@ -9854,37 +9804,37 @@ declare namespace LocalJSX {
     /**
      * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
      * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
-     * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
-     * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
-     * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+     * Without a label the Trace items are shown flat without a header (e.g. while the response is running).
+     * Once a label is set (the `label` property or content in the `label` slot), a toggle header shows
+     * the label and controls the visibility of the Trace items, e.g. set `label` and
      * `expanded="false"` when the response is complete.
-     * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
-     * (e.g. a header from the start of the response), set `expanded` together with the summary.
-     * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+     * The Trace items keep their DOM identity and focus when the label appears. To keep them visible
+     * (e.g. a header from the start of the response), set `expanded` together with the label.
+     * If the Trace items are hidden while one of them has focus, focus moves to the label toggle.
      * The component is controlled and has no orchestration logic: the application decides when to show the
-     * summary, which items to expand and what to announce to screen readers.
+     * label, which items to expand and what to announce to screen readers.
      * Mapping from Element chat messages:
      * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
-     * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
-     * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
-     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+     * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
+     * and `loading` maps to `state="running"`.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
      * detail of an `ix-chat-trace-item`.
      * @since 6.1.0
      */
     interface IxChatActivityTrace {
         /**
-          * Whether the Trace items are shown while a `summary` is set.
+          * Whether the Trace items are shown while a `label` is set.
           * @default false
          */
         "expanded"?: boolean;
         /**
-          * Emitted when the user toggles the summary, with the requested `expanded` value. Call `preventDefault()` to keep the current state. The event does not bubble.
+          * Label of the Activity trace, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `label` slot is set, the Trace items are always shown without a header. Content in the `label` slot takes precedence.
+         */
+        "label"?: string;
+        /**
+          * Emitted when the user toggles the label, with the requested `expanded` value. Call `preventDefault()` to keep the current state. The event does not bubble.
          */
         "onExpandedChange"?: (event: IxChatActivityTraceCustomEvent<boolean>) => void;
-        /**
-          * Trace summary, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `summary` slot is set, the Trace items are always shown without a header. Content in the `summary` slot takes precedence.
-         */
-        "summary"?: string;
     }
     /**
      * @documentation https://ix.siemens.io/docs/components/ai-message/guide.md
@@ -10063,12 +10013,12 @@ declare namespace LocalJSX {
     /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
      * Place it inside `ix-chat-activity-trace`.
-     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
-     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+     * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
      * Without detail content the item is rendered as static text. With detail content the label becomes a
      * toggle button that shows and hides the detail. On hover and on keyboard focus, a
-     * chevron replaces the marker icon (a running item keeps its spinner).
-     * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+     * chevron replaces the marker icon or spinner.
+     * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
      * If the detail is hidden while it has focus, focus moves to the toggle button.
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
      * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
@@ -10087,10 +10037,10 @@ declare namespace LocalJSX {
          */
         "i18nStateCompleted"?: string;
         /**
-          * i18n state text for `failed` used in the accessible name.
-          * @default 'failed'
+          * i18n state text for `error` used in the accessible name.
+          * @default 'error'
          */
-        "i18nStateFailed"?: string;
+        "i18nStateError"?: string;
         /**
           * i18n state text for `running` used in the accessible name.
           * @default 'running'
@@ -10114,36 +10064,10 @@ declare namespace LocalJSX {
          */
         "onExpandedChange"?: (event: IxChatTraceItemCustomEvent<boolean>) => void;
         /**
-          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `warning`: The step completed with warnings, e.g. partial results or an Interrupt. - `failed`: The step failed.
+          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `warning`: The step completed with warnings, e.g. partial results or an Interrupt. - `error`: The step failed.
           * @default 'completed'
          */
         "state"?: ChatTraceItemState;
-    }
-    /**
-     * One titled part of a Trace item's detail, such as its input, its output or its key findings.
-     * Use one section per unit of data so that each part can be updated on its own (e.g. append streaming output).
-     * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
-     * @since 6.1.0
-     */
-    interface IxChatTraceItemSection {
-        /**
-          * If true, the heading is rendered as a toggle button that shows and hides the content. Requires `heading`; without a heading the content is always shown.
-          * @default false
-         */
-        "collapsible"?: boolean;
-        /**
-          * Whether the content of a collapsible section is shown.
-          * @default false
-         */
-        "expanded"?: boolean;
-        /**
-          * Heading of the section, e.g. "Input", "Output" or "Findings".
-         */
-        "heading"?: string;
-        /**
-          * Emitted when the user toggles a collapsible section, with the requested `expanded` value. Call `preventDefault()` to keep the current state. The event does not bubble.
-         */
-        "onExpandedChange"?: (event: IxChatTraceItemSectionCustomEvent<boolean>) => void;
     }
     /**
      * @documentation https://ix.siemens.io/docs/components/user-message/guide.md
@@ -15676,7 +15600,7 @@ declare namespace LocalJSX {
         "i18nScrollToLatest": string;
     }
     interface IxChatActivityTraceAttributes {
-        "summary": string;
+        "label": string;
         "expanded": boolean;
     }
     interface IxChatAttachmentAttributes {
@@ -15715,12 +15639,7 @@ declare namespace LocalJSX {
         "i18nStateRunning": string;
         "i18nStateCompleted": string;
         "i18nStateWarning": string;
-        "i18nStateFailed": string;
-    }
-    interface IxChatTraceItemSectionAttributes {
-        "heading": string;
-        "collapsible": boolean;
-        "expanded": boolean;
+        "i18nStateError": string;
     }
     interface IxChatUserMessageAttributes {
         "message": string;
@@ -16777,7 +16696,6 @@ declare namespace LocalJSX {
         "ix-chat-attachment": Omit<IxChatAttachment, keyof IxChatAttachmentAttributes> & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes]?: IxChatAttachment[K] } & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes as `attr:${K}`]?: IxChatAttachmentAttributes[K] } & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes as `prop:${K}`]?: IxChatAttachment[K] };
         "ix-chat-input": Omit<IxChatInput, keyof IxChatInputAttributes> & { [K in keyof IxChatInput & keyof IxChatInputAttributes]?: IxChatInput[K] } & { [K in keyof IxChatInput & keyof IxChatInputAttributes as `attr:${K}`]?: IxChatInputAttributes[K] } & { [K in keyof IxChatInput & keyof IxChatInputAttributes as `prop:${K}`]?: IxChatInput[K] };
         "ix-chat-trace-item": Omit<IxChatTraceItem, keyof IxChatTraceItemAttributes> & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes]?: IxChatTraceItem[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `attr:${K}`]?: IxChatTraceItemAttributes[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `prop:${K}`]?: IxChatTraceItem[K] };
-        "ix-chat-trace-item-section": Omit<IxChatTraceItemSection, keyof IxChatTraceItemSectionAttributes> & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes]?: IxChatTraceItemSection[K] } & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes as `attr:${K}`]?: IxChatTraceItemSectionAttributes[K] } & { [K in keyof IxChatTraceItemSection & keyof IxChatTraceItemSectionAttributes as `prop:${K}`]?: IxChatTraceItemSection[K] };
         "ix-chat-user-message": Omit<IxChatUserMessage, keyof IxChatUserMessageAttributes> & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes]?: IxChatUserMessage[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `attr:${K}`]?: IxChatUserMessageAttributes[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `prop:${K}`]?: IxChatUserMessage[K] };
         "ix-chat-welcome": Omit<IxChatWelcome, keyof IxChatWelcomeAttributes> & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes]?: IxChatWelcome[K] } & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes as `attr:${K}`]?: IxChatWelcomeAttributes[K] } & { [K in keyof IxChatWelcome & keyof IxChatWelcomeAttributes as `prop:${K}`]?: IxChatWelcome[K] };
         "ix-checkbox": Omit<IxCheckbox, keyof IxCheckboxAttributes> & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes]?: IxCheckbox[K] } & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes as `attr:${K}`]?: IxCheckboxAttributes[K] } & { [K in keyof IxCheckbox & keyof IxCheckboxAttributes as `prop:${K}`]?: IxCheckbox[K] };
@@ -17001,20 +16919,20 @@ declare module "@stencil/core" {
             /**
              * Activity trace of an AI response: the ordered list of `ix-chat-trace-item` elements that shows how
              * the AI produced the response. Place it in the `trace` slot of `ix-chat-ai-message`.
-             * Without a summary the Trace items are shown flat without a header (e.g. while the response is running).
-             * Once a summary is set (the `summary` property or content in the `summary` slot), a toggle header shows
-             * the Trace summary and controls the visibility of the Trace items, e.g. set `summary` and
+             * Without a label the Trace items are shown flat without a header (e.g. while the response is running).
+             * Once a label is set (the `label` property or content in the `label` slot), a toggle header shows
+             * the label and controls the visibility of the Trace items, e.g. set `label` and
              * `expanded="false"` when the response is complete.
-             * The Trace items keep their DOM identity and focus when the summary appears. To keep them visible
-             * (e.g. a header from the start of the response), set `expanded` together with the summary.
-             * If the Trace items are hidden while one of them has focus, focus moves to the summary toggle.
+             * The Trace items keep their DOM identity and focus when the label appears. To keep them visible
+             * (e.g. a header from the start of the response), set `expanded` together with the label.
+             * If the Trace items are hidden while one of them has focus, focus moves to the label toggle.
              * The component is controlled and has no orchestration logic: the application decides when to show the
-             * summary, which items to expand and what to announce to screen readers.
+             * label, which items to expand and what to announce to screen readers.
              * Mapping from Element chat messages:
              * `activity-trace` maps to `ix-chat-activity-trace` in the `trace` slot of the AI message,
-             * `activity` maps to `ix-chat-trace-item`, each `input` entry and the `output` map to one
-             * `ix-chat-trace-item-section` each, and `loading` maps to `state="running"`.
-             * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the
+             * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
+             * and `loading` maps to `state="running"`.
+             * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
              * detail of an `ix-chat-trace-item`.
              * @since 6.1.0
              */
@@ -17041,12 +16959,12 @@ declare module "@stencil/core" {
             /**
              * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
              * Place it inside `ix-chat-activity-trace`.
-             * The marker shows a spinner while `running`, a warning or error icon for `warning` and `failed`,
-             * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, failed").
+             * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+             * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
              * Without detail content the item is rendered as static text. With detail content the label becomes a
              * toggle button that shows and hides the detail. On hover and on keyboard focus, a
-             * chevron replaces the marker icon (a running item keeps its spinner).
-             * For nested steps (execution trace), place an `ix-chat-activity-trace` without summary in the detail.
+             * chevron replaces the marker icon or spinner.
+             * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
              * If the detail is hidden while it has focus, focus moves to the toggle button.
              * While the AI works and nothing specific is running, show a single running Trace item with a generic
              * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
@@ -17054,13 +16972,6 @@ declare module "@stencil/core" {
              * @since 6.1.0
              */
             "ix-chat-trace-item": LocalJSX.IntrinsicElements["ix-chat-trace-item"] & JSXBase.HTMLAttributes<HTMLIxChatTraceItemElement>;
-            /**
-             * One titled part of a Trace item's detail, such as its input, its output or its key findings.
-             * Use one section per unit of data so that each part can be updated on its own (e.g. append streaming output).
-             * If the content of a collapsible section is hidden while it has focus, focus moves to the heading toggle.
-             * @since 6.1.0
-             */
-            "ix-chat-trace-item-section": LocalJSX.IntrinsicElements["ix-chat-trace-item-section"] & JSXBase.HTMLAttributes<HTMLIxChatTraceItemSectionElement>;
             /**
              * @documentation https://ix.siemens.io/docs/components/user-message/guide.md
              * @figma-main-component-id 133528:33294

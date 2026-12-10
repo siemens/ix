@@ -13,8 +13,8 @@ import {
   IxChatActivityTrace,
   IxChatAiMessage,
   IxChatTraceItem,
-  IxChatTraceItemSection,
   IxPill,
+  IxTypography,
 } from '@siemens/ix-angular/standalone';
 import { addIcons } from '@siemens/ix-icons';
 import {
@@ -31,8 +31,8 @@ import {
     IxChatActivityTrace,
     IxChatAiMessage,
     IxChatTraceItem,
-    IxChatTraceItemSection,
     IxPill,
+    IxTypography,
   ],
 })
 export default class ChatActivityTrace {

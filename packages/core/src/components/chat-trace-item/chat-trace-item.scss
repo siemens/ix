@@ -38,9 +38,8 @@
     align-self: flex-start;
     gap: cv.get-var('chat-trace-item-summary--gap');
     max-width: 100%;
-    min-height: cv.get-var('chat-trace-item-summary--min-height');
     margin: 0;
-    padding: 0;
+    padding: cv.get-var('chat-trace-item-summary--padding-block') 0;
     border: none;
     border-radius: cv.get-var('chat-trace-item-summary--border-radius');
     background: transparent;
@@ -102,12 +101,9 @@
     flex-direction: column;
     gap: cv.get-var('chat-trace-item-detail--gap');
     min-width: 0;
-    padding-block-start: cv.get-var(
-      'chat-trace-item-detail--padding-block-start'
-    );
     padding-inline-start: calc(
       #{cv.get-var('chat-trace-item-marker--size')} + #{cv.get-var(
-          'chat-trace-item-summary--gap'
+          'chat-trace-item-connector--width'
         )}
     );
     padding-inline-end: cv.get-var(
@@ -124,13 +120,15 @@
   transform: rotate(90deg);
 }
 
-// The chevron replaces the marker icon on hover and on keyboard focus.
-// A running item keeps its spinner as progress indicator.
-:host(:not(.state-running)) {
-  .toggle:hover,
-  .toggle:focus-visible {
-    @include show-chevron;
-  }
+// The chevron replaces the marker icon or spinner on hover and on keyboard focus.
+.toggle:hover,
+.toggle:focus-visible {
+  @include show-chevron;
+}
+
+// Space for the connector line below a collapsed Trace item.
+:host(:not(.is-expanded):not(:last-of-type)) {
+  padding-block-end: cv.get-var('chat-trace-item--padding-block-end');
 }
 
 // Decorative line that connects the marker with the marker of the next Trace item.
@@ -145,10 +143,8 @@
   );
   inset-block-end: calc(
     #{cv.get-var('chat-trace-item-connector--spacing')} - #{cv.get-var(
-        'chat-activity-trace-items--gap',
-        0px,
-        $external: true
-      )} - #{cv.get-var('chat-trace-item-marker--offset')}
+        'chat-trace-item-marker--offset'
+      )}
   );
   inset-inline-start: calc(
     (
@@ -166,7 +162,7 @@
   color: cv.get-var('chat-trace-item--color--running');
 }
 
-:host(:not(.state-warning):not(.state-failed)) .toggle:hover {
+:host(:not(.state-warning):not(.state-error)) .toggle:hover {
   color: cv.get-var('chat-trace-item--color--hover');
 }
 
@@ -174,11 +170,11 @@
   color: cv.get-var('chat-trace-item--color--warning');
 }
 
-:host(.state-failed) .summary {
-  color: cv.get-var('chat-trace-item--color--failed');
+:host(.state-error) .summary {
+  color: cv.get-var('chat-trace-item--color--error');
 }
 
 :host(.state-warning) .marker,
-:host(.state-failed) .marker {
+:host(.state-error) .marker {
   color: inherit;
 }

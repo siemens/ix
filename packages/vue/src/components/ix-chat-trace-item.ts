@@ -14,7 +14,7 @@ export const IxChatTraceItem: StencilVueComponent<JSX.IxChatTraceItem> = /*@__PU
   'i18nStateRunning',
   'i18nStateCompleted',
   'i18nStateWarning',
-  'i18nStateFailed',
+  'i18nStateError',
   'expandedChange'
 ], [
   'expandedChange'
