@@ -141,6 +141,135 @@ regressionTest('closes on Escape key down', async ({ mount, page }) => {
   await expect(dialog).not.toBeVisible();
 });
 
+async function showModalWithContent(
+  page: Page,
+  content: string,
+  isNonBlocking: boolean
+) {
+  await page.evaluate(
+    ({ content, isNonBlocking }) => {
+      const elm = document.createElement('ix-modal');
+      elm.innerHTML = `
+        <ix-modal-header>Title</ix-modal-header>
+        <ix-modal-content>${content}</ix-modal-content>
+      `;
+      globalThis.showModal({
+        content: elm,
+        isNonBlocking,
+        animation: false,
+      });
+    },
+    { content, isNonBlocking }
+  );
+  await waitForModalDialogOpen(page);
+}
+
+const dropdownInModal = (navigationMode: string) => `
+  <ix-button id="menu-trigger">Menu</ix-button>
+  <ix-dropdown role="menu" trigger="menu-trigger" navigation-mode="${navigationMode}">
+    <ix-dropdown-item label="One"></ix-dropdown-item>
+    <ix-dropdown-item label="Two"></ix-dropdown-item>
+  </ix-dropdown>
+`;
+
+for (const isNonBlocking of [false, true]) {
+  regressionTest.describe(`Escape (isNonBlocking=${isNonBlocking})`, () => {
+    regressionTest(
+      'closes open dropdown before modal with focus on trigger',
+      async ({ mount, page }) => {
+        await mount(``);
+        await setupModalEnvironment(page);
+        await showModalWithContent(
+          page,
+          dropdownInModal('active-descendant'),
+          isNonBlocking
+        );
+
+        const trigger = page.locator('#menu-trigger');
+        const menu = page.getByRole('menu');
+        await trigger.click();
+        await expect(menu).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(modalPanel(page)).toBeVisible();
+
+        await page.keyboard.press('Escape');
+        await expect(modalPanel(page)).not.toBeVisible();
+      }
+    );
+
+    regressionTest(
+      'closes open dropdown before modal with focus on dropdown item',
+      async ({ mount, page }) => {
+        await mount(``);
+        await setupModalEnvironment(page);
+        await showModalWithContent(
+          page,
+          dropdownInModal('roving-tabindex'),
+          isNonBlocking
+        );
+
+        const trigger = page.locator('#menu-trigger');
+        const menu = page.getByRole('menu');
+        const items = page.locator('ix-dropdown-item');
+
+        await trigger.focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(menu).toBeVisible();
+        await expect(items.nth(0)).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(items.nth(1)).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(modalPanel(page)).toBeVisible();
+        await expect(trigger).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(modalPanel(page)).not.toBeVisible();
+      }
+    );
+
+    regressionTest(
+      'closes open popover before modal with focus inside popover',
+      async ({ mount, page }) => {
+        await mount(``);
+        await setupModalEnvironment(page);
+        await showModalWithContent(
+          page,
+          `
+            <ix-button id="popover-trigger">Info</ix-button>
+            <ix-popover trigger="popover-trigger">
+              <ix-popover-content>
+                <button type="button">Popover action</button>
+              </ix-popover-content>
+            </ix-popover>
+          `,
+          isNonBlocking
+        );
+
+        const trigger = page.locator('#popover-trigger');
+        const popover = page.locator('ix-popover');
+        const action = page.getByRole('button', { name: 'Popover action' });
+
+        await expect(trigger).toHaveAttribute('data-ix-popover-trigger', '');
+        await trigger.click();
+        await expect(popover).toHaveClass(/\bvisible\b/);
+        await expect(action).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(popover).not.toHaveClass(/\bvisible\b/);
+        await expect(modalPanel(page)).toBeVisible();
+        await expect(trigger).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(modalPanel(page)).not.toBeVisible();
+      }
+    );
+  });
+}
+
 regressionTest.describe('closeOnBackdropClick = true', () => {
   regressionTest(
     'should close modal on backdrop click',

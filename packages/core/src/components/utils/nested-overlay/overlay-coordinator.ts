@@ -63,6 +63,7 @@ const composedContains = (host: Node, target: Node): boolean =>
 
 export class OverlayCoordinator {
   private readonly entries = new Map<string, CoordinatedOverlay>();
+  private readonly hostListenerDisposers = new Map<string, () => void>();
   private readonly presentationOrder: string[] = [];
   private isListening = false;
   private readonly onWindowClick = (event: MouseEvent) => {
@@ -73,16 +74,27 @@ export class OverlayCoordinator {
       return;
     }
 
-    this.getTopmost()?.dismiss('escape');
+    const topmost = this.getTopmost();
+    if (!topmost) {
+      return;
+    }
+
+    // Only cancel Escape (e.g. modal `cancel`) when it originates from an open overlay
+    if (this.pathIncludesPresentedEntry(event.composedPath())) {
+      event.preventDefault();
+    }
+    topmost.dismiss('escape');
   };
 
   connect(entry: CoordinatedOverlay) {
     this.entries.set(entry.key, entry);
+    this.addHostListener(entry);
     this.addListeners();
   }
 
   disconnect(key: string) {
     this.dismissed(key);
+    this.removeHostListener(key);
     this.entries.delete(key);
     if (this.entries.size === 0) {
       this.removeListeners();
@@ -90,9 +102,23 @@ export class OverlayCoordinator {
   }
 
   dispose() {
+    this.hostListenerDisposers.forEach((dispose) => dispose());
+    this.hostListenerDisposers.clear();
     this.entries.clear();
     this.presentationOrder.length = 0;
     this.removeListeners();
+  }
+
+  /**
+   * Claim an Escape keydown that originates from an overlay or its trigger, so
+   * containing elements (e.g. a non-blocking modal) skip it. Dismissal happens
+   * in the window listener, after document listeners (e.g. keyboard mode
+   * detection) have seen the event.
+   */
+  handleEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape' && this.getTopmost()) {
+      event.preventDefault();
+    }
   }
 
   presented(key: string) {
@@ -337,6 +363,33 @@ export class OverlayCoordinator {
       this.pathIncludesNode(path, entry.hostElement) ||
       (trigger !== undefined && this.pathIncludesNode(path, trigger))
     );
+  }
+
+  private pathIncludesPresentedEntry(path: EventTarget[]) {
+    return this.getPresentedEntries().some(
+      (entry) => entry.isPresent() && this.pathIncludesEntry(path, entry)
+    );
+  }
+
+  private addHostListener(entry: CoordinatedOverlay) {
+    this.removeHostListener(entry.key);
+
+    const { hostElement } = entry;
+    const onKeydown = (event: KeyboardEvent) => {
+      if (entry.isPresent()) {
+        this.handleEscape(event);
+      }
+    };
+
+    hostElement.addEventListener('keydown', onKeydown);
+    this.hostListenerDisposers.set(entry.key, () =>
+      hostElement.removeEventListener('keydown', onKeydown)
+    );
+  }
+
+  private removeHostListener(key: string) {
+    this.hostListenerDisposers.get(key)?.();
+    this.hostListenerDisposers.delete(key);
   }
 
   private pathIncludesHierarchy(rootKey: string, path: EventTarget[]) {
