@@ -21,6 +21,31 @@ regressionTest('renders', async ({ mount, page }) => {
 });
 
 regressionTest(
+  'should not propagate click or emit pressedChange when disabled',
+  async ({ mount, page }) => {
+    await mount(
+      `<div id="parent"><ix-icon-toggle-button icon="rocket" disabled></ix-icon-toggle-button></div>`,
+      { icons: { iconRocket } }
+    );
+    const button = page.locator('ix-icon-toggle-button');
+    await expect(button).toHaveAttribute('hydrated');
+
+    const counter = await page.locator('#parent').evaluateHandle((parent) => {
+      const count = { clicks: 0, pressedChange: 0 };
+      parent.addEventListener('click', () => count.clicks++);
+      parent.addEventListener('pressedChange', () => count.pressedChange++);
+      return count;
+    });
+
+    await button.click({ force: true });
+
+    const result = await counter.evaluate((count) => count);
+    expect(result.clicks).toBe(0);
+    expect(result.pressedChange).toBe(0);
+  }
+);
+
+regressionTest(
   'defaults to a 32px host and 20px glyph',
   async ({ mount, page }) => {
     await mount(

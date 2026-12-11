@@ -229,6 +229,29 @@ regressionTest.describe('Close behavior', () => {
     await expect(dropdownLevel1).toBeVisible();
   });
 
+  regressionTest(
+    'closes when clicking a disabled button outside',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-button id="level-1">Trigger</ix-button>
+        <ix-dropdown id="dropdown-level-1" trigger="level-1">
+          <ix-dropdown-item>Item 1</ix-dropdown-item>
+        </ix-dropdown>
+        <ix-button id="disabled-button" disabled style="margin-top: 200px">
+          Disabled
+        </ix-button>
+      `);
+
+      setupTest(page);
+
+      await triggerButton.click();
+      await expect(dropdownLevel1).toBeVisible();
+
+      await page.locator('#disabled-button').click({ force: true });
+      await expect(dropdownLevel1).not.toBeVisible();
+    }
+  );
+
   regressionTest(' = true', async ({ mount, page }) => {
     await mountDropdown(mount, {
       closeBehavior: true,

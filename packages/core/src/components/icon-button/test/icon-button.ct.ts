@@ -32,6 +32,32 @@ regressionTest('renders', async ({ mount, page }) => {
   await expect(button.locator('ix-icon')).toBeVisible();
 });
 
+for (const state of ['disabled', 'loading']) {
+  regressionTest(
+    `should not propagate click to parent when ${state}`,
+    async ({ mount, page }) => {
+      await mount(
+        `<div id="parent"><ix-icon-button icon="rocket" ${state}></ix-icon-button></div>`,
+        { icons: { iconRocket } }
+      );
+      const button = page.locator('ix-icon-button');
+      await expect(button).toHaveAttribute('hydrated');
+
+      const parentCounter = await page
+        .locator('#parent')
+        .evaluateHandle((parent) => {
+          const count = { clicks: 0 };
+          parent.addEventListener('click', () => count.clicks++);
+          return count;
+        });
+
+      await button.click({ force: true });
+
+      expect(await parentCounter.evaluate((count) => count.clicks)).toBe(0);
+    }
+  );
+}
+
 regressionTest(
   'defaults to a 32px host and 20px glyph',
   async ({ mount, page }) => {

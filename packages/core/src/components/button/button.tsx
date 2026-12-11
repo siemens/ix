@@ -17,7 +17,11 @@ import {
   Watch,
   Mixin,
 } from '@stencil/core';
-import { BaseButton, BaseButtonProps } from './base-button';
+import {
+  BaseButton,
+  BaseButtonProps,
+  preventDisabledClick,
+} from './base-button';
 import {
   BaseButtonStyle,
   BaseButtonVariant,
@@ -131,10 +135,7 @@ export class Button
 
   @Listen('click', { capture: true })
   handleClick(event: Event) {
-    if (this.disabled || this.loading) {
-      event.stopPropagation();
-      event.preventDefault();
-    }
+    preventDisabledClick(event, this.disabled || this.loading);
   }
 
   override componentDidLoad() {

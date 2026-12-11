@@ -14,11 +14,16 @@ import {
   EventEmitter,
   h,
   Host,
+  Listen,
   Mixin,
   Prop,
   State,
 } from '@stencil/core';
-import { BaseButton, BaseButtonProps } from '../button/base-button';
+import {
+  BaseButton,
+  BaseButtonProps,
+  preventDisabledClick,
+} from '../button/base-button';
 import { BaseButtonVariant } from '../button/base-button.types';
 import { ButtonVariant } from '../button/button';
 import { a11yBoolean, getFallbackLabelFromIconName } from '../utils/a11y';
@@ -86,6 +91,11 @@ export class ToggleButton
    * Pressed change event
    */
   @Event() pressedChange!: EventEmitter<boolean>;
+
+  @Listen('click', { capture: true })
+  handleClick(event: Event) {
+    preventDisabledClick(event, this.disabled || this.loading);
+  }
 
   private dispatchPressedChange() {
     this.pressedChange.emit(!this.pressed);

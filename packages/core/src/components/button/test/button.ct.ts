@@ -18,8 +18,14 @@ declare global {
 }
 
 regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
-  await mount(`<ix-button>Content</ix-button>`);
-  expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+  await mount(`
+    <ix-button>Default</ix-button>
+    <ix-button disabled>Disabled</ix-button>
+    <ix-button loading>Loading</ix-button>
+  `);
+
+  const { violations } = await makeAxeBuilder().analyze();
+  expect(violations).toEqual([]);
 });
 
 regressionTest('renders', async ({ mount, page }) => {
@@ -265,7 +271,59 @@ regressionTest(
     const button = page.locator('ix-button');
 
     await expect(button).toHaveAttribute('hydrated');
-    await expect(button).toHaveCSS('pointer-events', 'none');
+    await expect(button.locator('button')).toHaveCSS('pointer-events', 'none');
+  }
+);
+
+regressionTest(
+  'should not propagate click to parent or host listeners when disabled',
+  async ({ mount, page }) => {
+    await mount(
+      `<div id="parent"><ix-button disabled>Content</ix-button></div>`
+    );
+    const button = page.locator('ix-button');
+    await expect(button).toHaveAttribute('hydrated');
+
+    const parentCounter = await page
+      .locator('#parent')
+      .evaluateHandle((parent) => {
+        const count = { clicks: 0 };
+        parent.addEventListener('click', () => count.clicks++);
+        return count;
+      });
+    const hostCounter = await button.evaluateHandle((host) => {
+      const count = { clicks: 0 };
+      host.addEventListener('click', () => count.clicks++);
+      return count;
+    });
+
+    await button.click({ force: true });
+
+    expect(await parentCounter.evaluate((count) => count.clicks)).toBe(0);
+    expect(await hostCounter.evaluate((count) => count.clicks)).toBe(0);
+  }
+);
+
+regressionTest(
+  'should not propagate click to parent when loading',
+  async ({ mount, page }) => {
+    await mount(
+      `<div id="parent"><ix-button loading>Content</ix-button></div>`
+    );
+    const button = page.locator('ix-button');
+    await expect(button).toHaveAttribute('hydrated');
+
+    const parentCounter = await page
+      .locator('#parent')
+      .evaluateHandle((parent) => {
+        const count = { clicks: 0 };
+        parent.addEventListener('click', () => count.clicks++);
+        return count;
+      });
+
+    await button.click({ force: true });
+
+    expect(await parentCounter.evaluate((count) => count.clicks)).toBe(0);
   }
 );
 

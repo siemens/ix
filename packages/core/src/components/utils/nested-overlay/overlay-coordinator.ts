@@ -400,7 +400,8 @@ export class OverlayCoordinator {
     }
     this.isListening = true;
 
-    window.addEventListener('click', this.onWindowClick);
+    // Capture phase so clicks with stopped propagation (e.g. disabled buttons) still dismiss overlays
+    window.addEventListener('click', this.onWindowClick, true);
     window.addEventListener('keydown', this.onWindowKeydown);
   }
 
@@ -410,7 +411,7 @@ export class OverlayCoordinator {
     }
     this.isListening = false;
 
-    window.removeEventListener('click', this.onWindowClick);
+    window.removeEventListener('click', this.onWindowClick, true);
     window.removeEventListener('keydown', this.onWindowKeydown);
   }
 }

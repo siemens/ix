@@ -71,9 +71,17 @@ describe('OverlayCoordinator', () => {
     coordinator.connect(entry);
     coordinator.disconnect(entry.key);
 
-    expect(addListener).toHaveBeenCalledWith('click', expect.any(Function));
+    expect(addListener).toHaveBeenCalledWith(
+      'click',
+      expect.any(Function),
+      true
+    );
     expect(addListener).toHaveBeenCalledWith('keydown', expect.any(Function));
-    expect(removeListener).toHaveBeenCalledWith('click', expect.any(Function));
+    expect(removeListener).toHaveBeenCalledWith(
+      'click',
+      expect.any(Function),
+      true
+    );
     expect(removeListener).toHaveBeenCalledWith(
       'keydown',
       expect.any(Function)
