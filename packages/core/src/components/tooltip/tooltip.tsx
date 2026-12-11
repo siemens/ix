@@ -225,10 +225,13 @@ export class Tooltip {
   }
 
   private setAnchorElement(anchorElement?: Element) {
-    // Keep the link of a newly focused anchor whose show is still pending
+    // A still-focused anchor keeps its link while another anchor is shown.
+    // On hide, only a newly focused anchor whose show is pending is kept.
     const pendingFocus =
       this.focusedAnchor !== this.visibleFor ? this.focusedAnchor : undefined;
-    this.unlinkAllAnchorDescriptions(anchorElement ?? pendingFocus);
+    this.unlinkAllAnchorDescriptions(
+      anchorElement ? [anchorElement, this.focusedAnchor] : [pendingFocus]
+    );
     if (!anchorElement) {
       this.visibleFor = undefined;
       this.visible = false;
@@ -309,9 +312,9 @@ export class Tooltip {
     return anchor;
   }
 
-  private unlinkAllAnchorDescriptions(except?: Element) {
+  private unlinkAllAnchorDescriptions(keep: (Element | undefined)[] = []) {
     for (const anchor of [...this.describedAnchors.keys()]) {
-      if (anchor !== except) {
+      if (!keep.includes(anchor)) {
         this.unlinkAnchorDescription(anchor);
       }
     }
@@ -368,7 +371,9 @@ export class Tooltip {
         return (
           !!label &&
           (
-            (label.getAttribute('aria-label') ?? '') + label.textContent
+            (label.getAttribute('aria-label') ?? '') +
+            (label.getAttribute('alt') ?? '') +
+            label.textContent
           ).trim() !== ''
         );
       });

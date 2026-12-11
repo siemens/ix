@@ -204,6 +204,7 @@ regressionTest.describe('a11y', () => {
         <button class="test">button</button>
         <span id="label">Name</span>
         <span id="empty"></span>
+        <img id="image" alt="Image name" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />
       `);
       const tooltip = page.locator('ix-tooltip');
       await expect(tooltip).toHaveAttribute('hydrated');
@@ -223,6 +224,11 @@ regressionTest.describe('a11y', () => {
       await expect(tooltip).not.toHaveAttribute('role');
 
       await tooltip.evaluate((el) =>
+        el.setAttribute('aria-labelledby', 'image')
+      );
+      await expect(tooltip).toHaveAttribute('role', 'tooltip');
+
+      await tooltip.evaluate((el) =>
         el.setAttribute('aria-labelledby', 'label')
       );
       await expect(tooltip).toHaveAttribute('role', 'tooltip');
@@ -238,16 +244,49 @@ regressionTest.describe('a11y', () => {
         <button class="test second">B</button>
       `);
       const tooltip = page.locator('ix-tooltip');
-      await expect(tooltip).toHaveAttribute('hydrated');
       const first = page.locator('button.first');
       const second = page.locator('button.second');
+      await expect(tooltip).toHaveAttribute('hydrated');
 
       await first.focus();
       await expect(tooltip).toHaveClass(/visible/, { timeout: 3000 });
 
+      await page.clock.install({ time: CLOCK_START });
+      await page.clock.pauseAt(CLOCK_PAUSE);
+
       await second.focus();
-      await page.waitForTimeout(300);
+      await page.clock.runFor(1);
+      await page.clock.runFor(100);
+      await page.clock.resume();
+      await expect(tooltip).not.toHaveClass(/visible/);
       await expect(second).toHaveAttribute('aria-describedby', /.+/);
+      await expect(first).not.toHaveAttribute('aria-describedby');
+    }
+  );
+
+  regressionTest(
+    'keeps the description of a focused anchor while another anchor is hovered',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".test">tooltip</ix-tooltip>
+        <button class="test first">A</button>
+        <button class="test second">B</button>
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      const first = page.locator('button.first');
+      const second = page.locator('button.second');
+      await expect(tooltip).toHaveAttribute('hydrated');
+
+      await first.focus();
+      await expect(tooltip).toHaveClass(/visible/);
+
+      await second.hover();
+      await expect(second).toHaveAttribute('aria-describedby', /.+/);
+      await expect(first).toHaveAttribute('aria-describedby', /.+/);
+
+      await page.mouse.move(0, 0);
+      await expect(second).not.toHaveAttribute('aria-describedby');
+      await expect(first).toHaveAttribute('aria-describedby', /.+/);
     }
   );
 
