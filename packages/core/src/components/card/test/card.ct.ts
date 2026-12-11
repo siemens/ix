@@ -149,6 +149,30 @@ regressionTest(
   }
 );
 
+for (const text of ['Card title', 'Card description']) {
+  regressionTest(
+    `stretched link is not blocked by "${text}"`,
+    async ({ mount, page }) => {
+      await mount(`
+      <style>
+        .stretched::after { content: ''; position: absolute; inset: 0; }
+      </style>
+      <ix-card>
+        <ix-card-content>
+          <a href="#opened" class="stretched">Open details</a>
+          <ix-card-title>Card title</ix-card-title>
+          <ix-typography format="body">Card description</ix-typography>
+        </ix-card-content>
+      </ix-card>
+    `);
+
+      // force: the overlay is meant to intercept the click on the text
+      await page.getByText(text).click({ force: true });
+      await expect(page).toHaveURL(/#opened$/);
+    }
+  );
+}
+
 regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   await mount(`<ix-card variant="base"><span>Content</span></ix-card>`);
   const accessibilityScanResults = await makeAxeBuilder().analyze();
