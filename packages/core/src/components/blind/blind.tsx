@@ -15,19 +15,40 @@ import {
   Fragment,
   h,
   Host,
+  Mixin,
   Prop,
   Watch,
 } from '@stencil/core';
 import { animate, Easing } from '../utils/animate';
-import { a11yBoolean } from '../utils/a11y';
+import {
+  a11yAttributes,
+  a11yBoolean,
+  type A11yAttributeName,
+} from '../utils/a11y';
+import { DefaultMixins } from '../utils/internal/component';
+import {
+  InheritAriaAttributesMixin,
+  InheritAriaAttributesMixinContract,
+} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
 import { iconChevronDownSmall } from '@siemens/ix-icons/icons';
 import type { StatusVariant } from '../utils/status.types';
 import Animation from '../utils/animation';
 
 let sequentialInstanceId = 0;
 
+const ignoredAriaAttributes = a11yAttributes.filter(
+  (attribute) => attribute !== 'aria-label'
+);
+
 /**
  * Collapsible container that expands and collapses to show or hide its content.
+ *
+ * The header button needs an accessible name. Set `label`, provide
+ * `custom-header` content, or set `aria-label` on `ix-blind`.
+ * An `aria-label` set on `ix-blind` is forwarded to the header button
+ * and the content region, and takes precedence over `label`.
+ * Only `aria-label` is forwarded. Other ARIA attributes, including
+ * `aria-labelledby`, stay on `ix-blind` and do not name the header button.
  *
  * @documentation https://ix.siemens.io/docs/components/blind/guide.md
  * @figma-main-component-id 162346:48011
@@ -41,14 +62,19 @@ let sequentialInstanceId = 0;
   styleUrl: 'blind.scss',
   shadow: true,
 })
-export class Blind {
+export class Blind
+  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
+  implements InheritAriaAttributesMixinContract
+{
   /**
    * Collapsed state
    */
   @Prop({ mutable: true, reflect: true }) collapsed = false;
 
   /**
-   * Label of blind
+   * Label of blind.
+   * Also used as the accessible name of the header button. Without a `label`,
+   * provide `custom-header` content or set `aria-label` on `ix-blind`.
    */
   @Prop() label?: string;
 
@@ -85,12 +111,14 @@ export class Blind {
    */
   @Event() collapsedChange!: EventEmitter<boolean>;
 
-  @Element() hostElement!: HTMLIxBlindElement;
+  @Element() override hostElement!: HTMLIxBlindElement;
 
   private chevronRef?: HTMLElement;
   private blindId = ++sequentialInstanceId;
 
-  constructor() {}
+  override getIgnoredAriaAttributes(): A11yAttributeName[] {
+    return ignoredAriaAttributes;
+  }
 
   private get isOutline() {
     return this.outline !== false;
@@ -101,7 +129,7 @@ export class Blind {
     this.collapsedChange.emit(this.collapsed);
   }
 
-  componentDidLoad() {
+  override componentDidLoad() {
     this.animateCollapse(this.collapsed);
   }
 
@@ -149,7 +177,19 @@ export class Blind {
     animate(content, [{ opacity: contentOpacity }], options);
   }
 
-  render() {
+  override render() {
+    const titleId = `ix-blind-header-title-${this.blindId}`;
+    const headerId = `ix-blind-header-${this.blindId}`;
+    const ariaLabel =
+      this.inheritAriaAttributes['aria-label']?.trim() || undefined;
+    const hasLabel = !!this.label?.trim();
+    const headerName = ariaLabel
+      ? { 'aria-label': ariaLabel }
+      : { 'aria-labelledby': hasLabel ? titleId : undefined };
+    const contentName = ariaLabel
+      ? { 'aria-label': ariaLabel }
+      : { 'aria-labelledby': hasLabel ? titleId : headerId };
+
     return (
       <Host
         class={{
@@ -165,7 +205,8 @@ export class Blind {
                 closed: this.collapsed,
               }}
               type="button"
-              aria-labelledby={`ix-blind-header-title-${this.blindId}`}
+              id={headerId}
+              {...headerName}
               aria-controls={`ix-blind-content-section-${this.blindId}`}
               aria-expanded={a11yBoolean(!this.collapsed)}
               onClick={() => this.onHeaderClick()}
@@ -180,10 +221,7 @@ export class Blind {
                 aria-hidden="true"
                 ref={(ref: HTMLElement | undefined) => (this.chevronRef = ref)}
               ></ix-icon>
-              <div
-                class="blind-header-title"
-                id={`ix-blind-header-title-${this.blindId}`}
-              >
+              <div class="blind-header-title" id={titleId}>
                 {this.label !== undefined ? (
                   <Fragment>
                     {this.icon && (
@@ -225,7 +263,7 @@ export class Blind {
           </div>
           <section
             id={`ix-blind-content-section-${this.blindId}`}
-            aria-labelledby={`ix-blind-header-title-${this.blindId}`}
+            {...contentName}
           >
             <div
               class={{
