@@ -146,8 +146,9 @@ export class Modal {
       return;
     }
 
-    const headerText =
-      this.hostElement.querySelector('ix-modal-header')?.textContent?.trim();
+    const headerText = this.hostElement
+      .querySelector('ix-modal-header')
+      ?.textContent?.trim();
 
     if (headerText) {
       dialog.setAttribute('aria-label', headerText);
