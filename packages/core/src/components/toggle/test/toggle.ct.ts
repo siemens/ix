@@ -38,6 +38,38 @@ regressionTest('renders', async ({ mount, page }) => {
   await expect(toggle).toBeVisible();
 });
 
+regressionTest(
+  'preserves host switch semantics after dynamic ARIA updates',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`<ix-toggle aria-label="Initial"></ix-toggle>`);
+    const host = page.locator('ix-toggle');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(host).toHaveRole('switch');
+
+    for (const label of ['Updated', 'Updated again']) {
+      await host.evaluate(
+        (element, label) => element.setAttribute('aria-label', label),
+        label
+      );
+      const control = page.getByRole('switch', { name: label });
+      await expect(control).toBeVisible();
+      await control.click();
+      await expect(control).toHaveAccessibleName(label);
+      expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+    }
+
+    await host.evaluate((element) =>
+      element.setAttribute('aria-description', 'Details')
+    );
+    await expect(host).toHaveAccessibleDescription('Details');
+    await host.evaluate((element) =>
+      element.removeAttribute('aria-description')
+    );
+    await expect(host).not.toHaveAttribute('aria-description');
+    await expect(host).toHaveRole('switch');
+  }
+);
+
 regressionTest('should toggle', async ({ mount, page }) => {
   await mount(`<ix-toggle></ix-toggle>`);
   const toggle = page.locator('ix-toggle');
@@ -64,6 +96,123 @@ regressionTest(
     await toggle.click();
 
     await expect(toggle).toHaveJSProperty('checked', false);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await expect(toggle.locator('.switch')).not.toHaveClass(/checked/);
+  }
+);
+
+regressionTest(
+  'cancelled checkedChange reverts a checked value set in the handler',
+  async ({ mount, page }) => {
+    await mount(`<ix-toggle aria-label="Case B"></ix-toggle>`);
+    const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
+
+    await toggle.evaluate((element) => {
+      element.addEventListener('checkedChange', (event) => {
+        (event.target as HTMLIxToggleElement).checked = true;
+        event.preventDefault();
+      });
+    });
+
+    await toggle.click();
+
+    await expect(toggle).toHaveJSProperty('checked', false);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await expect(toggle.locator('.switch')).not.toHaveClass(/checked/);
+  }
+);
+
+regressionTest(
+  'keeps a checked value set in the handler when the event is not cancelled',
+  async ({ mount, page }) => {
+    await mount(`<ix-toggle aria-label="Case B"></ix-toggle>`);
+    const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
+
+    await toggle.evaluate((element) => {
+      element.addEventListener('checkedChange', (event) => {
+        (event.target as HTMLIxToggleElement).checked = false;
+      });
+    });
+
+    await toggle.click();
+
+    await expect(toggle).toHaveJSProperty('checked', false);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  }
+);
+
+regressionTest(
+  'cancelled checkedChange restores the indeterminate state',
+  async ({ mount, page }) => {
+    await mount(
+      `<ix-toggle indeterminate aria-label="Mixed switch"></ix-toggle>`
+    );
+    const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
+
+    await toggle.evaluate((element) => {
+      element.addEventListener('checkedChange', (event) => {
+        event.preventDefault();
+      });
+    });
+
+    await toggle.click();
+
+    await expect(toggle).toHaveJSProperty('checked', false);
+    await expect(toggle).toHaveJSProperty('indeterminate', true);
+    await expect(toggle).toHaveAttribute('aria-checked', 'mixed');
+    await expect(toggle.locator('.switch')).toHaveClass(/indeterminate/);
+  }
+);
+
+regressionTest(
+  'cancelled checkedChange keeps the previous form value',
+  async ({ mount, page }) => {
+    await mount(
+      `<form><ix-toggle name="my-field-name" aria-label="Form"></ix-toggle></form>`
+    );
+    const form = page.locator('form');
+    const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
+    await preventFormSubmission(form);
+
+    await toggle.evaluate((element) => {
+      element.addEventListener('checkedChange', (event) => {
+        (event.target as HTMLIxToggleElement).checked = true;
+        event.preventDefault();
+      });
+    });
+
+    await toggle.click();
+
+    await expect(toggle).toHaveJSProperty('checked', false);
+    await expectFormValue(form, 'my-field-name', null);
+  }
+);
+
+regressionTest(
+  'a checked value set after a cancelled checkedChange is kept',
+  async ({ mount, page }) => {
+    await mount(`<ix-toggle aria-label="Case C"></ix-toggle>`);
+    const toggle = page.locator('ix-toggle');
+    await expect(toggle).toHaveAttribute('hydrated');
+
+    await toggle.evaluate((element) => {
+      element.addEventListener('checkedChange', (event) => {
+        event.preventDefault();
+        const target = event.target as HTMLIxToggleElement;
+        setTimeout(() => {
+          target.checked = true;
+        });
+      });
+    });
+
+    await toggle.click();
+
+    await expect(toggle).toHaveJSProperty('checked', true);
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
   }
 );
 
