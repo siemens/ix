@@ -14484,7 +14484,7 @@ declare namespace LocalJSX {
          */
         "name"?: string;
         /**
-          * An event will be dispatched each time the slide-toggle changes its value.
+          * Emitted when the toggle changes its checked state. Call `preventDefault()` to revert `checked` and `indeterminate` to their previous values, including changes made inside the handler. To apply a different value instead, set `checked` after the event has been dispatched.
          */
         "onCheckedChange"?: (event: IxToggleCustomEvent<boolean>) => void;
         /**

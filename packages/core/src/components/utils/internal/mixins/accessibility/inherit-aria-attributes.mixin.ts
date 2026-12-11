@@ -18,6 +18,7 @@ import {
 import {
   flushAriaAttributeMutations,
   observeAriaAttributes,
+  patchAriaAttributeRemoval,
   runWithoutAriaAttributeObservation,
   unobserveAriaAttributes,
 } from './aria-attribute-observer';
@@ -25,6 +26,7 @@ import {
 export interface InheritAriaAttributesMixinContract {
   inheritAriaAttributes: A11yAttributes;
   getIgnoredAriaAttributes?(): A11yAttributeName[];
+  shouldRemoveAriaAttributesFromHost(): boolean;
   readAriaAttributesFromHost(): A11yAttributes;
 }
 
@@ -62,25 +64,40 @@ export const InheritAriaAttributesMixin = <
       const ignoredAttributes = this.getIgnoredAriaAttributes();
       let updatedAttributes = this.inheritAriaAttributes;
 
-      changedAttributes.forEach((attributeName) => {
-        if (ignoredAttributes.includes(attributeName)) {
-          return;
-        }
+      runWithoutAriaAttributeObservation(hostElement, () => {
+        this.#readingAriaAttributes = true;
 
-        const newValue = hostElement.getAttribute(attributeName);
-        const currentValue = updatedAttributes[attributeName] ?? null;
-        if (newValue === currentValue) {
-          return;
-        }
+        try {
+          changedAttributes.forEach((attributeName) => {
+            if (ignoredAttributes.includes(attributeName)) {
+              return;
+            }
 
-        if (updatedAttributes === this.inheritAriaAttributes) {
-          updatedAttributes = { ...updatedAttributes };
-        }
+            const newValue = hostElement.getAttribute(attributeName);
+            if (
+              newValue !== null &&
+              this.shouldRemoveAriaAttributesFromHost()
+            ) {
+              hostElement.removeAttribute(attributeName);
+            }
 
-        if (newValue === null) {
-          delete updatedAttributes[attributeName];
-        } else {
-          updatedAttributes[attributeName] = newValue;
+            const currentValue = updatedAttributes[attributeName] ?? null;
+            if (newValue === currentValue) {
+              return;
+            }
+
+            if (updatedAttributes === this.inheritAriaAttributes) {
+              updatedAttributes = { ...updatedAttributes };
+            }
+
+            if (newValue === null) {
+              delete updatedAttributes[attributeName];
+            } else {
+              updatedAttributes[attributeName] = newValue;
+            }
+          });
+        } finally {
+          this.#readingAriaAttributes = false;
         }
       });
 
@@ -93,6 +110,10 @@ export const InheritAriaAttributesMixin = <
       return [];
     }
 
+    shouldRemoveAriaAttributesFromHost(): boolean {
+      return true;
+    }
+
     readAriaAttributesFromHost(): A11yAttributes {
       const hostElement = this.#getHostElement();
       return runWithoutAriaAttributeObservation(hostElement, () => {
@@ -101,7 +122,8 @@ export const InheritAriaAttributesMixin = <
         try {
           return a11yHostAttributes(
             hostElement,
-            this.getIgnoredAriaAttributes()
+            this.getIgnoredAriaAttributes(),
+            this.shouldRemoveAriaAttributesFromHost()
           );
         } finally {
           this.#readingAriaAttributes = false;
@@ -141,34 +163,22 @@ export const InheritAriaAttributesMixin = <
         return;
       }
 
-      const hostElement = this.#getHostElement();
-      const removeAttribute = hostElement.removeAttribute.bind(hostElement);
-
-      // ARIA attributes are moved from the host to the internal element during
-      // initialization. When Angular later calls removeAttribute(), the host
-      // attribute is already absent, so no MutationObserver record is created.
-      // Intercept the call to also clear the forwarded internal attribute.
-      hostElement.removeAttribute = (attributeName) => {
-        removeAttribute(attributeName);
-
-        if (a11yAttributes.includes(attributeName as A11yAttributeName)) {
-          if (this.#readingAriaAttributes) {
-            return;
-          }
-
-          if (!this.#ariaObservationActive) {
-            this.#ariaAttributesChangedWhileDisconnected.add(
-              attributeName as A11yAttributeName
-            );
-          }
-
-          this.#updateInheritedAriaAttribute(
-            null,
-            attributeName as A11yAttributeName
-          );
-        }
-      };
+      patchAriaAttributeRemoval(this.#getHostElement(), (attributeName) =>
+        this.#handleAriaAttributeRemoval(attributeName)
+      );
       this.#ariaAttributeRemovalPatched = true;
+    }
+
+    #handleAriaAttributeRemoval(attributeName: A11yAttributeName) {
+      if (this.#readingAriaAttributes) {
+        return;
+      }
+
+      if (!this.#ariaObservationActive) {
+        this.#ariaAttributesChangedWhileDisconnected.add(attributeName);
+      }
+
+      this.#updateInheritedAriaAttribute(null, attributeName);
     }
 
     #observeAriaAttributes() {
@@ -192,6 +202,9 @@ export const InheritAriaAttributesMixin = <
 
       if (this.#ariaObserverInitialized) {
         const hostElement = this.#getHostElement();
+        // Drain detached-host records before registering so reconciliation can
+        // read the final attributes before a mutation handler removes them.
+        flushAriaAttributeMutations();
         this.#observeAriaAttributes();
 
         if (this.#ariaAttributesBeforeDisconnect) {

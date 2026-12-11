@@ -3501,7 +3501,9 @@ import type { IxToggleCustomEvent } from '@siemens/ix/components';
 
 export declare interface IxToggle extends Components.IxToggle {
   /**
-   * An event will be dispatched each time the slide-toggle changes its value.
+   * Emitted when the toggle changes its checked state.
+Call `preventDefault()` to revert `checked` and `indeterminate` to their previous values, including changes made inside the handler.
+To apply a different value instead, set `checked` after the event has been dispatched.
    */
   checkedChange: EventEmitter<IxToggleCustomEvent<boolean>>;
   /**

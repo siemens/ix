@@ -102,7 +102,9 @@ export class Toggle
   @Prop({ reflect: true }) required = false;
 
   /**
-   * An event will be dispatched each time the slide-toggle changes its value.
+   * Emitted when the toggle changes its checked state.
+   * Call `preventDefault()` to revert `checked` and `indeterminate` to their previous values, including changes made inside the handler.
+   * To apply a different value instead, set `checked` after the event has been dispatched.
    */
   @Event() checkedChange!: EventEmitter<boolean>;
 
@@ -115,6 +117,11 @@ export class Toggle
   @Event() ixBlur!: EventEmitter<void>;
 
   private touched = false;
+
+  override shouldRemoveAriaAttributesFromHost(): boolean {
+    // The host is the switch control, not a wrapper around an inner control.
+    return false;
+  }
 
   onCheckedChange(newChecked: boolean) {
     if (this.disabled) {
