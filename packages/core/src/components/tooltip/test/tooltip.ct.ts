@@ -203,6 +203,7 @@ regressionTest.describe('a11y', () => {
         <ix-tooltip for=".test" aria-label="Label">tooltip</ix-tooltip>
         <button class="test">button</button>
         <span id="label">Name</span>
+        <span id="empty"></span>
       `);
       const tooltip = page.locator('ix-tooltip');
       await expect(tooltip).toHaveAttribute('hydrated');
@@ -217,9 +218,36 @@ regressionTest.describe('a11y', () => {
       await expect(tooltip).not.toHaveAttribute('role');
 
       await tooltip.evaluate((el) =>
+        el.setAttribute('aria-labelledby', 'empty')
+      );
+      await expect(tooltip).not.toHaveAttribute('role');
+
+      await tooltip.evaluate((el) =>
         el.setAttribute('aria-labelledby', 'label')
       );
       await expect(tooltip).toHaveAttribute('role', 'tooltip');
+    }
+  );
+
+  regressionTest(
+    'keeps the description of the newly focused anchor during a pending hide',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".test" show-delay="1000" hide-delay="50">tooltip</ix-tooltip>
+        <button class="test first">A</button>
+        <button class="test second">B</button>
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      await expect(tooltip).toHaveAttribute('hydrated');
+      const first = page.locator('button.first');
+      const second = page.locator('button.second');
+
+      await first.focus();
+      await expect(tooltip).toHaveClass(/visible/, { timeout: 3000 });
+
+      await second.focus();
+      await page.waitForTimeout(300);
+      await expect(second).toHaveAttribute('aria-describedby', /.+/);
     }
   );
 

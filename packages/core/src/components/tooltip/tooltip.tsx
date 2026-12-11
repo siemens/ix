@@ -125,6 +125,7 @@ export class Tooltip {
   private hideTooltipTimeout?: NodeJS.Timeout;
   private showTooltipTimeout?: NodeJS.Timeout;
   private visibleFor?: Element;
+  private focusedAnchor?: Element;
   private readonly describedAnchors = new Map<
     Element,
     { target: Element; id: string }
@@ -224,7 +225,10 @@ export class Tooltip {
   }
 
   private setAnchorElement(anchorElement?: Element) {
-    this.unlinkAllAnchorDescriptions(anchorElement);
+    // Keep the link of a newly focused anchor whose show is still pending
+    const pendingFocus =
+      this.focusedAnchor !== this.visibleFor ? this.focusedAnchor : undefined;
+    this.unlinkAllAnchorDescriptions(anchorElement ?? pendingFocus);
     if (!anchorElement) {
       this.visibleFor = undefined;
       this.visible = false;
@@ -300,7 +304,7 @@ export class Tooltip {
 
   private getDescribeTarget(anchor: Element): Element {
     if (ARIA_FORWARDING_ANCHORS.includes(anchor.localName)) {
-      return anchor.shadowRoot?.querySelector('button') ?? anchor;
+      return anchor.shadowRoot?.querySelector('button, a') ?? anchor;
     }
     return anchor;
   }
@@ -359,7 +363,15 @@ export class Tooltip {
       .filter(Boolean);
     this.hasOwnAccessibleName =
       (host.getAttribute('aria-label') ?? '').trim() !== '' ||
-      labelledBy.some((id) => !!root.getElementById?.(id));
+      labelledBy.some((id) => {
+        const label = root.getElementById?.(id);
+        return (
+          !!label &&
+          (
+            (label.getAttribute('aria-label') ?? '') + label.textContent
+          ).trim() !== ''
+        );
+      });
   }
 
   private observeOwnAccessibleName() {
@@ -592,6 +604,7 @@ export class Tooltip {
             callback: () => {
               // Screen readers read the description when focus lands, so
               // link it immediately instead of waiting for the show delay
+              this.focusedAnchor = element;
               this.linkAnchorDescription(element);
               this.showTooltip(element);
             },
@@ -600,6 +613,9 @@ export class Tooltip {
             element: element,
             eventType: 'focusout',
             callback: () => {
+              if (this.focusedAnchor === element) {
+                this.focusedAnchor = undefined;
+              }
               if (this.visibleFor !== element) {
                 this.unlinkAnchorDescription(element);
               }
