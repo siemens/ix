@@ -109,6 +109,53 @@ export class Modal {
     return dialog;
   }
 
+  private syncDialogAccessibleName() {
+    const dialog = this.getDialogElement();
+    const labelledBy =
+      this.hostElement.getAttribute('aria-labelledby') ??
+      this.ariaAttributes['aria-labelledby'];
+    const label =
+      this.hostElement.getAttribute('aria-label') ??
+      this.ariaAttributes['aria-label'];
+
+    if (labelledBy) {
+      const labelText = labelledBy
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((id) => {
+          const element = document.getElementById(id);
+          return (
+            element?.getAttribute('aria-label') ??
+            element?.textContent?.trim() ??
+            ''
+          );
+        })
+        .filter(Boolean)
+        .join(' ');
+
+      if (labelText) {
+        dialog.setAttribute('aria-label', labelText);
+        dialog.removeAttribute('aria-labelledby');
+        return;
+      }
+    }
+
+    if (label) {
+      dialog.setAttribute('aria-label', label);
+      dialog.removeAttribute('aria-labelledby');
+      return;
+    }
+
+    const headerText = this.hostElement
+      .querySelector('ix-modal-header')
+      ?.textContent?.trim();
+
+    if (headerText) {
+      dialog.setAttribute('aria-label', headerText);
+      dialog.removeAttribute('aria-labelledby');
+    }
+  }
+
   private slideInModal() {
     const dialog = this.getDialogElement();
     dialog.classList.remove('modal-open-settled');
@@ -241,6 +288,7 @@ export class Modal {
         'dialog',
         this.hostElement.shadowRoot
       );
+      this.syncDialogAccessibleName();
       this.modalVisible = true;
 
       if (this.isNonBlocking) {
@@ -308,6 +356,7 @@ export class Modal {
           <dialog
             aria-modal={a11yBoolean(!this.isNonBlocking)}
             aria-describedby={this.ariaAttributes['aria-describedby']}
+            aria-label={this.ariaAttributes['aria-label']}
             aria-labelledby={this.ariaAttributes['aria-labelledby']}
             class={{
               modal: true,

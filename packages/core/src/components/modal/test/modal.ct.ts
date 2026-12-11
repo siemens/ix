@@ -70,6 +70,99 @@ async function waitForModalDialogOpen(page: Page) {
   await expect(panel).toHaveClass(/modal-open-settled/, { timeout: 5000 });
 }
 
+regressionTest(
+  'uses host aria-label as dialog accessible name',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-modal aria-label="Save changes">
+        <ix-modal-header>Save</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Save changes' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'uses host aria-labelledby as dialog accessible name',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="title-b">Delete item</h2>
+      <ix-modal aria-labelledby="title-b">
+        <ix-modal-header>Delete</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Delete item' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'uses modal header text as default dialog name',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-modal>
+        <ix-modal-header>Default title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Default title' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'uses ModalConfig ariaLabelledby as dialog accessible name',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="config-title">Configured title</h2>
+      <main></main>
+    `);
+    await setupModalEnvironment(page);
+
+    await page.evaluate(() => {
+      const modal = document.createElement('ix-modal');
+      modal.innerHTML = `
+        <ix-modal-header>Fallback title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      `;
+      globalThis.showModal({
+        content: modal,
+        ariaLabelledby: 'config-title',
+        animation: false,
+      });
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Configured title' })
+    ).toBeVisible();
+  }
+);
+
 async function createToggleExample(page: Page) {
   await page.evaluate(() => {
     function createModalExample() {
