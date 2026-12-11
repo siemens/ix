@@ -70,75 +70,69 @@ async function waitForModalDialogOpen(page: Page) {
   await expect(panel).toHaveClass(/modal-open-settled/, { timeout: 5000 });
 }
 
-regressionTest('uses host aria-label as dialog accessible name', async ({
-  mount,
-  page,
-}) => {
-  await mount(`
-    <ix-modal aria-label="Save changes">
-      <ix-modal-header>Save</ix-modal-header>
-      <ix-modal-content>Content</ix-modal-content>
-    </ix-modal>
-  `);
+regressionTest(
+  'uses host aria-label as dialog accessible name',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-modal aria-label="Save changes">
+        <ix-modal-header>Save</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
 
-  await page.evaluate(() => {
-    (
-      document.querySelector('ix-modal') as HTMLIxModalElement
-    )?.showModal();
-  });
-  await waitForModalDialogOpen(page);
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
 
-  await expect(
-    page.getByRole('dialog', { name: 'Save changes' })
-  ).toBeVisible();
-});
+    await expect(
+      page.getByRole('dialog', { name: 'Save changes' })
+    ).toBeVisible();
+  }
+);
 
-regressionTest('uses host aria-labelledby as dialog accessible name', async ({
-  mount,
-  page,
-}) => {
-  await mount(`
-    <h2 id="title-b">Delete item</h2>
-    <ix-modal aria-labelledby="title-b">
-      <ix-modal-header>Delete</ix-modal-header>
-      <ix-modal-content>Content</ix-modal-content>
-    </ix-modal>
-  `);
+regressionTest(
+  'uses host aria-labelledby as dialog accessible name',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="title-b">Delete item</h2>
+      <ix-modal aria-labelledby="title-b">
+        <ix-modal-header>Delete</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
 
-  await page.evaluate(() => {
-    (
-      document.querySelector('ix-modal') as HTMLIxModalElement
-    )?.showModal();
-  });
-  await waitForModalDialogOpen(page);
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
 
-  await expect(
-    page.getByRole('dialog', { name: 'Delete item' })
-  ).toBeVisible();
-});
+    await expect(
+      page.getByRole('dialog', { name: 'Delete item' })
+    ).toBeVisible();
+  }
+);
 
-regressionTest('uses modal header text as default dialog name', async ({
-  mount,
-  page,
-}) => {
-  await mount(`
-    <ix-modal>
-      <ix-modal-header>Default title</ix-modal-header>
-      <ix-modal-content>Content</ix-modal-content>
-    </ix-modal>
-  `);
+regressionTest(
+  'uses modal header text as default dialog name',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-modal>
+        <ix-modal-header>Default title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
 
-  await page.evaluate(() => {
-    (
-      document.querySelector('ix-modal') as HTMLIxModalElement
-    )?.showModal();
-  });
-  await waitForModalDialogOpen(page);
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
 
-  await expect(
-    page.getByRole('dialog', { name: 'Default title' })
-  ).toBeVisible();
-});
+    await expect(
+      page.getByRole('dialog', { name: 'Default title' })
+    ).toBeVisible();
+  }
+);
 
 regressionTest(
   'uses ModalConfig ariaLabelledby as dialog accessible name',
