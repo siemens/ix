@@ -12,6 +12,64 @@ import { isHttpUrl, isSvgDataUrl } from './condition-checks';
 export const a11yBoolean = (value: boolean | undefined) =>
   value ? 'true' : 'false';
 
+const isHiddenDescendant = (element: Element) => {
+  if (element.matches('[aria-hidden="true"], [hidden]')) {
+    return true;
+  }
+  const style = getComputedStyle(element);
+  return style.display === 'none' || style.visibility === 'hidden';
+};
+
+// Referenced roots are used even if hidden; hidden descendants are skipped
+const getTextAlternative = (node: Node, isRoot: boolean): string => {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return node.textContent ?? '';
+  }
+
+  if (node.nodeType !== Node.ELEMENT_NODE) {
+    return '';
+  }
+
+  const element = node as Element;
+  if (!isRoot && isHiddenDescendant(element)) {
+    return '';
+  }
+
+  const label = element.getAttribute('aria-label')?.trim();
+  if (label) {
+    return label;
+  }
+
+  if (element.matches('img, area, input[type="image"]')) {
+    const alt = element.getAttribute('alt')?.trim();
+    if (alt) {
+      return alt;
+    }
+  }
+
+  const text = Array.from(element.childNodes)
+    .map((child) => getTextAlternative(child, false))
+    .join('');
+
+  // Only non-inline elements introduce a word boundary
+  return !isRoot && getComputedStyle(element).display !== 'inline'
+    ? ` ${text} `
+    : text;
+};
+
+/**
+ * Simplified text alternative of the given elements, joined by a space.
+ * Considers `aria-label`, `alt` and visible text; it does not implement the
+ * complete accname algorithm (e.g. `title`, nested `aria-labelledby`).
+ */
+export const getAccessibleText = (elements: Element[]) =>
+  elements
+    .map((element) =>
+      getTextAlternative(element, true).replace(/\s+/g, ' ').trim()
+    )
+    .filter(Boolean)
+    .join(' ');
+
 const kebabCaseToUpperCaseSentence = (kebabCase: string) => {
   const withoutFilledSuffix = kebabCase.replace('-filled', '');
   const words = withoutFilledSuffix.split('-');
