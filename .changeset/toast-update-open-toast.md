@@ -9,7 +9,7 @@ Add `update()` to the result of `toast()`, `showToast()` and `ToastService.show(
 
 Only the settings that are passed change; passing a setting as `undefined` resets it to its default. Passing `autoClose` or `autoCloseDelay` restarts the auto-close countdown (`autoClose: false` stops it), while content-only updates leave the countdown untouched. React accepts React nodes and Angular accepts a `TemplateRef` as the updated message.
 
-Changing `autoCloseDelay` on an `ix-toast` while it counts down now restarts the countdown with the new delay instead of closing the toast early.
+Changing `autoCloseDelay` on an `ix-toast` while it counts down now restarts the countdown with the new delay instead of closing the toast early. Closing a toast while it fades out after auto-close no longer fires `onClose` twice.
 
 If you create your own objects typed as `ShowToastResult` (for example test mocks), add an `update` method to them.
 

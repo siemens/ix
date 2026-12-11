@@ -103,6 +103,10 @@ export class ToastContainer {
     let closed = false;
 
     function removeToast(result?: any) {
+      // The toast's own close fallback can fire after the toast was removed.
+      if (closed) {
+        return;
+      }
       closed = true;
       toast.remove();
       onClose.emit(result);

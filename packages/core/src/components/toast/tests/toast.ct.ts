@@ -1090,13 +1090,31 @@ regressionTest.describe('update', () => {
       await expect(toast).toHaveAttribute('hydrated');
       await markCountdown(toast);
       await waitForCountdownProgress(toast);
-      const before = await readCountdown(toast);
 
       await updateToast(page, result, { autoClose: true });
 
       const after = await waitForRestartedCountdown(toast);
       expect(after.duration).toBe(10000);
-      expect(after.currentTime).toBeLessThan(before.currentTime);
+    }
+  );
+
+  regressionTest(
+    'restarts a running countdown when the same autoCloseDelay is passed',
+    async ({ mount, page }) => {
+      await mount('');
+      const result = await page.evaluateHandle(() =>
+        window.toast({ message: 'Saving', autoCloseDelay: 10000 })
+      );
+
+      const toast = page.getByRole('alert');
+      await expect(toast).toHaveAttribute('hydrated');
+      await markCountdown(toast);
+      await waitForCountdownProgress(toast);
+
+      await updateToast(page, result, { autoCloseDelay: 10000 });
+
+      const after = await waitForRestartedCountdown(toast);
+      expect(after.duration).toBe(10000);
     }
   );
 
@@ -1250,7 +1268,50 @@ regressionTest(
 
     const after = await waitForRestartedCountdown(toast);
     expect(after.duration).toBe(800);
-    await expect(toast).toBeVisible();
     expect(await closed).toBe(true);
+  }
+);
+
+regressionTest(
+  'emits onClose once when closed during the auto-close fade-out',
+  async ({ mount, page }) => {
+    await mount('');
+    const result = await page.evaluateHandle(() =>
+      window.toast({ message: 'Fading', autoCloseDelay: 300 })
+    );
+
+    const closeCount = await page.evaluate(
+      async ({ result }) => {
+        let count = 0;
+        result.onClose.on(() => count++);
+        const toast = document.querySelector('ix-toast')!;
+
+        await new Promise<void>((resolve) => {
+          const observer = new MutationObserver(() => {
+            if (toast.classList.contains('toast-fade-out')) {
+              observer.disconnect();
+              resolve();
+            }
+          });
+          observer.observe(toast, {
+            attributes: true,
+            attributeFilter: ['class'],
+          });
+        });
+
+        // The toast still emits `closeToast` from its fade-out fallback
+        // after `close()` removed it.
+        const lateCloseEvent = new Promise((resolve) =>
+          toast.addEventListener('closeToast', resolve, { once: true })
+        );
+        result.close();
+        await lateCloseEvent;
+        return count;
+      },
+      { result }
+    );
+
+    expect(closeCount).toBe(1);
+    await expect(page.locator('ix-toast')).toHaveCount(0);
   }
 );

@@ -16,6 +16,7 @@ import type {
   ToastUpdateConfig as IxToastUpdateConfig,
 } from '@siemens/ix';
 import { toast } from '@siemens/ix/components';
+import { createElement, useLayoutEffect } from 'react';
 import ReactDOMClient from 'react-dom/client';
 
 export type ToastConfig = {
@@ -47,11 +48,32 @@ type ReactContent = {
   container: HTMLElement;
 };
 
-function renderIntoContainer(node: React.ReactNode): ReactContent {
+/**
+ * Wraps the message so the wrapper knows when React has committed it.
+ * Used for every render into the message root, so React keeps the message
+ * subtree in place across updates.
+ */
+function CommitSignal({
+  children,
+  onCommit,
+}: {
+  children: React.ReactNode;
+  onCommit: () => void;
+}) {
+  useLayoutEffect(onCommit);
+  return children;
+}
+
+function createContent(): ReactContent {
   const container = document.createElement('DIV');
   const root = ReactDOMClient.createRoot(container);
-  root.render(node);
   return { root, container };
+}
+
+function renderIntoContainer(node: React.ReactNode): ReactContent {
+  const content = createContent();
+  content.root.render(node);
+  return content;
 }
 
 export async function showToast(
@@ -63,9 +85,24 @@ export async function showToast(
 
   const isPlainMessage = typeof config.message === 'string' && !config.action;
 
+  // Renders waiting for a commit. A commit settles all of them, because
+  // React may batch several renders into one commit.
+  const pendingRenders: Array<() => void> = [];
+  const settleRenders = () => {
+    pendingRenders.splice(0).forEach((resolve) => resolve());
+  };
+  const withCommitSignal = (node: React.ReactNode) =>
+    createElement(CommitSignal, { onCommit: settleRenders }, node);
+
+  const renderMessage = (content: ReactContent, node: React.ReactNode) =>
+    new Promise<void>((resolve) => {
+      pendingRenders.push(resolve);
+      content.root.render(withCommitSignal(node));
+    });
+
   let messageContent =
     !isPlainMessage && config.message
-      ? renderIntoContainer(config.message)
+      ? renderIntoContainer(withCommitSignal(config.message))
       : undefined;
   const actionContent = config.action
     ? renderIntoContainer(config.action)
@@ -82,6 +119,8 @@ export async function showToast(
   const unmountMessage = () => {
     messageContent?.root.unmount();
     messageContent = undefined;
+    // An unmounted root never commits pending renders.
+    settleRenders();
   };
 
   let closed = false;
@@ -119,15 +158,25 @@ export async function showToast(
       });
     }
 
+    // Wait for React to commit the message, so `update()` resolves once the
+    // whole update is visible.
     if (messageContent) {
-      messageContent.root.render(message);
+      await renderMessage(messageContent, message);
       return toastInstance.update(rest);
     }
 
-    messageContent = renderIntoContainer(message);
+    const content = createContent();
+    messageContent = content;
+    await renderMessage(content, message);
+
+    // A later update or a close replaced this root while it rendered.
+    if (messageContent !== content) {
+      return toastInstance.update(rest);
+    }
+
     return toastInstance.update({
       ...rest,
-      message: messageContent.container,
+      message: content.container,
     });
   };
 

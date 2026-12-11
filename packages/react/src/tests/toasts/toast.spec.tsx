@@ -98,9 +98,16 @@ describe(`toast`, () => {
       const first = await screen.findByText('Step 1 of 2');
       const messageElement = first.parentElement;
 
-      await instance.update({ message: <Mounted label="Step 2 of 2" /> });
+      await instance.update({
+        title: 'Almost done',
+        message: <Mounted label="Step 2 of 2" />,
+      });
 
-      const second = await screen.findByText('Step 2 of 2');
+      // `update()` resolves once React has rendered the new message.
+      const toastElement = document.querySelector('ix-toast')!;
+      expect(toastElement.toastTitle).toBe('Almost done');
+      expect(toastElement).toHaveTextContent('Step 2 of 2');
+      const second = screen.getByText('Step 2 of 2');
       expect(second).toBe(first);
       expect(second.parentElement).toBe(messageElement);
       expect(onMount).toHaveBeenCalledTimes(1);
@@ -119,11 +126,11 @@ describe(`toast`, () => {
       await screen.findByText('Reconnecting');
 
       await instance.update({ message: <Mounted label="Rich" /> });
-      await screen.findByText('Rich');
+      expect(toastElement).toHaveTextContent('Rich');
       expect(toastElement).not.toHaveTextContent('Reconnecting');
 
       await instance.update({ message: 'Plain again' });
-      await screen.findByText('Plain again');
+      expect(toastElement).toHaveTextContent('Plain again');
       await waitFor(() => expect(onUnmount).toHaveBeenCalledWith('Rich'));
 
       const element = document.createElement('strong');
@@ -135,10 +142,25 @@ describe(`toast`, () => {
       expect(toastElement.toastTitle).toBe('Connection lost');
 
       await instance.update({ message: <Mounted label="Rich again" /> });
-      await screen.findByText('Rich again');
+      expect(toastElement).toHaveTextContent('Rich again');
 
       instance.close();
       await waitFor(() => expect(onUnmount).toHaveBeenCalledWith('Rich again'));
+    });
+
+    it(`resolves a pending update when the toast closes`, async () => {
+      const instance = await showToast({
+        message: <Mounted label="Working" />,
+        autoClose: false,
+      });
+      toastContainer = document.querySelector('ix-toast-container');
+      await screen.findByText('Working');
+
+      const pending = instance.update({ message: <Mounted label="Late" /> });
+      instance.close();
+
+      await expect(pending).resolves.toBeUndefined();
+      expect(document.querySelector('ix-toast')).toBeNull();
     });
 
     it(`ignores updates after the toast is closed`, async () => {
