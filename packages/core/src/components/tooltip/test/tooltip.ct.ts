@@ -8,7 +8,18 @@
  */
 
 import { expect, Page } from '@playwright/test';
+import { iconRocket } from '@siemens/ix-icons/icons';
 import { regressionTest } from '@utils/test';
+
+// Playwright's accessible description ignores ariaDescribedByElements across
+// shadow boundaries, so read the browser's own accessibility tree instead
+async function getButtonDescription(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  await cdp.detach();
+  return nodes.find((node) => node.role?.value === 'button')?.description
+    ?.value;
+}
 
 // Fake clock for the delay tests: time runs normally until hydration,
 // then is paused so the delay timers only fire when the test advances them
@@ -136,6 +147,281 @@ regressionTest(
 );
 
 regressionTest.describe('a11y', () => {
+  regressionTest(
+    'closed tooltip has no role and passes axe',
+    async ({ mount, makeAxeBuilder, page }) => {
+      await mount(`
+        <ix-tooltip for=".test">tooltip</ix-tooltip>
+        <button class="test">button</button>
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      await expect(tooltip).toHaveAttribute('hydrated');
+      await expect(tooltip).not.toHaveAttribute('role');
+      await expect(
+        page.getByRole('button', { name: 'button', exact: true })
+      ).not.toHaveAttribute('aria-describedby');
+
+      const results = await makeAxeBuilder().analyze();
+      expect(
+        results.violations.filter((v) => v.id === 'aria-tooltip-name')
+      ).toEqual([]);
+    }
+  );
+
+  regressionTest(
+    'describes the anchor and keeps the role only while open',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".test">Save the item</ix-tooltip>
+        <button class="test">Save</button>
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      const button = page.getByRole('button', { name: 'Save', exact: true });
+      await expect(tooltip).toHaveAttribute('hydrated');
+      await expect(tooltip).not.toHaveAttribute('role');
+      await expect(button).not.toHaveAttribute('aria-describedby');
+
+      await button.focus();
+      await expect(tooltip).toHaveClass(/visible/);
+      await expect(tooltip).toHaveAttribute('role', 'tooltip');
+      const id = await tooltip.getAttribute('id');
+      expect(id).toMatch(/^ix-tooltip-\d+$/);
+      await expect(button).toHaveAttribute('aria-describedby', id ?? '');
+      await expect(button).toHaveAccessibleDescription('Save the item');
+
+      await page.keyboard.press('Escape');
+      await expect(tooltip).not.toHaveClass(/visible/);
+      await expect(tooltip).not.toHaveAttribute('role');
+      await expect(button).not.toHaveAttribute('aria-describedby');
+    }
+  );
+
+  regressionTest(
+    'updates the role when aria-label or aria-labelledby change while closed',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".test" aria-label="Label">tooltip</ix-tooltip>
+        <button class="test">button</button>
+        <span id="label">Name</span>
+        <span id="empty"></span>
+        <img id="image" alt="Image name" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      await expect(tooltip).toHaveAttribute('hydrated');
+      await expect(tooltip).toHaveAttribute('role', 'tooltip');
+
+      await tooltip.evaluate((el) => el.removeAttribute('aria-label'));
+      await expect(tooltip).not.toHaveAttribute('role');
+
+      await tooltip.evaluate((el) =>
+        el.setAttribute('aria-labelledby', 'missing')
+      );
+      await expect(tooltip).not.toHaveAttribute('role');
+
+      await tooltip.evaluate((el) =>
+        el.setAttribute('aria-labelledby', 'empty')
+      );
+      await expect(tooltip).not.toHaveAttribute('role');
+
+      await tooltip.evaluate((el) =>
+        el.setAttribute('aria-labelledby', 'image')
+      );
+      await expect(tooltip).toHaveAttribute('role', 'tooltip');
+
+      await tooltip.evaluate((el) =>
+        el.setAttribute('aria-labelledby', 'label')
+      );
+      await expect(tooltip).toHaveAttribute('role', 'tooltip');
+    }
+  );
+
+  regressionTest(
+    'keeps the description of the newly focused anchor during a pending hide',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".test" show-delay="1000" hide-delay="50">tooltip</ix-tooltip>
+        <button class="test first">A</button>
+        <button class="test second">B</button>
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      const first = page.locator('button.first');
+      const second = page.locator('button.second');
+      await expect(tooltip).toHaveAttribute('hydrated');
+
+      await first.focus();
+      await expect(tooltip).toHaveClass(/visible/, { timeout: 3000 });
+
+      await page.clock.install({ time: CLOCK_START });
+      await page.clock.pauseAt(CLOCK_PAUSE);
+
+      await second.focus();
+      await page.clock.runFor(1);
+      await page.clock.runFor(100);
+      await page.clock.resume();
+      await expect(tooltip).not.toHaveClass(/visible/);
+      await expect(second).toHaveAttribute('aria-describedby', /.+/);
+      await expect(first).not.toHaveAttribute('aria-describedby');
+    }
+  );
+
+  regressionTest(
+    'keeps the description of a focused anchor while another anchor is hovered',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".test">tooltip</ix-tooltip>
+        <button class="test first">A</button>
+        <button class="test second">B</button>
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      const first = page.locator('button.first');
+      const second = page.locator('button.second');
+      await expect(tooltip).toHaveAttribute('hydrated');
+
+      await first.focus();
+      await expect(tooltip).toHaveClass(/visible/);
+
+      await second.hover();
+      await expect(second).toHaveAttribute('aria-describedby', /.+/);
+      await expect(first).toHaveAttribute('aria-describedby', /.+/);
+
+      await page.mouse.move(0, 0);
+      await expect(second).not.toHaveAttribute('aria-describedby');
+      await expect(first).toHaveAttribute('aria-describedby', /.+/);
+    }
+  );
+
+  regressionTest(
+    'removes the generated id after closing',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".test">tooltip</ix-tooltip>
+        <button class="test">button</button>
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      await expect(tooltip).toHaveAttribute('hydrated');
+      await page.locator('button.test').focus();
+      await expect(tooltip).toHaveAttribute('id', /^ix-tooltip-\d+$/);
+
+      await page.keyboard.press('Escape');
+      await expect(tooltip).not.toHaveAttribute('id');
+    }
+  );
+
+  regressionTest(
+    'does not link a light DOM anchor from a tooltip inside a shadow tree',
+    async ({ mount, page }) => {
+      await mount(`<button class="test">Save</button>`);
+      await page.evaluate(() => {
+        customElements.define(
+          'test-tooltip-host',
+          class extends HTMLElement {}
+        );
+        const host = document.createElement('test-tooltip-host');
+        const tooltip = document.createElement('ix-tooltip');
+        tooltip.textContent = 'tooltip';
+        tooltip.for = document.querySelector('button.test') as HTMLElement;
+        host.attachShadow({ mode: 'open' }).append(tooltip);
+        document.querySelector('#mount')!.append(host);
+      });
+      await expect(
+        page.locator('test-tooltip-host ix-tooltip')
+      ).toHaveAttribute('hydrated');
+      await page.getByRole('button', { name: 'Save', exact: true }).focus();
+      await expect(
+        page.locator('test-tooltip-host ix-tooltip.visible')
+      ).toHaveCount(1);
+      const result = await page.evaluate(() => {
+        const button = document.querySelector<
+          HTMLButtonElement & { ariaDescribedByElements?: Element[] | null }
+        >('button.test');
+        return {
+          attribute: button?.getAttribute('aria-describedby') ?? null,
+          elements: button?.ariaDescribedByElements?.length ?? 0,
+        };
+      });
+      expect(result).toEqual({ attribute: null, elements: 0 });
+    }
+  );
+
+  regressionTest(
+    'links the description on focus before the show delay elapses',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".test" show-delay="5000">Delayed description</ix-tooltip>
+        <button class="test">Anchor</button>
+      `);
+      const tooltip = page.locator('ix-tooltip');
+      const button = page.locator('button.test');
+      await expect(tooltip).toHaveAttribute('hydrated');
+
+      await button.focus();
+      await expect(tooltip).not.toHaveClass(/visible/);
+      await expect(button).toHaveAttribute('aria-describedby', /.+/);
+
+      await button.blur();
+      await expect(button).not.toHaveAttribute('aria-describedby');
+    }
+  );
+
+  for (const [tag, attrs] of [
+    ['ix-button', ''],
+    ['ix-icon-button', 'icon="rocket" aria-label="Info"'],
+  ]) {
+    regressionTest(
+      `describes a ${tag} anchor only while open`,
+      async ({ mount, page }) => {
+        await mount(
+          `
+          <ix-tooltip for=".test">Anchor description</ix-tooltip>
+          <${tag} class="test" ${attrs}>Anchor</${tag}>
+        `,
+          { icons: { iconRocket } }
+        );
+        const tooltip = page.locator('ix-tooltip');
+        const anchor = page.locator(`${tag}.test`);
+        const inner = anchor.locator('button');
+        await expect(tooltip).toHaveAttribute('hydrated');
+        await expect(anchor).toHaveAttribute('hydrated');
+
+        await inner.focus();
+        await expect(tooltip).toHaveClass(/visible/);
+        expect(await getButtonDescription(page)).toBe('Anchor description');
+
+        await page.keyboard.press('Escape');
+        await expect(tooltip).not.toHaveClass(/visible/);
+        expect(await getButtonDescription(page)).toBeFalsy();
+      }
+    );
+  }
+
+  regressionTest(
+    'describes an anchor inside a shadow tree',
+    async ({ mount, page }) => {
+      await mount(``);
+      await page.evaluate(() => {
+        customElements.define('test-anchor', class extends HTMLElement {});
+        const host = document.createElement('test-anchor');
+        const button = document.createElement('button');
+        button.textContent = 'Save';
+        button.classList.add('test');
+        host.attachShadow({ mode: 'open' }).appendChild(button);
+
+        const tooltip = document.createElement('ix-tooltip');
+        tooltip.textContent = 'Save the item';
+        tooltip.for = button;
+
+        const mountPoint = document.querySelector('#mount')!;
+        mountPoint.append(host, tooltip);
+      });
+
+      const tooltip = page.locator('ix-tooltip');
+      await expect(tooltip).toHaveAttribute('hydrated');
+      const button = page.getByRole('button', { name: 'Save', exact: true });
+      await button.focus();
+      await expect(tooltip).toHaveClass(/visible/);
+      expect(await getButtonDescription(page)).toBe('Save the item');
+    }
+  );
   regressionTest('closes on ESC', async ({ mount, page }) => {
     await mount(`
       <ix-tooltip for=".test">tooltip</ix-tooltip>

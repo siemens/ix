@@ -17,7 +17,8 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-const flushTimeout = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flushTimeout = (ms = 0) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 async function mountTooltip() {
   const { root, waitForChanges } = await render(
@@ -150,6 +151,252 @@ describe('ix-tooltip delays', () => {
   });
 });
 
+describe('ix-tooltip accessibility semantics', () => {
+  // render() resets the document body, so anchors created earlier are attached again
+  function reattach(anchor: Element) {
+    let node: Node = anchor;
+    for (;;) {
+      const root = node.getRootNode();
+      if (!(root instanceof ShadowRoot)) {
+        node = root;
+        break;
+      }
+      node = root.host;
+    }
+    if (!node.isConnected) {
+      document.body.append(node);
+    }
+  }
+
+  let flushChanges: () => Promise<void> = async () => {};
+
+  async function mountClosed(anchor: HTMLElement, id?: string) {
+    const { root, waitForChanges } = await render(
+      <ix-tooltip show-delay={0} id={id}></ix-tooltip>
+    );
+    flushChanges = waitForChanges;
+    reattach(anchor);
+    await waitForChanges();
+    return { tooltip: root as HTMLIxTooltipElement, waitForChanges };
+  }
+
+  async function runTimers(action: () => Promise<void>) {
+    vi.useFakeTimers();
+    try {
+      const pending = action();
+      await vi.advanceTimersByTimeAsync(0);
+      await pending;
+      await vi.advanceTimersByTimeAsync(0);
+    } finally {
+      vi.useRealTimers();
+    }
+    await flushChanges();
+  }
+
+  const open = (tooltip: HTMLIxTooltipElement, anchor: Element) =>
+    runTimers(() => tooltip.showTooltip(anchor));
+
+  const close = (tooltip: HTMLIxTooltipElement) =>
+    runTimers(() => tooltip.hideTooltip(0));
+
+  async function mountWithElementReference(anchor: HTMLElement, id?: string) {
+    const { tooltip } = await mountClosed(anchor, id);
+    await open(tooltip, anchor);
+    return { tooltip };
+  }
+
+  function createCrossTreeAnchor() {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const anchor = document.createElement('button');
+    host.attachShadow({ mode: 'open' }).append(anchor);
+    return anchor;
+  }
+
+  it('has no role while closed', async () => {
+    const { tooltip } = await mountClosed(createAnchor());
+
+    expect(tooltip).not.toHaveAttribute('role');
+  });
+
+  it('does not treat an empty aria-label as a name', async () => {
+    const { root, waitForChanges } = await render(
+      <ix-tooltip aria-label=" "></ix-tooltip>
+    );
+    await waitForChanges();
+
+    expect(root).not.toHaveAttribute('role');
+  });
+
+  it('keeps application element references on a same-tree anchor', async () => {
+    const anchor = createAnchor();
+    const help = document.createElement('span');
+    const state = { elements: [help] as Element[] | null };
+    Object.defineProperty(anchor, 'ariaDescribedByElements', {
+      get: () => state.elements,
+      set: (value) => (state.elements = value),
+    });
+    const { tooltip } = await mountClosed(anchor);
+
+    await open(tooltip, anchor);
+    expect(state.elements).toEqual([help, tooltip]);
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+
+    await close(tooltip);
+    expect(state.elements).toEqual([help]);
+  });
+
+  it('describes the anchor again when an open tooltip is reconnected', async () => {
+    const anchor = createAnchor();
+    const { tooltip } = await mountWithElementReference(anchor);
+    const parent = tooltip.parentElement as HTMLElement;
+
+    tooltip.remove();
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+
+    parent.append(tooltip);
+    await open(tooltip, anchor);
+    expect(anchor.getAttribute('aria-describedby')).toBe(tooltip.id);
+  });
+
+  it('keeps the tooltip role when the host has an aria-label', async () => {
+    const { root, waitForChanges } = await render(
+      <ix-tooltip aria-label="Label"></ix-tooltip>
+    );
+    await waitForChanges();
+
+    expect(root.getAttribute('role')).toBe('tooltip');
+  });
+
+  it('removes a generated host id when closed', async () => {
+    const anchor = createAnchor();
+    const { tooltip } = await mountWithElementReference(anchor);
+    expect(tooltip.id).not.toBe('');
+
+    await close(tooltip);
+    expect(tooltip).not.toHaveAttribute('id');
+  });
+
+  it('describes the anchor only while the tooltip is open', async () => {
+    const anchor = createAnchor();
+    const { tooltip, waitForChanges } = await mountClosed(anchor);
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+
+    await open(tooltip, anchor);
+    expect(tooltip.id).not.toBe('');
+    expect(anchor.getAttribute('aria-describedby')).toBe(tooltip.id);
+
+    await close(tooltip);
+    await waitForChanges();
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+    expect(tooltip).not.toHaveAttribute('role');
+  });
+
+  it('moves the description when switching anchors', async () => {
+    const first = createAnchor();
+    const second = createAnchor();
+    const { tooltip } = await mountWithElementReference(first);
+    reattach(second);
+
+    await open(tooltip, second);
+
+    expect(first).not.toHaveAttribute('aria-describedby');
+    expect(second.getAttribute('aria-describedby')).toBe(tooltip.id);
+  });
+
+  it('keeps an existing host id', async () => {
+    const anchor = createAnchor();
+    const { tooltip } = await mountWithElementReference(anchor, 'my-tooltip');
+
+    expect(tooltip.id).toBe('my-tooltip');
+    expect(anchor.getAttribute('aria-describedby')).toBe('my-tooltip');
+  });
+
+  it('preserves existing aria-describedby tokens', async () => {
+    const anchor = createAnchor();
+    anchor.setAttribute('aria-describedby', 'other');
+    const { tooltip } = await mountWithElementReference(anchor);
+
+    expect(anchor.getAttribute('aria-describedby')).toBe(`other ${tooltip.id}`);
+
+    tooltip.remove();
+    expect(anchor.getAttribute('aria-describedby')).toBe('other');
+  });
+
+  it('does not remove a reference set by the application', async () => {
+    const anchor = createAnchor();
+    anchor.setAttribute('aria-describedby', 'my-tooltip');
+    const { tooltip } = await mountWithElementReference(anchor, 'my-tooltip');
+
+    expect(anchor.getAttribute('aria-describedby')).toBe('my-tooltip');
+
+    tooltip.remove();
+    expect(anchor.getAttribute('aria-describedby')).toBe('my-tooltip');
+  });
+
+  it('does not duplicate the id when the anchor is shown again', async () => {
+    const anchor = createAnchor();
+    const { tooltip } = await mountWithElementReference(anchor);
+
+    await close(tooltip);
+    await open(tooltip, anchor);
+
+    expect(anchor.getAttribute('aria-describedby')).toBe(tooltip.id);
+  });
+
+  it('removes the description on disconnect', async () => {
+    const anchor = createAnchor();
+    const { tooltip } = await mountWithElementReference(anchor);
+
+    tooltip.remove();
+
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('uses ariaDescribedByElements for anchors in a nested shadow tree', async () => {
+    const anchor = createCrossTreeAnchor();
+    const unrelated = document.createElement('span');
+    const state = { elements: [unrelated] as Element[] | null };
+    Object.defineProperty(anchor, 'ariaDescribedByElements', {
+      get: () => state.elements,
+      set: (value) => (state.elements = value),
+    });
+    const { tooltip } = await mountWithElementReference(anchor);
+
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+    expect(state.elements).toEqual([unrelated, tooltip]);
+
+    tooltip.remove();
+    expect(state.elements).toEqual([unrelated]);
+  });
+
+  it('does not throw for cross-tree anchors without ariaDescribedByElements', async () => {
+    const anchor = createCrossTreeAnchor();
+    const { tooltip } = await mountWithElementReference(anchor);
+
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+    expect(() => tooltip.remove()).not.toThrow();
+  });
+
+  it('does not link a light DOM anchor from a tooltip inside a shadow tree', async () => {
+    const anchor = createAnchor();
+    const state = { elements: null as Element[] | null };
+    Object.defineProperty(anchor, 'ariaDescribedByElements', {
+      get: () => state.elements,
+      set: (value) => (state.elements = value),
+    });
+    const { tooltip } = await mountClosed(anchor);
+
+    const host = document.createElement('div');
+    document.body.append(host);
+    host.attachShadow({ mode: 'open' }).append(tooltip);
+    await open(tooltip, anchor);
+
+    expect(anchor).not.toHaveAttribute('aria-describedby');
+    expect(state.elements).toBeNull();
+  });
+});
+
 describe('ix-tooltip popover guards', () => {
   it('does not call showPopover on a dialog removed before the delay', async () => {
     const { tooltip, dialog, waitForChanges } = await mountTooltip();
@@ -158,7 +405,7 @@ describe('ix-tooltip popover guards', () => {
 
     await tooltip.showTooltip(createAnchor());
     dialog.remove();
-    await flushTimeout();
+    await flushTimeout(20);
     await waitForChanges();
 
     expect(showPopover).not.toHaveBeenCalled();
@@ -169,7 +416,7 @@ describe('ix-tooltip popover guards', () => {
     dialog.showPopover = undefined as unknown as typeof dialog.showPopover;
 
     await tooltip.showTooltip(createAnchor());
-    await flushTimeout();
+    await flushTimeout(20);
     await waitForChanges();
   });
 
@@ -178,13 +425,13 @@ describe('ix-tooltip popover guards', () => {
     dialog.showPopover = vi.fn();
 
     await tooltip.showTooltip(createAnchor());
-    await flushTimeout();
+    await flushTimeout(20);
     await waitForChanges();
 
     dialog.hidePopover = undefined as unknown as typeof dialog.hidePopover;
 
     await tooltip.hideTooltip(0);
-    await flushTimeout();
+    await flushTimeout(20);
     await waitForChanges();
   });
 });
