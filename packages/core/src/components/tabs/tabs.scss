@@ -82,16 +82,15 @@
     width: 100%;
     touch-action: pan-y;
 
-    padding-right: cv.get-var('tabs--padding-right');
-
     scrollbar-width: none;
     &::-webkit-scrollbar {
       display: none;
     }
   }
 
-  .tabs.tabs-stretched {
-    padding-right: 0px;
+  // Lets the last tab scroll clear of the fade mask; only needed while overflowing
+  .overflow-shadow .tabs:not(.tabs-stretched) {
+    padding-right: cv.get-var('tabs--padding-right');
   }
 
   .tabs:focus-visible {

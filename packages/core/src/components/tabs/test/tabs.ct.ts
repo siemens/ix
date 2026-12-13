@@ -6,8 +6,8 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect } from '@playwright/test';
-import { regressionTest } from '@utils/test';
+import { expect, type Page } from '@playwright/test';
+import { Mount, regressionTest } from '@utils/test';
 
 regressionTest.describe('accessibility', () => {
   regressionTest('default', async ({ mount, makeAxeBuilder }) => {
@@ -195,6 +195,99 @@ regressionTest('should update layout on resize', async ({ mount, page }) => {
 
   await expect(tabs.locator('.overflow-shadow-container')).not.toHaveClass(
     /overflow-shadow(?!-)/
+  );
+});
+
+regressionTest.describe('overflow threshold', () => {
+  const mountSizedTabs = async (mount: Mount, page: Page) => {
+    await mount(`
+      <div id="panel" style="width: 1000px;">
+        <ix-tabs active-tab-key="tab-1">
+          <ix-tab-item tab-key="tab-1">Item 1</ix-tab-item>
+          <ix-tab-item tab-key="tab-2">Item 2</ix-tab-item>
+          <ix-tab-item tab-key="tab-3">Item 3</ix-tab-item>
+        </ix-tabs>
+      </div>
+    `);
+    await expect(page.getByRole('tab')).toHaveCount(3);
+
+    const tabsWidth = await page
+      .locator('ix-tab-item')
+      .evaluateAll((items) =>
+        items.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0)
+      );
+
+    const setSpare = (spare: number) =>
+      page
+        .locator('#panel')
+        .evaluate(
+          (el, width) => (el.style.width = `${width}px`),
+          tabsWidth + spare
+        );
+
+    return { setSpare };
+  };
+
+  // Below the 44px reserved end padding, which used to count as overflow
+  regressionTest(
+    'should not show overflow button when tabs fit with little spare space',
+    async ({ mount, page }) => {
+      const { setSpare } = await mountSizedTabs(mount, page);
+      const overflowButton = page.locator(
+        'ix-tabs ix-dropdown-button.tabs-context-menu'
+      );
+
+      for (const spare of [40, 20, 2]) {
+        await setSpare(spare);
+
+        await expect(
+          page.locator('ix-tabs .overflow-shadow-container')
+        ).not.toHaveClass(/overflow-shadow(?!-)/);
+        await expect(overflowButton).toHaveCount(0);
+        await expect(page.locator('ix-tab-item').last()).toBeInViewport({
+          ratio: 1,
+        });
+      }
+    }
+  );
+
+  regressionTest(
+    'should show working overflow button when tabs do not fit',
+    async ({ mount, page }) => {
+      const { setSpare } = await mountSizedTabs(mount, page);
+      const overflowButton = page.locator(
+        'ix-tabs ix-dropdown-button.tabs-context-menu'
+      );
+
+      await setSpare(-20);
+      await expect(overflowButton).toBeVisible();
+
+      await overflowButton.click();
+      const items = page.locator('ix-tabs ix-dropdown-item');
+      await expect(items).toHaveCount(3);
+      await items.last().click();
+
+      await expect(page.locator('ix-tabs')).toHaveAttribute(
+        'active-tab-key',
+        'tab-3'
+      );
+    }
+  );
+
+  regressionTest(
+    'should hide overflow button again once tabs fit',
+    async ({ mount, page }) => {
+      const { setSpare } = await mountSizedTabs(mount, page);
+      const overflowButton = page.locator(
+        'ix-tabs ix-dropdown-button.tabs-context-menu'
+      );
+
+      await setSpare(-20);
+      await expect(overflowButton).toBeVisible();
+
+      await setSpare(20);
+      await expect(overflowButton).toHaveCount(0);
+    }
   );
 });
 
