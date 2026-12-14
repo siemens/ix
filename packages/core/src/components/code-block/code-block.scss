@@ -14,7 +14,6 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: cv.get-var('code-block--gap');
   min-width: 0;
   overflow: hidden;
   border: cv.get-var('code-block--border-width') solid
@@ -44,19 +43,28 @@
     white-space: nowrap;
   }
 
-  .filename {
+  .filename,
+  .language {
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .filename {
     color: cv.get-var('code-block-filename--color');
   }
 
   .language {
-    flex-shrink: 0;
+    min-width: cv.get-var('code-block-language--min-width');
     color: cv.get-var('code-block-language--color');
   }
 
-  .copy {
-    margin-inline-start: auto;
+  .actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: cv.get-var('code-block-actions--gap');
   }
 
   .status {

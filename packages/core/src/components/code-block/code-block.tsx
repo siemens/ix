@@ -39,6 +39,9 @@ function countLines(code: string) {
  * Displays code with line numbers and a header showing the filename, the
  * language and a copy button. Used by `ix-markdown` to render fenced code.
  *
+ * @slot actions - Additional actions shown in the header before the copy
+ * button. Consumers are responsible for handling overflow of many actions.
+ *
  * @internal
  * @since 6.1.0
  */
@@ -244,7 +247,10 @@ export class CodeBlock {
               {this.detectedLanguage || this.i18nPlainText}
             </span>
           </div>
-          {this.renderCopy()}
+          <div class="actions">
+            <slot name="actions"></slot>
+            {this.renderCopy()}
+          </div>
         </div>
         <div class="content">
           {this.renderLineNumbers()}

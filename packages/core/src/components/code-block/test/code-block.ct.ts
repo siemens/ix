@@ -114,11 +114,59 @@ regressionTest(
     const body = page.locator('ix-code-block pre.body');
     await expect(body).toHaveCSS('white-space', 'pre');
     await expect(body).toHaveCSS('overflow-x', 'auto');
-    const { scrollWidth, clientWidth } = await body.evaluate((el) => ({
-      scrollWidth: el.scrollWidth,
-      clientWidth: el.clientWidth,
-    }));
-    expect(scrollWidth).toBeGreaterThan(clientWidth);
+    await expect
+      .poll(() => body.evaluate((el) => el.scrollWidth > el.clientWidth))
+      .toBe(true);
+  }
+);
+
+regressionTest(
+  'slotted actions render before the copy button',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-code-block code="ls">
+        <ix-icon-button slot="actions" aria-label="Run"></ix-icon-button>
+      </ix-code-block>
+    `);
+
+    const run = page.getByRole('button', { name: 'Run' });
+    const copy = page.getByRole('button', { name: 'Copy code' });
+    await expect(run).toBeVisible();
+    await expect(copy).toBeVisible();
+
+    const runX = await run.evaluate((el) => el.getBoundingClientRect().x);
+    const copyX = await copy.evaluate((el) => el.getBoundingClientRect().x);
+    expect(runX).toBeLessThan(copyX);
+  }
+);
+
+regressionTest(
+  'long filename and language truncate without hiding the actions',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-code-block
+        style="width: 240px"
+        filename="a-really-long-filename-that-overflows.ts"
+        language="a-really-long-language-name"
+        code="ls"
+      ></ix-code-block>
+    `);
+
+    const codeBlock = page.locator('ix-code-block');
+    const language = codeBlock.locator('.language');
+    await expect(language).toHaveCSS('text-overflow', 'ellipsis');
+    expect(
+      await language.evaluate((el) => el.getBoundingClientRect().width)
+    ).toBeGreaterThanOrEqual(48);
+    expect(
+      await language.evaluate((el) => el.scrollWidth > el.clientWidth)
+    ).toBe(true);
+    await expect(
+      page.getByRole('button', { name: 'Copy code' })
+    ).toBeInViewport();
+    expect(
+      await codeBlock.evaluate((el) => el.scrollWidth <= el.clientWidth)
+    ).toBe(true);
   }
 );
 
