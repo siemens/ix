@@ -65,6 +65,7 @@ function modalPanel(page: Page) {
 }
 
 async function waitForModalDialogOpen(page: Page) {
+  await expect(page.locator('ix-modal')).toHaveClass(/\bhydrated\b/);
   const panel = modalPanel(page);
   await expect(panel).toBeVisible({ timeout: 5000 });
   await expect(panel).toHaveClass(/modal-open-settled/, { timeout: 5000 });
@@ -160,6 +161,104 @@ regressionTest(
     await expect(
       page.getByRole('dialog', { name: 'Configured title' })
     ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'resolves aria-labelledby in the modal host root before the document',
+  async ({ mount, page }) => {
+    await mount(`<h2 id="shadow-title">Document title</h2>`);
+
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      const shadowRoot = host.attachShadow({ mode: 'open' });
+      shadowRoot.innerHTML = `
+        <h2 id="shadow-title">Shadow title</h2>
+        <ix-modal aria-labelledby="shadow-title">
+          <ix-modal-header>Fallback title</ix-modal-header>
+          <ix-modal-content>Content</ix-modal-content>
+        </ix-modal>
+      `;
+      document.body.append(host);
+      (shadowRoot.querySelector('ix-modal') as HTMLIxModalElement).showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Shadow title' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'includes image alternatives in referenced dialog labels',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="image-title">Delete <img alt="account" /></h2>
+      <ix-modal aria-labelledby="image-title">
+        <ix-modal-header>Fallback title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Delete account' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'preserves line breaks in the default modal header name',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-modal>
+        <ix-modal-header>Initial title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      const modal = document.querySelector('ix-modal') as HTMLIxModalElement;
+      const header = modal.querySelector('ix-modal-header')!;
+      header.innerText = 'Delete\nitem';
+      modal.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Delete item' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'updates dialog name when referenced label text changes while open',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="dynamic-title">Edit</h2>
+      <ix-modal aria-labelledby="dynamic-title">
+        <ix-modal-header>Fallback title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+    await expect(page.getByRole('dialog', { name: 'Edit' })).toBeVisible();
+
+    await page.locator('#dynamic-title').evaluate((element) => {
+      element.textContent = 'Save';
+    });
+
+    await expect(page.getByRole('dialog', { name: 'Save' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Edit' })).toHaveCount(0);
   }
 );
 
