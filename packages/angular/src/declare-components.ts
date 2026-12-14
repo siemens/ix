@@ -24,7 +24,6 @@ export const DIRECTIVES = [
   d.IxChatInput,
   d.IxChatTraceItem,
   d.IxChatUserMessage,
-  d.IxChatWelcome,
   d.IxCheckbox,
   d.IxCheckboxGroup,
   d.IxChip,

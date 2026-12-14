@@ -99,13 +99,11 @@ regressionTest.describe('chat', () => {
   });
 
   regressionTest('welcome screen with suggestions', async ({ page }) => {
-    await page.setViewportSize({ width: 720, height: 520 });
+    await page.setViewportSize({ width: 920, height: 800 });
     await page.goto('chat/welcome');
 
     await page.getByRole('button', { name: 'Summarize open alarms' }).waitFor();
-    await page
-      .getByRole('button', { name: 'Create a weekly status report' })
-      .waitFor();
+    await page.getByRole('button', { name: 'Show more' }).waitFor();
 
     await expect(page).toHaveScreenshot({
       animations: 'disabled',

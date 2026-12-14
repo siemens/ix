@@ -10,7 +10,6 @@
 <script setup lang="ts">
 import type {
   ChatAttachmentStatus,
-  ChatPromptSuggestion,
   ChatTraceItemState,
   MarkdownAction,
   MarkdownOptions,
@@ -20,7 +19,6 @@ import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
   iconAi,
-  iconAlarm,
   iconAttach,
   iconBulb,
   iconCalculator,
@@ -33,8 +31,8 @@ import {
   iconGlobe,
   iconImage,
   iconInfo,
+  iconLibrary,
   iconListText,
-  iconMaintenance,
   iconMicrophone,
   iconMoreMenu,
   iconPdfDocument,
@@ -59,13 +57,13 @@ import {
   IxChatInput,
   IxChatTraceItem,
   IxChatUserMessage,
-  IxChatWelcome,
   IxChip,
   IxDropdown,
   IxDropdownItem,
   IxIconButton,
   IxMarkdown,
   IxPill,
+  IxTypography,
 } from '@siemens/ix-vue';
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue';
 import TraceSection from './trace-section.vue';
@@ -165,15 +163,54 @@ const toCodeMarkdown = ({
 
 const showcasePrompt = 'Show everything you can render';
 
-const suggestions: ChatPromptSuggestion[] = [
-  { label: 'Summarize the open alarms', icon: iconAlarm },
-  { label: 'Which assets need maintenance first?', icon: iconMaintenance },
+const promptCategories = [
   {
-    label: 'Draft a status update',
-    prompt: 'Draft a status update for the plant manager',
-    icon: iconPen,
+    label: 'Getting started',
+    prompts: [
+      showcasePrompt,
+      'Summarize the open alarms',
+      'Which assets need maintenance first?',
+      'Draft a status update for the plant manager',
+      'Explain the vibration trend of press 13',
+      'What changed since the last shift?',
+    ],
+  },
+  {
+    label: 'Maintenance',
+    prompts: [
+      'Which assets need maintenance first?',
+      'Plan the next maintenance of line 3',
+      'Create a work order for press 13',
+      'Which spare parts are running low?',
+      'Show the maintenance history of press 13',
+      'Estimate the downtime of the next maintenance',
+    ],
+  },
+  {
+    label: 'Alarms',
+    prompts: [
+      'Summarize the open alarms',
+      'Which alarms occurred most often this week?',
+      'Explain the vibration alarm of press 13',
+      'Which alarms can be acknowledged?',
+      'Show the alarms of line 3',
+      'Compare the alarms of line 2 and line 3',
+    ],
+  },
+  {
+    label: 'Reports',
+    prompts: [
+      'Draft a status update for the plant manager',
+      'Create a weekly status report',
+      'Summarize the shift report',
+      'Compare the OEE of this week and last week',
+      'Show the vibration trend of press 13',
+      'Export the open work orders',
+    ],
   },
 ];
+
+const visiblePromptCount = 4;
 
 const mockFiles = [
   { fileName: 'shift_report.pdf', icon: iconPdfDocument, fails: false },
@@ -567,6 +604,9 @@ const attachments = ref<DraftAttachment[]>([]);
 const chatState = ref<ChatState>('input');
 const followUps = ref<string[]>([]);
 const followUpOffset = ref(0);
+const categoryIndex = ref(0);
+const promptOffset = ref(0);
+const showAllPrompts = ref(false);
 
 let nextId = 1;
 let uploadCount = 0;
@@ -581,6 +621,26 @@ const visibleFollowUps = computed(() =>
       followUps.value[(followUpOffset.value + index) % followUps.value.length]
   )
 );
+
+const welcomePrompts = computed(() => {
+  const { prompts } = promptCategories[categoryIndex.value];
+  return Array.from(
+    { length: showAllPrompts.value ? prompts.length : visiblePromptCount },
+    (_, index) => prompts[(promptOffset.value + index) % prompts.length]
+  );
+});
+
+function selectCategory(index: number) {
+  categoryIndex.value = index;
+  promptOffset.value = 0;
+  showAllPrompts.value = false;
+}
+
+function refreshPrompts() {
+  const { prompts } = promptCategories[categoryIndex.value];
+  promptOffset.value =
+    (promptOffset.value + visiblePromptCount) % prompts.length;
+}
 
 onBeforeUnmount(() => {
   window.clearTimeout(answerTimer);
@@ -758,10 +818,6 @@ function submitInput({ detail }: CustomEvent<string>) {
   sendPrompt(detail, sent);
 }
 
-function selectSuggestion({ detail }: CustomEvent<ChatPromptSuggestion>) {
-  sendPrompt(detail.prompt ?? detail.label);
-}
-
 function handleMarkdownAction({ detail }: CustomEvent<MarkdownAction>) {
   const prompt = markdownActionPrompts[detail.name];
   if (prompt) {
@@ -815,24 +871,68 @@ function removeAttachment(id: number) {
 
 <template>
   <IxChat class="chat-example__chat" style="height: 36rem">
-    <IxChatWelcome
-      slot="welcome"
-      heading="How can I help you today?"
-      :promptSuggestions="suggestions"
-      @suggestionSelect="selectSuggestion"
-    >
-      <p>
-        This demo answers with mocked responses. Your prompt is not processed
-        and never leaves the page.
-      </p>
-      <IxButton
-        slot="suggestions"
-        variant="secondary"
-        @click="sendPrompt(showcasePrompt)"
+    <div slot="welcome-header" class="chat-welcome__header">
+      <h2 class="chat-welcome__greeting">
+        Hello, Jennie.
+        <br />
+        How can I help you today?
+      </h2>
+      <IxTypography format="body" textColor="secondary">
+        Choose a suggested prompt below or type your own to begin. Answers are
+        mocked and your prompt never leaves the page.
+      </IxTypography>
+    </div>
+    <div slot="welcome-content" class="chat-welcome__content">
+      <div
+        class="chat-welcome__categories"
+        role="group"
+        aria-label="Prompt categories"
       >
-        Show everything you can render
-      </IxButton>
-    </IxChatWelcome>
+        <IxChip
+          v-for="(category, index) in promptCategories"
+          :key="category.label"
+          class="chat-welcome__category"
+          variant="neutral"
+          :outline="index !== categoryIndex"
+          role="button"
+          tabindex="0"
+          :aria-pressed="index === categoryIndex"
+          @click="selectCategory(index)"
+          @keydown.enter.prevent="selectCategory(index)"
+          @keydown.space.prevent="selectCategory(index)"
+        >
+          {{ category.label }}
+        </IxChip>
+      </div>
+      <div class="chat-welcome__prompts">
+        <IxButton
+          v-for="prompt in welcomePrompts"
+          :key="prompt"
+          variant="secondary"
+          alignment="start"
+          @click="sendPrompt(prompt)"
+        >
+          {{ prompt }}
+        </IxButton>
+      </div>
+    </div>
+    <IxButton
+      slot="welcome-action"
+      variant="tertiary"
+      :icon="iconRefresh"
+      @click="refreshPrompts"
+    >
+      Refresh prompts
+    </IxButton>
+    <IxButton
+      slot="welcome-action"
+      variant="tertiary"
+      :icon="iconLibrary"
+      :aria-expanded="showAllPrompts"
+      @click="showAllPrompts = !showAllPrompts"
+    >
+      {{ showAllPrompts ? 'Show less' : 'Show more' }}
+    </IxButton>
 
     <template v-for="message in messages" :key="message.id">
       <IxChatUserMessage v-if="message.kind === 'user'" :message="message.text">
@@ -1063,3 +1163,39 @@ function removeAttachment(id: number) {
     </IxDropdown>
   </template>
 </template>
+
+<style scoped>
+.chat-welcome__greeting {
+  margin: 0 0 var(--si-sys-sizing-spacing-y-40);
+  font: var(--si-sys-typography-h1);
+}
+
+.chat-welcome__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-60);
+}
+
+.chat-welcome__categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--si-sys-sizing-spacing-x-40);
+}
+
+.chat-welcome__category {
+  cursor: pointer;
+  border-radius: var(--si-sys-sizing-border-radius-full);
+}
+
+.chat-welcome__category:focus-visible {
+  outline: var(--si-sys-sizing-focus-ring-width) solid
+    var(--si-sys-color-effects-focus);
+  outline-offset: var(--si-sys-sizing-focus-ring-offset);
+}
+
+.chat-welcome__prompts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-40);
+}
+</style>

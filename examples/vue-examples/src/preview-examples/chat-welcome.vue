@@ -8,44 +8,46 @@
 -->
 
 <script setup lang="ts">
-import type { ChatPromptSuggestion } from '@siemens/ix';
+import { iconRefresh } from '@siemens/ix-icons/icons';
 import {
+  IxButton,
   IxChat,
   IxChatInput,
   IxChatUserMessage,
-  IxChatWelcome,
 } from '@siemens/ix-vue';
 import { ref } from 'vue';
 
-const suggestions: ChatPromptSuggestion[] = [
-  { label: 'Summarize the open alarms' },
-  { label: 'Which assets need maintenance first?' },
-  {
-    label: 'Draft a status update',
-    prompt: 'Draft a status update for the plant manager',
-  },
+const prompts = [
+  'Summarize the open alarms',
+  'Which assets need maintenance first?',
+  'Draft a status update for the plant manager',
 ];
 
 const messages = ref<string[]>([]);
-
-function selectSuggestion({ detail }: CustomEvent<ChatPromptSuggestion>) {
-  messages.value.push(detail.prompt ?? detail.label);
-}
 </script>
+
+<style scoped src="./chat-welcome.css"></style>
 
 <template>
   <IxChat class="chat-example__chat" style="height: 30rem">
-    <IxChatWelcome
-      slot="welcome"
-      heading="How can I help you today?"
-      :promptSuggestions="suggestions"
-      @suggestionSelect="selectSuggestion"
-    >
-      <p>
-        Ask about asset status, alarms or maintenance plans, or start with one
-        of the suggestions below.
-      </p>
-    </IxChatWelcome>
+    <div slot="welcome-header" class="welcome-header">
+      <h2>How can I help you today?</h2>
+      <p>Choose a suggested prompt below or type your own to begin.</p>
+    </div>
+    <div slot="welcome-content" class="welcome-prompts">
+      <IxButton
+        v-for="prompt in prompts"
+        :key="prompt"
+        variant="secondary"
+        alignment="start"
+        @click="messages.push(prompt)"
+      >
+        {{ prompt }}
+      </IxButton>
+    </div>
+    <IxButton slot="welcome-action" variant="tertiary" :icon="iconRefresh">
+      Refresh prompts
+    </IxButton>
     <IxChatUserMessage
       v-for="(message, index) in messages"
       :key="index"

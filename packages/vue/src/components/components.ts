@@ -23,7 +23,6 @@ export { IxChatAttachment } from './ix-chat-attachment.js';
 export { IxChatInput } from './ix-chat-input.js';
 export { IxChatTraceItem } from './ix-chat-trace-item.js';
 export { IxChatUserMessage } from './ix-chat-user-message.js';
-export { IxChatWelcome } from './ix-chat-welcome.js';
 export { IxCheckbox } from './ix-checkbox.js';
 export { IxCheckboxGroup } from './ix-checkbox-group.js';
 export { IxChip } from './ix-chip.js';

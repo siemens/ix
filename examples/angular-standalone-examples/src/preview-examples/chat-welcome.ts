@@ -8,33 +8,28 @@
  */
 
 import { Component } from '@angular/core';
-import type { ChatPromptSuggestion } from '@siemens/ix';
 import {
+  IxButton,
   IxChat,
   IxChatInput,
   IxChatUserMessage,
-  IxChatWelcome,
 } from '@siemens/ix-angular/standalone';
+import { iconRefresh } from '@siemens/ix-icons/icons';
 
 @Component({
   selector: 'app-example',
   templateUrl: './chat-welcome.html',
-  imports: [IxChat, IxChatInput, IxChatUserMessage, IxChatWelcome],
+  styleUrls: ['./chat-welcome.css'],
+  imports: [IxButton, IxChat, IxChatInput, IxChatUserMessage],
 })
 export default class ChatWelcome {
-  suggestions: ChatPromptSuggestion[] = [
-    { label: 'Summarize the open alarms' },
-    { label: 'Which assets need maintenance first?' },
-    {
-      label: 'Draft a status update',
-      prompt: 'Draft a status update for the plant manager',
-    },
+  readonly iconRefresh = iconRefresh;
+
+  prompts = [
+    'Summarize the open alarms',
+    'Which assets need maintenance first?',
+    'Draft a status update for the plant manager',
   ];
 
   messages: string[] = [];
-
-  selectSuggestion({ detail }: CustomEvent<ChatPromptSuggestion>) {
-    this.messages.push(detail.prompt ?? detail.label);
-  }
 }
-

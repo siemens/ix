@@ -8,27 +8,57 @@ LICENSE file in the root directory of this source tree.
 -->
 
 <ix-chat class="chat-example__chat" style="height: 36rem">
-  <ix-chat-welcome
-    slot="welcome"
-    heading="How can I help you today?"
-    [promptSuggestions]="suggestions"
-    (suggestionSelect)="sendPrompt($event.detail.prompt ?? $event.detail.label)"
-  >
-    <p>
-      This demo answers with mocked responses. Your prompt is not processed and
+  <div slot="welcome-header" class="chat-welcome__header">
+    <h2 class="chat-welcome__greeting">
+      Hello, Jennie.
+      <br />
+      How can I help you today?
+    </h2>
+    <ix-typography format="body" textColor="secondary">
+      Choose a suggested prompt below or type your own to begin. Answers are mocked and your prompt
       never leaves the page.
-    </p>
-    <ix-button
-      slot="suggestions"
-      variant="secondary"
-      (click)="sendPrompt(showcasePrompt)"
-    >
-      Show everything you can render
-    </ix-button>
-  </ix-chat-welcome>
+    </ix-typography>
+  </div>
+  <div slot="welcome-content" class="chat-welcome__content">
+    <div class="chat-welcome__categories" role="group" aria-label="Prompt categories">
+      @for (category of promptCategories; track category.label; let index = $index) {
+      <ix-chip
+        class="chat-welcome__category"
+        variant="neutral"
+        [outline]="index !== categoryIndex()"
+        role="button"
+        tabindex="0"
+        [attr.aria-pressed]="index === categoryIndex()"
+        (click)="selectCategory(index)"
+        (keydown.enter)="$event.preventDefault(); selectCategory(index)"
+        (keydown.space)="$event.preventDefault(); selectCategory(index)"
+      >
+        {{ category.label }}
+      </ix-chip>
+      }
+    </div>
+    <div class="chat-welcome__prompts">
+      @for (prompt of welcomePrompts(); track prompt) {
+      <ix-button variant="secondary" alignment="start" (click)="sendPrompt(prompt)">
+        {{ prompt }}
+      </ix-button>
+      }
+    </div>
+  </div>
+  <ix-button slot="welcome-action" variant="tertiary" icon="refresh" (click)="refreshPrompts()">
+    Refresh prompts
+  </ix-button>
+  <ix-button
+    slot="welcome-action"
+    variant="tertiary"
+    icon="library"
+    [attr.aria-expanded]="showAllPrompts()"
+    (click)="toggleAllPrompts()"
+  >
+    {{ showAllPrompts() ? 'Show less' : 'Show more' }}
+  </ix-button>
 
-  @for (message of messages(); track message.id) { @if (message.kind === 'user')
-  {
+  @for (message of messages(); track message.id) { @if (message.kind === 'user') {
   <ix-chat-user-message [message]="message.text">
     @for (attachment of message.attachments; track $index) {
     <ix-chat-attachment
@@ -74,11 +104,7 @@ LICENSE file in the root directory of this source tree.
       @if (message.summaryMeta) {
       <span slot="label">{{ message.summary }} · {{ message.summaryMeta }}</span>
       } @for (step of message.steps; track $index) {
-      <ix-chat-trace-item
-        [label]="step.label"
-        [icon]="step.icon"
-        [state]="step.state"
-      >
+      <ix-chat-trace-item [label]="step.label" [icon]="step.icon" [state]="step.state">
         @if (step.detail; as detail) { @if (detail.input) {
         <app-trace-section heading="Input">
           <p>{{ detail.input }}</p>
@@ -159,13 +185,7 @@ LICENSE file in the root directory of this source tree.
       variant="subtle-tertiary"
     ></ix-icon-button>
     } @if (message.status === 'completed') {
-    <ix-chip
-      slot="sources"
-      icon="globe"
-      outline
-      variant="neutral"
-      aria-label="Show sources"
-    >
+    <ix-chip slot="sources" icon="globe" outline variant="neutral" aria-label="Show sources">
       Sources
     </ix-chip>
     }
@@ -218,11 +238,7 @@ LICENSE file in the root directory of this source tree.
       (click)="refreshFollowUps()"
     ></ix-icon-button>
     @for (prompt of visibleFollowUps(); track $index) {
-    <ix-button
-      slot="follow-up"
-      variant="secondary"
-      (click)="sendPrompt(prompt)"
-    >
+    <ix-button slot="follow-up" variant="secondary" (click)="sendPrompt(prompt)">
       {{ prompt }}
     </ix-button>
     } }

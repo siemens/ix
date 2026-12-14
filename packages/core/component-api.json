@@ -1555,7 +1555,9 @@
       "slots": [
         "default",
         "prompt",
-        "welcome"
+        "welcome-action",
+        "welcome-content",
+        "welcome-header"
       ],
       "cssParts": [
         "messages",
@@ -2103,49 +2105,6 @@
         "actions",
         "attachments",
         "default"
-      ],
-      "cssParts": [],
-      "cssStates": []
-    },
-    {
-      "tag": "ix-chat-welcome",
-      "deprecated": false,
-      "properties": [
-        {
-          "name": "heading",
-          "attribute": "heading",
-          "type": "string | undefined",
-          "mutable": false,
-          "reflectToAttribute": false,
-          "optional": true,
-          "required": false,
-          "deprecated": false
-        },
-        {
-          "name": "promptSuggestions",
-          "type": "ChatPromptSuggestion[] | undefined",
-          "mutable": false,
-          "reflectToAttribute": false,
-          "optional": true,
-          "required": false,
-          "deprecated": false
-        }
-      ],
-      "methods": [],
-      "events": [
-        {
-          "name": "suggestionSelect",
-          "detail": "{ label: string; prompt?: string | undefined; icon?: string | undefined; }",
-          "bubbles": true,
-          "cancelable": true,
-          "composed": true,
-          "deprecated": false
-        }
-      ],
-      "cssProperties": [],
-      "slots": [
-        "default",
-        "suggestions"
       ],
       "cssParts": [],
       "cssStates": []

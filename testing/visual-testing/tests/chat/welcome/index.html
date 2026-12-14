@@ -27,19 +27,53 @@ SPDX-License-Identifier: MIT
       }
 
       ix-chat {
-        width: 40rem;
-        height: 28rem;
+        width: 52rem;
+        height: 46rem;
         min-width: 0;
         border: 1px solid var(--si-sys-color-border-4);
         border-radius: 0.25rem;
         background: var(--si-sys-color-background-0);
       }
+
+      .welcome-header h2,
+      .welcome-header p {
+        margin: 0;
+      }
+
+      .welcome-header p {
+        margin-top: 0.5rem;
+        color: var(--si-sys-color-text-secondary);
+      }
+
+      .welcome-categories,
+      .welcome-prompts {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .welcome-categories {
+        margin-bottom: 1rem;
+      }
+
+      .welcome-prompts {
+        flex-direction: column;
+      }
+
+      .welcome-prompts ix-button {
+        width: 100%;
+      }
     </style>
     <script type="module">
       import { addIcons } from '@siemens/ix-icons';
-      import { iconSendRightFilled } from '@siemens/ix-icons/icons';
+      import {
+        iconLibrary,
+        iconRefresh,
+        iconSendRightFilled,
+      } from '@siemens/ix-icons/icons';
 
       addIcons({
+        iconLibrary,
+        iconRefresh,
         iconSendRightFilled,
       });
     </script>
@@ -47,25 +81,37 @@ SPDX-License-Identifier: MIT
   <body>
     <main class="chat-visual-page">
       <ix-chat>
-        <ix-chat-welcome slot="welcome" heading="How can I help you today?">
-          <p>
-            Ask about alarms, assets or maintenance plans of your production
-            lines.
-          </p>
-          <ix-button slot="suggestions" variant="secondary">
-            Create a weekly status report
-          </ix-button>
-        </ix-chat-welcome>
+        <div slot="welcome-header" class="welcome-header">
+          <h2>Hello, Jennie.<br />How can I help you today?</h2>
+          <p>Choose a suggested prompt below or type your own to begin.</p>
+        </div>
+        <div slot="welcome-content">
+          <div class="welcome-categories">
+            <ix-chip variant="neutral">Maintenance</ix-chip>
+            <ix-chip variant="neutral" outline>Alarms</ix-chip>
+            <ix-chip variant="neutral" outline>Reports</ix-chip>
+          </div>
+          <div class="welcome-prompts">
+            <ix-button variant="secondary" alignment="start">
+              Summarize open alarms
+            </ix-button>
+            <ix-button variant="secondary" alignment="start">
+              Which assets need maintenance first?
+            </ix-button>
+            <ix-button variant="secondary" alignment="start">
+              Create a weekly status report
+            </ix-button>
+          </div>
+        </div>
+        <ix-button slot="welcome-action" variant="tertiary" icon="refresh">
+          Refresh prompts
+        </ix-button>
+        <ix-button slot="welcome-action" variant="tertiary" icon="library">
+          Show more
+        </ix-button>
         <ix-chat-input slot="prompt"></ix-chat-input>
       </ix-chat>
     </main>
     <script src="./../../utils/test/runtime/main.ts" type="module"></script>
-    <script type="module">
-      await customElements.whenDefined('ix-chat-welcome');
-      document.querySelector('ix-chat-welcome').promptSuggestions = [
-        { label: 'Summarize open alarms' },
-        { label: 'Which assets need maintenance first?' },
-      ];
-    </script>
   </body>
 </html>

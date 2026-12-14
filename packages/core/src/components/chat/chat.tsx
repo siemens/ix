@@ -19,6 +19,15 @@ import {
   h,
 } from '@stencil/core';
 import Animation from '../utils/animation';
+import { hasNamedSlotContent, hasSlottedContent } from '../utils/shadow-dom';
+
+const WELCOME_SLOTS = [
+  'welcome-header',
+  'welcome-content',
+  'welcome-action',
+] as const;
+
+type WelcomeSlot = (typeof WELCOME_SLOTS)[number];
 
 const BOTTOM_THRESHOLD = 8;
 
@@ -28,7 +37,9 @@ const BOTTOM_THRESHOLD = 8;
  * @since 5.2.0
  * @slot - Chat messages, for example ix-chat-user-message and ix-chat-ai-message
  * @slot prompt - Chat input displayed below the chat messages
- * @slot welcome - Welcome screen (e.g. `ix-chat-welcome`) displayed only while the chat has no messages. It is hidden as soon as an element is slotted into the default slot.
+ * @slot welcome-header - Welcome screen greeting and description. The welcome screen is displayed only while the chat has no messages.
+ * @slot welcome-content - Welcome screen content, for example prompt categories and suggestions
+ * @slot welcome-action - Welcome screen actions aligned to the end, for example to refresh the suggestions
  */
 @Component({
   tag: 'ix-chat',
@@ -64,6 +75,7 @@ export class Chat {
 
   @State() hasPrompt = false;
   @State() hasMessages = false;
+  @State() filledWelcomeSlots: WelcomeSlot[] = [];
   @State() isAtBottom = true;
 
   private messagesRef?: HTMLDivElement;
@@ -111,6 +123,9 @@ export class Chat {
   componentWillLoad() {
     this.hasMessages = Array.from(this.hostElement.children).some(
       (element) => !element.getAttribute('slot')
+    );
+    this.filledWelcomeSlots = WELCOME_SLOTS.filter((name) =>
+      hasNamedSlotContent(this.hostElement, name)
     );
   }
 
@@ -176,7 +191,8 @@ export class Chat {
   }
 
   private handleResize() {
-    if (!this.suppressAutoScroll && this.followLatest) {
+    // The welcome screen is read from the top, so only follow actual messages
+    if (!this.suppressAutoScroll && this.followLatest && this.hasMessages) {
       this.scrollMessagesTo('bottom', 'auto');
     }
 
@@ -252,12 +268,39 @@ export class Chat {
     });
   }
 
+  private handleWelcomeSlotChange(name: WelcomeSlot, event: Event) {
+    const hasContent = hasSlottedContent(event.target as HTMLSlotElement);
+    const others = this.filledWelcomeSlots.filter((slot) => slot !== name);
+    this.filledWelcomeSlots = hasContent ? [...others, name] : others;
+  }
+
+  private renderWelcome() {
+    const hidden = this.hasMessages || this.filledWelcomeSlots.length === 0;
+
+    return (
+      <div class="welcome" hidden={hidden}>
+        <ix-chat-welcome>
+          {WELCOME_SLOTS.map((name) => (
+            <slot
+              name={name}
+              slot={name.replace('welcome-', '')}
+              onSlotchange={(event) =>
+                this.handleWelcomeSlotChange(name, event)
+              }
+            ></slot>
+          ))}
+        </ix-chat-welcome>
+      </div>
+    );
+  }
+
   private handlePromptSlotChange(event: Event) {
     this.hasPrompt = this.hasAssignedContent(event.target as HTMLSlotElement);
   }
 
   render() {
-    const showScrollToLatest = !this.suppressAutoScroll && !this.isAtBottom;
+    const showScrollToLatest =
+      this.hasMessages && !this.suppressAutoScroll && !this.isAtBottom;
 
     return (
       <Host
@@ -273,9 +316,7 @@ export class Chat {
             ref={(ref) => (this.messagesRef = ref)}
             onScroll={() => this.handleScroll()}
           >
-            <div class="welcome" hidden={this.hasMessages}>
-              <slot name="welcome"></slot>
-            </div>
+            {this.renderWelcome()}
             <div
               class="messages-content"
               ref={(ref) => (this.contentRef = ref)}

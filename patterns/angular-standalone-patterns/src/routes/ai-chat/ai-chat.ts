@@ -7,17 +7,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {
-  Component,
-  computed,
-  ElementRef,
-  OnDestroy,
-  signal,
-  ViewChild,
-} from '@angular/core';
+import { Component, computed, ElementRef, OnDestroy, signal, ViewChild } from '@angular/core';
 import type {
   ChatAttachmentStatus,
-  ChatPromptSuggestion,
   ChatTraceItemState,
   MarkdownAction,
   MarkdownOptions,
@@ -27,7 +19,6 @@ import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
   iconAi,
-  iconAlarm,
   iconAttach,
   iconBulb,
   iconCalculator,
@@ -41,8 +32,8 @@ import {
   iconGlobe,
   iconImage,
   iconInfo,
+  iconLibrary,
   iconListText,
-  iconMaintenance,
   iconMicrophone,
   iconMoreMenu,
   iconPdfDocument,
@@ -67,13 +58,13 @@ import {
   IxChatInput,
   IxChatTraceItem,
   IxChatUserMessage,
-  IxChatWelcome,
   IxChip,
   IxDropdown,
   IxDropdownItem,
   IxIconButton,
   IxMarkdown,
   IxPill,
+  IxTypography,
 } from '@siemens/ix-angular/standalone';
 import { TraceSection } from './trace-section';
 
@@ -161,15 +152,54 @@ const toCodeMarkdown = ({
 
 const showcasePrompt = 'Show everything you can render';
 
-const suggestions: ChatPromptSuggestion[] = [
-  { label: 'Summarize the open alarms', icon: 'alarm' },
-  { label: 'Which assets need maintenance first?', icon: 'maintenance' },
+const promptCategories = [
   {
-    label: 'Draft a status update',
-    prompt: 'Draft a status update for the plant manager',
-    icon: 'pen',
+    label: 'Getting started',
+    prompts: [
+      showcasePrompt,
+      'Summarize the open alarms',
+      'Which assets need maintenance first?',
+      'Draft a status update for the plant manager',
+      'Explain the vibration trend of press 13',
+      'What changed since the last shift?',
+    ],
+  },
+  {
+    label: 'Maintenance',
+    prompts: [
+      'Which assets need maintenance first?',
+      'Plan the next maintenance of line 3',
+      'Create a work order for press 13',
+      'Which spare parts are running low?',
+      'Show the maintenance history of press 13',
+      'Estimate the downtime of the next maintenance',
+    ],
+  },
+  {
+    label: 'Alarms',
+    prompts: [
+      'Summarize the open alarms',
+      'Which alarms occurred most often this week?',
+      'Explain the vibration alarm of press 13',
+      'Which alarms can be acknowledged?',
+      'Show the alarms of line 3',
+      'Compare the alarms of line 2 and line 3',
+    ],
+  },
+  {
+    label: 'Reports',
+    prompts: [
+      'Draft a status update for the plant manager',
+      'Create a weekly status report',
+      'Summarize the shift report',
+      'Compare the OEE of this week and last week',
+      'Show the vibration trend of press 13',
+      'Export the open work orders',
+    ],
   },
 ];
+
+const visiblePromptCount = 4;
 
 const mockFiles = [
   { fileName: 'shift_report.pdf', icon: 'pdf-document', fails: false },
@@ -197,10 +227,7 @@ const writingStep: Step = {
   stopped: 'Stopped writing the answer',
 };
 
-const answers: Record<
-  'alarms' | 'maintenance' | 'status' | 'showcase',
-  Answer
-> = {
+const answers: Record<'alarms' | 'maintenance' | 'status' | 'showcase', Answer> = {
   alarms: {
     summary: 'Analyzed the open alarms',
     steps: [
@@ -222,8 +249,7 @@ const answers: Record<
         stopped: 'Stopped reading shift_report.pdf',
         state: 'error',
         detail: {
-          output:
-            'The file is password protected. The answer is based on the alarm log only.',
+          output: 'The file is password protected. The answer is based on the alarm log only.',
         },
       },
     ],
@@ -292,8 +318,7 @@ const answers: Record<
             language: 'ts',
             filename: 'remaining-life.ts',
           },
-          output:
-            'Press 13: 6 days, compressor C-12: 18 days, pump P-102: 41 days',
+          output: 'Press 13: 6 days, compressor C-12: 18 days, pump P-102: 41 days',
         },
       },
       {
@@ -303,8 +328,7 @@ const answers: Record<
         stopped: 'Stopped checking spare parts',
         state: 'completed',
         detail: {
-          output:
-            'The ERP system did not answer within 5 s. Check the spare parts manually.',
+          output: 'The ERP system did not answer within 5 s. Check the spare parts manually.',
         },
       },
     ],
@@ -558,6 +582,7 @@ function copyText(text: string) {
 @Component({
   selector: 'app-ai-chat',
   templateUrl: './ai-chat.html',
+  styleUrl: './ai-chat.css',
   imports: [
     IxButton,
     IxChat,
@@ -566,14 +591,14 @@ function copyText(text: string) {
     IxChatAttachment,
     IxChatInput,
     IxChatTraceItem,
-      IxChatUserMessage,
-    IxChatWelcome,
+    IxChatUserMessage,
     IxChip,
     IxDropdown,
     IxDropdownItem,
     IxIconButton,
     IxMarkdown,
     IxPill,
+    IxTypography,
     TraceSection,
   ],
 })
@@ -581,8 +606,7 @@ export class AiChat implements OnDestroy {
   @ViewChild('chatInput', { read: ElementRef })
   chatInput!: ElementRef<HTMLIxChatInputElement>;
 
-  readonly suggestions = suggestions;
-  readonly showcasePrompt = showcasePrompt;
+  readonly promptCategories = promptCategories;
   readonly markdownOptions = markdownOptions;
   readonly toCodeMarkdown = toCodeMarkdown;
 
@@ -592,6 +616,19 @@ export class AiChat implements OnDestroy {
   readonly chatState = signal<ChatState>('input');
   readonly followUps = signal<string[]>([]);
   readonly followUpOffset = signal(0);
+
+  readonly categoryIndex = signal(0);
+  readonly promptOffset = signal(0);
+  readonly showAllPrompts = signal(false);
+
+  readonly welcomePrompts = computed(() => {
+    const { prompts } = promptCategories[this.categoryIndex()];
+    const offset = this.promptOffset();
+    return Array.from(
+      { length: this.showAllPrompts() ? prompts.length : visiblePromptCount },
+      (_, index) => prompts[(offset + index) % prompts.length]
+    );
+  });
 
   readonly visibleFollowUps = computed(() => {
     const prompts = this.followUps();
@@ -610,7 +647,6 @@ export class AiChat implements OnDestroy {
     addIcons({
       iconAdd,
       iconAi,
-      iconAlarm,
       iconAttach,
       iconBulb,
       iconCalculator,
@@ -624,8 +660,8 @@ export class AiChat implements OnDestroy {
       iconGlobe,
       iconImage,
       iconInfo,
+      iconLibrary,
       iconListText,
-      iconMaintenance,
       iconMicrophone,
       iconMoreMenu,
       iconPdfDocument,
@@ -647,6 +683,21 @@ export class AiChat implements OnDestroy {
     window.clearTimeout(this.answerTimer);
     window.clearTimeout(this.interruptTimer);
     this.uploadTimers.forEach((timer) => window.clearTimeout(timer));
+  }
+
+  selectCategory(index: number) {
+    this.categoryIndex.set(index);
+    this.promptOffset.set(0);
+    this.showAllPrompts.set(false);
+  }
+
+  refreshPrompts() {
+    const { prompts } = promptCategories[this.categoryIndex()];
+    this.promptOffset.update((offset) => (offset + visiblePromptCount) % prompts.length);
+  }
+
+  toggleAllPrompts() {
+    this.showAllPrompts.update((showAll) => !showAll);
   }
 
   sendPrompt(text: string, sent: SentAttachment[] = []) {
@@ -704,9 +755,7 @@ export class AiChat implements OnDestroy {
       return {
         ...ai,
         steps: ai.steps.map((step, i) =>
-          i === index
-            ? { ...step, label: current.plan[index].stopped, state: 'completed' }
-            : step
+          i === index ? { ...step, label: current.plan[index].stopped, state: 'completed' } : step
         ),
         streaming: false,
         status: 'stopped',
@@ -714,10 +763,7 @@ export class AiChat implements OnDestroy {
     });
 
     this.chatState.set('interrupting');
-    this.interruptTimer = window.setTimeout(
-      () => this.chatState.set('input'),
-      600
-    );
+    this.interruptTimer = window.setTimeout(() => this.chatState.set('input'), 600);
   }
 
   regenerate(ai: AiMessage) {
@@ -770,15 +816,11 @@ export class AiChat implements OnDestroy {
   }
 
   removeAttachment(id: number) {
-    this.attachments.update((current) =>
-      current.filter((attachment) => attachment.id !== id)
-    );
+    this.attachments.update((current) => current.filter((attachment) => attachment.id !== id));
   }
 
   refreshFollowUps() {
-    this.followUpOffset.update(
-      (offset) => (offset + 2) % this.followUps().length
-    );
+    this.followUpOffset.update((offset) => (offset + 2) % this.followUps().length);
   }
 
   handleMarkdownAction({ detail }: CustomEvent<MarkdownAction>) {
@@ -799,9 +841,7 @@ export class AiChat implements OnDestroy {
   private updateStep(id: number, index: number, step: Partial<TraceStep>) {
     this.updateAi(id, (ai) => ({
       ...ai,
-      steps: ai.steps.map((current, i) =>
-        i === index ? { ...current, ...step } : current
-      ),
+      steps: ai.steps.map((current, i) => (i === index ? { ...current, ...step } : current)),
     }));
   }
 
@@ -842,10 +882,7 @@ export class AiChat implements OnDestroy {
     const step = current.plan[index];
     this.updateAi(current.aiId, (ai) => ({
       ...ai,
-      steps: [
-        ...ai.steps,
-        { icon: step.icon, label: step.running, state: 'running' },
-      ],
+      steps: [...ai.steps, { icon: step.icon, label: step.running, state: 'running' }],
     }));
 
     if (index === current.plan.length - 1) {
@@ -883,10 +920,7 @@ export class AiChat implements OnDestroy {
       markdown: current.tokens.slice(0, next).join(''),
       streaming: true,
     }));
-    this.answerTimer = window.setTimeout(
-      () => this.streamAnswer(current, next),
-      40
-    );
+    this.answerTimer = window.setTimeout(() => this.streamAnswer(current, next), 40);
   }
 
   private completeAnswer(current: Run) {

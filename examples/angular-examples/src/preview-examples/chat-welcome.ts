@@ -8,27 +8,22 @@
  */
 
 import { Component } from '@angular/core';
-import type { ChatPromptSuggestion } from '@siemens/ix';
+import { iconRefresh } from '@siemens/ix-icons/icons';
 
 @Component({
   standalone: false,
   selector: 'app-example',
   templateUrl: './chat-welcome.html',
+  styleUrls: ['./chat-welcome.css'],
 })
 export default class ChatWelcome {
-  suggestions: ChatPromptSuggestion[] = [
-    { label: 'Summarize the open alarms' },
-    { label: 'Which assets need maintenance first?' },
-    {
-      label: 'Draft a status update',
-      prompt: 'Draft a status update for the plant manager',
-    },
+  readonly iconRefresh = iconRefresh;
+
+  prompts = [
+    'Summarize the open alarms',
+    'Which assets need maintenance first?',
+    'Draft a status update for the plant manager',
   ];
 
   messages: string[] = [];
-
-  selectSuggestion({ detail }: CustomEvent<ChatPromptSuggestion>) {
-    this.messages.push(detail.prompt ?? detail.label);
-  }
 }
-

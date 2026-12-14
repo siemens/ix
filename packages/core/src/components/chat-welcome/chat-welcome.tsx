@@ -7,26 +7,19 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {
-  Component,
-  Element,
-  Event,
-  EventEmitter,
-  Host,
-  Prop,
-  State,
-  h,
-} from '@stencil/core';
-import { hasDefaultSlotContent, hasSlottedContent } from '../utils/shadow-dom';
-import type { ChatPromptSuggestion } from './chat-welcome.types';
+import { Component, Host, State, h } from '@stencil/core';
+import { hasSlottedContent } from '../utils/shadow-dom';
+
+type WelcomeRegion = 'header' | 'content' | 'action';
 
 /**
- * Welcome screen of a chat: a greeting, free content and Prompt suggestions.
- * Place it in the `welcome` slot of `ix-chat`, which shows it only while the chat has no messages.
+ * Layout of the chat welcome screen. Rendered by `ix-chat`, which forwards its
+ * `welcome-header`, `welcome-content` and `welcome-action` slots into it.
  *
- * @since 6.1.0
- * @slot - Free content displayed below the heading, e.g. a short description of what the assistant can do
- * @slot suggestions - Additional Prompt suggestions displayed after `promptSuggestions`. Use `ix-button variant="secondary"` and handle its `click` event in the application.
+ * @internal
+ * @slot header - Greeting and description
+ * @slot content - Main welcome content, e.g. prompt categories and suggestions
+ * @slot action - Actions aligned to the end, e.g. "Refresh prompts"
  */
 @Component({
   tag: 'ix-chat-welcome',
@@ -34,68 +27,40 @@ import type { ChatPromptSuggestion } from './chat-welcome.types';
   shadow: true,
 })
 export class ChatWelcome {
-  @Element() hostElement!: HTMLIxChatWelcomeElement;
-  /**
-   * Greeting displayed as heading, e.g. "How can I help you today?"
-   */
-  @Prop() heading?: string;
+  @State() filledRegions: Record<WelcomeRegion, boolean> = {
+    header: false,
+    content: false,
+    action: false,
+  };
 
-  /**
-   * Prompt suggestions rendered as secondary buttons before the `suggestions` slot
-   */
-  @Prop() promptSuggestions?: ChatPromptSuggestion[];
+  private handleSlotChange(region: WelcomeRegion, event: Event) {
+    const hasContent = hasSlottedContent(event.target as HTMLSlotElement);
+    if (this.filledRegions[region] !== hasContent) {
+      this.filledRegions = { ...this.filledRegions, [region]: hasContent };
+    }
+  }
 
-  /**
-   * Emitted when the user selects an item of `promptSuggestions`, with the item as detail
-   */
-  @Event() suggestionSelect!: EventEmitter<ChatPromptSuggestion>;
-
-  @State() hasContent = false;
-  @State() hasSlottedSuggestions = false;
-
-  componentWillLoad() {
-    this.hasContent = hasDefaultSlotContent(this.hostElement);
-    this.hasSlottedSuggestions = Array.from(this.hostElement.children).some(
-      (el) => el.getAttribute('slot') === 'suggestions'
+  private renderRegion(region: WelcomeRegion) {
+    return (
+      <div class={region} hidden={!this.filledRegions[region]}>
+        <slot
+          name={region}
+          onSlotchange={(event) => this.handleSlotChange(region, event)}
+        ></slot>
+      </div>
     );
   }
 
   render() {
-    const promptSuggestions = this.promptSuggestions ?? [];
-    const hasSuggestions =
-      promptSuggestions.length > 0 || this.hasSlottedSuggestions;
-
     return (
       <Host>
-        {this.heading && <h2 class="heading">{this.heading}</h2>}
-        <div class="content" hidden={!this.hasContent}>
-          <slot
-            onSlotchange={(event) =>
-              (this.hasContent = hasSlottedContent(
-                event.target as HTMLSlotElement
-              ))
-            }
-          ></slot>
-        </div>
-        <div class="suggestions" hidden={!hasSuggestions}>
-          {promptSuggestions.map((suggestion) => (
-            <ix-button
-              class="suggestion"
-              variant="secondary"
-              icon={suggestion.icon}
-              onClick={() => this.suggestionSelect.emit(suggestion)}
-            >
-              {suggestion.label}
-            </ix-button>
-          ))}
-          <slot
-            name="suggestions"
-            onSlotchange={(event) =>
-              (this.hasSlottedSuggestions = hasSlottedContent(
-                event.target as HTMLSlotElement
-              ))
-            }
-          ></slot>
+        {this.renderRegion('header')}
+        <div
+          class="body"
+          hidden={!this.filledRegions.content && !this.filledRegions.action}
+        >
+          {this.renderRegion('content')}
+          {this.renderRegion('action')}
         </div>
       </Host>
     );

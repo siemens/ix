@@ -14,41 +14,32 @@
 :host {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: cv.get-var('chat-welcome--gap');
+  width: 100%;
   min-width: 0;
+  padding: cv.get-var('chat-welcome--padding');
+  box-sizing: border-box;
   color: cv.get-var('chat-welcome--color');
-  text-align: center;
 
   @include component.ix-component;
 
-  .heading {
-    margin: 0;
-    font: cv.get-var('chat-welcome-heading--font');
-  }
-
+  .header,
+  .body,
   .content {
-    color: cv.get-var('chat-welcome-content--color');
-    font: cv.get-var('chat-welcome-content--font');
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
 
-  .content ::slotted(*) {
-    margin: 0;
+  .body {
+    gap: cv.get-var('chat-welcome-body--gap');
   }
 
-  .suggestions {
+  .action {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: cv.get-var('chat-welcome-suggestions--gap');
-    max-width: 100%;
-    margin-top: cv.get-var('chat-welcome-suggestions--margin-top');
-  }
-
-  .suggestion,
-  .suggestions ::slotted(ix-button) {
-    min-width: 0;
-    max-width: 100%;
+    justify-content: flex-end;
+    gap: cv.get-var('chat-welcome-action--gap');
   }
 
   [hidden] {

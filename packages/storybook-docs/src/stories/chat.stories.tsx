@@ -11,6 +11,7 @@ import {
   iconCopy,
   iconGlobe,
   iconImage,
+  iconLibrary,
   iconMicrophone,
   iconMoreMenu,
   iconPdfDocument,
@@ -383,5 +384,48 @@ export const LongConversationWithoutAutoScroll: Story = {
   },
   render: stencil((args) =>
     createChat(args, [...createLongConversation(), createChatInput()])
+  ),
+};
+
+function createWelcome() {
+  const prompts = [
+    'Search recent files related to the "Dolor Initiative"',
+    'Explain the main benefits of this solution',
+    'Compare settings between two production lines',
+  ];
+
+  return [
+    <div slot="welcome-header">
+      <h2 style={{ margin: '0' }}>
+        Hello, Jennie.
+        <br />
+        How can I help you today?
+      </h2>
+      <p style={{ margin: '0.5rem 0 0' }}>
+        Choose a suggested prompt below or type your own to begin.
+      </p>
+    </div>,
+    <div
+      slot="welcome-content"
+      style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
+    >
+      {prompts.map((prompt) => (
+        <ix-button variant="secondary" alignment="start">
+          {prompt}
+        </ix-button>
+      ))}
+    </div>,
+    <ix-button slot="welcome-action" variant="tertiary" icon={iconRefresh}>
+      Refresh prompts
+    </ix-button>,
+    <ix-button slot="welcome-action" variant="tertiary" icon={iconLibrary}>
+      Show more
+    </ix-button>,
+  ];
+}
+
+export const Welcome: Story = {
+  render: stencil((args) =>
+    createChat(args, [...createWelcome(), createChatInput()])
   ),
 };

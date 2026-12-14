@@ -9,7 +9,6 @@
 
 import type {
   ChatAttachmentStatus,
-  ChatPromptSuggestion,
   ChatTraceItemState,
   MarkdownAction,
   MarkdownOptions,
@@ -19,7 +18,6 @@ import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
   iconAi,
-  iconAlarm,
   iconAttach,
   iconBulb,
   iconCalculator,
@@ -33,12 +31,12 @@ import {
   iconGlobe,
   iconImage,
   iconInfo,
+  iconLibrary,
+  iconPen,
   iconListText,
-  iconMaintenance,
   iconMicrophone,
   iconMoreMenu,
   iconPdfDocument,
-  iconPen,
   iconRefresh,
   iconSearch,
   iconShare,
@@ -59,7 +57,6 @@ import {
   IxChatInput,
   IxChatTraceItem,
   IxChatUserMessage,
-  IxChatWelcome,
   IxChip,
   IxDropdown,
   IxDropdownItem,
@@ -167,15 +164,54 @@ const toCodeMarkdown = ({
 
 const showcasePrompt = 'Show everything you can render';
 
-const suggestions: ChatPromptSuggestion[] = [
-  { label: 'Summarize the open alarms', icon: iconAlarm },
-  { label: 'Which assets need maintenance first?', icon: iconMaintenance },
+const promptCategories = [
   {
-    label: 'Draft a status update',
-    prompt: 'Draft a status update for the plant manager',
-    icon: iconPen,
+    label: 'Getting started',
+    prompts: [
+      showcasePrompt,
+      'Summarize the open alarms',
+      'Which assets need maintenance first?',
+      'Draft a status update for the plant manager',
+      'Explain the vibration trend of press 13',
+      'What changed since the last shift?',
+    ],
+  },
+  {
+    label: 'Maintenance',
+    prompts: [
+      'Which assets need maintenance first?',
+      'Plan the next maintenance of line 3',
+      'Create a work order for press 13',
+      'Which spare parts are running low?',
+      'Show the maintenance history of press 13',
+      'Estimate the downtime of the next maintenance',
+    ],
+  },
+  {
+    label: 'Alarms',
+    prompts: [
+      'Summarize the open alarms',
+      'Which alarms occurred most often this week?',
+      'Explain the vibration alarm of press 13',
+      'Which alarms can be acknowledged?',
+      'Show the alarms of line 3',
+      'Compare the alarms of line 2 and line 3',
+    ],
+  },
+  {
+    label: 'Reports',
+    prompts: [
+      'Draft a status update for the plant manager',
+      'Create a weekly status report',
+      'Summarize the shift report',
+      'Compare the OEE of this week and last week',
+      'Show the vibration trend of press 13',
+      'Export the open work orders',
+    ],
   },
 ];
+
+const visiblePromptCount = 4;
 
 const mockFiles = [
   { fileName: 'shift_report.pdf', icon: iconPdfDocument, fails: false },
@@ -652,6 +688,9 @@ export default function AiChat() {
   const [chatState, setChatState] = useState<ChatState>('input');
   const [followUps, setFollowUps] = useState<string[]>([]);
   const [followUpOffset, setFollowUpOffset] = useState(0);
+  const [categoryIndex, setCategoryIndex] = useState(0);
+  const [promptOffset, setPromptOffset] = useState(0);
+  const [showAllPrompts, setShowAllPrompts] = useState(false);
 
   const inputRef = useRef<HTMLIxChatInputElement>(null);
   const nextId = useRef(1);
@@ -803,7 +842,11 @@ export default function AiChat() {
         ...ai,
         steps: ai.steps.map((step, i) =>
           i === index
-            ? { ...step, label: current.plan[index].stopped, state: 'completed' }
+            ? {
+                ...step,
+                label: current.plan[index].stopped,
+                state: 'completed',
+              }
             : step
         ),
         streaming: false,
@@ -911,6 +954,18 @@ export default function AiChat() {
     }
   };
 
+  const selectCategory = (index: number) => {
+    setCategoryIndex(index);
+    setPromptOffset(0);
+    setShowAllPrompts(false);
+  };
+
+  const { prompts } = promptCategories[categoryIndex];
+  const welcomePrompts = Array.from(
+    { length: showAllPrompts ? prompts.length : visiblePromptCount },
+    (_, index) => prompts[(promptOffset + index) % prompts.length]
+  );
+
   const visibleFollowUps = [0, 1].map(
     (index) => followUps[(followUpOffset + index) % followUps.length]
   );
@@ -918,26 +973,78 @@ export default function AiChat() {
   return (
     <>
       <IxChat className="chat-example__chat" style={{ height: '36rem' }}>
-        <IxChatWelcome
-          slot="welcome"
-          heading="How can I help you today?"
-          promptSuggestions={suggestions}
-          onSuggestionSelect={({ detail }) =>
-            sendPrompt(detail.prompt ?? detail.label)
+        <div slot="welcome-header" className="chat-welcome__header">
+          <h2 className="chat-welcome__greeting">
+            Hello, Jennie.
+            <br />
+            How can I help you today?
+          </h2>
+          <IxTypography format="body" textColor="secondary">
+            Choose a suggested prompt below or type your own to begin. Answers
+            are mocked and your prompt never leaves the page.
+          </IxTypography>
+        </div>
+        <div slot="welcome-content" className="chat-welcome__content">
+          <div
+            className="chat-welcome__categories"
+            role="group"
+            aria-label="Prompt categories"
+          >
+            {promptCategories.map(({ label }, index) => (
+              <IxChip
+                key={label}
+                className="chat-welcome__category"
+                variant="neutral"
+                outline={index !== categoryIndex}
+                role="button"
+                tabIndex={0}
+                aria-pressed={index === categoryIndex}
+                onClick={() => selectCategory(index)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    selectCategory(index);
+                  }
+                }}
+              >
+                {label}
+              </IxChip>
+            ))}
+          </div>
+          <div className="chat-welcome__prompts">
+            {welcomePrompts.map((prompt) => (
+              <IxButton
+                key={prompt}
+                variant="secondary"
+                alignment="start"
+                onClick={() => sendPrompt(prompt)}
+              >
+                {prompt}
+              </IxButton>
+            ))}
+          </div>
+        </div>
+        <IxButton
+          slot="welcome-action"
+          variant="tertiary"
+          icon={iconRefresh}
+          onClick={() =>
+            setPromptOffset(
+              (current) => (current + visiblePromptCount) % prompts.length
+            )
           }
         >
-          <p>
-            This demo answers with mocked responses. Your prompt is not
-            processed and never leaves the page.
-          </p>
-          <IxButton
-            slot="suggestions"
-            variant="secondary"
-            onClick={() => sendPrompt(showcasePrompt)}
-          >
-            Show everything you can render
-          </IxButton>
-        </IxChatWelcome>
+          Refresh prompts
+        </IxButton>
+        <IxButton
+          slot="welcome-action"
+          variant="tertiary"
+          icon={iconLibrary}
+          aria-expanded={showAllPrompts}
+          onClick={() => setShowAllPrompts((current) => !current)}
+        >
+          {showAllPrompts ? 'Show less' : 'Show more'}
+        </IxButton>
 
         {messages.map((message) =>
           message.kind === 'user' ? (
