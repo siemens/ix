@@ -7,7 +7,16 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, Element, h, Host, Prop, State, Watch } from '@stencil/core';
+import {
+  Component,
+  Element,
+  h,
+  Host,
+  Listen,
+  Prop,
+  State,
+  Watch,
+} from '@stencil/core';
 import {
   ApplicationLayoutContext,
   AppSwitchConfiguration,
@@ -221,12 +230,29 @@ export class Application {
     this.footerElement?.focus({ preventScroll: true });
   }
 
+  @Listen('closeAnimationCompleted')
+  onBannerCloseAnimationCompleted(event: Event) {
+    const target = event.target as Element;
+    if (target.parentElement !== this.hostElement || target.slot !== 'banner') {
+      return;
+    }
+
+    // The banner is hidden next, which would drop focus to the body.
+    if (target.matches(':focus-within')) {
+      this.mainElement?.focus({ preventScroll: true });
+    }
+  }
+
   private updateFooterSlotted() {
     this.footerSlotted = hasSlottedContent(this.footerSlot);
   }
 
   componentWillLoad() {
     this.setBreakpoints(this.breakpoints);
+    // Avoids a first frame with the top safe area applied twice.
+    this.bannerVisible = !!this.hostElement.querySelector(
+      ':scope > [slot="banner"]:not([hidden])'
+    );
 
     this.contextProvider = useContextProvider(
       this.hostElement,

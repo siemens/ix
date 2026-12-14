@@ -5035,7 +5035,7 @@ export namespace Components {
          */
         "ariaLabelIcon"?: string;
         /**
-          * Shows a close button that lets the user dismiss the banner.
+          * Shows a close button that lets the user dismiss the banner. A dismissed banner stays hidden; render a new banner to show it again.
           * @since 6.2.0
           * @default false
          */
@@ -13897,7 +13897,7 @@ declare namespace LocalJSX {
          */
         "ariaLabelIcon"?: string;
         /**
-          * Shows a close button that lets the user dismiss the banner.
+          * Shows a close button that lets the user dismiss the banner. A dismissed banner stays hidden; render a new banner to show it again.
           * @since 6.2.0
           * @default false
          */
@@ -13919,7 +13919,7 @@ declare namespace LocalJSX {
          */
         "onActionClick"?: (event: IxSystemBannerCustomEvent<SystemBannerAction>) => void;
         /**
-          * Emitted after the close animation has finished and the banner is hidden.
+          * Emitted after the close animation has finished and the banner is hidden. Inside `ix-application`, focus on the close button moves to the main content. Elsewhere, move focus to a suitable element in this event.
           * @since 6.2.0
          */
         "onCloseAnimationCompleted"?: (event: IxSystemBannerCustomEvent<void>) => void;

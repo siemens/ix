@@ -72,6 +72,8 @@
   // The banner is the topmost element, so it takes the top safe area.
   ::slotted([slot='banner']) {
     padding-top: var(--ix-safe-area-inset-top, 0px);
+    padding-right: var(--ix-safe-area-inset-right, 0px);
+    padding-left: var(--ix-safe-area-inset-left, 0px);
   }
 
   .logo-wrapper {

@@ -243,6 +243,79 @@ regressionTest.describe('ix-system-banner', () => {
   );
 
   regressionTest(
+    'emits closeClicked once for repeated clicks during the fade',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+
+      const closeClicks = await recordEvents(banner, 'closeClicked');
+      await banner.getByRole('button', { name: 'Close banner' }).dblclick();
+
+      await expect(banner).toBeHidden();
+      expect(await closeClicks()).toHaveLength(1);
+    }
+  );
+
+  regressionTest(
+    'stays hidden when its properties change after closing',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+      await expect(banner).toBeHidden();
+
+      // Frameworks pass a new action object on every re-render.
+      await banner.evaluate((el: HTMLIxSystemBannerElement) => {
+        el.message = 'Connection lost';
+        el.variant = 'critical';
+        el.action = { id: 'details', label: 'Details' };
+      });
+
+      await expect(banner).toHaveClass(/\bclosed\b/);
+      await expect(banner).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'falls back to information for unknown variants',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner variant="info" message="Message"></ix-system-banner>`,
+        { icons }
+      );
+      const region = page.locator('ix-system-banner').getByRole('status');
+
+      await expect(
+        region.getByRole('img', { name: 'Information' })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'switches to an alert when the variant escalates',
+    async ({ mount, page }) => {
+      await mount(`<ix-system-banner message="Message"></ix-system-banner>`, {
+        icons,
+      });
+      const banner = page.locator('ix-system-banner');
+      await expect(banner.getByRole('status')).toBeVisible();
+
+      await banner.evaluate((el: HTMLIxSystemBannerElement) => {
+        el.variant = 'critical';
+      });
+
+      await expect(banner.getByRole('alert')).toBeVisible();
+      await expect(banner.getByRole('status')).toHaveCount(0);
+    }
+  );
+
+  regressionTest(
     'tabs through the action, then the close button',
     async ({ mount, page }) => {
       await mount(

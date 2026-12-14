@@ -88,6 +88,7 @@ export class SystemBanner {
 
   /**
    * Shows a close button that lets the user dismiss the banner.
+   * A dismissed banner stays hidden; render a new banner to show it again.
    *
    * @since 6.2.0
    */
@@ -133,6 +134,8 @@ export class SystemBanner {
 
   /**
    * Emitted after the close animation has finished and the banner is hidden.
+   * Inside `ix-application`, focus on the close button moves to the main
+   * content. Elsewhere, move focus to a suitable element in this event.
    *
    * @since 6.2.0
    */
@@ -140,7 +143,15 @@ export class SystemBanner {
 
   @State() private closed = false;
 
+  private closing = false;
+
   private static readonly closeDuration = 300;
+
+  private get resolvedVariant(): Variant {
+    return Object.hasOwn(STATUS_LABELS, this.variant)
+      ? this.variant
+      : 'information';
+  }
 
   private onActionClick(event: MouseEvent, action: SystemBannerAction) {
     const { defaultPrevented } = this.actionClick.emit(action);
@@ -150,11 +161,17 @@ export class SystemBanner {
   }
 
   private onCloseClick() {
+    // Ignores repeated clicks during the fade.
+    if (this.closing) {
+      return;
+    }
+
     const { defaultPrevented } = this.closeClicked.emit();
     if (defaultPrevented) {
       return;
     }
 
+    this.closing = true;
     animate(this.hostElement, [{ opacity: 1 }, { opacity: 0 }], {
       duration: SystemBanner.closeDuration,
       easing: Easing.easeOutQuad,
@@ -190,24 +207,23 @@ export class SystemBanner {
   }
 
   render() {
-    const statusLabel =
-      this.ariaLabelIcon?.trim() || STATUS_LABELS[this.variant];
+    const variant = this.resolvedVariant;
+    const statusLabel = this.ariaLabelIcon?.trim() || STATUS_LABELS[variant];
+    const role = ALERT_VARIANTS.has(variant) ? 'alert' : 'status';
 
     return (
       <Host class={{ closed: this.closed }}>
         <div class="banner">
           <div class="center">
-            <div
-              class="content"
-              role={ALERT_VARIANTS.has(this.variant) ? 'alert' : 'status'}
-            >
+            {/* Keyed by role: a new live region is announced reliably. */}
+            <div class="content" role={role} key={role}>
               {/* Without the icon, the status is still announced. */}
               {this.hideIcon ? (
                 <span class="visually-hidden">{statusLabel}</span>
               ) : (
                 <ix-icon
                   class="status-icon"
-                  name={getBadgeStatusIcon(this.variant, true)}
+                  name={getBadgeStatusIcon(variant, true)}
                   size="16"
                   role="img"
                   aria-label={statusLabel}

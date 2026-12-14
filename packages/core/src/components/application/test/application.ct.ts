@@ -505,9 +505,27 @@ regressionTest.describe('banner slot', () => {
   );
 
   regressionTest(
-    'moves the top safe area from the header to the banner',
+    'moves focus to the main content when the banner closes',
     async ({ mount, page }) => {
-      await mount(app('--ix-safe-area-inset-top: 20px'));
+      await mount(app());
+      const banner = page.locator('ix-system-banner');
+
+      await banner.getByRole('button', { name: 'Close banner' }).focus();
+      await page.keyboard.press('Enter');
+
+      await expect(banner).toBeHidden();
+      await expect(page.locator('ix-application main')).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'moves the top safe area from the header to the banner and applies side insets',
+    async ({ mount, page }) => {
+      await mount(
+        app(
+          '--ix-safe-area-inset-top: 20px; --ix-safe-area-inset-left: 12px; --ix-safe-area-inset-right: 16px'
+        )
+      );
       const application = page.locator('ix-application');
       const banner = page.locator('ix-system-banner');
       const header = page.locator('ix-application-header');
@@ -515,6 +533,8 @@ regressionTest.describe('banner slot', () => {
 
       await expect(banner).toHaveCSS('padding-top', '20px');
       await expect(header).toHaveCSS('padding-top', '0px');
+      await expect(banner).toHaveCSS('padding-left', '12px');
+      await expect(banner).toHaveCSS('padding-right', '16px');
 
       await banner.getByRole('button', { name: 'Close banner' }).click();
 

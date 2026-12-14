@@ -3104,7 +3104,9 @@ event to keep the banner open. @since 6.2.0
    */
   closeClicked: EventEmitter<IxSystemBannerCustomEvent<void>>;
   /**
-   * Emitted after the close animation has finished and the banner is hidden. @since 6.2.0
+   * Emitted after the close animation has finished and the banner is hidden.
+Inside `ix-application`, focus on the close button moves to the main
+content. Elsewhere, move focus to a suitable element in this event. @since 6.2.0
    */
   closeAnimationCompleted: EventEmitter<IxSystemBannerCustomEvent<void>>;
 }
