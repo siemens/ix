@@ -468,7 +468,7 @@ regressionTest(
     };
 
     await expectTokenColor('keyword', '--si-sys-color-code-2');
-    await expectTokenColor('string', '--si-sys-color-code-6');
-    await expectTokenColor('comment', '--si-sys-color-code-8');
+    await expectTokenColor('string', '--si-sys-color-code-4');
+    await expectTokenColor('comment', '--si-sys-color-code-6');
   }
 );

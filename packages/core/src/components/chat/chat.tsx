@@ -308,7 +308,8 @@ export class Chat {
         aria-label={this.i18nScrollToLatest}
         icon={iconArrowDown}
         oval
-        variant="secondary"
+        size="16"
+        variant="primary"
         onClick={() => this.handleScrollToLatestClick()}
       ></ix-icon-button>
     );

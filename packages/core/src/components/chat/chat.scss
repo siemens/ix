@@ -69,7 +69,6 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     min-height: 100%;
     width: 100%;
   }
@@ -102,9 +101,6 @@
     inset-inline-start: 50%;
     transform: translateX(-50%);
     display: inline-flex;
-    border-radius: 50%;
-    background-color: cv.get-var('chat-scroll-to-latest--background');
-    box-shadow: cv.get-var('chat-scroll-to-latest--box-shadow');
   }
 
   .prompt {

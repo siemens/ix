@@ -40,12 +40,7 @@
   }
 
   :is(h1, h2, h3, h4, h5, h6) {
-    margin: cv.get-var('markdown-heading--margin-top') 0
-      cv.get-var('markdown-block--gap');
-  }
-
-  > :is(h1, h2, h3, h4, h5, h6):first-child {
-    margin-top: 0;
+    margin: 0 0 cv.get-var('markdown-block--gap');
   }
 
   .heading-1 {
@@ -159,7 +154,7 @@
   th,
   td {
     padding: cv.get-var('markdown-table-cell--padding');
-    border: cv.get-var('markdown-table--border-width') solid
+    border-bottom: cv.get-var('markdown-table--border-width') solid
       cv.get-var('markdown-table--border-color');
     text-align: start;
     overflow-wrap: normal;

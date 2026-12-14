@@ -68,7 +68,7 @@ regressionTest(
 );
 
 regressionTest(
-  'renders headings with the compact heading scale',
+  'renders headings with the h1-h6 typography scale',
   async ({ mount, page }) => {
     const markdown = await renderMarkdown(
       mount,
@@ -101,14 +101,10 @@ regressionTest(
         .locator(`h${level}`)
         .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     const sizes = await Promise.all([1, 2, 3, 4, 5, 6].map(fontSize));
-    const bodySize = await markdown.evaluate((el) =>
-      parseFloat(getComputedStyle(el).fontSize)
-    );
 
-    expect(sizes[0]).toBeGreaterThan(sizes[1]);
-    expect(sizes[1]).toBeGreaterThan(sizes[2]);
-    expect(sizes[0]).toBeLessThanOrEqual(20);
-    expect(sizes.slice(3).every((size) => size === bodySize)).toBeTruthy();
+    for (let i = 1; i < sizes.length; i++) {
+      expect(sizes[i - 1]).toBeGreaterThan(sizes[i]);
+    }
   }
 );
 
