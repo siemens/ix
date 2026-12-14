@@ -192,6 +192,25 @@ regressionTest(
 );
 
 regressionTest(
+  'fades the messages towards the prompt only while content is below',
+  async ({ mount, page }) => {
+    const chat = await mountChat(mount, page);
+    const messages = getMessages(chat);
+    await expectAtBottom(chat);
+    await expect(messages).not.toHaveClass(/has-content-below/);
+    await expect(messages).toHaveCSS('mask-image', 'none');
+
+    await scrollUpAsUser(page, chat);
+    await expect(messages).toHaveClass(/has-content-below/);
+    await expect(messages).not.toHaveCSS('mask-image', 'none');
+
+    await getScrollToLatestButton(page).click();
+    await expectAtBottom(chat);
+    await expect(messages).not.toHaveClass(/has-content-below/);
+  }
+);
+
+regressionTest(
   'scroll-to-latest button scrolls to the bottom and resumes following',
   async ({ mount, page }) => {
     const chat = await mountChat(mount, page);

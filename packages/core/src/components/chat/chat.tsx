@@ -301,6 +301,17 @@ export class Chat {
   render() {
     const showScrollToLatest =
       this.hasMessages && !this.suppressAutoScroll && !this.isAtBottom;
+    // Anchored to the prompt so the offset is measured from the chat input
+    const scrollToLatest = showScrollToLatest && (
+      <ix-icon-button
+        class="scroll-to-latest"
+        aria-label={this.i18nScrollToLatest}
+        icon={iconArrowDown}
+        oval
+        variant="secondary"
+        onClick={() => this.handleScrollToLatestClick()}
+      ></ix-icon-button>
+    );
 
     return (
       <Host
@@ -310,7 +321,10 @@ export class Chat {
       >
         <div class="conversation">
           <div
-            class="messages"
+            class={{
+              messages: true,
+              'has-content-below': !this.isAtBottom,
+            }}
             part="messages"
             tabIndex={0}
             ref={(ref) => (this.messagesRef = ref)}
@@ -326,22 +340,16 @@ export class Chat {
               ></slot>
             </div>
           </div>
-          {showScrollToLatest && (
-            <ix-icon-button
-              class="scroll-to-latest"
-              aria-label={this.i18nScrollToLatest}
-              icon={iconArrowDown}
-              oval
-              variant="secondary"
-              onClick={() => this.handleScrollToLatestClick()}
-            ></ix-icon-button>
-          )}
+          {!this.hasPrompt && scrollToLatest}
         </div>
         <div class="prompt" part="prompt">
-          <slot
-            name="prompt"
-            onSlotchange={(event) => this.handlePromptSlotChange(event)}
-          ></slot>
+          <div class="prompt-content">
+            {this.hasPrompt && scrollToLatest}
+            <slot
+              name="prompt"
+              onSlotchange={(event) => this.handlePromptSlotChange(event)}
+            ></slot>
+          </div>
         </div>
       </Host>
     );

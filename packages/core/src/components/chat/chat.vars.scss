@@ -28,7 +28,9 @@
       'chat-messages--outline-color--focus': sys.$si-sys-color-effects-focus,
       'chat-messages--outline-width--focus':
         sys.$si-sys-sizing-border-width-default,
-      'chat-scroll-to-latest--offset': sys.$si-sys-sizing-spacing-y-50,
+      'chat-messages-fade--height': sys.$si-sys-sizing-spacing-y-100,
+      'chat-messages-fade--scrollbar-width': 8px,
+      'chat-scroll-to-latest--offset': sys.$si-sys-sizing-spacing-y-60,
       'chat-scroll-to-latest--background': sys.$si-sys-color-background-1,
       'chat-scroll-to-latest--box-shadow': sys.$si-sys-color-effects-shadow-20,
       'chat-prompt--max-width': sys.$si-sys-sizing-size-200,
