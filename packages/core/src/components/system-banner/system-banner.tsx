@@ -20,29 +20,12 @@ import {
 } from '@stencil/core';
 import { a11yBoolean } from '../utils/a11y';
 import { animate, Easing } from '../utils/animate';
+import { ALERT_VARIANTS, STATUS_LABELS } from '../utils/status-labels';
 import type { StatusVariant } from '../utils/status.types';
 import { getBadgeStatusIcon } from '../badge/badge.status-icon';
 import type { SystemBannerAction } from './system-banner.types';
 
 type Variant = SystemBanner['variant'];
-
-const STATUS_LABELS: Record<Variant, string> = {
-  information: 'Information',
-  success: 'Success',
-  caution: 'Caution',
-  warning: 'Warning',
-  error: 'Error',
-  danger: 'Danger',
-  critical: 'Critical',
-};
-
-// Variants that need immediate attention are announced assertively.
-const ALERT_VARIANTS: ReadonlySet<Variant> = new Set([
-  'warning',
-  'error',
-  'danger',
-  'critical',
-]);
 
 /**
  * Application-wide message shown above the application header, for example
