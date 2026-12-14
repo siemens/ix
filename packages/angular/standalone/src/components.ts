@@ -577,14 +577,14 @@ export declare interface IxChat extends Components.IxChat {}
 
 @ProxyCmp({
   defineCustomElementFn: defineIxChatActivityTrace,
-  inputs: ['expanded', 'label']
+  inputs: ['expanded', 'hideConnectorLine', 'label']
 })
 @Component({
   selector: 'ix-chat-activity-trace',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['expanded', 'label'],
+  inputs: ['expanded', 'hideConnectorLine', 'label'],
   outputs: ['expandedChange'],
 })
 export class IxChatActivityTrace {
@@ -724,14 +724,14 @@ Use it to cancel the running request and set `state` to `interrupting` until the
 
 @ProxyCmp({
   defineCustomElementFn: defineIxChatTraceItem,
-  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state']
+  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'icon', 'label', 'state']
 })
 @Component({
   selector: 'ix-chat-trace-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'i18nStateWarning', 'icon', 'label', 'state'],
+  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'icon', 'label', 'state'],
   outputs: ['expandedChange'],
 })
 export class IxChatTraceItem {

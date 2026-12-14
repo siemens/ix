@@ -301,7 +301,7 @@ const answers: Record<
         running: 'Checking spare parts in the ERP system',
         done: 'Skipped the spare parts check',
         stopped: 'Stopped checking spare parts',
-        state: 'warning',
+        state: 'completed',
         detail: {
           output:
             'The ERP system did not answer within 5 s. Check the spare parts manually.',
@@ -705,7 +705,7 @@ export class AiChat implements OnDestroy {
         ...ai,
         steps: ai.steps.map((step, i) =>
           i === index
-            ? { ...step, label: current.plan[index].stopped, state: 'warning' }
+            ? { ...step, label: current.plan[index].stopped, state: 'completed' }
             : step
         ),
         streaming: false,

@@ -448,7 +448,8 @@ export const IxChatActivityTrace: StencilReactComponent<IxChatActivityTraceEleme
     tagName: 'ix-chat-activity-trace',
     properties: {
         label: 'label',
-        expanded: 'expanded'
+        expanded: 'expanded',
+        hideConnectorLine: 'hide-connector-line'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxChatActivityTrace as StencilReactComponent<IxChatActivityTraceElement, IxChatActivityTraceEvents, Components.IxChatActivityTrace>,
@@ -531,7 +532,6 @@ export const IxChatTraceItem: StencilReactComponent<IxChatTraceItemElement, IxCh
         expanded: 'expanded',
         i18nStateRunning: 'i18n-state-running',
         i18nStateCompleted: 'i18n-state-completed',
-        i18nStateWarning: 'i18n-state-warning',
         i18nStateError: 'i18n-state-error'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,

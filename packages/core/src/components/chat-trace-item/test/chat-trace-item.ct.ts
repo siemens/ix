@@ -37,7 +37,7 @@ regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
       <ix-chat-trace-item label="Read page.tsx" icon="document" state="completed">
         <p>42 lines</p>
       </ix-chat-trace-item>
-      <ix-chat-trace-item label="Search sources" state="warning" expanded>
+      <ix-chat-trace-item label="Search sources" state="completed" expanded>
         <p>Partial results</p>
       </ix-chat-trace-item>
       <ix-chat-trace-item label="Run tests" state="error"></ix-chat-trace-item>
@@ -62,7 +62,6 @@ regressionTest(
       <ix-chat-activity-trace>
         <ix-chat-trace-item label="Plan answer" state="running"><p>Detail</p></ix-chat-trace-item>
         <ix-chat-trace-item label="Read page.tsx" state="completed"><p>Detail</p></ix-chat-trace-item>
-        <ix-chat-trace-item label="Search sources" state="warning"><p>Detail</p></ix-chat-trace-item>
         <ix-chat-trace-item label="Run tests" state="error"><p>Detail</p></ix-chat-trace-item>
       </ix-chat-activity-trace>
     `);
@@ -73,12 +72,6 @@ regressionTest(
     await expect(
       page.getByRole('button', {
         name: 'Read page.tsx, completed',
-        exact: true,
-      })
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', {
-        name: 'Search sources, warning',
         exact: true,
       })
     ).toBeVisible();

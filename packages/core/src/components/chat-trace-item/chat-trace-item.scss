@@ -153,6 +153,7 @@
           )}
       ) / 2
   );
+  display: cv.get-var('chat-trace-item-connector--display', block);
   border-inline-start: cv.get-var('chat-trace-item-connector--width') solid
     cv.get-var('chat-trace-item-connector--color');
   pointer-events: none;
@@ -162,19 +163,14 @@
   color: cv.get-var('chat-trace-item--color--running');
 }
 
-:host(:not(.state-warning):not(.state-error)) .toggle:hover {
+:host(:not(.state-error)) .toggle:hover {
   color: cv.get-var('chat-trace-item--color--hover');
-}
-
-:host(.state-warning) .summary {
-  color: cv.get-var('chat-trace-item--color--warning');
 }
 
 :host(.state-error) .summary {
   color: cv.get-var('chat-trace-item--color--error');
 }
 
-:host(.state-warning) .marker,
 :host(.state-error) .marker {
   color: inherit;
 }

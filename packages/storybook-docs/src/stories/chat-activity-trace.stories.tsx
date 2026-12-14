@@ -84,7 +84,7 @@ const meta = {
         <ix-chat-trace-item
           label="Stopped checking spare parts"
           icon={iconCogwheel}
-          state="warning"
+          state="completed"
         ></ix-chat-trace-item>,
       ],
       answer
@@ -195,7 +195,7 @@ export const Nested: Story = {
       <ix-chat-trace-item
         label="Stopped checking spare parts"
         icon={iconCogwheel}
-        state="warning"
+        state="completed"
       ></ix-chat-trace-item>,
     ])
   ),

@@ -66,7 +66,7 @@ export default () => {
           <IxChatTraceItem
             label="Stopped checking spare parts"
             icon={iconCogwheel}
-            state="warning"
+            state="completed"
           ></IxChatTraceItem>
         </IxChatActivityTrace>
         <p>

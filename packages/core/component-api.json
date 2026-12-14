@@ -1579,6 +1579,17 @@
           "deprecated": false
         },
         {
+          "name": "hideConnectorLine",
+          "attribute": "hide-connector-line",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "label",
           "attribute": "label",
           "type": "string | undefined",
@@ -2032,17 +2043,6 @@
           "deprecated": false
         },
         {
-          "name": "i18nStateWarning",
-          "attribute": "i18n-state-warning",
-          "type": "string",
-          "mutable": false,
-          "reflectToAttribute": false,
-          "default": "'warning'",
-          "optional": false,
-          "required": false,
-          "deprecated": false
-        },
-        {
           "name": "icon",
           "attribute": "icon",
           "type": "string | undefined",
@@ -2065,7 +2065,7 @@
         {
           "name": "state",
           "attribute": "state",
-          "type": "\"completed\" | \"error\" | \"running\" | \"warning\"",
+          "type": "\"completed\" | \"error\" | \"running\"",
           "mutable": false,
           "reflectToAttribute": false,
           "default": "'completed'",

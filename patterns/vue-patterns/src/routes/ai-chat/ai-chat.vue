@@ -305,7 +305,7 @@ const answers: Record<
         running: 'Checking spare parts in the ERP system',
         done: 'Skipped the spare parts check',
         stopped: 'Stopped checking spare parts',
-        state: 'warning',
+        state: 'completed',
         detail: {
           output:
             'The ERP system did not answer within 5 s. Check the spare parts manually.',
@@ -708,7 +708,7 @@ function interruptAnswer() {
   if (ai) {
     const index = ai.steps.length - 1;
     ai.steps[index].label = current.plan[index].stopped;
-    ai.steps[index].state = 'warning';
+    ai.steps[index].state = 'completed';
     ai.streaming = false;
     ai.status = 'stopped';
   }

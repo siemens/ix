@@ -305,3 +305,30 @@ regressionTest(
     expect(secondItemBox.y - firstItemBox.y).toBe(48);
   }
 );
+
+regressionTest(
+  'hides the connector line of its own Trace items only',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-chat-activity-trace hide-connector-line>
+        <ix-chat-trace-item label="Input" expanded>
+          <ix-chat-activity-trace>
+            <ix-chat-trace-item label="Nested 1"></ix-chat-trace-item>
+            <ix-chat-trace-item label="Nested 2"></ix-chat-trace-item>
+          </ix-chat-activity-trace>
+        </ix-chat-trace-item>
+        <ix-chat-trace-item label="Output"></ix-chat-trace-item>
+      </ix-chat-activity-trace>
+    `);
+    const connectorDisplay = (label: string) =>
+      page
+        .locator(`ix-chat-trace-item[label="${label}"]`)
+        .evaluate((element) => getComputedStyle(element, '::after').display);
+
+    await expect(page.locator('ix-chat-trace-item').first()).toHaveAttribute(
+      'hydrated'
+    );
+    expect(await connectorDisplay('Input')).toBe('none');
+    expect(await connectorDisplay('Nested 1')).toBe('block');
+  }
+);

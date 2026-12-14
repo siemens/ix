@@ -902,7 +902,7 @@ export namespace Components {
      * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
-     * detail of an `ix-chat-trace-item`.
+     * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
      * @since 6.1.0
      */
     interface IxChatActivityTrace {
@@ -911,6 +911,11 @@ export namespace Components {
           * @default false
          */
         "expanded": boolean;
+        /**
+          * Hides the line that connects the markers of the Trace items, e.g. for nested input and output items.
+          * @default false
+         */
+        "hideConnectorLine": boolean;
         /**
           * Label of the Activity trace, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `label` slot is set, the Trace items are always shown without a header. Content in the `label` slot takes precedence.
          */
@@ -1071,7 +1076,7 @@ export namespace Components {
     /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
      * Place it inside `ix-chat-activity-trace`.
-     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+     * The marker shows a spinner while `running`, an error icon for `error`,
      * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
      * Without detail content the item is rendered as static text. With detail content the label becomes a
      * toggle button that shows and hides the detail. On hover and on keyboard focus, a
@@ -1079,7 +1084,7 @@ export namespace Components {
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
      * If the detail is hidden while it has focus, focus moves to the toggle button.
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
-     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
      * explanatory label such as "Stopped".
      * @since 6.1.0
      */
@@ -1105,11 +1110,6 @@ export namespace Components {
          */
         "i18nStateRunning": string;
         /**
-          * i18n state text for `warning` used in the accessible name.
-          * @default 'warning'
-         */
-        "i18nStateWarning": string;
-        /**
           * Icon that indicates the type of the step. Any iX icon can be used. Recommended icons for the base types:  - reasoning: `bulb` - retrieval: `search` - computation: `calculator` - generation: `ai` - system action: `cogwheel` - workflow: `chain-step` - read: `document` - summary: `list-text` - generic: `circle-dot` (used when no icon is set)
          */
         "icon"?: string;
@@ -1118,7 +1118,7 @@ export namespace Components {
          */
         "label"?: string;
         /**
-          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `warning`: The step completed with warnings, e.g. partial results or an Interrupt. - `error`: The step failed.
+          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `error`: The step failed.
           * @default 'completed'
          */
         "state": ChatTraceItemState;
@@ -6851,7 +6851,7 @@ declare global {
      * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
-     * detail of an `ix-chat-trace-item`.
+     * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
      * @since 6.1.0
      */
     interface HTMLIxChatActivityTraceElement extends Components.IxChatActivityTrace, HTMLStencilElement {
@@ -6935,7 +6935,7 @@ declare global {
     /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
      * Place it inside `ix-chat-activity-trace`.
-     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+     * The marker shows a spinner while `running`, an error icon for `error`,
      * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
      * Without detail content the item is rendered as static text. With detail content the label becomes a
      * toggle button that shows and hides the detail. On hover and on keyboard focus, a
@@ -6943,7 +6943,7 @@ declare global {
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
      * If the detail is hidden while it has focus, focus moves to the toggle button.
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
-     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
      * explanatory label such as "Stopped".
      * @since 6.1.0
      */
@@ -9818,7 +9818,7 @@ declare namespace LocalJSX {
      * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
-     * detail of an `ix-chat-trace-item`.
+     * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
      * @since 6.1.0
      */
     interface IxChatActivityTrace {
@@ -9827,6 +9827,11 @@ declare namespace LocalJSX {
           * @default false
          */
         "expanded"?: boolean;
+        /**
+          * Hides the line that connects the markers of the Trace items, e.g. for nested input and output items.
+          * @default false
+         */
+        "hideConnectorLine"?: boolean;
         /**
           * Label of the Activity trace, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `label` slot is set, the Trace items are always shown without a header. Content in the `label` slot takes precedence.
          */
@@ -10013,7 +10018,7 @@ declare namespace LocalJSX {
     /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
      * Place it inside `ix-chat-activity-trace`.
-     * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+     * The marker shows a spinner while `running`, an error icon for `error`,
      * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
      * Without detail content the item is rendered as static text. With detail content the label becomes a
      * toggle button that shows and hides the detail. On hover and on keyboard focus, a
@@ -10021,7 +10026,7 @@ declare namespace LocalJSX {
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
      * If the detail is hidden while it has focus, focus moves to the toggle button.
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
-     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+     * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
      * explanatory label such as "Stopped".
      * @since 6.1.0
      */
@@ -10047,11 +10052,6 @@ declare namespace LocalJSX {
          */
         "i18nStateRunning"?: string;
         /**
-          * i18n state text for `warning` used in the accessible name.
-          * @default 'warning'
-         */
-        "i18nStateWarning"?: string;
-        /**
           * Icon that indicates the type of the step. Any iX icon can be used. Recommended icons for the base types:  - reasoning: `bulb` - retrieval: `search` - computation: `calculator` - generation: `ai` - system action: `cogwheel` - workflow: `chain-step` - read: `document` - summary: `list-text` - generic: `circle-dot` (used when no icon is set)
          */
         "icon"?: string;
@@ -10064,7 +10064,7 @@ declare namespace LocalJSX {
          */
         "onExpandedChange"?: (event: IxChatTraceItemCustomEvent<boolean>) => void;
         /**
-          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `warning`: The step completed with warnings, e.g. partial results or an Interrupt. - `error`: The step failed.
+          * State of the step.  - `running`: The step is in progress. Shows a spinner and sets `aria-busy`. - `completed`: The step finished successfully. - `error`: The step failed.
           * @default 'completed'
          */
         "state"?: ChatTraceItemState;
@@ -15602,6 +15602,7 @@ declare namespace LocalJSX {
     interface IxChatActivityTraceAttributes {
         "label": string;
         "expanded": boolean;
+        "hideConnectorLine": boolean;
     }
     interface IxChatAttachmentAttributes {
         "fileName": string;
@@ -15638,7 +15639,6 @@ declare namespace LocalJSX {
         "expanded": boolean;
         "i18nStateRunning": string;
         "i18nStateCompleted": string;
-        "i18nStateWarning": string;
         "i18nStateError": string;
     }
     interface IxChatUserMessageAttributes {
@@ -16933,7 +16933,7 @@ declare module "@stencil/core" {
              * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
              * and `loading` maps to `state="running"`.
              * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
-             * detail of an `ix-chat-trace-item`.
+             * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
              * @since 6.1.0
              */
             "ix-chat-activity-trace": LocalJSX.IntrinsicElements["ix-chat-activity-trace"] & JSXBase.HTMLAttributes<HTMLIxChatActivityTraceElement>;
@@ -16959,7 +16959,7 @@ declare module "@stencil/core" {
             /**
              * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
              * Place it inside `ix-chat-activity-trace`.
-             * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+             * The marker shows a spinner while `running`, an error icon for `error`,
              * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
              * Without detail content the item is rendered as static text. With detail content the label becomes a
              * toggle button that shows and hides the detail. On hover and on keyboard focus, a
@@ -16967,7 +16967,7 @@ declare module "@stencil/core" {
              * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the detail.
              * If the detail is hidden while it has focus, focus moves to the toggle button.
              * While the AI works and nothing specific is running, show a single running Trace item with a generic
-             * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+             * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
              * explanatory label such as "Stopped".
              * @since 6.1.0
              */

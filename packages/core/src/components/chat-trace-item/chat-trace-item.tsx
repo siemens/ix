@@ -11,7 +11,6 @@ import {
   iconChevronRightSmall,
   iconCircleDot,
   iconError,
-  iconWarning,
 } from '@siemens/ix-icons/icons';
 import {
   Component,
@@ -35,7 +34,7 @@ import {
  * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
  * Place it inside `ix-chat-activity-trace`.
  *
- * The marker shows a spinner while `running`, a warning or error icon for `warning` and `error`,
+ * The marker shows a spinner while `running`, an error icon for `error`,
  * and the type `icon` otherwise. The state is part of the accessible name (e.g. "Read page.tsx, error").
  *
  * Without detail content the item is rendered as static text. With detail content the label becomes a
@@ -46,7 +45,7 @@ import {
  * If the detail is hidden while it has focus, focus moves to the toggle button.
  *
  * While the AI works and nothing specific is running, show a single running Trace item with a generic
- * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `warning` with an
+ * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
  * explanatory label such as "Stopped".
  *
  * @since 6.1.0
@@ -87,7 +86,6 @@ export class ChatTraceItem {
    *
    * - `running`: The step is in progress. Shows a spinner and sets `aria-busy`.
    * - `completed`: The step finished successfully.
-   * - `warning`: The step completed with warnings, e.g. partial results or an Interrupt.
    * - `error`: The step failed.
    */
   @Prop() state: ChatTraceItemState = 'completed';
@@ -108,12 +106,6 @@ export class ChatTraceItem {
    */
 
   @Prop({ attribute: 'i18n-state-completed' }) i18nStateCompleted = 'completed';
-
-  /**
-   * i18n state text for `warning` used in the accessible name.
-   */
-
-  @Prop({ attribute: 'i18n-state-warning' }) i18nStateWarning = 'warning';
 
   /**
    * i18n state text for `error` used in the accessible name.
@@ -177,8 +169,6 @@ export class ChatTraceItem {
     switch (this.state) {
       case 'running':
         return this.i18nStateRunning;
-      case 'warning':
-        return this.i18nStateWarning;
       case 'error':
         return this.i18nStateError;
       default:
@@ -192,11 +182,7 @@ export class ChatTraceItem {
     }
 
     const name =
-      this.state === 'warning'
-        ? iconWarning
-        : this.state === 'error'
-          ? iconError
-          : (this.icon ?? iconCircleDot);
+      this.state === 'error' ? iconError : (this.icon ?? iconCircleDot);
 
     return <ix-icon class="icon" name={name} size="20"></ix-icon>;
   }
