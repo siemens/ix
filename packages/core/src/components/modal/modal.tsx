@@ -8,7 +8,7 @@
  */
 import {
   Component,
-  Element as StencilElement,
+  Element,
   Event,
   EventEmitter,
   h,
@@ -24,6 +24,8 @@ import { focusElementInContext } from '../utils/focus/focus-utilities';
 import { IX_MODAL_AUTOFOCUS_SELECTOR } from '../utils/modal/modal';
 import { waitForElement } from '../utils/waitForElement';
 import { IxModalSize } from './modal.types';
+
+type DomElement = InstanceType<typeof globalThis.Element>;
 
 /**
  * Dialog overlay that presents content or requires user interaction on top of the page.
@@ -43,7 +45,7 @@ export class Modal {
   private accessibleNameObserver?: MutationObserver;
   private referencedLabelObserver?: MutationObserver;
   private isMouseDownInsideDialog = false;
-  @StencilElement() hostElement!: HTMLIxModalElement;
+  @Element() hostElement!: HTMLIxModalElement;
 
   /**
    * Modal size
@@ -123,25 +125,34 @@ export class Modal {
   }
 
   private getAccessibleText(
-    element: Element,
-    visited = new Set<Element>()
+    element: DomElement,
+    visited = new Set<DomElement>(),
+    isReferencedElement = false,
+    isResolvingReference = false
   ): string {
     if (visited.has(element)) {
       return '';
     }
     visited.add(element);
 
-    const labelledBy = element.getAttribute('aria-labelledby');
+    if (
+      !isReferencedElement &&
+      element.getAttribute('aria-hidden') === 'true'
+    ) {
+      return '';
+    }
+
+    const labelledBy = isResolvingReference
+      ? null
+      : element.getAttribute('aria-labelledby');
     if (labelledBy) {
       const label = labelledBy
         .split(/\s+/)
         .filter(Boolean)
         .map((id) => this.getLabelElement(id))
-        .filter(
-          (labelElement): labelElement is HTMLElement => !!labelElement
-        )
+        .filter((labelElement): labelElement is HTMLElement => !!labelElement)
         .map((labelElement) =>
-          this.getAccessibleText(labelElement, visited)
+          this.getAccessibleText(labelElement, new Set(visited), true, true)
         )
         .filter(Boolean)
         .join(' ');
@@ -154,10 +165,6 @@ export class Modal {
     const ariaLabel = element.getAttribute('aria-label');
     if (ariaLabel) {
       return ariaLabel.trim();
-    }
-
-    if (element.getAttribute('aria-hidden') === 'true') {
-      return '';
     }
 
     if (element.tagName === 'IMG' || element.tagName === 'AREA') {
@@ -178,9 +185,14 @@ export class Modal {
     return Array.from(element.childNodes)
       .map((child) =>
         child.nodeType === Node.TEXT_NODE
-          ? child.textContent ?? ''
-          : child instanceof Element
-            ? this.getAccessibleText(child, visited)
+          ? (child.textContent ?? '')
+          : child instanceof globalThis.Element
+            ? this.getAccessibleText(
+                child,
+                new Set(visited),
+                false,
+                isResolvingReference
+              )
             : ''
       )
       .join('')
@@ -198,7 +210,7 @@ export class Modal {
     const labelledBy =
       this.hostElement.getAttribute('aria-labelledby') ??
       this.ariaAttributes['aria-labelledby'];
-    const labels = new Set<Element>();
+    const labels = new Set<DomElement>();
 
     labelledBy
       ?.split(/\s+/)
@@ -216,7 +228,12 @@ export class Modal {
     for (const label of labels) {
       this.referencedLabelObserver.observe(label, {
         attributes: true,
-        attributeFilter: ['alt', 'aria-hidden', 'aria-label', 'aria-labelledby'],
+        attributeFilter: [
+          'alt',
+          'aria-hidden',
+          'aria-label',
+          'aria-labelledby',
+        ],
         childList: true,
         characterData: true,
         subtree: true,
@@ -458,10 +475,13 @@ export class Modal {
           mutation.type === 'attributes' &&
           mutation.target === this.hostElement
         ) {
-          this.ariaAttributes['aria-label'] =
-            this.hostElement.getAttribute('aria-label') ?? undefined;
-          this.ariaAttributes['aria-labelledby'] =
-            this.hostElement.getAttribute('aria-labelledby') ?? undefined;
+          if (mutation.attributeName === 'aria-label') {
+            this.ariaAttributes['aria-label'] =
+              this.hostElement.getAttribute('aria-label') ?? undefined;
+          } else if (mutation.attributeName === 'aria-labelledby') {
+            this.ariaAttributes['aria-labelledby'] =
+              this.hostElement.getAttribute('aria-labelledby') ?? undefined;
+          }
         }
       }
 

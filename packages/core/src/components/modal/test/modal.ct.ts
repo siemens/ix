@@ -115,6 +115,38 @@ regressionTest(
 );
 
 regressionTest(
+  'preserves aria-labelledby precedence when aria-label changes',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="precedence-title">Referenced title</h2>
+      <ix-modal aria-labelledby="precedence-title">
+        <ix-modal-header>Fallback title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+    await expect(
+      page.getByRole('dialog', { name: 'Referenced title' })
+    ).toBeVisible();
+
+    await page.locator('ix-modal').evaluate((modal) => {
+      modal.setAttribute('aria-label', 'Lower precedence label');
+    });
+
+    await expect(
+      page.getByRole('dialog', { name: 'Referenced title' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Lower precedence label' })
+    ).toHaveCount(0);
+  }
+);
+
+regressionTest(
   'uses modal header text as default dialog name',
   async ({ mount, page }) => {
     await mount(`
@@ -191,10 +223,14 @@ regressionTest(
 );
 
 regressionTest(
-  'includes image alternatives in referenced dialog labels',
+  'includes image alternatives but excludes hidden descendants from referenced labels',
   async ({ mount, page }) => {
     await mount(`
-      <h2 id="image-title">Delete <img alt="account" /></h2>
+      <h2 id="image-title">
+        Delete
+        <span aria-hidden="true" aria-label="hidden label">secret</span>
+        <img alt="account" />
+      </h2>
       <ix-modal aria-labelledby="image-title">
         <ix-modal-header>Fallback title</ix-modal-header>
         <ix-modal-content>Content</ix-modal-content>
@@ -208,6 +244,50 @@ regressionTest(
 
     await expect(
       page.getByRole('dialog', { name: 'Delete account' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'includes a directly referenced aria-hidden label',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="hidden-title" aria-hidden="true">Referenced title</h2>
+      <ix-modal aria-labelledby="hidden-title">
+        <ix-modal-header>Fallback title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Referenced title' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'falls back to the modal header when a referenced label has no text',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="empty-title" aria-hidden="true"></h2>
+      <ix-modal aria-labelledby="empty-title">
+        <ix-modal-header>Fallback title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Fallback title' })
     ).toBeVisible();
   }
 );
@@ -232,6 +312,33 @@ regressionTest(
 
     await expect(
       page.getByRole('dialog', { name: 'Delete item' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'uses header aria-labelledby and ignores nested references',
+  async ({ mount, page }) => {
+    await mount(`
+      <span id="nested-title">Incorrect nested name</span>
+      <h2 id="header-title" aria-labelledby="nested-title">
+        Delete <span aria-labelledby="nested-title">account</span>
+      </h2>
+      <ix-modal>
+        <ix-modal-header aria-labelledby="header-title">
+          Fallback title
+        </ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Delete account' })
     ).toBeVisible();
   }
 );
