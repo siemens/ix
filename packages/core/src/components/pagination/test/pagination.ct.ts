@@ -23,7 +23,9 @@ const createOnPageSelectedListener = (pagination: Locator) =>
   );
 
 regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
-  await mount('<ix-pagination advanced count="10"></ix-pagination>');
+  await mount(
+    '<ix-pagination advanced count="10" hide-item-count></ix-pagination>'
+  );
   await expect(page.locator('ix-pagination')).toHaveAttribute('hydrated');
 
   const results = await makeAxeBuilder().analyze();
@@ -401,7 +403,7 @@ regressionTest(
     await pagination.getByRole('button').nth(-1).click();
 
     const dropdownItems = pagination.locator('ix-select-item');
-    const expectedValues = ['5', '25', '50', '100'];
+    const expectedValues = ['5', '25', '50', '100', '15'];
     await expect(dropdownItems).toHaveCount(expectedValues.length);
 
     for (let index = 0; index < expectedValues.length; index++) {
