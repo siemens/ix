@@ -105,102 +105,185 @@ regressionTest(
   }
 );
 
-regressionTest('renders footnotes', async ({ mount, page }) => {
-  const markdown = await mountMarkdown(
-    mount,
-    page,
-    'Cited[^a] and again[^a], other[^b].\n\n[^a]: First note.\n[^b]: Second note.'
-  );
-
-  const refs = markdown.locator('sup a');
-  await expect(refs).toHaveCount(3);
-  await expect(refs.nth(0)).toHaveText('1');
-  await expect(refs.nth(2)).toHaveText('2');
-
-  const section = markdown.getByRole('region', { name: 'Footnotes' });
-  await expect(section.locator('li')).toHaveCount(2);
-  await expect(section.locator('li').first()).toContainText('First note.');
-
-  // Footnotes come last, definitions are not rendered in place.
-  expect(await markdown.evaluate((el) => el.lastElementChild?.localName)).toBe(
-    'section'
-  );
-  await expect(markdown.getByText('First note.')).toHaveCount(1);
-
-  const target = await refs.first().getAttribute('href');
-  expect(target).not.toBeNull();
-  await expect(markdown.locator(`[id="${target?.slice(1)}"]`)).toBeVisible();
-});
+const chipSources = (chip: Locator) =>
+  chip.evaluate((el: HTMLIxChatSourceChipElement) => el.sources);
 
 regressionTest(
-  'footnote back-references link to the reference',
+  'renders adjacent footnote references as one source chip',
   async ({ mount, page }) => {
     const markdown = await mountMarkdown(
       mount,
       page,
-      'Cited[^a] and again[^a].\n\n[^a]: Note.'
+      'Cited[^a][^b] and again[^a].\n\n[^a]: First note.\n[^b]: Second note.'
     );
 
-    const back = markdown
-      .getByRole('region', { name: 'Footnotes' })
-      .locator('a');
-    await expect(back).toHaveCount(2);
-    for (let i = 0; i < 2; i++) {
-      const href = await back.nth(i).getAttribute('href');
-      expect(href).not.toBeNull();
-      const reference = markdown.locator(`[id="${href?.slice(1)}"]`);
-      await expect(reference).toHaveCount(1);
-      expect(await reference.evaluate((el) => el.closest('sup') !== null)).toBe(
-        true
-      );
-    }
-    await expect(back.first()).toHaveAccessibleName(/back/i);
+    const chips = markdown.locator('ix-chat-source-chip');
+    await expect(chips).toHaveCount(2);
+    await expect(chips.first()).toHaveAttribute('inline');
+    expect(await chipSources(chips.first())).toEqual([
+      { title: 'a', description: 'First note.' },
+      { title: 'b', description: 'Second note.' },
+    ]);
+    expect(await chipSources(chips.nth(1))).toEqual([
+      { title: 'a', description: 'First note.' },
+    ]);
+    await expect(chips.first().getByRole('button')).toHaveAccessibleName(
+      'a +1'
+    );
+
+    await expect(markdown.locator('section, sup')).toHaveCount(0);
+    await expect(markdown.locator('p')).toHaveCount(1);
   }
 );
 
 regressionTest(
-  'late footnote definitions resolve when streaming ends',
+  'parses footnote definitions into sources',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(
+      mount,
+      page,
+      [
+        'Text[^Manual][^1].',
+        '[^Manual]: Official *manual* from [ix](https://example.com/manual)\n    and [log](https://example.com/log)',
+        '[^1]: Operator interview',
+      ].join('\n\n')
+    );
+
+    const chip = markdown.locator('ix-chat-source-chip');
+    expect(await chipSources(chip)).toEqual([
+      {
+        title: 'Manual',
+        description: 'Official manual from ix and log',
+        descriptionParts: [
+          'Official manual from ',
+          { text: 'ix', url: 'https://example.com/manual' },
+          ' and ',
+          { text: 'log', url: 'https://example.com/log' },
+        ],
+      },
+      { description: 'Operator interview' },
+    ]);
+    await expect(chip.getByRole('button')).toHaveAccessibleName('Manual +1');
+
+    await chip.getByRole('button').click();
+    const item = page.getByRole('listitem').first();
+    await expect(item.getByRole('link')).toHaveCount(2);
+    await expect(item.getByRole('link', { name: 'log' })).toHaveAttribute(
+      'href',
+      'https://example.com/log'
+    );
+  }
+);
+
+regressionTest(
+  'numeric footnotes fall back to the source label',
   async ({ mount, page }) => {
     const markdown = await mountMarkdown(mount, page);
+    await markdown.evaluate((el: HTMLIxMarkdownElement) => {
+      el.i18nSource = 'Quelle';
+      el.markdown = 'Text[^1][^2].\n\n[^1]: First.\n[^2]: Second.';
+    });
 
-    await update(markdown, 'Cited[^1] text.\n\nMore text.', true);
-    await expect(markdown.locator('sup a')).toHaveCount(0);
-
-    await update(
-      markdown,
-      'Cited[^1] text.\n\nMore text.\n\n[^1]: Late note.',
-      true
-    );
-    await update(
-      markdown,
-      'Cited[^1] text.\n\nMore text.\n\n[^1]: Late note.',
-      false
-    );
-
-    await expect(markdown.locator('sup a')).toHaveCount(1);
     await expect(
-      markdown.getByRole('region', { name: 'Footnotes' })
-    ).toContainText('Late note.');
+      markdown.locator('ix-chat-source-chip').getByRole('button')
+    ).toHaveAccessibleName('Quelle +1');
   }
 );
 
 regressionTest(
-  'footnote references do not clash between views',
+  'provided sources replace footnote definitions',
   async ({ mount, page }) => {
-    await mount(`<ix-markdown></ix-markdown><ix-markdown></ix-markdown>`);
-    const views = page.locator('ix-markdown');
-    await expect(views.nth(1)).toHaveAttribute('hydrated');
-    const source = 'A[^1]\n\n[^1]: Note.';
-    await views.evaluateAll((els, value) => {
-      els.forEach((el) => ((el as HTMLIxMarkdownElement).markdown = value));
-    }, source);
+    const markdown = await mountMarkdown(mount, page);
+    await markdown.evaluate((el: HTMLIxMarkdownElement) => {
+      el.sources = [
+        { id: 'MANUAL', title: 'Pump manual', url: 'https://example.com' },
+        { id: 'log', title: 'Maintenance log' },
+      ];
+      el.markdown =
+        'Text[^manual][^log] and [^other].\n\n[^manual]: Replaced.\n[^other]: Kept.';
+    });
 
-    await expect(page.locator('ix-markdown sup a')).toHaveCount(2);
-    const ids = await page
-      .locator('ix-markdown [id]')
-      .evaluateAll((els) => els.map((el) => el.id));
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBeGreaterThan(0);
+    const chips = markdown.locator('ix-chat-source-chip');
+    await expect(chips).toHaveCount(2);
+    expect(await chipSources(chips.first())).toEqual([
+      { title: 'Pump manual', url: 'https://example.com' },
+      { title: 'Maintenance log' },
+    ]);
+    expect(await chipSources(chips.nth(1))).toEqual([
+      { title: 'other', description: 'Kept.' },
+    ]);
+    await expect
+      .poll(() => markdown.locator('p').evaluate((el) => el.textContent))
+      .toBe('Text and .');
+  }
+);
+
+regressionTest(
+  'provided sources resolve references without definition while streaming',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(mount, page);
+    await markdown.evaluate((el: HTMLIxMarkdownElement) => {
+      el.sources = [{ id: 'log', title: 'Maintenance log' }];
+      el.streaming = true;
+      el.markdown = 'Cited[^log][^x] text.';
+    });
+
+    const chip = markdown.locator('ix-chat-source-chip');
+    await expect(chip).toHaveCount(1);
+    expect(await chipSources(chip)).toEqual([{ title: 'Maintenance log' }]);
+    await expect
+      .poll(() => markdown.locator('p').evaluate((el) => el.textContent))
+      .toBe('Cited text.');
+
+    await update(markdown, 'Cited[^log][^x] text.', false);
+    await expect
+      .poll(() => markdown.locator('p').evaluate((el) => el.textContent))
+      .toBe('Cited[^x] text.');
+    await expect(chip).toHaveCount(1);
+  }
+);
+
+regressionTest(
+  'footnote references without definition keep their source text',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(mount, page, 'Missing[^x].');
+
+    await expect(markdown.locator('ix-chat-source-chip')).toHaveCount(0);
+    await expect(markdown.locator('p')).toHaveText('Missing[^x].');
+  }
+);
+
+regressionTest(
+  'footnote definitions resolve settled references while streaming',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(mount, page);
+    const chip = markdown.locator('ix-chat-source-chip');
+
+    await update(markdown, 'Cited[^1] text.\n\nMore text.', true);
+    await expect(markdown.locator('p').first()).toHaveText('Cited text.');
+    await expect(chip).toHaveCount(0);
+
+    await update(
+      markdown,
+      'Cited[^1] text.\n\nMore text.\n\n[^1]: Late note.\n\nEven more',
+      true
+    );
+    await expect(chip).toHaveCount(1);
+    expect(await chipSources(chip)).toEqual([{ description: 'Late note.' }]);
+
+    await update(
+      markdown,
+      'Cited[^1] text.\n\nMore text.\n\n[^1]: Late note.\n\nEven more.',
+      false
+    );
+    await expect(chip).toHaveCount(1);
+    await expect
+      .poll(() =>
+        markdown
+          .locator('p')
+          .evaluateAll((els) => els.map((el) => el.textContent))
+      )
+      .toEqual(['Cited text.', 'More text.', 'Even more.']);
   }
 );
 

@@ -22,6 +22,7 @@ export const DIRECTIVES = [
   d.IxChatAiMessage,
   d.IxChatAttachment,
   d.IxChatInput,
+  d.IxChatSourceChip,
   d.IxChatTraceItem,
   d.IxChatUserMessage,
   d.IxCheckbox,

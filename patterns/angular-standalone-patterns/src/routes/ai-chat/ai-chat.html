@@ -185,9 +185,7 @@ LICENSE file in the root directory of this source tree.
       variant="subtle-tertiary"
     ></ix-icon-button>
     } @if (message.status === 'completed') {
-    <ix-chip slot="sources" icon="globe" outline variant="neutral" aria-label="Show sources">
-      Sources
-    </ix-chip>
+    <ix-chat-source-chip slot="sources" [sources]="messageSources"></ix-chat-source-chip>
     }
   </ix-chat-ai-message>
   } }

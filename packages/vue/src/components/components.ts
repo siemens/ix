@@ -21,6 +21,7 @@ export { IxChatActivityTrace } from './ix-chat-activity-trace.js';
 export { IxChatAiMessage } from './ix-chat-ai-message.js';
 export { IxChatAttachment } from './ix-chat-attachment.js';
 export { IxChatInput } from './ix-chat-input.js';
+export { IxChatSourceChip } from './ix-chat-source-chip.js';
 export { IxChatTraceItem } from './ix-chat-trace-item.js';
 export { IxChatUserMessage } from './ix-chat-user-message.js';
 export { IxCheckbox } from './ix-checkbox.js';

@@ -19,6 +19,7 @@ import { FilterState } from "./components/category-filter/filter-state";
 import { LogicalFilterOperator } from "./components/category-filter/logical-filter-operator";
 import { InputState } from "./components/category-filter/input-state";
 import { ChatAttachmentStatus } from "./components/chat-attachment/chat-attachment.types";
+import { ChatSource } from "./components/chat-source-chip/chat-source-chip.types";
 import { ChatTraceItemState } from "./components/chat-trace-item/chat-trace-item.types";
 import { ChipVariant } from "./components/chip/chip.types";
 import { CodeBlockHighlight } from "./components/code-block/code-block.types";
@@ -48,7 +49,7 @@ import { KeyValueLabelPosition } from "./components/key-value/key-value.types";
 import { KpiState } from "./components/kpi/kpi.types";
 import { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent } from "./components/list/list.types";
 import { ListItemActionSlotAlignment, ListItemVariant } from "./components/list-item/list-item.types";
-import { MarkdownOptions } from "./components/markdown/markdown.types";
+import { MarkdownOptions, MarkdownSource } from "./components/markdown/markdown.types";
 import { MarkdownAction } from "./components/markdown/markdown";
 import { CustomCloseEvent, CustomLabelChangeEvent } from "./components/utils/menu-tabs/menu-tabs-utils";
 import { MessageBarType } from "./components/message-bar/message-bar.types";
@@ -85,6 +86,7 @@ export { FilterState } from "./components/category-filter/filter-state";
 export { LogicalFilterOperator } from "./components/category-filter/logical-filter-operator";
 export { InputState } from "./components/category-filter/input-state";
 export { ChatAttachmentStatus } from "./components/chat-attachment/chat-attachment.types";
+export { ChatSource } from "./components/chat-source-chip/chat-source-chip.types";
 export { ChatTraceItemState } from "./components/chat-trace-item/chat-trace-item.types";
 export { ChipVariant } from "./components/chip/chip.types";
 export { CodeBlockHighlight } from "./components/code-block/code-block.types";
@@ -114,7 +116,7 @@ export { KeyValueLabelPosition } from "./components/key-value/key-value.types";
 export { KpiState } from "./components/kpi/kpi.types";
 export { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent } from "./components/list/list.types";
 export { ListItemActionSlotAlignment, ListItemVariant } from "./components/list-item/list-item.types";
-export { MarkdownOptions } from "./components/markdown/markdown.types";
+export { MarkdownOptions, MarkdownSource } from "./components/markdown/markdown.types";
 export { MarkdownAction } from "./components/markdown/markdown";
 export { CustomCloseEvent, CustomLabelChangeEvent } from "./components/utils/menu-tabs/menu-tabs-utils";
 export { MessageBarType } from "./components/message-bar/message-bar.types";
@@ -1065,6 +1067,33 @@ export namespace Components {
           * @default ''
          */
         "value": string;
+    }
+    /**
+     * Chip that shows the sources of an AI response. Clicking the chip opens a popover that lists the sources.
+     * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
+     * (e.g. `text[^1][^2]`) as inline source chips.
+     * @since 6.1.0
+     */
+    interface IxChatSourceChip {
+        /**
+          * Label shown instead of the title when the first source has no title and no `label` is set.
+          * @default 'Source'
+         */
+        "i18nSource": string;
+        /**
+          * Compact variant for use inside text, e.g. for footnote references in `ix-markdown`.
+          * @default false
+         */
+        "inline": boolean;
+        /**
+          * Label of the chip, e.g. "Sources". Shown as is. Without label, the chip shows the title of the first source and the number of further sources, e.g. "Database ABC +1". If the first source has no title, `i18nSource` is shown instead.
+         */
+        "label"?: string;
+        /**
+          * Sources listed in the popover. Sources need a title or a description. Without sources nothing is rendered.
+          * @default []
+         */
+        "sources": ChatSource[];
     }
     /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
@@ -3605,6 +3634,11 @@ export namespace Components {
          */
         "i18nDownloadTable": string;
         /**
+          * Label of a footnote source chip whose first source has no title, e.g. for numeric footnotes like `[^1]`.
+          * @default 'Source'
+         */
+        "i18nSource": string;
+        /**
           * Markdown source to render.
           * @default ''
          */
@@ -3613,6 +3647,10 @@ export namespace Components {
           * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions` and a `highlight` hook for fenced code. A plain object that can be shared between views. Replace the object to apply changes.
          */
         "options"?: MarkdownOptions;
+        /**
+          * Sources of footnote references, matched by `id` to the footnote label (case-insensitive), e.g. `id: 'manual'` for `[^manual]`. A provided source replaces the footnote definition, references without definition are resolved as well.
+         */
+        "sources"?: MarkdownSource[];
         /**
           * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. The unfinished last block is repaired for display, completed blocks keep their DOM. When it turns `false`, the final result is reconciled.
           * @default false
@@ -6288,6 +6326,10 @@ export interface IxChatInputCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatInputElement;
 }
+export interface IxChatSourceChipCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxChatSourceChipElement;
+}
 export interface IxChatTraceItemCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxChatTraceItemElement;
@@ -6908,6 +6950,29 @@ declare global {
     var HTMLIxChatInputElement: {
         prototype: HTMLIxChatInputElement;
         new (): HTMLIxChatInputElement;
+    };
+    interface HTMLIxChatSourceChipElementEventMap {
+        "sourceClick": ChatSource;
+    }
+    /**
+     * Chip that shows the sources of an AI response. Clicking the chip opens a popover that lists the sources.
+     * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
+     * (e.g. `text[^1][^2]`) as inline source chips.
+     * @since 6.1.0
+     */
+    interface HTMLIxChatSourceChipElement extends Components.IxChatSourceChip, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxChatSourceChipElementEventMap>(type: K, listener: (this: HTMLIxChatSourceChipElement, ev: IxChatSourceChipCustomEvent<HTMLIxChatSourceChipElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxChatSourceChipElementEventMap>(type: K, listener: (this: HTMLIxChatSourceChipElement, ev: IxChatSourceChipCustomEvent<HTMLIxChatSourceChipElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxChatSourceChipElement: {
+        prototype: HTMLIxChatSourceChipElement;
+        new (): HTMLIxChatSourceChipElement;
     };
     interface HTMLIxChatTraceItemElementEventMap {
         "expandedChange": boolean;
@@ -8861,6 +8926,7 @@ declare global {
         "ix-chat-ai-message": HTMLIxChatAiMessageElement;
         "ix-chat-attachment": HTMLIxChatAttachmentElement;
         "ix-chat-input": HTMLIxChatInputElement;
+        "ix-chat-source-chip": HTMLIxChatSourceChipElement;
         "ix-chat-trace-item": HTMLIxChatTraceItemElement;
         "ix-chat-user-message": HTMLIxChatUserMessageElement;
         "ix-chat-welcome": HTMLIxChatWelcomeElement;
@@ -9977,6 +10043,37 @@ declare namespace LocalJSX {
           * @default ''
          */
         "value"?: string;
+    }
+    /**
+     * Chip that shows the sources of an AI response. Clicking the chip opens a popover that lists the sources.
+     * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
+     * (e.g. `text[^1][^2]`) as inline source chips.
+     * @since 6.1.0
+     */
+    interface IxChatSourceChip {
+        /**
+          * Label shown instead of the title when the first source has no title and no `label` is set.
+          * @default 'Source'
+         */
+        "i18nSource"?: string;
+        /**
+          * Compact variant for use inside text, e.g. for footnote references in `ix-markdown`.
+          * @default false
+         */
+        "inline"?: boolean;
+        /**
+          * Label of the chip, e.g. "Sources". Shown as is. Without label, the chip shows the title of the first source and the number of further sources, e.g. "Database ABC +1". If the first source has no title, `i18nSource` is shown instead.
+         */
+        "label"?: string;
+        /**
+          * Emitted when the user clicks a source link in the popover, including links in the description of footnote sources of `ix-markdown` (`url` is then the clicked link). Links open in a new tab. Sources without a `url` are shown as plain text. Call `preventDefault()` to handle the click yourself, e.g. to show the source in a side panel.
+         */
+        "onSourceClick"?: (event: IxChatSourceChipCustomEvent<ChatSource>) => void;
+        /**
+          * Sources listed in the popover. Sources need a title or a description. Without sources nothing is rendered.
+          * @default []
+         */
+        "sources"?: ChatSource[];
     }
     /**
      * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
@@ -12618,6 +12715,11 @@ declare namespace LocalJSX {
          */
         "i18nDownloadTable"?: string;
         /**
+          * Label of a footnote source chip whose first source has no title, e.g. for numeric footnotes like `[^1]`.
+          * @default 'Source'
+         */
+        "i18nSource"?: string;
+        /**
           * Markdown source to render.
           * @default ''
          */
@@ -12630,6 +12732,10 @@ declare namespace LocalJSX {
           * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions` and a `highlight` hook for fenced code. A plain object that can be shared between views. Replace the object to apply changes.
          */
         "options"?: MarkdownOptions;
+        /**
+          * Sources of footnote references, matched by `id` to the footnote label (case-insensitive), e.g. `id: 'manual'` for `[^manual]`. A provided source replaces the footnote definition, references without definition are resolved as well.
+         */
+        "sources"?: MarkdownSource[];
         /**
           * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. The unfinished last block is repaired for display, completed blocks keep their DOM. When it turns `false`, the final result is reconciled.
           * @default false
@@ -15581,6 +15687,11 @@ declare namespace LocalJSX {
         "insertLineBreakOnEnter": boolean;
         "disclaimer": string;
     }
+    interface IxChatSourceChipAttributes {
+        "inline": boolean;
+        "label": string;
+        "i18nSource": string;
+    }
     interface IxChatTraceItemAttributes {
         "label": string;
         "icon": string;
@@ -16083,6 +16194,7 @@ declare namespace LocalJSX {
         "streaming": boolean;
         "i18nCopyTable": string;
         "i18nDownloadTable": string;
+        "i18nSource": string;
     }
     interface IxMenuAttributes {
         "showSettings": boolean;
@@ -16641,6 +16753,7 @@ declare namespace LocalJSX {
         "ix-chat-ai-message": IxChatAiMessage;
         "ix-chat-attachment": Omit<IxChatAttachment, keyof IxChatAttachmentAttributes> & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes]?: IxChatAttachment[K] } & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes as `attr:${K}`]?: IxChatAttachmentAttributes[K] } & { [K in keyof IxChatAttachment & keyof IxChatAttachmentAttributes as `prop:${K}`]?: IxChatAttachment[K] };
         "ix-chat-input": Omit<IxChatInput, keyof IxChatInputAttributes> & { [K in keyof IxChatInput & keyof IxChatInputAttributes]?: IxChatInput[K] } & { [K in keyof IxChatInput & keyof IxChatInputAttributes as `attr:${K}`]?: IxChatInputAttributes[K] } & { [K in keyof IxChatInput & keyof IxChatInputAttributes as `prop:${K}`]?: IxChatInput[K] };
+        "ix-chat-source-chip": Omit<IxChatSourceChip, keyof IxChatSourceChipAttributes> & { [K in keyof IxChatSourceChip & keyof IxChatSourceChipAttributes]?: IxChatSourceChip[K] } & { [K in keyof IxChatSourceChip & keyof IxChatSourceChipAttributes as `attr:${K}`]?: IxChatSourceChipAttributes[K] } & { [K in keyof IxChatSourceChip & keyof IxChatSourceChipAttributes as `prop:${K}`]?: IxChatSourceChip[K] };
         "ix-chat-trace-item": Omit<IxChatTraceItem, keyof IxChatTraceItemAttributes> & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes]?: IxChatTraceItem[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `attr:${K}`]?: IxChatTraceItemAttributes[K] } & { [K in keyof IxChatTraceItem & keyof IxChatTraceItemAttributes as `prop:${K}`]?: IxChatTraceItem[K] };
         "ix-chat-user-message": Omit<IxChatUserMessage, keyof IxChatUserMessageAttributes> & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes]?: IxChatUserMessage[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `attr:${K}`]?: IxChatUserMessageAttributes[K] } & { [K in keyof IxChatUserMessage & keyof IxChatUserMessageAttributes as `prop:${K}`]?: IxChatUserMessage[K] };
         "ix-chat-welcome": IxChatWelcome;
@@ -16902,6 +17015,13 @@ declare module "@stencil/core" {
              * @form-ready 
              */
             "ix-chat-input": LocalJSX.IntrinsicElements["ix-chat-input"] & JSXBase.HTMLAttributes<HTMLIxChatInputElement>;
+            /**
+             * Chip that shows the sources of an AI response. Clicking the chip opens a popover that lists the sources.
+             * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
+             * (e.g. `text[^1][^2]`) as inline source chips.
+             * @since 6.1.0
+             */
+            "ix-chat-source-chip": LocalJSX.IntrinsicElements["ix-chat-source-chip"] & JSXBase.HTMLAttributes<HTMLIxChatSourceChipElement>;
             /**
              * One step in an Activity trace, e.g. reasoning, reading a file or a tool call.
              * Place it inside `ix-chat-activity-trace`.

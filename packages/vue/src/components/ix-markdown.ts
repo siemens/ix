@@ -12,6 +12,8 @@ export const IxMarkdown: StencilVueComponent<JSX.IxMarkdown> = /*@__PURE__*/ def
   'streaming',
   'i18nCopyTable',
   'i18nDownloadTable',
+  'sources',
+  'i18nSource',
   'actionClick'
 ], [
   'actionClick'

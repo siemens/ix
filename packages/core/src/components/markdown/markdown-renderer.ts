@@ -26,6 +26,7 @@ import remarkDirective from 'remark-directive';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
+import type { ChatSource } from '../chat-source-chip/chat-source-chip.types';
 import type { CodeBlockHighlight } from '../code-block/code-block.types';
 import type {
   MarkdownComponentContext,
@@ -33,11 +34,12 @@ import type {
   MarkdownComponentMapping,
   MarkdownComponents,
   MarkdownPlugin,
+  MarkdownSource,
 } from './markdown.types';
 import {
   collectFootnotes,
+  providedSources,
   type FootnoteInfo,
-  type FootnoteReferenceInfo,
 } from './markdown-footnotes';
 import { normalizeIdentifier } from './markdown-identifier';
 import {
@@ -91,8 +93,10 @@ export type MarkdownRendererOptions = {
   i18nCopyTable?: string;
   /** Accessible name of the download-CSV button of tables. */
   i18nDownloadTable?: string;
-  /** Prefix for generated element ids, keeps footnote links unique per view. */
-  idPrefix?: string;
+  /** Sources for footnote references, preferred over footnote definitions. */
+  sources?: MarkdownSource[];
+  /** Label of source chips whose first source has no title. */
+  i18nSource?: string;
 };
 
 /**
@@ -139,6 +143,12 @@ const applyTagAttributes = (
   }
 };
 
+/**
+ * Footnote reference whose definition is not streamed yet, so it still
+ * parses as text.
+ */
+const PENDING_FOOTNOTE_REFERENCE = /\[\^[^\]\s]+\]/g;
+
 const FILENAME_META = /\[([^\]]+)\]/;
 
 // Stencil only detects child components (so `ix-markdown` defines them) from
@@ -148,6 +158,8 @@ const createIxElement = {
   codeBlock: (document: Document) => document.createElement('ix-code-block'),
   divider: (document: Document) => document.createElement('ix-divider'),
   iconButton: (document: Document) => document.createElement('ix-icon-button'),
+  sourceChip: (document: Document) =>
+    document.createElement('ix-chat-source-chip'),
 };
 
 /**
@@ -158,17 +170,17 @@ export class MarkdownRenderer {
   private definitions = new Map<string, Definition>();
   private source = '';
   private showTableActions = true;
-  private footnotes = new Map<string, FootnoteInfo>();
-  private footnoteReferences = new WeakMap<
-    FootnoteReference,
-    FootnoteReferenceInfo
-  >();
+  private footnoteReferences = new WeakMap<FootnoteReference, FootnoteInfo>();
+  private streaming = false;
+  private readonly provided: Map<string, ChatSource>;
 
   constructor(
     private readonly document: Document,
     private readonly scopeClass: string,
     private readonly options: MarkdownRendererOptions = {}
-  ) {}
+  ) {
+    this.provided = providedSources(options.sources);
+  }
 
   private mounted: MountedComponent[] = [];
   private previous: MountedComponent[] = [];
@@ -206,87 +218,82 @@ export class MarkdownRenderer {
     const root = this.parse(markdown);
     this.begin(markdown, root);
     this.appendChildren(fragment, root, false);
-    this.renderFootnotes().forEach((node) => fragment.appendChild(node));
     return fragment;
   }
 
   /**
    * Prepares a parsed document for rendering top-level blocks one by one.
    * Block offsets refer to `markdown`.
+   * @param streaming Footnote references without definition are hidden
+   * instead of showing their source text, as the definition may follow.
    */
-  begin(markdown: string, root: Root) {
+  begin(markdown: string, root: Root, streaming = false) {
     this.source = markdown;
+    this.streaming = streaming;
     this.definitions = collectDefinitions(root);
-    this.collectFootnotes(root);
+    ({ references: this.footnoteReferences } = collectFootnotes(
+      root,
+      this.provided
+    ));
   }
 
   /**
-   * Renders the footnotes section for the document passed to `begin`.
-   * Returns no nodes when no footnote is referenced.
+   * Identifies the sources that footnote references in `node` resolve to, so
+   * a settled block is re-rendered when one of its definitions changes.
    */
-  renderFootnotes(): Node[] {
-    const used = [...this.footnotes.values()]
-      .filter((info) => info.references > 0)
-      .sort((a, b) => a.number - b.number);
-    if (used.length === 0) {
-      return [];
-    }
-
-    const section = this.createElement('section', 'footnotes');
-    section.setAttribute('aria-label', 'Footnotes');
-    const list = this.createElement('ol');
-    for (const info of used) {
-      const item = this.createElement('li');
-      item.id = this.footnoteId(info.number);
-      this.appendChildren(item, info.definition, false);
-
-      const target =
-        item.lastElementChild?.localName === 'p' ? item.lastElementChild : item;
-      for (let index = 0; index < info.references; index++) {
-        const back = this.createElement('a', 'footnote-backref');
-        back.href = `#${this.footnoteReferenceId(info.number, index)}`;
-        back.textContent = '\u21a9';
-        back.setAttribute(
-          'aria-label',
-          info.references > 1
-            ? `Back to reference ${info.number}-${index + 1}`
-            : `Back to reference ${info.number}`
-        );
-        target.append(' ', back);
+  footnoteKey(node: Nodes): string {
+    const sources: ChatSource[] = [];
+    const visit = (child: Nodes) => {
+      if (child.type === 'footnoteReference') {
+        const info = this.footnoteReferences.get(child);
+        if (info) {
+          sources.push(info.source);
+        }
+      } else if ('children' in child) {
+        (child.children as Nodes[]).forEach(visit);
       }
-      list.appendChild(item);
+    };
+    visit(node);
+    return sources.length > 0 ? JSON.stringify(sources) : '';
+  }
+
+  /**
+   * Renders adjacent footnote references, e.g. `[^1][^2]`, as one inline
+   * source chip. References without definition keep their source text.
+   */
+  private renderFootnoteReferences(nodes: FootnoteReference[]): Node {
+    const fragment = this.document.createDocumentFragment();
+    const sources = new Map<string, ChatSource>();
+    const unresolved: FootnoteReference[] = [];
+    for (const node of nodes) {
+      const info = this.footnoteReferences.get(node);
+      if (info) {
+        sources.set(info.id, info.source);
+      } else {
+        unresolved.push(node);
+      }
     }
-    section.appendChild(list);
-    return [section];
-  }
 
-  private collectFootnotes(root: Root) {
-    ({ footnotes: this.footnotes, references: this.footnoteReferences } =
-      collectFootnotes(root));
-  }
-
-  private footnoteId(number: number) {
-    return `${this.options.idPrefix ?? ''}fn-${number}`;
-  }
-
-  private footnoteReferenceId(number: number, index: number) {
-    return `${this.options.idPrefix ?? ''}fnref-${number}${
-      index > 0 ? `-${index + 1}` : ''
-    }`;
-  }
-
-  private renderFootnoteReference(node: FootnoteReference): Node {
-    const info = this.footnoteReferences.get(node);
-    if (!info) {
-      return this.text(`[^${node.label ?? node.identifier}]`);
+    if (sources.size > 0) {
+      fragment.appendChild(this.createSourceChip([...sources.values()]));
     }
-    const sup = this.createElement('sup');
-    const anchor = this.createElement('a', 'footnote-ref');
-    anchor.id = this.footnoteReferenceId(info.number, info.index);
-    anchor.href = `#${this.footnoteId(info.number)}`;
-    anchor.textContent = String(info.number);
-    sup.appendChild(anchor);
-    return sup;
+    if (!this.streaming) {
+      for (const node of unresolved) {
+        fragment.appendChild(this.text(`[^${node.label ?? node.identifier}]`));
+      }
+    }
+    return fragment;
+  }
+
+  private createSourceChip(sources: ChatSource[]) {
+    const chip = createIxElement.sourceChip(this.document);
+    chip.classList.add(this.scopeClass);
+    chip.setAttribute('inline', '');
+    if (this.options.i18nSource !== undefined) {
+      chip.i18nSource = this.options.i18nSource;
+    }
+    chip.sources = sources;
+    return chip;
   }
 
   private renderTaskItem(node: ListItem, checked: boolean): HTMLElement {
@@ -353,8 +360,22 @@ export class MarkdownRenderer {
   }
 
   private appendChildren(target: Node, parent: Parent, tight: boolean) {
-    for (const child of parent.children as Nodes[]) {
-      const rendered = this.renderNode(child, parent, tight);
+    const children = parent.children as Nodes[];
+    for (let index = 0; index < children.length; index++) {
+      const child = children[index];
+      let rendered: Node | null;
+      if (child.type === 'footnoteReference' && !this.findMapping(child)) {
+        const group = [child];
+        while (
+          children[index + 1]?.type === 'footnoteReference' &&
+          !this.findMapping(children[index + 1])
+        ) {
+          group.push(children[++index] as FootnoteReference);
+        }
+        rendered = this.renderFootnoteReferences(group);
+      } else {
+        rendered = this.renderNode(child, parent, tight);
+      }
       if (rendered) {
         target.appendChild(rendered);
       }
@@ -405,7 +426,11 @@ export class MarkdownRenderer {
       case 'code':
         return this.renderCode(node.value, node.lang, node.meta);
       case 'text':
-        return this.text(node.value);
+        return this.text(
+          this.streaming
+            ? node.value.replace(PENDING_FOOTNOTE_REFERENCE, '')
+            : node.value
+        );
       case 'emphasis':
         return this.withChildren(this.createElement('em'), node);
       case 'strong':
@@ -432,7 +457,7 @@ export class MarkdownRenderer {
       case 'thematicBreak':
         return createIxElement.divider(this.document);
       case 'footnoteReference':
-        return this.renderFootnoteReference(node);
+        return this.renderFootnoteReferences([node]);
       case 'definition':
       case 'footnoteDefinition':
         return null;

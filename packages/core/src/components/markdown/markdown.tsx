@@ -19,7 +19,11 @@ import {
 } from '@stencil/core';
 import { createMarkdownParser, MarkdownRenderer } from './markdown-renderer';
 import { MarkdownStreamReconciler } from './markdown-stream';
-import { MarkdownOptions, resolveMarkdownOptions } from './markdown.types';
+import {
+  MarkdownOptions,
+  MarkdownSource,
+  resolveMarkdownOptions,
+} from './markdown.types';
 
 export type MarkdownAction = {
   name: string;
@@ -31,8 +35,6 @@ export type MarkdownAction = {
  * component. Imperatively created elements need it to receive styles.
  */
 const SCOPE_CLASS = 'sc-ix-markdown';
-
-let instanceCounter = 0;
 
 /**
  * Renders Markdown with iX look and feel. Raw HTML is shown as text,
@@ -86,7 +88,20 @@ export class Markdown {
   @Prop({ attribute: 'i18n-download-table' }) i18nDownloadTable =
     'Download table as CSV';
 
-  private readonly idPrefix = `ix-markdown-${instanceCounter++}-`;
+  /**
+   * Sources of footnote references, matched by `id` to the footnote label
+   * (case-insensitive), e.g. `id: 'manual'` for `[^manual]`. A provided
+   * source replaces the footnote definition, references without definition
+   * are resolved as well.
+   */
+  @Prop() sources?: MarkdownSource[];
+
+  /**
+   * Label of a footnote source chip whose first source has no title, e.g.
+   * for numeric footnotes like `[^1]`.
+   */
+  @Prop({ attribute: 'i18n-source' }) i18nSource = 'Source';
+
   private reconciler?: MarkdownStreamReconciler;
   private renderedMarkdown?: string;
   private renderedOptions?: MarkdownOptions;
@@ -141,7 +156,12 @@ export class Markdown {
   }
 
   private labelsKey() {
-    return JSON.stringify([this.i18nCopyTable, this.i18nDownloadTable]);
+    return JSON.stringify([
+      this.i18nCopyTable,
+      this.i18nDownloadTable,
+      this.i18nSource,
+      this.sources,
+    ]);
   }
 
   private renderMarkdown() {
@@ -161,7 +181,8 @@ export class Markdown {
         this.actionClick.emit({ name, attributes }),
       i18nCopyTable: this.i18nCopyTable,
       i18nDownloadTable: this.i18nDownloadTable,
-      idPrefix: this.idPrefix,
+      i18nSource: this.i18nSource,
+      sources: this.sources,
     });
     if (!this.reconciler) {
       this.reconciler = new MarkdownStreamReconciler(

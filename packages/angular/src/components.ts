@@ -605,6 +605,40 @@ Use it to cancel the running request and set `state` to `interrupting` until the
 
 
 @ProxyCmp({
+  inputs: ['i18nSource', 'inline', 'label', 'sources']
+})
+@Component({
+  selector: 'ix-chat-source-chip',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['i18nSource', 'inline', 'label', 'sources'],
+  outputs: ['sourceClick'],
+  standalone: false
+})
+export class IxChatSourceChip {
+  protected el: HTMLIxChatSourceChipElement;
+  @Output() sourceClick = new EventEmitter<IxChatSourceChipCustomEvent<IIxChatSourceChipChatSource>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxChatSourceChipCustomEvent } from '@siemens/ix';
+import type { ChatSource as IIxChatSourceChipChatSource } from '@siemens/ix';
+
+export declare interface IxChatSourceChip extends Components.IxChatSourceChip {
+  /**
+   * Emitted when the user clicks a source link in the popover, including links in the description of footnote sources of `ix-markdown` (`url` is then the clicked link). Links open in a new tab. Sources without a `url` are shown as plain text.
+Call `preventDefault()` to handle the click yourself, e.g. to show the source in a side panel.
+   */
+  sourceClick: EventEmitter<IxChatSourceChipCustomEvent<IIxChatSourceChipChatSource>>;
+}
+
+
+@ProxyCmp({
   inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'icon', 'label', 'state']
 })
 @Component({
@@ -2010,14 +2044,14 @@ export declare interface IxListItemSeparator extends Components.IxListItemSepara
 
 
 @ProxyCmp({
-  inputs: ['i18nCopyTable', 'i18nDownloadTable', 'markdown', 'options', 'streaming']
+  inputs: ['i18nCopyTable', 'i18nDownloadTable', 'i18nSource', 'markdown', 'options', 'sources', 'streaming']
 })
 @Component({
   selector: 'ix-markdown',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['i18nCopyTable', 'i18nDownloadTable', 'markdown', 'options', 'streaming'],
+  inputs: ['i18nCopyTable', 'i18nDownloadTable', 'i18nSource', 'markdown', 'options', 'sources', 'streaming'],
   outputs: ['actionClick'],
   standalone: false
 })

@@ -1,0 +1,68 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
+    />
+    <title>Chat source chip</title>
+    <style>
+      :root {
+        color: var(--si-sys-color-text-primary);
+        font-family: var(--si-ref-typography-font-family-sans);
+      }
+
+      .chat-visual-page {
+        box-sizing: border-box;
+        min-height: 100vh;
+        padding: 1.5rem;
+        background: var(--si-sys-color-background-0);
+      }
+
+      ix-chat-ai-message {
+        width: 36rem;
+      }
+    </style>
+    <script type="module">
+      const markdown = [
+        'Vibration above the limit shortens the bearing life by up to 30 %.[^manual][^telemetry]',
+        '',
+        'Robot 2 runs within the expected range.[^1]',
+        '',
+        '[^manual]: Vibration limits from the [bearing maintenance guide](https://ix.siemens.io).',
+        '[^telemetry]: Mocked sensor data of the last 24 hours.',
+        '[^1]: Robot 2 maintenance log',
+      ].join('\n');
+
+      await customElements.whenDefined('ix-markdown');
+      document.querySelector('ix-markdown').markdown = markdown;
+      document.querySelector('ix-chat-source-chip[slot="sources"]').sources = [
+        {
+          title: 'Compressor manual with a very long title that truncates',
+          description: 'Section 4.2 – Vibration limits',
+          url: 'https://www.siemens.com',
+        },
+        {
+          title: 'Shift report',
+          description: 'Acknowledged alarms from the last shift',
+        },
+      ];
+    </script>
+  </head>
+  <body>
+    <div class="chat-visual-page">
+      <ix-chat-ai-message>
+        <ix-markdown></ix-markdown>
+        <ix-chat-source-chip slot="sources"></ix-chat-source-chip>
+      </ix-chat-ai-message>
+    </div>
+    <script src="./../../utils/test/runtime/main.ts" type="module"></script>
+  </body>
+</html>

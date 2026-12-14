@@ -192,18 +192,7 @@
     margin-block: cv.get-var('markdown-block--gap');
   }
 
-  sup {
-    line-height: 0;
-  }
-
-  .footnotes {
-    margin-top: cv.get-var('markdown-block--gap');
-    padding-top: cv.get-var('markdown-block--gap');
-    border-top: cv.get-var('markdown-blockquote--border-width') solid
-      cv.get-var('markdown-blockquote--border-color');
-
-    ol {
-      margin: 0;
-    }
+  ix-chat-source-chip {
+    margin-inline: cv.get-var('markdown-source-chip--margin-inline');
   }
 }

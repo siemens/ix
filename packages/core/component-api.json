@@ -1264,7 +1264,7 @@
         },
         {
           "name": "showMoreCardClick",
-          "detail": "{ nativeEvent: MouseEvent | KeyboardEvent; }",
+          "detail": "{ nativeEvent: KeyboardEvent | MouseEvent; }",
           "bubbles": true,
           "cancelable": true,
           "composed": true,
@@ -1982,6 +1982,69 @@
         "follow-up",
         "start"
       ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-chat-source-chip",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "i18nSource",
+          "attribute": "i18n-source",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Source'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "inline",
+          "attribute": "inline",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "attribute": "label",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "sources",
+          "type": "ChatSource[]",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "[]",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [
+        {
+          "name": "sourceClick",
+          "detail": "{ title?: string | undefined; description?: string | undefined; url?: string | undefined; }",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
+      "cssProperties": [],
+      "slots": [],
       "cssParts": [],
       "cssStates": []
     },
@@ -6961,6 +7024,17 @@
           "deprecated": false
         },
         {
+          "name": "i18nSource",
+          "attribute": "i18n-source",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Source'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "markdown",
           "attribute": "markdown",
           "type": "string",
@@ -6974,6 +7048,15 @@
         {
           "name": "options",
           "type": "undefined | { plugins?: Pluggable[] | undefined; components?: MarkdownComponents | undefined; extensions?: MarkdownExtension[] | undefined; highlight?: CodeBlockHighlight | undefined; }",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "sources",
+          "type": "MarkdownSource[] | undefined",
           "mutable": false,
           "reflectToAttribute": false,
           "optional": true,
@@ -8842,7 +8925,7 @@
         },
         {
           "name": "variantChanged",
-          "detail": "{ slot: string; variant: \"floating\" | \"inline\"; }",
+          "detail": "{ slot: string; variant: \"inline\" | \"floating\"; }",
           "bubbles": true,
           "cancelable": true,
           "composed": true,

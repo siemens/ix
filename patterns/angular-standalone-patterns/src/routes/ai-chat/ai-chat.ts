@@ -10,6 +10,7 @@
 import { Component, computed, ElementRef, OnDestroy, signal, ViewChild } from '@angular/core';
 import type {
   ChatAttachmentStatus,
+  ChatSource,
   ChatTraceItemState,
   MarkdownAction,
   MarkdownOptions,
@@ -29,7 +30,6 @@ import {
   iconCopy,
   iconDocument,
   iconError,
-  iconGlobe,
   iconImage,
   iconInfo,
   iconLibrary,
@@ -54,6 +54,7 @@ import {
   IxChat,
   IxChatActivityTrace,
   IxChatAiMessage,
+  IxChatSourceChip,
   IxChatAttachment,
   IxChatInput,
   IxChatTraceItem,
@@ -129,6 +130,18 @@ type AiMessage = {
 type Message = UserMessage | AiMessage;
 
 type ChatState = 'input' | 'processing' | 'interrupting';
+
+const messageSources: ChatSource[] = [
+  {
+    title: 'Bearing maintenance guide',
+    description: 'Vibration limits and service intervals',
+    url: 'https://ix.siemens.io',
+  },
+  {
+    title: 'Line 3 telemetry',
+    description: 'Mocked sensor data of the last 24 hours',
+  },
+];
 
 type Run = {
   aiId: number;
@@ -516,7 +529,7 @@ const answers: Record<'alarms' | 'maintenance' | 'status' | 'showcase', Answer> 
       '- [x] Calculate the OEE',
       '- [ ] Schedule the maintenance window',
       '',
-      '> Vibration above the limit for more than 24 hours shortens the bearing life by up to 30 %.[^1]',
+      '> Vibration above the limit for more than 24 hours shortens the bearing life by up to 30 %.[^manual][^telemetry]',
       '',
       '### Check function',
       '',
@@ -550,7 +563,8 @@ const answers: Record<'alarms' | 'maintenance' | 'status' | 'showcase', Answer> 
       '',
       ':button[Create work order]{variant=primary icon=add action=create-work-order} :button[Show trend]{variant=secondary icon=trend action=show-trend}',
       '',
-      '[^1]: Based on mocked bearing data. Real values depend on the asset.',
+      '[^manual]: Vibration limits and service intervals from the [bearing maintenance guide](https://ix.siemens.io).',
+      '[^telemetry]: Based on mocked bearing data. Real values depend on the asset.',
     ].join('\n'),
     followUps: [
       'Which assets need maintenance first?',
@@ -588,6 +602,7 @@ function copyText(text: string) {
     IxChat,
     IxChatActivityTrace,
     IxChatAiMessage,
+    IxChatSourceChip,
     IxChatAttachment,
     IxChatInput,
     IxChatTraceItem,
@@ -608,6 +623,7 @@ export class AiChat implements OnDestroy {
 
   readonly promptCategories = promptCategories;
   readonly markdownOptions = markdownOptions;
+  readonly messageSources = messageSources;
   readonly toCodeMarkdown = toCodeMarkdown;
 
   readonly messages = signal<Message[]>([]);
@@ -657,7 +673,6 @@ export class AiChat implements OnDestroy {
       iconCopy,
       iconDocument,
       iconError,
-      iconGlobe,
       iconImage,
       iconInfo,
       iconLibrary,

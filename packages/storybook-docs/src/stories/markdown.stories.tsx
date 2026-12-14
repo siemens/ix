@@ -108,6 +108,7 @@ function renderMarkdown(args: Partial<Element>) {
     <ix-markdown
       markdown={args.markdown}
       options={args.options ?? highlightOptions}
+      sources={args.sources}
     ></ix-markdown>
   );
 }
@@ -116,7 +117,9 @@ const meta = {
   title: 'Example/Markdown',
   tags: [],
   render: stencil((args) => renderMarkdown(args)),
-  argTypes: makeArgTypes<Partial<ArgTypes<Element>>>('ix-markdown'),
+  argTypes: makeArgTypes<Partial<ArgTypes<Element>>>('ix-markdown', {
+    sources: { control: { type: 'object' } },
+  }),
   args: {
     markdown: allElements,
   },
@@ -151,6 +154,46 @@ export const InChatMessage: Story = {
   )),
   args: {
     markdown: chatAnswer,
+  },
+};
+
+const footnotesContent = [
+  'Vibration above the limit shortens the bearing life by up to 30 %.[^manual][^telemetry]',
+  '',
+  'Robot 2 runs within the expected range.[^1]',
+  '',
+  '[^manual]: Vibration limits and service intervals from the [bearing maintenance guide](https://ix.siemens.io).',
+  '[^telemetry]: Sensor data of line 3 from the last 24 hours.',
+  '[^1]: Robot 2 maintenance log',
+].join('\n');
+
+const footnoteSources = [
+  {
+    id: 'manual',
+    title: 'Bearing maintenance guide',
+    description: 'Vibration limits and service intervals',
+    url: 'https://ix.siemens.io',
+  },
+  { id: 'telemetry', title: 'Line 3 telemetry' },
+  { id: '1', title: 'Robot 2 maintenance log' },
+];
+
+export const Footnotes: Story = {
+  render: stencil((args) => (
+    <ix-chat-ai-message>{renderMarkdown(args)}</ix-chat-ai-message>
+  )),
+  args: {
+    markdown: footnotesContent,
+  },
+};
+
+export const FootnoteSources: Story = {
+  render: stencil((args) => (
+    <ix-chat-ai-message>{renderMarkdown(args)}</ix-chat-ai-message>
+  )),
+  args: {
+    markdown: footnotesContent,
+    sources: footnoteSources,
   },
 };
 

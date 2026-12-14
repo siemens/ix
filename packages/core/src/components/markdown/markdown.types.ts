@@ -9,7 +9,16 @@
 
 import type { Nodes } from 'mdast';
 import type { Pluggable } from 'unified';
+import type { ChatSource } from '../chat-source-chip/chat-source-chip.types';
 import type { CodeBlockHighlight } from '../code-block/code-block.types';
+
+/**
+ * Source of a footnote, e.g. `[^manual]`, matched by its `id` (case-insensitive).
+ */
+export type MarkdownSource = ChatSource & {
+  /** Footnote label without `[^` and `]`, e.g. `manual`. */
+  id: string;
+};
 
 /**
  * Syntax node (mdast) of the parsed Markdown.

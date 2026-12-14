@@ -28,9 +28,6 @@ interface RenderedBlock {
 
 type BlockNode = Root['children'][number];
 
-/** Key of the footnotes section, which follows all source blocks. */
-const FOOTNOTES_KEY = -1;
-
 const DIRECTIVE_START = /^:{1,3}[A-Za-z]/;
 
 /**
@@ -193,7 +190,7 @@ export class MarkdownStreamReconciler {
       }
     }
 
-    this.renderer.begin(source, root);
+    this.renderer.begin(source, root, streaming);
     const settledCount = streaming ? children.length - 1 : children.length;
     const previous = new Map(this.blocks.map((block) => [block.start, block]));
 
@@ -209,7 +206,7 @@ export class MarkdownStreamReconciler {
         start = offsets.start;
         anchor = offsets.end;
         synthetic = 0;
-        text = source.slice(start, anchor);
+        text = source.slice(start, anchor) + this.renderer.footnoteKey(child);
       } else {
         start = anchor + ++synthetic / 1024;
         text = JSON.stringify(child);
@@ -235,16 +232,6 @@ export class MarkdownStreamReconciler {
       return { start, text, nodes, components, settled };
     });
 
-    const footnotes = this.renderer.renderFootnotes();
-    if (footnotes.length > 0) {
-      blocks.push({
-        start: FOOTNOTES_KEY,
-        text: '',
-        nodes: footnotes,
-        components: [],
-        settled: false,
-      });
-    }
     return blocks;
   }
 
@@ -295,6 +282,13 @@ const ownAttributes = (element: Element) =>
         !(name === 'class' && element.classList.length === 0)
     );
 
+const sameSourceChip = (
+  a: HTMLIxChatSourceChipElement,
+  b: HTMLIxChatSourceChipElement
+) =>
+  a.i18nSource === b.i18nSource &&
+  JSON.stringify(a.sources) === JSON.stringify(b.sources);
+
 /**
  * Like `isEqualNode`, but ignores attributes added by the component runtime
  * to already mounted elements.
@@ -304,6 +298,15 @@ const sameNode = (a: Node, b: Node): boolean => {
     return false;
   }
   if (a instanceof Element && b instanceof Element) {
+    if (
+      a.localName === 'ix-chat-source-chip' &&
+      !sameSourceChip(
+        a as HTMLIxChatSourceChipElement,
+        b as HTMLIxChatSourceChipElement
+      )
+    ) {
+      return false;
+    }
     const names = ownAttributes(a);
     if (
       names.length !== ownAttributes(b).length ||

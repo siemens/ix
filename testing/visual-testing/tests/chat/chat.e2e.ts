@@ -98,6 +98,21 @@ regressionTest.describe('chat', () => {
     });
   });
 
+  regressionTest('source chips', async ({ page }) => {
+    await page.setViewportSize({ width: 680, height: 420 });
+    await page.goto('chat/source-chip');
+
+    const chip = page.locator('ix-chat-source-chip[slot="sources"]');
+    await page.locator('ix-markdown ix-chat-source-chip').first().waitFor();
+    await chip.getByRole('button').click();
+    await expect(chip).toHaveClass(/open/);
+
+    await expect(page).toHaveScreenshot({
+      animations: 'disabled',
+      fullPage: true,
+    });
+  });
+
   regressionTest('welcome screen with suggestions', async ({ page }) => {
     await page.setViewportSize({ width: 920, height: 800 });
     await page.goto('chat/welcome');

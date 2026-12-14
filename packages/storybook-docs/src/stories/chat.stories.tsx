@@ -9,7 +9,6 @@
 import {
   iconAttach,
   iconCopy,
-  iconGlobe,
   iconImage,
   iconLibrary,
   iconMicrophone,
@@ -80,15 +79,20 @@ function createAiMessage({
 
 function createSources() {
   return (
-    <ix-chip
-      aria-label="Show sources"
-      icon={iconGlobe}
-      outline
+    <ix-chat-source-chip
       slot="sources"
-      variant="neutral"
-    >
-      Sources
-    </ix-chip>
+      sources={[
+        {
+          title: 'Compressor manual',
+          description: 'Section 4.2 – Vibration limits',
+          url: 'https://www.siemens.com',
+        },
+        {
+          title: 'Shift report',
+          description: 'Acknowledged alarms from the last shift',
+        },
+      ]}
+    ></ix-chat-source-chip>
   );
 }
 
