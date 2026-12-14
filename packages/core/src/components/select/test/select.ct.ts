@@ -74,9 +74,7 @@ test('forwards aria-label to the combobox input', async ({ mount, page }) => {
   await select.evaluate((element) =>
     element.setAttribute('aria-label', 'Vegetable')
   );
-  await expect(
-    page.getByRole('combobox', { name: 'Vegetable' })
-  ).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Vegetable' })).toBeVisible();
 });
 
 test('does not show a scrollbar caused by the focus proxy', async ({

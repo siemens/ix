@@ -30,11 +30,7 @@ import {
   Watch,
 } from '@stencil/core';
 import { IxSelectItemLabelChangeEvent } from '../select-item/events';
-import {
-  A11yAttributeName,
-  a11yAttributes,
-  a11yBoolean,
-} from '../utils/a11y';
+import { A11yAttributeName, a11yAttributes, a11yBoolean } from '../utils/a11y';
 import {
   FocusProxy,
   PROXY_LIST_ID_SUFFIX,
