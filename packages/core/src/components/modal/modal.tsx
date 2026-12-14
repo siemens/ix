@@ -8,7 +8,7 @@
  */
 import {
   Component,
-  Element,
+  Element as StencilElement,
   Event,
   EventEmitter,
   h,
@@ -43,7 +43,7 @@ export class Modal {
   private accessibleNameObserver?: MutationObserver;
   private referencedLabelObserver?: MutationObserver;
   private isMouseDownInsideDialog = false;
-  @Element() hostElement!: HTMLIxModalElement;
+  @StencilElement() hostElement!: HTMLIxModalElement;
 
   /**
    * Modal size
@@ -122,7 +122,10 @@ export class Modal {
     );
   }
 
-  private getAccessibleText(element: Element, visited = new Set<Element>()) {
+  private getAccessibleText(
+    element: Element,
+    visited = new Set<Element>()
+  ): string {
     if (visited.has(element)) {
       return '';
     }
@@ -134,7 +137,9 @@ export class Modal {
         .split(/\s+/)
         .filter(Boolean)
         .map((id) => this.getLabelElement(id))
-        .filter((labelElement): labelElement is Element => !!labelElement)
+        .filter(
+          (labelElement): labelElement is HTMLElement => !!labelElement
+        )
         .map((labelElement) =>
           this.getAccessibleText(labelElement, visited)
         )
@@ -233,7 +238,7 @@ export class Modal {
         .split(/\s+/)
         .filter(Boolean)
         .map((id) => this.getLabelElement(id))
-        .filter((element): element is Element => !!element)
+        .filter((element): element is HTMLElement => !!element)
         .map((element) => this.getAccessibleText(element))
         .filter(Boolean)
         .join(' ');
