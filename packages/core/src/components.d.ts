@@ -1103,7 +1103,7 @@ export namespace Components {
          */
         "i18nStateRunning": string;
         /**
-          * Icon that indicates the type of the step. Any iX icon can be used. Recommended icons for the base types:  - reasoning: `bulb` - retrieval: `search` - computation: `calculator` - generation: `ai` - system action: `cogwheel` - workflow: `chain-step` - read: `document` - summary: `list-text` - generic: `circle-dot` (used when no icon is set)
+          * Icon that indicates the type of the step. Any iX icon can be used. Recommended icons for the base types:  - reasoning: `bulb` (used when no icon is set) - retrieval: `search` - computation: `calculator` - generation: `ai` - system action: `cogwheel` - workflow: `chain-step` - read: `document` - summary: `list-text` - generic: `circle-dot`
          */
         "icon"?: string;
         /**
@@ -10015,7 +10015,7 @@ declare namespace LocalJSX {
          */
         "i18nStateRunning"?: string;
         /**
-          * Icon that indicates the type of the step. Any iX icon can be used. Recommended icons for the base types:  - reasoning: `bulb` - retrieval: `search` - computation: `calculator` - generation: `ai` - system action: `cogwheel` - workflow: `chain-step` - read: `document` - summary: `list-text` - generic: `circle-dot` (used when no icon is set)
+          * Icon that indicates the type of the step. Any iX icon can be used. Recommended icons for the base types:  - reasoning: `bulb` (used when no icon is set) - retrieval: `search` - computation: `calculator` - generation: `ai` - system action: `cogwheel` - workflow: `chain-step` - read: `document` - summary: `list-text` - generic: `circle-dot`
          */
         "icon"?: string;
         /**

@@ -33,13 +33,15 @@
   @include component.ix-component;
 
   .summary {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    align-self: flex-start;
     gap: cv.get-var('chat-trace-item-summary--gap');
-    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
     margin: 0;
-    padding: cv.get-var('chat-trace-item-summary--padding-block') 0;
+    padding: cv.get-var('chat-trace-item-summary--padding-block')
+      cv.get-var('chat-trace-item-summary--padding-inline-end')
+      cv.get-var('chat-trace-item-summary--padding-block') 0;
     border: none;
     border-radius: cv.get-var('chat-trace-item-summary--border-radius');
     background: transparent;
@@ -80,8 +82,11 @@
   }
 
   .label {
+    flex: 1 1 auto;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .visually-hidden {
@@ -99,11 +104,13 @@
   .detail {
     display: flex;
     flex-direction: column;
-    gap: cv.get-var('chat-trace-item-detail--gap');
     min-width: 0;
+    padding-block-start: cv.get-var(
+      'chat-trace-item-detail--padding-block-start'
+    );
     padding-inline-start: calc(
       #{cv.get-var('chat-trace-item-marker--size')} + #{cv.get-var(
-          'chat-trace-item-connector--width'
+          'chat-trace-item-detail--padding-inline-start'
         )}
     );
     padding-inline-end: cv.get-var(
@@ -126,8 +133,8 @@
   @include show-chevron;
 }
 
-// Space for the connector line below a collapsed Trace item.
-:host(:not(.is-expanded):not(:last-of-type)) {
+// Space for the connector line below a Trace item and its expanded detail.
+:host(:not(:last-of-type)) {
   padding-block-end: cv.get-var('chat-trace-item--padding-block-end');
 }
 
@@ -160,10 +167,6 @@
 
 :host(.state-running) {
   color: cv.get-var('chat-trace-item--color--running');
-}
-
-:host(:not(.state-error)) .toggle:hover {
-  color: cv.get-var('chat-trace-item--color--hover');
 }
 
 :host(.state-error) .summary {

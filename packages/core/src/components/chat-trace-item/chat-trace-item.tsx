@@ -9,7 +9,7 @@
 
 import {
   iconChevronRightSmall,
-  iconCircleDot,
+  iconBulb,
   iconError,
 } from '@siemens/ix-icons/icons';
 import {
@@ -69,7 +69,7 @@ export class ChatTraceItem {
    * Icon that indicates the type of the step. Any iX icon can be used.
    * Recommended icons for the base types:
    *
-   * - reasoning: `bulb`
+   * - reasoning: `bulb` (used when no icon is set)
    * - retrieval: `search`
    * - computation: `calculator`
    * - generation: `ai`
@@ -77,7 +77,7 @@ export class ChatTraceItem {
    * - workflow: `chain-step`
    * - read: `document`
    * - summary: `list-text`
-   * - generic: `circle-dot` (used when no icon is set)
+   * - generic: `circle-dot`
    */
   @Prop() icon?: string;
 
@@ -178,11 +178,10 @@ export class ChatTraceItem {
 
   private renderStateIcon() {
     if (this.state === 'running') {
-      return <ix-spinner class="spinner" size="xs"></ix-spinner>;
+      return <ix-spinner class="spinner" size="sm"></ix-spinner>;
     }
 
-    const name =
-      this.state === 'error' ? iconError : (this.icon ?? iconCircleDot);
+    const name = this.state === 'error' ? iconError : (this.icon ?? iconBulb);
 
     return <ix-icon class="icon" name={name} size="20"></ix-icon>;
   }

@@ -27,10 +27,11 @@
   }
 
   .toggle {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: cv.get-var('chat-activity-trace-header--gap');
-    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
     margin: 0;
     padding: cv.get-var('chat-activity-trace-header--padding-block') 0;
     border: none;
@@ -53,8 +54,11 @@
   }
 
   .label {
+    flex: 1 1 auto;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .chevron {
