@@ -22,8 +22,9 @@ const createOnPageSelectedListener = (pagination: Locator) =>
       })
   );
 
-regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
+regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
   await mount('<ix-pagination advanced count="10"></ix-pagination>');
+  await expect(page.locator('ix-pagination')).toHaveAttribute('hydrated');
 
   const results = await makeAxeBuilder().analyze();
   expect(results.violations).toEqual([]);
@@ -178,21 +179,37 @@ regressionTest(
     const pagination = page.locator('ix-pagination');
     await expect(pagination).toHaveAttribute('hydrated');
 
-    const itemChanged = pagination.evaluate((elm) => {
-      return new Promise<number>((resolve) => {
-        elm.addEventListener('itemCountChanged', (event) =>
-          resolve((event as CustomEvent<number>).detail)
-        );
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
       });
+      return values;
     });
 
-    const input = pagination
-      .locator('ix-select')
-      .locator('[data-testid="input"]');
+    const select = pagination.locator('ix-select');
+    const input = select.getByRole('combobox');
     await input.fill('25');
+    await input.evaluate((element) => {
+      element.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          isComposing: true,
+          bubbles: true,
+        })
+      );
+    });
+    expect(await itemCounts.evaluate((values) => values)).toEqual([]);
     await input.press('Enter');
 
-    expect(await itemChanged).toBe(25);
+    expect(await itemCounts.evaluate((values) => values)).toEqual([25]);
+
+    await pagination.evaluate((elm: HTMLIxPaginationElement) => {
+      elm.itemCount = 25;
+    });
+    await expect(select.locator('ix-select-item[value="25"]')).toHaveCount(1);
+    await expect(select.locator('ix-select-item[value="40"]')).toHaveCount(1);
+    await expect(input).toHaveValue('25');
   }
 );
 
@@ -214,13 +231,70 @@ regressionTest(
       });
     });
 
-    const input = pagination
-      .locator('ix-select')
-      .locator('[data-testid="input"]');
+    const input = pagination.locator('ix-select').getByRole('combobox');
     await input.fill('25');
     await input.blur();
 
     expect(await itemChanged).toBe(25);
+  }
+);
+
+regressionTest(
+  'should discard stale item count input after an external update',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced item-count="15"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const input = pagination.locator('ix-select').getByRole('combobox');
+    await input.fill('25');
+    await pagination.evaluate((elm: HTMLIxPaginationElement) => {
+      elm.itemCount = 40;
+    });
+    await input.blur();
+    expect(await itemCounts.evaluate((values) => values)).toEqual([]);
+
+    await input.fill('25');
+    await input.press('Enter');
+    expect(await itemCounts.evaluate((values) => values)).toEqual([25]);
+  }
+);
+
+regressionTest(
+  'should emit dropdown selections when item count prop is unchanged',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced item-count="15"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    await pagination.locator('[data-select-dropdown]').click();
+    await pagination
+      .locator('ix-dropdown-item')
+      .filter({ hasText: '40' })
+      .click();
+    await pagination.locator('[data-select-dropdown]').click();
+    await pagination
+      .locator('ix-dropdown-item')
+      .filter({ hasText: '15' })
+      .click();
+
+    expect(await itemCounts.evaluate((values) => values)).toEqual([40, 15]);
   }
 );
 

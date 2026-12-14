@@ -15,6 +15,7 @@ import {
   h,
   Host,
   Prop,
+  Watch,
 } from '@stencil/core';
 import { BaseButton, BaseButtonProps } from '../button/base-button';
 import {
@@ -311,10 +312,19 @@ export class Pagination {
 
   private handleItemCountInput(inputValue: string) {
     const count = Number.parseInt(inputValue, 10);
-    if (Number.isInteger(count) && count > 0 && count !== this.itemCount) {
+    if (!Number.isInteger(count) || count <= 0) {
+      return;
+    }
+
+    if (count !== this.itemCount) {
       this.itemCountChanged.emit(count);
     }
 
+    this.itemCountInputValue = '';
+  }
+
+  @Watch('itemCount')
+  clearItemCountInputValue() {
     this.itemCountInputValue = '';
   }
 
@@ -391,7 +401,7 @@ export class Pagination {
                 this.itemCountInputValue = event.detail;
               }}
               onKeyDown={(event: KeyboardEvent) => {
-                if (event.key === 'Enter') {
+                if (event.key === 'Enter' && !event.isComposing) {
                   this.handleItemCountInput(this.itemCountInputValue);
                 }
               }}
@@ -402,10 +412,14 @@ export class Pagination {
                 const count = Number.parseInt(
                   Array.isArray(e.detail) ? e.detail[0] : e.detail
                 );
-                this.handleItemCountInput(`${count}`);
+                this.itemCountInputValue = '';
+                this.itemCountChanged.emit(count);
               }}
             >
-              {this.itemCountOptions.map((option) => (
+              {(this.itemCountOptions.includes(this.itemCount)
+                ? this.itemCountOptions
+                : [...this.itemCountOptions, this.itemCount]
+              ).map((option) => (
                 <ix-select-item
                   label={`${option}`}
                   value={`${option}`}
