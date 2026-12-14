@@ -58,7 +58,7 @@ export class Pagination {
    * Number of items shown at once.
    * Can only be changed in advanced mode.
    */
-  @Prop() itemCount = 15;
+  @Prop({ mutable: true }) itemCount = 15;
 
   /**
    * Hide item count in advanced mode
@@ -307,6 +307,22 @@ export class Pagination {
     }
   }
 
+  private itemCountInputValue = '';
+
+  private handleItemCountInput(inputValue: string) {
+    const count = Number.parseInt(inputValue, 10);
+    if (!Number.isInteger(count) || count <= 0) {
+      return;
+    }
+
+    if (count === this.itemCount) {
+      return;
+    }
+
+    this.itemCount = count;
+    this.itemCountChanged.emit(count);
+  }
+
   render() {
     return (
       <Host role="navigation" aria-label={this.i18nPagination}>
@@ -376,12 +392,22 @@ export class Pagination {
               i18nPlaceholder=""
               i18nSelectListHeader=""
               value={`${this.itemCount}`}
+              onInputChange={(event) => {
+                this.itemCountInputValue = event.detail;
+              }}
+              onKeyDown={(event: KeyboardEvent) => {
+                if (event.key === 'Enter') {
+                  this.handleItemCountInput(this.itemCountInputValue);
+                }
+              }}
+              onIxBlur={() => {
+                this.handleItemCountInput(this.itemCountInputValue);
+              }}
               onValueChange={(e) => {
                 const count = Number.parseInt(
                   Array.isArray(e.detail) ? e.detail[0] : e.detail
                 );
-
-                this.itemCountChanged.emit(count);
+                this.handleItemCountInput(`${count}`);
               }}
             >
               {this.itemCountOptions.map((option) => (

@@ -22,6 +22,13 @@ const createOnPageSelectedListener = (pagination: Locator) =>
       })
   );
 
+regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
+  await mount('<ix-pagination advanced count="10"></ix-pagination>');
+
+  const results = await makeAxeBuilder().analyze();
+  expect(results.violations).toEqual([]);
+});
+
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`
     <ix-pagination>
@@ -158,6 +165,62 @@ regressionTest(
     await expect(pagination.locator('ix-dropdown')).not.toHaveClass(/show/);
 
     expect(await itemChanged).toBe(20);
+  }
+);
+
+regressionTest(
+  'should dispatch typed items count change on Enter',
+  async ({ mount, page }) => {
+    await mount(`
+    <ix-pagination advanced item-count="15">
+    </ix-pagination>
+  `);
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemChanged = pagination.evaluate((elm) => {
+      return new Promise<number>((resolve) => {
+        elm.addEventListener('itemCountChanged', (event) =>
+          resolve((event as CustomEvent<number>).detail)
+        );
+      });
+    });
+
+    const input = pagination
+      .locator('ix-select')
+      .locator('[data-testid="input"]');
+    await input.fill('25');
+    await input.press('Enter');
+
+    expect(await itemChanged).toBe(25);
+  }
+);
+
+regressionTest(
+  'should dispatch typed items count change on blur',
+  async ({ mount, page }) => {
+    await mount(`
+    <ix-pagination advanced item-count="15">
+    </ix-pagination>
+  `);
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemChanged = pagination.evaluate((elm) => {
+      return new Promise<number>((resolve) => {
+        elm.addEventListener('itemCountChanged', (event) =>
+          resolve((event as CustomEvent<number>).detail)
+        );
+      });
+    });
+
+    const input = pagination
+      .locator('ix-select')
+      .locator('[data-testid="input"]');
+    await input.fill('25');
+    await input.blur();
+
+    expect(await itemChanged).toBe(25);
   }
 );
 
