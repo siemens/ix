@@ -65,7 +65,7 @@ function modalPanel(page: Page) {
 }
 
 async function waitForModalDialogOpen(page: Page) {
-  await expect(page.locator('ix-modal')).toHaveClass(/\bhydrated\b/);
+  await expect(page.locator('ix-modal')).toHaveAttribute('hydrated', '');
   const panel = modalPanel(page);
   await expect(panel).toBeVisible({ timeout: 5000 });
   await expect(panel).toHaveClass(/modal-open-settled/, { timeout: 5000 });
