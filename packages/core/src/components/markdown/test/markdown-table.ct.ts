@@ -92,6 +92,28 @@ regressionTest(
 );
 
 regressionTest(
+  'keeps cells on one line and scrolls only the table when narrow',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(
+      mount,
+      page,
+      `${TABLE}\n| P-102 Main feed pump | 3 | Warning, elevated vibration |\n\nText after the table.`
+    );
+    await markdown.evaluate((el) => (el.style.width = '200px'));
+
+    const cell = markdown.getByRole('cell', { name: 'P-102 Main feed pump' });
+    await expect(cell).toHaveCSS('white-space', 'nowrap');
+    const scroll = markdown.locator('.table-scroll');
+    await expect
+      .poll(() => scroll.evaluate((el) => el.scrollWidth > el.clientWidth))
+      .toBe(true);
+    expect(
+      await markdown.evaluate((el) => el.scrollWidth <= el.clientWidth)
+    ).toBe(true);
+  }
+);
+
+regressionTest(
   'applies column alignment from the delimiter row',
   async ({ mount, page }) => {
     const markdown = await mountMarkdown(
