@@ -115,6 +115,40 @@ regressionTest(
 );
 
 regressionTest(
+  'preserves the resolved referenced name after an unrelated render',
+  async ({ mount, page }) => {
+    await mount(`
+      <span id="nested-title">Incorrect nested name</span>
+      <h2 id="referenced-title" aria-labelledby="nested-title">
+        Referenced title
+      </h2>
+      <ix-modal aria-label="Host label" aria-labelledby="referenced-title">
+        <ix-modal-header>Fallback title</ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await expect(
+      page.getByRole('dialog', { name: 'Referenced title' })
+    ).toBeVisible();
+
+    await page.locator('ix-modal').evaluate((modal) => {
+      modal.setAttribute('size', '480');
+    });
+
+    await expect(modalPanel(page)).toHaveClass(/modal-size-480/);
+    await expect(
+      page.getByRole('dialog', { name: 'Referenced title' })
+    ).toBeVisible();
+  }
+);
+
+regressionTest(
   'preserves aria-labelledby precedence when aria-label changes',
   async ({ mount, page }) => {
     await mount(`
@@ -223,7 +257,7 @@ regressionTest(
 );
 
 regressionTest(
-  'includes image alternatives but excludes hidden descendants from referenced labels',
+  'includes image alternatives and excludes hidden label descendants',
   async ({ mount, page }) => {
     await mount(`
       <h2 id="image-title">
@@ -249,10 +283,17 @@ regressionTest(
 );
 
 regressionTest(
-  'includes a directly referenced aria-hidden label',
+  'includes a directly referenced hidden host label and ignores nested references',
   async ({ mount, page }) => {
     await mount(`
-      <h2 id="hidden-title" aria-hidden="true">Referenced title</h2>
+      <span id="nested-hidden-title">Incorrect nested name</span>
+      <h2
+        id="hidden-title"
+        aria-hidden="true"
+        aria-labelledby="nested-hidden-title"
+      >
+        Referenced <span aria-hidden="true">hidden</span> title
+      </h2>
       <ix-modal aria-labelledby="hidden-title">
         <ix-modal-header>Fallback title</ix-modal-header>
         <ix-modal-content>Content</ix-modal-content>
@@ -340,6 +381,71 @@ regressionTest(
     await expect(
       page.getByRole('dialog', { name: 'Delete account' })
     ).toBeVisible();
+  }
+);
+
+regressionTest(
+  'updates the dialog name when the header reference changes',
+  async ({ mount, page }) => {
+    await mount(`
+      <h2 id="external-header-title">Initial title</h2>
+      <ix-modal>
+        <ix-modal-header aria-labelledby="external-header-title">
+          Fallback title
+        </ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+    await expect(
+      page.getByRole('dialog', { name: 'Initial title' })
+    ).toBeVisible();
+
+    await page.locator('#external-header-title').evaluate((element) => {
+      element.textContent = 'Updated title';
+    });
+
+    await expect(
+      page.getByRole('dialog', { name: 'Updated title' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Initial title' })
+    ).toHaveCount(0);
+  }
+);
+
+regressionTest(
+  'removes the dialog name when all naming sources are removed',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-modal>
+        <ix-modal-header></ix-modal-header>
+        <ix-modal-content>Content</ix-modal-content>
+      </ix-modal>
+    `);
+
+    await page.evaluate(() => {
+      (document.querySelector('ix-modal') as HTMLIxModalElement)?.showModal();
+    });
+    await waitForModalDialogOpen(page);
+
+    await page.locator('ix-modal').evaluate((modal) => {
+      modal.setAttribute('aria-label', 'Temporary name');
+    });
+    await expect(modalPanel(page)).toHaveAttribute(
+      'aria-label',
+      'Temporary name'
+    );
+
+    await page.locator('ix-modal').evaluate((modal) => {
+      modal.removeAttribute('aria-label');
+    });
+
+    await expect(modalPanel(page)).not.toHaveAttribute('aria-label');
   }
 );
 

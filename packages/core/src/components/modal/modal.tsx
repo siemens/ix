@@ -212,18 +212,28 @@ export class Modal {
       this.ariaAttributes['aria-labelledby'];
     const labels = new Set<DomElement>();
 
-    labelledBy
-      ?.split(/\s+/)
-      .filter(Boolean)
-      .forEach((id) => {
-        const label = this.getLabelElement(id);
-        if (label) {
-          labels.add(label);
-          if (label.parentElement) {
-            labels.add(label.parentElement);
+    const addReferencedLabels = (references: string | null | undefined) => {
+      references
+        ?.split(/\s+/)
+        .filter(Boolean)
+        .forEach((id) => {
+          const label = this.getLabelElement(id);
+          if (label) {
+            labels.add(label);
+            if (label.parentElement) {
+              labels.add(label.parentElement);
+            }
           }
-        }
-      });
+        });
+    };
+
+    addReferencedLabels(labelledBy);
+
+    const header = this.hostElement.querySelector('ix-modal-header');
+    if (header) {
+      labels.add(header);
+      addReferencedLabels(header.getAttribute('aria-labelledby'));
+    }
 
     for (const label of labels) {
       this.referencedLabelObserver.observe(label, {
@@ -256,7 +266,9 @@ export class Modal {
         .filter(Boolean)
         .map((id) => this.getLabelElement(id))
         .filter((element): element is HTMLElement => !!element)
-        .map((element) => this.getAccessibleText(element))
+        .map((element) =>
+          this.getAccessibleText(element, new Set<DomElement>(), true, true)
+        )
         .filter(Boolean)
         .join(' ');
 
@@ -279,7 +291,11 @@ export class Modal {
     if (headerText) {
       dialog.setAttribute('aria-label', headerText);
       dialog.removeAttribute('aria-labelledby');
+      return;
     }
+
+    dialog.removeAttribute('aria-label');
+    dialog.removeAttribute('aria-labelledby');
   }
 
   private slideInModal() {
@@ -522,8 +538,6 @@ export class Modal {
           <dialog
             aria-modal={a11yBoolean(!this.isNonBlocking)}
             aria-describedby={this.ariaAttributes['aria-describedby']}
-            aria-label={this.ariaAttributes['aria-label']}
-            aria-labelledby={this.ariaAttributes['aria-labelledby']}
             class={{
               modal: true,
               [`modal-size-${this.size}`]: true,
