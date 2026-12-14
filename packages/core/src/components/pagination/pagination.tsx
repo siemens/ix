@@ -58,7 +58,7 @@ export class Pagination {
    * Number of items shown at once.
    * Can only be changed in advanced mode.
    */
-  @Prop({ mutable: true }) itemCount = 15;
+  @Prop() itemCount = 15;
 
   /**
    * Hide item count in advanced mode
@@ -311,16 +311,11 @@ export class Pagination {
 
   private handleItemCountInput(inputValue: string) {
     const count = Number.parseInt(inputValue, 10);
-    if (!Number.isInteger(count) || count <= 0) {
-      return;
+    if (Number.isInteger(count) && count > 0 && count !== this.itemCount) {
+      this.itemCountChanged.emit(count);
     }
 
-    if (count === this.itemCount) {
-      return;
-    }
-
-    this.itemCount = count;
-    this.itemCountChanged.emit(count);
+    this.itemCountInputValue = '';
   }
 
   render() {
