@@ -458,14 +458,14 @@ export declare interface IxChat extends Components.IxChat {}
 
 
 @ProxyCmp({
-  inputs: ['expanded', 'hideConnectorLine', 'label']
+  inputs: ['expanded', 'label']
 })
 @Component({
   selector: 'ix-chat-activity-trace',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['expanded', 'hideConnectorLine', 'label'],
+  inputs: ['expanded', 'label'],
   outputs: ['expandedChange'],
   standalone: false
 })

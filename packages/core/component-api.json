@@ -1579,17 +1579,6 @@
           "deprecated": false
         },
         {
-          "name": "hideConnectorLine",
-          "attribute": "hide-connector-line",
-          "type": "boolean",
-          "mutable": false,
-          "reflectToAttribute": false,
-          "default": "false",
-          "optional": false,
-          "required": false,
-          "deprecated": false
-        },
-        {
           "name": "label",
           "attribute": "label",
           "type": "string | undefined",

@@ -46,7 +46,7 @@ import {
  * and `loading` maps to `state="running"`.
  *
  * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
- * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
+ * detail of an `ix-chat-trace-item`.
  *
  * @since 6.1.0
  * @slot - Trace items (`ix-chat-trace-item`)
@@ -71,12 +71,6 @@ export class ChatActivityTrace {
    * Whether the Trace items are shown while a `label` is set.
    */
   @Prop({ mutable: true, reflect: true }) expanded: boolean = false;
-
-  /**
-   * Hides the line that connects the markers of the Trace items,
-   * e.g. for nested input and output items.
-   */
-  @Prop() hideConnectorLine: boolean = false;
 
   /**
    * Emitted when the user toggles the label, with the requested `expanded` value.
@@ -141,12 +135,7 @@ export class ChatActivityTrace {
     const isListVisible = this.isListVisible();
 
     return (
-      <Host
-        class={{
-          'has-label': hasLabel,
-          'hide-connector-line': this.hideConnectorLine,
-        }}
-      >
+      <Host class={{ 'has-label': hasLabel }}>
         <div class="header" hidden={!hasLabel}>
           <button
             type="button"

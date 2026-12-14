@@ -902,7 +902,7 @@ export namespace Components {
      * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
-     * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
+     * detail of an `ix-chat-trace-item`.
      * @since 6.1.0
      */
     interface IxChatActivityTrace {
@@ -911,11 +911,6 @@ export namespace Components {
           * @default false
          */
         "expanded": boolean;
-        /**
-          * Hides the line that connects the markers of the Trace items, e.g. for nested input and output items.
-          * @default false
-         */
-        "hideConnectorLine": boolean;
         /**
           * Label of the Activity trace, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `label` slot is set, the Trace items are always shown without a header. Content in the `label` slot takes precedence.
          */
@@ -6851,7 +6846,7 @@ declare global {
      * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
-     * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
+     * detail of an `ix-chat-trace-item`.
      * @since 6.1.0
      */
     interface HTMLIxChatActivityTraceElement extends Components.IxChatActivityTrace, HTMLStencilElement {
@@ -9818,7 +9813,7 @@ declare namespace LocalJSX {
      * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
-     * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
+     * detail of an `ix-chat-trace-item`.
      * @since 6.1.0
      */
     interface IxChatActivityTrace {
@@ -9827,11 +9822,6 @@ declare namespace LocalJSX {
           * @default false
          */
         "expanded"?: boolean;
-        /**
-          * Hides the line that connects the markers of the Trace items, e.g. for nested input and output items.
-          * @default false
-         */
-        "hideConnectorLine"?: boolean;
         /**
           * Label of the Activity trace, e.g. "Answer generated from 3 sources". If set, a toggle header is shown that controls the visibility of the Trace items. If neither this property nor the `label` slot is set, the Trace items are always shown without a header. Content in the `label` slot takes precedence.
          */
@@ -15602,7 +15592,6 @@ declare namespace LocalJSX {
     interface IxChatActivityTraceAttributes {
         "label": string;
         "expanded": boolean;
-        "hideConnectorLine": boolean;
     }
     interface IxChatAttachmentAttributes {
         "fileName": string;
@@ -16933,7 +16922,7 @@ declare module "@stencil/core" {
              * `activity` maps to `ix-chat-trace-item` (with `input` and `output` as custom detail content),
              * and `loading` maps to `state="running"`.
              * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
-             * detail of an `ix-chat-trace-item`. Use `hide-connector-line` only for nested input and output items.
+             * detail of an `ix-chat-trace-item`.
              * @since 6.1.0
              */
             "ix-chat-activity-trace": LocalJSX.IntrinsicElements["ix-chat-activity-trace"] & JSXBase.HTMLAttributes<HTMLIxChatActivityTraceElement>;

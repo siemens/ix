@@ -21,9 +21,6 @@
 
   @include component.ix-component;
 
-  // Inherited by the slotted Trace items; nested Activity traces set their own value.
-  @include cv.set-var('chat-trace-item-connector--display', block, $external: true);
-
   .header[hidden],
   .items[hidden] {
     display: none;
@@ -74,8 +71,4 @@
     flex-direction: column;
     min-width: 0;
   }
-}
-
-:host(.hide-connector-line) {
-  @include cv.set-var('chat-trace-item-connector--display', none, $external: true);
 }

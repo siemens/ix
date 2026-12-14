@@ -9,7 +9,6 @@ import { defineCustomElement as defineIxChatActivityTrace } from '@siemens/ix/co
 export const IxChatActivityTrace: StencilVueComponent<JSX.IxChatActivityTrace> = /*@__PURE__*/ defineContainer<JSX.IxChatActivityTrace>('ix-chat-activity-trace', defineIxChatActivityTrace, [
   'label',
   'expanded',
-  'hideConnectorLine',
   'expandedChange'
 ], [
   'expandedChange'

@@ -448,8 +448,7 @@ export const IxChatActivityTrace: StencilReactComponent<IxChatActivityTraceEleme
     tagName: 'ix-chat-activity-trace',
     properties: {
         label: 'label',
-        expanded: 'expanded',
-        hideConnectorLine: 'hide-connector-line'
+        expanded: 'expanded'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxChatActivityTrace as StencilReactComponent<IxChatActivityTraceElement, IxChatActivityTraceEvents, Components.IxChatActivityTrace>,
