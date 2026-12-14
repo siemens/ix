@@ -30,7 +30,11 @@ import {
   Watch,
 } from '@stencil/core';
 import { IxSelectItemLabelChangeEvent } from '../select-item/events';
-import { a11yBoolean } from '../utils/a11y';
+import {
+  A11yAttributeName,
+  a11yAttributes,
+  a11yBoolean,
+} from '../utils/a11y';
 import {
   FocusProxy,
   PROXY_LIST_ID_SUFFIX,
@@ -53,6 +57,10 @@ import {
   AriaActiveDescendantMixin,
   AriaActiveDescendantMixinContract,
 } from '../utils/internal/mixins/accessibility/aria-activedescendant.mixin';
+import {
+  InheritAriaAttributesMixin,
+  InheritAriaAttributesMixinContract,
+} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
 import {
   ComponentIdMixin,
   ComponentIdMixinContract,
@@ -81,11 +89,17 @@ let selectId = 0;
   formAssociated: true,
 })
 export class Select
-  extends Mixin(...DefaultMixins, ComponentIdMixin, AriaActiveDescendantMixin)
+  extends Mixin(
+    ...DefaultMixins,
+    ComponentIdMixin,
+    AriaActiveDescendantMixin,
+    InheritAriaAttributesMixin
+  )
   implements
     IxInputFieldComponent<string | string[]>,
     AriaActiveDescendantMixinContract,
-    ComponentIdMixinContract
+    ComponentIdMixinContract,
+    InheritAriaAttributesMixinContract
 {
   @Element() override hostElement!: HTMLIxSelectElement;
   @AttachInternals() formInternals!: ElementInternals;
@@ -600,7 +614,12 @@ export class Select
     });
   }
 
+  override getIgnoredAriaAttributes(): A11yAttributeName[] {
+    return a11yAttributes.filter((attribute) => attribute !== 'aria-label');
+  }
+
   override componentWillLoad() {
+    super.componentWillLoad();
     this.updateSelection();
     this.updateFormInternalValue(this.value);
     this.syncValidity();
@@ -1516,6 +1535,7 @@ export class Select
                 {this.isMultipleMode && this.renderMultipleModeChips()}
                 <div class="trigger">
                   <input
+                    {...this.inheritAriaAttributes}
                     id={`${this.hostId}-input`}
                     role="combobox"
                     aria-controls={`${this.hostId}-proxy-listbox`}

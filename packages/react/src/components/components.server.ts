@@ -1711,6 +1711,7 @@ export const IxPagination: StencilReactComponent<IxPaginationElement, IxPaginati
         ariaLabelChevronLeftIconButton: 'aria-label-chevron-left-icon-button',
         ariaLabelChevronRightIconButton: 'aria-label-chevron-right-icon-button',
         ariaLabelPageSelection: 'aria-label-page-selection',
+        ariaLabelItemCount: 'aria-label-item-count',
         ariaLabelJumpBackward: 'aria-label-jump-backward',
         ariaLabelJumpForward: 'aria-label-jump-forward'
     },

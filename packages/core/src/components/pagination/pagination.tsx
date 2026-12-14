@@ -122,6 +122,15 @@ export class Pagination {
   @Prop() ariaLabelPageSelection = 'Page selection input';
 
   /**
+   * ARIA label for the item count select in advanced mode.
+   * Will be set as aria-label on the nested combobox input element.
+   * Defaults to `i18nItems`.
+   *
+   * @since 6.2.0
+   */
+  @Prop() ariaLabelItemCount?: string;
+
+  /**
    * ARIA label for the jump backward button. The `{page}` placeholder is
    * replaced with the translated `i18nPage` label and destination page number
    * (e.g. "Jump backward to Page 3"). Custom labels without `{page}` are used
@@ -372,6 +381,7 @@ export class Pagination {
           <span class="item-count">
             <ix-typography format="body">{this.i18nItems}</ix-typography>
             <ix-select
+              aria-label={this.ariaLabelItemCount ?? this.i18nItems}
               hideListHeader
               i18nPlaceholder=""
               i18nSelectListHeader=""

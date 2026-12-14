@@ -4098,6 +4098,11 @@ export namespace Components {
          */
         "ariaLabelChevronRightIconButton"?: string;
         /**
+          * ARIA label for the item count select in advanced mode. Will be set as aria-label on the nested combobox input element. Defaults to `i18nItems`.
+          * @since 6.2.0
+         */
+        "ariaLabelItemCount"?: string;
+        /**
           * ARIA label for the jump backward button. The `{page}` placeholder is replaced with the translated `i18nPage` label and destination page number (e.g. "Jump backward to Page 3"). Custom labels without `{page}` are used unchanged.
           * @since 6.0.0
           * @default 'Jump backward to {page}'
@@ -12814,6 +12819,11 @@ declare namespace LocalJSX {
          */
         "ariaLabelChevronRightIconButton"?: string;
         /**
+          * ARIA label for the item count select in advanced mode. Will be set as aria-label on the nested combobox input element. Defaults to `i18nItems`.
+          * @since 6.2.0
+         */
+        "ariaLabelItemCount"?: string;
+        /**
           * ARIA label for the jump backward button. The `{page}` placeholder is replaced with the translated `i18nPage` label and destination page number (e.g. "Jump backward to Page 3"). Custom labels without `{page}` are used unchanged.
           * @since 6.0.0
           * @default 'Jump backward to {page}'
@@ -15647,6 +15657,7 @@ declare namespace LocalJSX {
         "ariaLabelChevronLeftIconButton": string;
         "ariaLabelChevronRightIconButton": string;
         "ariaLabelPageSelection": string;
+        "ariaLabelItemCount": string;
         "ariaLabelJumpBackward": string;
         "ariaLabelJumpForward": string;
     }

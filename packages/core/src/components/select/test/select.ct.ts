@@ -59,6 +59,26 @@ test('renders', async ({ mount, page }) => {
   await expect(page.getByRole('option', { name: 'Item 2' })).toBeVisible();
 });
 
+test('forwards aria-label to the combobox input', async ({ mount, page }) => {
+  await mount(`
+        <ix-select aria-label="Fruit">
+          <ix-select-item value="1" label="Item 1"></ix-select-item>
+        </ix-select>
+    `);
+  const select = page.locator('ix-select');
+  await expect(select).toHaveAttribute('hydrated');
+
+  await expect(page.getByRole('combobox', { name: 'Fruit' })).toBeVisible();
+  await expect(select).not.toHaveAttribute('aria-label');
+
+  await select.evaluate((element) =>
+    element.setAttribute('aria-label', 'Vegetable')
+  );
+  await expect(
+    page.getByRole('combobox', { name: 'Vegetable' })
+  ).toBeVisible();
+});
+
 test('does not show a scrollbar caused by the focus proxy', async ({
   mount,
   page,
