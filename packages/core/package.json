@@ -125,7 +125,7 @@
     "./api-docs/*": "./api-docs/*"
   },
   "scripts": {
-    "build": "stencil build --prod && npm run build.scss && npm run build.code-highlight",
+    "build": "npm run build.code-highlight && stencil build --prod && npm run build.scss",
     "build.scss": "tsx ./scripts/build/build-css.ts",
     "build.code-highlight": "tsc -p tsconfig.code-highlight.json",
     "build.watch": "stencil build --watch",
