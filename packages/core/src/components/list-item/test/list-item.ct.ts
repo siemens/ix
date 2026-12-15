@@ -375,6 +375,8 @@ regressionTest(
   `);
 
     const item = page.locator('ix-list-item');
+    // The colour property only resolves once the component styles are applied
+    await expect(item).toHaveAttribute('hydrated');
     const disabledTextColor = await item.evaluate((element) => {
       const resolver = document.createElement('span');
       resolver.style.color = getComputedStyle(element)
@@ -400,6 +402,8 @@ regressionTest('uses selected state colors', async ({ mount, page }) => {
   await mount(`<ix-list-item label="Selected" selected></ix-list-item>`);
 
   const item = page.locator('ix-list-item');
+  // The colour property only resolves once the component styles are applied
+  await expect(item).toHaveAttribute('hydrated');
   const selectedColor = await item.evaluate((element) => {
     const resolver = document.createElement('span');
     resolver.style.backgroundColor = getComputedStyle(element)

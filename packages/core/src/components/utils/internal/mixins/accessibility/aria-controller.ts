@@ -87,7 +87,7 @@ export class AriaController {
     const name = this.policy.relocate?.find(
       (candidate) => candidate === attribute
     );
-    if (!name || this.attributes[name] === undefined) return;
+    if (!name || this.attributes[name] === undefined) return false;
     if (isAriaReference(name)) {
       ariaReferencesFor(this.host).capture(this.host, name, null);
     }
@@ -95,6 +95,7 @@ export class AriaController {
     delete next[name];
     this.attributes = next;
     this.update(next);
+    return true;
   };
 
   sync(target: HTMLElement) {

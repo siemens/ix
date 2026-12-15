@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
-import { MixedInCtor, State } from '@stencil/core';
+import { Build, MixedInCtor, State } from '@stencil/core';
 import type { A11yAttributeName, A11yAttributes } from '../../../a11y';
 import {
   ariaReferencesFor,
@@ -107,7 +107,18 @@ export const AriaRoutingMixin = <B extends MixedInCtor<StencilLifecycle>>(
       super.connectedCallback?.();
       this.#controller ??= new AriaController(
         this.#host,
-        this.ariaPolicy,
+        // Server output keeps author attributes on the host, so the client
+        // can resolve references after hydration.
+        Build.isServer && !Build.isTesting
+          ? {
+              ...this.ariaPolicy,
+              forward: [
+                ...this.ariaPolicy.forward,
+                ...(this.ariaPolicy.relocate ?? []),
+              ],
+              relocate: [],
+            }
+          : this.ariaPolicy,
         (attributes) => {
           this.routedAria = attributes;
         }

@@ -58,6 +58,10 @@ import { MakeRef, makeRef } from '../utils/make-ref';
 import type { DateInputValidityState } from './date-input.types';
 import { DefaultMixins } from '../utils/internal/component';
 import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
+import {
   InputPickerMixin,
   InputPickerMixinContract,
 } from '../utils/internal/mixins/input/input-picker.mixin';
@@ -83,7 +87,7 @@ import { a11yBoolean, forceTabIndex } from '../utils/a11y';
   formAssociated: true,
 })
 export class DateInput
-  extends Mixin(...DefaultMixins, InputPickerMixin)
+  extends Mixin(...DefaultMixins, InputPickerMixin, AriaRoutingMixin)
   implements IxInputFieldComponent<string | undefined>, InputPickerMixinContract
 {
   @Element() override hostElement!: HTMLIxDateInputElement;
@@ -335,7 +339,8 @@ export class DateInput
   private readonly slotStartRef = makeRef<HTMLDivElement>();
   private readonly slotEndRef = makeRef<HTMLDivElement>();
   private readonly datepickerRef = makeRef<HTMLIxDatePickerElement>();
-  private readonly inputElementRef = makeRef<HTMLInputElement>();
+  override readonly ariaPolicy = fieldAriaPolicy;
+  private readonly inputElementRef = makeRef<HTMLInputElement>(this.ariaTarget);
   private readonly dropdownElementRef = makeRef<HTMLIxDropdownElement>();
 
   private classObserver?: ClassMutationObserver;
@@ -366,6 +371,7 @@ export class DateInput
   }
 
   override connectedCallback(): void {
+    super.connectedCallback();
     this.classObserver = createClassMutationObserver(this.hostElement, () =>
       this.checkClassList()
     );
@@ -395,6 +401,7 @@ export class DateInput
   }
 
   override disconnectedCallback(): void {
+    super.disconnectedCallback();
     this.classObserver?.destroy();
     this.disposableChangesAndVisibilityObservers?.();
   }
@@ -544,6 +551,8 @@ export class DateInput
         ></SlotStart>
         <input
           aria-haspopup="true"
+          aria-label={this.label}
+          {...this.controlAria}
           autoComplete="off"
           class={{
             'is-invalid': this.showInputInvalid,

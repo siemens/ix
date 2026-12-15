@@ -15,6 +15,7 @@ import {
   EventEmitter,
   Host,
   Method,
+  Mixin,
   Prop,
   State,
   Watch,
@@ -27,6 +28,10 @@ import {
   revalidate,
 } from '../utils/input';
 import { makeRef } from '../utils/make-ref';
+import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { TextareaElement } from './input.fc';
 import {
   getAriaAttributesForInput,
@@ -55,8 +60,12 @@ let sequentialInstanceId = 0;
   shadow: true,
   formAssociated: true,
 })
-export class Textarea implements IxInputFieldComponent<string> {
-  @Element() hostElement!: HTMLIxTextareaElement;
+export class Textarea
+  extends Mixin(AriaRoutingMixin)
+  implements IxInputFieldComponent<string>
+{
+  @Element() override hostElement!: HTMLIxTextareaElement;
+  override readonly ariaPolicy = fieldAriaPolicy;
   @AttachInternals() formInternals!: ElementInternals;
 
   /**
@@ -204,7 +213,8 @@ export class Textarea implements IxInputFieldComponent<string> {
   @State() isWarning = false;
   @State() isInvalidByRequired = false;
 
-  private readonly textAreaRef = makeRef<HTMLTextAreaElement>(() => {
+  private readonly textAreaRef = makeRef<HTMLTextAreaElement>((element) => {
+    this.ariaTarget(element);
     this.initResizeObserver();
   });
   private readonly inputId = `ix-textarea-${sequentialInstanceId++}`;
@@ -238,11 +248,12 @@ export class Textarea implements IxInputFieldComponent<string> {
     this.initResizeObserver();
   }
 
-  componentWillLoad() {
+  override componentWillLoad() {
     this.syncFormInternals(this.value);
   }
 
-  componentDidRender() {
+  override componentDidRender() {
+    super.componentDidRender();
     if (this.revalidateAfterRender) {
       this.revalidateAfterRender = false;
       void revalidateAfterPropChange(
@@ -255,7 +266,8 @@ export class Textarea implements IxInputFieldComponent<string> {
     }
   }
 
-  disconnectedCallback() {
+  override disconnectedCallback() {
+    super.disconnectedCallback();
     this.resizeObserver?.disconnect();
   }
 
@@ -412,7 +424,7 @@ export class Textarea implements IxInputFieldComponent<string> {
     return normalizeCssDimension(this.textareaWidth);
   }
 
-  render() {
+  override render() {
     return (
       <Host
         class={{
@@ -461,7 +473,11 @@ export class Textarea implements IxInputFieldComponent<string> {
               value={this.value}
               placeholder={this.placeholder}
               textAreaRef={this.textAreaRef}
-              ariaAttributes={getAriaAttributesForInput(this)}
+              ariaAttributes={{
+                'aria-label': this.label,
+                ...this.controlAria,
+                ...getAriaAttributesForInput(this),
+              }}
               onFocus={() => onInputFocus(this, this.value)}
               valueChange={(value) => this.valueChange.emit(value)}
               updateFormInternalValue={(value) =>

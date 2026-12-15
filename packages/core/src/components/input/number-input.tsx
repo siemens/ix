@@ -17,6 +17,7 @@ import {
   h,
   Host,
   Method,
+  Mixin,
   Prop,
   State,
   Watch,
@@ -28,6 +29,10 @@ import {
   revalidate,
 } from '../utils/input';
 import { makeRef } from '../utils/make-ref';
+import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { InputElement, SlotEnd, SlotStart } from './input.fc';
 import {
   addDisposableChangesAndVisibilityObservers,
@@ -76,8 +81,12 @@ const STEPPER_REPEAT_ACCELERATION = 0.9;
   shadow: true,
   formAssociated: true,
 })
-export class NumberInput implements IxInputFieldComponent<number> {
-  @Element() hostElement!: HTMLIxNumberInputElement;
+export class NumberInput
+  extends Mixin(AriaRoutingMixin)
+  implements IxInputFieldComponent<number>
+{
+  @Element() override hostElement!: HTMLIxNumberInputElement;
+  override readonly ariaPolicy = fieldAriaPolicy;
   @AttachInternals() formInternals!: ElementInternals;
 
   /**
@@ -229,7 +238,7 @@ export class NumberInput implements IxInputFieldComponent<number> {
   @State() isWarning = false;
   @State() isInvalidByRequired = false;
 
-  private readonly inputRef = makeRef<HTMLInputElement>();
+  private readonly inputRef = makeRef<HTMLInputElement>(this.ariaTarget);
   private readonly slotEndRef = makeRef<HTMLDivElement>();
   private readonly slotStartRef = makeRef<HTMLDivElement>();
   private readonly numberInputId = `number-input-${numberInputIds++}`;
@@ -260,11 +269,12 @@ export class NumberInput implements IxInputFieldComponent<number> {
     mapValidationResult(this, result);
   }
 
-  componentWillLoad() {
+  override componentWillLoad() {
     this.updateOptionalFormInternalValue(this.value);
   }
 
-  connectedCallback() {
+  override connectedCallback() {
+    super.connectedCallback();
     this.disposableChangesAndVisibilityObservers =
       addDisposableChangesAndVisibilityObservers(
         this.hostElement,
@@ -272,7 +282,8 @@ export class NumberInput implements IxInputFieldComponent<number> {
       );
   }
 
-  componentDidRender() {
+  override componentDidRender() {
+    super.componentDidRender();
     if (this.revalidateAfterRender) {
       this.revalidateAfterRender = false;
       void revalidateAfterPropChange(this, this.inputRef.current, this.touched);
@@ -281,7 +292,8 @@ export class NumberInput implements IxInputFieldComponent<number> {
     }
   }
 
-  disconnectedCallback() {
+  override disconnectedCallback() {
+    super.disconnectedCallback();
     this.disposableChangesAndVisibilityObservers?.();
     this.stopStepperRepeat();
   }
@@ -662,7 +674,7 @@ export class NumberInput implements IxInputFieldComponent<number> {
     return input.validity;
   }
 
-  render() {
+  override render() {
     const showStepperButtons =
       this.showStepperButtons && (this.disabled || this.readonly) === false;
 
@@ -714,6 +726,10 @@ export class NumberInput implements IxInputFieldComponent<number> {
               value={this.formatValue(this.value)}
               placeholder={this.placeholder}
               inputRef={this.inputRef}
+              ariaAttributes={{
+                'aria-label': this.label,
+                ...this.controlAria,
+              }}
               onKeyPress={(event) => checkAllowedKeys(this, event)}
               onKeyDown={(event) => this.handleKeyDown(event)}
               onBeforeInput={(event) => this.handleBeforeInput(event)}

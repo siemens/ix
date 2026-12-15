@@ -337,11 +337,10 @@ export class DateDropdown
       'aria-haspopup': 'true',
       'aria-expanded': a11yBoolean(this.show),
     }),
-    forward: buttonControlAttributes.filter(
-      (name) =>
-        !['role', 'aria-haspopup', 'aria-expanded', 'aria-controls'].includes(
-          name
-        )
+    forward: ['aria-hidden'],
+    // The host is a presentational wrapper. Popup state is component-owned.
+    relocate: buttonControlAttributes.filter(
+      (name) => name !== 'role' && name !== 'aria-hidden'
     ),
   } as const;
 
@@ -557,7 +556,12 @@ export class DateDropdown
   }
 
   override render() {
-    const attributes = this.controlAria;
+    const {
+      'aria-haspopup': _popup,
+      'aria-expanded': _expanded,
+      'aria-controls': _controls,
+      ...attributes
+    } = this.controlAria;
     const ariaLabel = attributes['aria-label'] || this.getButtonLabel();
 
     return (

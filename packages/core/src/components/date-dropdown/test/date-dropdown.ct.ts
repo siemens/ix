@@ -36,12 +36,17 @@ regressionTest(
   async ({ mount, page }) => {
     await mount(`
     <span id="range-label">Reporting period</span>
-    <ix-date-dropdown aria-labelledby="range-label" aria-describedby="range-help"></ix-date-dropdown>
+    <ix-date-dropdown aria-labelledby="range-label" aria-describedby="range-help" aria-expanded="true"></ix-date-dropdown>
   `);
     const host = page.locator(DATE_DROPDOWN_SELECTOR);
     await expect(host).toHaveAttribute('hydrated');
-    await expect(host).toHaveAttribute('aria-labelledby', 'range-label');
-    await expect(host).toHaveAttribute('aria-describedby', 'range-help');
+    // The presentational wrapper must not repeat the trigger's semantics.
+    for (const name of ['aria-labelledby', 'aria-describedby', 'aria-expanded'])
+      await expect(host).not.toHaveAttribute(name);
+    await expect(page.getByRole('button')).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
     await expect
       .poll(() =>
         host.evaluate((el) => {

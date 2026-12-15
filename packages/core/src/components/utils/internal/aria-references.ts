@@ -56,31 +56,63 @@ function reflect(
   if (property === activeDescendant) target[property] = elements[0] ?? null;
   else target[property] = elements;
 }
+type Update = () => void;
 const observers = new WeakMap<
   Root,
-  { observer: MutationObserver; updates: Set<() => void> }
+  { observer: MutationObserver; updates: Map<string, Set<Update>> }
 >();
 
-// A referenced sibling can appear, disappear or change ID without a host render.
-function observeReferences(root: Root, update: () => void) {
+function collectIds(node: Node, ids: Set<string>) {
+  if (!(node instanceof Element)) return;
+  if (node.id) ids.add(node.id);
+  node.querySelectorAll('[id]').forEach((element) => ids.add(element.id));
+}
+
+// A referenced sibling can appear, disappear or change ID without a host
+// render. Only bindings naming an affected ID are resolved again.
+function observeReferences(root: Root, ids: Iterable<string>, update: Update) {
   let entry = observers.get(root);
   if (!entry) {
-    const updates = new Set<() => void>();
-    const observer = new MutationObserver(() =>
-      updates.forEach((run) => run())
-    );
+    const updates = new Map<string, Set<Update>>();
+    const observer = new MutationObserver((records) => {
+      const changed = new Set<string>();
+      for (const record of records) {
+        if (record.type === 'attributes') {
+          if (record.oldValue) changed.add(record.oldValue);
+          collectIds(record.target, changed);
+        } else {
+          record.addedNodes.forEach((node) => collectIds(node, changed));
+          record.removedNodes.forEach((node) => collectIds(node, changed));
+        }
+      }
+      const pending = new Set<Update>();
+      changed.forEach((id) =>
+        updates.get(id)?.forEach((run) => pending.add(run))
+      );
+      pending.forEach((run) => run());
+    });
     observer.observe(root, {
       subtree: true,
       childList: true,
       attributeFilter: ['id'],
+      attributeOldValue: true,
     });
     entry = { observer, updates };
     observers.set(root, entry);
   }
   const { observer, updates } = entry;
-  updates.add(update);
+  const watched = new Set(ids);
+  for (const id of watched) {
+    let runs = updates.get(id);
+    if (!runs) updates.set(id, (runs = new Set()));
+    runs.add(update);
+  }
   return () => {
-    updates.delete(update);
+    for (const id of watched) {
+      const runs = updates.get(id);
+      runs?.delete(update);
+      if (!runs?.size) updates.delete(id);
+    }
     if (!updates.size) {
       observer.disconnect();
       observers.delete(root);
@@ -285,9 +317,12 @@ class AriaReferences {
       }
     };
     update();
-    const roots = new Set(bindings.map((binding) => binding.root));
-    const subscriptions = Array.from(roots, (root) =>
-      observeReferences(root, update)
+    const roots = new Map<Root, string[]>();
+    for (const { root, ids } of bindings) {
+      roots.set(root, [...(roots.get(root) ?? []), ...ids]);
+    }
+    const subscriptions = Array.from(roots, ([root, ids]) =>
+      observeReferences(root, ids, update)
     );
     this.unsubscribe = () => subscriptions.forEach((stop) => stop());
   }

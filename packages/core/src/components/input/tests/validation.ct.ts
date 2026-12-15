@@ -717,6 +717,34 @@ test.describe('aria message references', () => {
     await expect.poll(errors).toEqual(['Check name']);
   });
 
+  for (const [tag, role] of [
+    ['ix-number-input', 'spinbutton'],
+    ['ix-textarea', 'textbox'],
+    ['ix-date-input', 'textbox'],
+    ['ix-time-input', 'textbox'],
+    ['ix-datetime-input', 'textbox'],
+  ]) {
+    test(`${tag} - names and describes the native control from the outer tree`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(`
+        <span id="name">Outer name</span><span id="hint">Outer hint</span>
+        <${tag} label="Field" aria-labelledby="name" aria-describedby="hint"></${tag}>
+      `);
+      const host = page.locator(tag);
+      await expect(host).toHaveAttribute('hydrated');
+      await expect(host).not.toHaveAttribute('aria-labelledby');
+      await expectAccessibleNode(page, {
+        role,
+        name: 'Outer name',
+        description: 'Outer hint',
+      });
+      await host.evaluate((el) => el.toggleAttribute('aria-labelledby'));
+      await expectAccessibleNode(page, { role, name: 'Field' });
+    });
+  }
+
   test('ix-input - routes a single active descendant and direct references without IDs', async ({
     mount,
     page,
@@ -1248,10 +1276,13 @@ test.describe('ixChange event', () => {
         mount,
         page,
       }) => {
-        await mount(`<${selector} value="initial" readonly></${selector}>`);
+        // A number input needs a numeric value. Text becomes NaN there.
+        const value = selector === 'ix-number-input' ? '42' : 'initial';
+        await mount(`<${selector} value="${value}" readonly></${selector}>`);
 
         const component = page.locator(selector);
         const input = component.locator(getInputSelector(selector));
+        await expect(component).toHaveAttribute('hydrated');
 
         await component.evaluate(setupIxChangeEmittedListener);
 
