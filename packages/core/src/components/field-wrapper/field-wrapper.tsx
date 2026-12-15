@@ -9,26 +9,26 @@
 import {
   Component,
   Element,
+  h,
   Host,
   Method,
   Mixin,
   Prop,
   State,
   Watch,
-  h,
 } from '@stencil/core';
 import { FieldWrapperInterface } from '../utils/input';
+import { DefaultMixins } from '../utils/internal/component';
+import {
+  ComponentIdMixin,
+  ComponentIdMixinContract,
+} from '../utils/internal/mixins/id.mixin';
 import { MakeRef, makeRef } from '../utils/make-ref';
 import {
   hasAnyText,
   HelperText,
   resolveTextFromValidationState,
 } from './helper-text-util';
-import { DefaultMixins } from '../utils/internal/component';
-import {
-  ComponentIdMixin,
-  ComponentIdMixinContract,
-} from '../utils/internal/mixins/id.mixin';
 
 /**
  * Layout wrapper that adds label, helper text, and validation messages around a form field.
