@@ -13,6 +13,7 @@ import {
   Event,
   EventEmitter,
   h,
+  Mixin,
   Host,
   Method,
   Prop,
@@ -20,7 +21,10 @@ import {
 } from '@stencil/core';
 import { UploadFileState } from './upload-file-state';
 import { iconError, iconSuccess } from '@siemens/ix-icons/icons';
-import { A11yAttributes, a11yHostAttributes } from '../utils/a11y';
+import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 
 /**
  * Control for selecting and uploading files.
@@ -33,7 +37,7 @@ import { A11yAttributes, a11yHostAttributes } from '../utils/a11y';
   styleUrl: 'upload.scss',
   shadow: true,
 })
-export class Upload {
+export class Upload extends Mixin(AriaRoutingMixin) {
   /**
    * The accept attribute specifies the types of files that the server accepts (that can be submitted through a file upload).
    * See {@link https://www.w3schools.com/tags/att_input_accept.asp}
@@ -103,7 +107,7 @@ export class Upload {
    */
   @Event() filesChanged!: EventEmitter<Array<File>>;
 
-  @Element() hostElement!: HTMLIxUploadElement;
+  @Element() override hostElement!: HTMLIxUploadElement;
 
   get inputElement(): HTMLInputElement {
     return this.hostElement.shadowRoot!.querySelector('#upload-browser')!;
@@ -113,13 +117,10 @@ export class Upload {
 
   private filesToUpload?: Array<File>;
 
-  private a11y: A11yAttributes = {};
-
-  constructor() {}
-
-  componentWillLoad() {
-    this.a11y = a11yHostAttributes(this.hostElement);
-  }
+  override readonly ariaPolicy = {
+    ...fieldAriaPolicy,
+    target: 'delegate',
+  } as const;
 
   private fileDropped(evt: DragEvent) {
     evt.preventDefault();
@@ -266,7 +267,7 @@ export class Upload {
     this.filesToUpload = obj;
   }
 
-  render() {
+  override render() {
     const disabled = this.disabled || this.state === UploadFileState.LOADING;
     const directoryAttributes = this.directoryUpload
       ? ({ webkitdirectory: true, directory: true, multiple: true } as Record<
@@ -277,9 +278,9 @@ export class Upload {
     const defaultAriaLabel = this.directoryUpload
       ? 'Upload folder'
       : 'Upload files';
-    const { 'aria-label': ariaLabel = defaultAriaLabel, ...a11y } = this.a11y;
+    const ariaLabel = this.routedAria['aria-label'] ?? defaultAriaLabel;
     return (
-      <Host {...a11y} aria-disabled={disabled}>
+      <Host aria-disabled={disabled}>
         <div
           class={{
             'file-upload-area': true,
@@ -315,6 +316,8 @@ export class Upload {
               disabled={disabled}
             />
             <ix-button
+              ref={this.ariaTarget}
+              {...this.controlAria}
               variant="secondary"
               aria-disabled={disabled}
               onClick={() => this.inputElement.click()}

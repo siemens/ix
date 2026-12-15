@@ -16,12 +16,17 @@ import {
   EventEmitter,
   Host,
   Method,
+  Mixin,
   Prop,
   State,
   Watch,
   h,
 } from '@stencil/core';
 import { A11yAttributes } from '../utils/a11y';
+import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import {
   HookValidationLifecycle,
   IxInputFieldComponent,
@@ -51,6 +56,11 @@ let inputIds = 0;
 /**
  * Text input for entering and validating a single-line value.
  *
+ * Set `aria-label`, `aria-labelledby`, `aria-description` and `aria-describedby`
+ * on `ix-input` to name or describe the native input. These attributes move
+ * off the host. With ARIA element reflection, external descriptions precede
+ * the current helper or error message. External `aria-errormessage` references
+ * are combined with the field's own validation error when invalid.
  *
  * @documentation https://ix.siemens.io/docs/components/input/guide.md
  * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
@@ -69,9 +79,14 @@ let inputIds = 0;
   shadow: true,
   formAssociated: true,
 })
-export class Input implements IxInputFieldComponent<string> {
-  @Element() hostElement!: HTMLIxInputElement;
+export class Input
+  extends Mixin(AriaRoutingMixin)
+  implements IxInputFieldComponent<string>
+{
+  @Element() override hostElement!: HTMLIxInputElement;
   @AttachInternals() formInternals!: ElementInternals;
+
+  override readonly ariaPolicy = fieldAriaPolicy;
 
   /**
    * The type of the text field. Possible values are 'text', 'email', or 'password'.
@@ -212,7 +227,7 @@ export class Input implements IxInputFieldComponent<string> {
 
   /** @internal */
   public initialValue?: string;
-  private readonly inputRef = makeRef<HTMLInputElement>();
+  private readonly inputRef = makeRef<HTMLInputElement>(this.ariaTarget);
   private readonly slotEndRef = makeRef<HTMLDivElement>();
   private readonly slotStartRef = makeRef<HTMLDivElement>();
   private readonly passwordToggleRef = () => this.updatePaddings();
@@ -237,12 +252,13 @@ export class Input implements IxInputFieldComponent<string> {
     this.inputType = this.type;
   }
 
-  componentWillLoad() {
+  override componentWillLoad() {
     this.syncFormInternals(this.value);
     this.inputType = this.type;
   }
 
-  connectedCallback(): void {
+  override connectedCallback(): void {
+    super.connectedCallback();
     this.disposableChangesAndVisibilityObservers =
       addDisposableChangesAndVisibilityObservers(
         this.hostElement,
@@ -258,7 +274,8 @@ export class Input implements IxInputFieldComponent<string> {
     );
   }
 
-  componentDidRender() {
+  override componentDidRender() {
+    super.componentDidRender();
     if (this.revalidateAfterRender) {
       this.revalidateAfterRender = false;
       void revalidateAfterPropChange(this, this.inputRef.current, this.touched);
@@ -267,7 +284,8 @@ export class Input implements IxInputFieldComponent<string> {
     }
   }
 
-  disconnectedCallback(): void {
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
     this.disposableChangesAndVisibilityObservers?.();
   }
 
@@ -345,8 +363,12 @@ export class Input implements IxInputFieldComponent<string> {
     this.valueChange.emit('');
   }
 
-  render() {
-    const inputAria: A11yAttributes = getAriaAttributesForInput(this);
+  override render() {
+    const inputAria: A11yAttributes = {
+      'aria-label': this.label,
+      ...this.controlAria,
+      ...getAriaAttributesForInput(this),
+    };
     return (
       <Host
         class={{

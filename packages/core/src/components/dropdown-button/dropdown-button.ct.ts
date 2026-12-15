@@ -10,6 +10,26 @@ import { expect } from '@playwright/test';
 import { iconCheckboxes, iconRocket } from '@siemens/ix-icons/icons';
 import { regressionTest } from '@utils/test';
 
+regressionTest(
+  'keeps name and description references on the interactive host',
+  async ({ mount, page }) => {
+    await mount(`
+    <span id="actions-label">File actions</span>
+    <ix-dropdown-button label="Actions" aria-labelledby="actions-label" aria-describedby="actions-help">
+      <ix-dropdown-item label="Edit"></ix-dropdown-item>
+    </ix-dropdown-button>
+    <span id="actions-help">Choose an action</span>
+  `);
+    const host = page.locator('ix-dropdown-button');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(host).toHaveAccessibleName('File actions');
+    await expect(host).toHaveAccessibleDescription('Choose an action');
+    await host.click();
+    await expect(host).toHaveAttribute('aria-expanded', 'true');
+    await expect(host).toHaveAccessibleDescription('Choose an action');
+  }
+);
+
 regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
   await mount(`
       <ix-dropdown-button label="Actions">

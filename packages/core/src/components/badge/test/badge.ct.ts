@@ -496,6 +496,36 @@ regressionTest.describe('ix-badge', () => {
     );
 
     regressionTest(
+      'preserves relocated button descriptions through badge updates and removal',
+      async ({ mount, page }) => {
+        await mount(html`
+          <ix-badge label="5">
+            <ix-button aria-describedby="existing">Inbox</ix-button>
+          </ix-badge>
+          <span id="existing" hidden>Messages</span>
+        `);
+        const badge = new BadgePage(page);
+        const descriptions = () =>
+          badge.getButton('Inbox').evaluate(
+            (
+              el: HTMLElement & {
+                ariaDescribedByElements?: readonly Element[] | null;
+              }
+            ) => el.ariaDescribedByElements?.map((node) => node.textContent)
+          );
+        await expect.poll(descriptions).toEqual(['Messages', '5']);
+        await badge.setLabel('8');
+        await expect.poll(descriptions).toEqual(['Messages', '8']);
+        await page.locator('ix-badge').evaluate((el) => {
+          const anchor = el.querySelector('ix-button');
+          if (!anchor) throw new Error('Missing badge anchor');
+          el.replaceWith(anchor);
+        });
+        await expect.poll(descriptions).toEqual(['Messages']);
+      }
+    );
+
+    regressionTest(
       'updates accessible description when label changes',
       async ({ mount, page }) => {
         await mount(html`
@@ -909,10 +939,10 @@ regressionTest.describe('ix-badge', () => {
       </div>
     `);
 
-    // Nested tooltips must expose `role="tooltip"` before axe; otherwise
-    // `aria-label` on `ix-tooltip` trips aria-prohibited-attr. Slot text alone is
-    // not enough: content is projected into an inert dialog until shown.
-    await expect(page.getByRole('tooltip')).toHaveCount(2);
+    await expect(
+      page.getByRole('tooltip', { includeHidden: true })
+    ).toHaveCount(2);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
 
     const accessibilityScanResults = await makeAxeBuilder().analyze();
     expect(accessibilityScanResults.violations).toEqual([]);

@@ -7,7 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { expect } from '@playwright/test';
-import { regressionTest } from '@utils/test';
+import { expectAccessibleNode, regressionTest } from '@utils/test';
 
 regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   await mount(`
@@ -21,6 +21,24 @@ regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   const results = await makeAxeBuilder().analyze();
   expect(results.violations).toEqual([]);
 });
+
+regressionTest(
+  'restores the primary action label after removing an external name',
+  async ({ mount, page }) => {
+    await mount(`
+    <span id="external">Open project</span>
+    <ix-list-item label="Project Alpha" aria-labelledby="external">
+      <button slot="action">Archive</button>
+    </ix-list-item>
+  `);
+    const item = page.locator('ix-list-item');
+    await expect(item).toHaveAttribute('hydrated');
+    await expectAccessibleNode(page, { role: 'button', name: 'Open project' });
+    await item.evaluate((host) => host.removeAttribute('aria-labelledby'));
+    await expectAccessibleNode(page, { role: 'button', name: 'Project Alpha' });
+    await expect(item.getByRole('button', { name: 'Archive' })).toBeVisible();
+  }
+);
 
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`

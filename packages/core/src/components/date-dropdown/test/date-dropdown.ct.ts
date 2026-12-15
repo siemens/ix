@@ -15,6 +15,7 @@ import {
   formatDateRange,
   formatDateTime,
   Mount,
+  expectAccessibleNode,
   MountAttributes,
   mountHydrated,
   PENDING_SELECTION_DISMISSALS,
@@ -29,6 +30,54 @@ import type {
 } from '../date-dropdown.types';
 
 const DATE_DROPDOWN_SELECTOR = 'ix-date-dropdown';
+
+regressionTest(
+  'resolves nested trigger references in the original host tree',
+  async ({ mount, page }) => {
+    await mount(`
+    <span id="range-label">Reporting period</span>
+    <ix-date-dropdown aria-labelledby="range-label" aria-describedby="range-help"></ix-date-dropdown>
+  `);
+    const host = page.locator(DATE_DROPDOWN_SELECTOR);
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(host).toHaveAttribute('aria-labelledby', 'range-label');
+    await expect(host).toHaveAttribute('aria-describedby', 'range-help');
+    await expect
+      .poll(() =>
+        host.evaluate((el) => {
+          const button = el.shadowRoot
+            ?.querySelector('ix-button')
+            ?.shadowRoot?.querySelector('button');
+          return (
+            button &&
+            Reflect.get(button, 'ariaControlsElements')?.[0] ===
+              el.shadowRoot?.getElementById('date-dropdown')
+          );
+        })
+      )
+      .toBe(true);
+    await expect(host.getByTestId('date-dropdown-trigger')).not.toHaveAttribute(
+      'aria-expanded'
+    );
+    const expectTrigger = (description: string) =>
+      expectAccessibleNode(page, {
+        role: 'button',
+        name: 'Reporting period',
+        description,
+      });
+    await host.evaluate((el) =>
+      el.insertAdjacentHTML(
+        'afterend',
+        '<span id="range-help">Select dates</span>'
+      )
+    );
+    await expectTrigger('Select dates');
+    await host.evaluate((el) =>
+      el.setAttribute('aria-describedby', 'range-label range-help')
+    );
+    await expectTrigger('Reporting period Select dates');
+  }
+);
 
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`<ix-date-dropdown></ix-date-dropdown>`);

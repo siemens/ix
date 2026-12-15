@@ -28,9 +28,9 @@ import { IxButtonComponent } from './button-component';
 import { AnchorTarget } from './button.interface';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  buttonAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 
 export type ButtonVariant =
   | `${BaseButtonVariant}`
@@ -38,6 +38,11 @@ export type ButtonVariant =
 
 /**
  * Triggers an action or event when activated by the user.
+ *
+ * Set `aria-labelledby` and `aria-describedby` on `ix-button` using IDs in
+ * its own tree. The button moves control attributes to the native button or
+ * link; they are not retained as attributes on the host. Cross-root labels
+ * and descriptions require browser support for ARIA element reflection.
  *
  * @documentation https://ix.siemens.io/docs/components/button/guide.md
  * @figma-main-component-id 225:5535
@@ -52,8 +57,8 @@ export type ButtonVariant =
   styleUrl: './button.scss',
 })
 export class Button
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements IxButtonComponent, InheritAriaAttributesMixinContract
+  extends Mixin(...DefaultMixins, AriaRoutingMixin)
+  implements IxButtonComponent
 {
   /**
    * Button variant
@@ -124,6 +129,8 @@ export class Button
 
   @Element() override hostElement!: HTMLIxButtonElement;
 
+  override readonly ariaPolicy = buttonAriaPolicy;
+
   /**
    * Temp. workaround until stencil issue is fixed (https://github.com/ionic-team/stencil/issues/2284)
    */
@@ -165,6 +172,7 @@ export class Button
   }
 
   override componentDidRender() {
+    super.componentDidRender();
     if (
       this.submitButtonElement &&
       !this.hostElement.contains(this.submitButtonElement)
@@ -207,7 +215,8 @@ export class Button
       onClick: () => this.dispatchFormEvents(),
       type: this.type,
       alignment: this.alignment,
-      ariaAttributes: this.inheritAriaAttributes,
+      ariaAttributes: this.controlAria,
+      controlRef: this.ariaTarget,
       href: this.href,
       target: this.target,
       rel: this.rel,

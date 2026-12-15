@@ -7,8 +7,20 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, Element, h, Host, Prop, Watch, State } from '@stencil/core';
-import { A11yAttributes, a11yHostAttributes } from '../utils/a11y';
+import {
+  Component,
+  Element,
+  h,
+  Host,
+  Mixin,
+  Prop,
+  Watch,
+  State,
+} from '@stencil/core';
+import {
+  AriaRoutingMixin,
+  controlPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import {
   ClassMutationObserver,
   createClassMutationObserver,
@@ -34,8 +46,11 @@ import { closestPassShadow } from '../utils/shadow-dom';
   styleUrl: 'field-label.scss',
   shadow: true,
 })
-export class FormFieldLabel implements IxComponentInterface {
-  @Element() hostElement!: HTMLIxFieldLabelElement;
+export class FormFieldLabel
+  extends Mixin(AriaRoutingMixin)
+  implements IxComponentInterface
+{
+  @Element() override hostElement!: HTMLIxFieldLabelElement;
 
   /**
    * A value is required or must be checked for the form to be submittable
@@ -70,15 +85,17 @@ export class FormFieldLabel implements IxComponentInterface {
   );
   private htmlForClassObserver?: ClassMutationObserver;
   private controlRefClassObserver?: ClassMutationObserver;
-  private a11yAttributes: A11yAttributes = {};
-  private readonly labelRef = makeRef<HTMLLabelElement>();
+  override readonly ariaPolicy = controlPolicy();
+  private readonly labelRef = makeRef<HTMLLabelElement>(this.ariaTarget);
 
-  connectedCallback() {
+  override connectedCallback() {
+    super.connectedCallback();
     this.registerHtmlForObserver();
     this.registerControlRefObserver();
   }
 
-  disconnectedCallback(): void {
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
     if (this.htmlForObserver) {
       this.htmlForObserver.disconnect();
     }
@@ -90,16 +107,12 @@ export class FormFieldLabel implements IxComponentInterface {
     }
   }
 
-  componentWillRender() {
+  override componentWillRender() {
     this.checkForInternalState();
 
     if (closestPassShadow(this.hostElement, 'ix-range-field')) {
       this.textOverflow = 'no-wrap';
     }
-  }
-
-  componentWillLoad(): void | Promise<void> {
-    this.a11yAttributes = a11yHostAttributes(this.hostElement);
   }
 
   @Watch('htmlFor')
@@ -204,7 +217,7 @@ export class FormFieldLabel implements IxComponentInterface {
     }
   }
 
-  render() {
+  override render() {
     return (
       <Host
         onClick={() => this.focusOnClick()}
@@ -213,11 +226,7 @@ export class FormFieldLabel implements IxComponentInterface {
           'text-overflow-no-wrap': this.textOverflow === 'no-wrap',
         }}
       >
-        <label
-          htmlFor={this.htmlFor}
-          {...this.a11yAttributes}
-          ref={this.labelRef}
-        >
+        <label htmlFor={this.htmlFor} {...this.controlAria} ref={this.labelRef}>
           <ix-typography
             textColor={this.isInvalid ? 'danger' : 'secondary'}
             format="body"

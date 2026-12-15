@@ -561,6 +561,10 @@ export namespace Components {
     }
     /**
      * Triggers an action or event when activated by the user.
+     * Set `aria-labelledby` and `aria-describedby` on `ix-button` using IDs in
+     * its own tree. The button moves control attributes to the native button or
+     * link; they are not retained as attributes on the host. Cross-root labels
+     * and descriptions require browser support for ARIA element reflection.
      * @documentation https://ix.siemens.io/docs/components/button/guide.md
      * @figma-main-component-id 225:5535
      */
@@ -2966,6 +2970,11 @@ export namespace Components {
     }
     /**
      * Text input for entering and validating a single-line value.
+     * Set `aria-label`, `aria-labelledby`, `aria-description` and `aria-describedby`
+     * on `ix-input` to name or describe the native input. These attributes move
+     * off the host. With ARIA element reflection, external descriptions precede
+     * the current helper or error message. External `aria-errormessage` references
+     * are combined with the field's own validation error when invalid.
      * @documentation https://ix.siemens.io/docs/components/input/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-layout/guide.md
@@ -6462,6 +6471,10 @@ declare global {
     };
     /**
      * Triggers an action or event when activated by the user.
+     * Set `aria-labelledby` and `aria-describedby` on `ix-button` using IDs in
+     * its own tree. The button moves control attributes to the native button or
+     * link; they are not retained as attributes on the host. Cross-root labels
+     * and descriptions require browser support for ARIA element reflection.
      * @documentation https://ix.siemens.io/docs/components/button/guide.md
      * @figma-main-component-id 225:5535
      */
@@ -7303,6 +7316,11 @@ declare global {
     }
     /**
      * Text input for entering and validating a single-line value.
+     * Set `aria-label`, `aria-labelledby`, `aria-description` and `aria-describedby`
+     * on `ix-input` to name or describe the native input. These attributes move
+     * off the host. With ARIA element reflection, external descriptions precede
+     * the current helper or error message. External `aria-errormessage` references
+     * are combined with the field's own validation error when invalid.
      * @documentation https://ix.siemens.io/docs/components/input/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-layout/guide.md
@@ -9091,6 +9109,10 @@ declare namespace LocalJSX {
     }
     /**
      * Triggers an action or event when activated by the user.
+     * Set `aria-labelledby` and `aria-describedby` on `ix-button` using IDs in
+     * its own tree. The button moves control attributes to the native button or
+     * link; they are not retained as attributes on the host. Cross-root labels
+     * and descriptions require browser support for ARIA element reflection.
      * @documentation https://ix.siemens.io/docs/components/button/guide.md
      * @figma-main-component-id 225:5535
      */
@@ -11631,6 +11653,11 @@ declare namespace LocalJSX {
     }
     /**
      * Text input for entering and validating a single-line value.
+     * Set `aria-label`, `aria-labelledby`, `aria-description` and `aria-describedby`
+     * on `ix-input` to name or describe the native input. These attributes move
+     * off the host. With ARIA element reflection, external descriptions precede
+     * the current helper or error message. External `aria-errormessage` references
+     * are combined with the field's own validation error when invalid.
      * @documentation https://ix.siemens.io/docs/components/input/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-layout/guide.md
@@ -16227,6 +16254,10 @@ declare module "@stencil/core" {
             "ix-breadcrumb-item": LocalJSX.IntrinsicElements["ix-breadcrumb-item"] & JSXBase.HTMLAttributes<HTMLIxBreadcrumbItemElement>;
             /**
              * Triggers an action or event when activated by the user.
+             * Set `aria-labelledby` and `aria-describedby` on `ix-button` using IDs in
+             * its own tree. The button moves control attributes to the native button or
+             * link; they are not retained as attributes on the host. Cross-root labels
+             * and descriptions require browser support for ARIA element reflection.
              * @documentation https://ix.siemens.io/docs/components/button/guide.md
              * @figma-main-component-id 225:5535
              */
@@ -16515,6 +16546,11 @@ declare module "@stencil/core" {
             "ix-info-page": LocalJSX.IntrinsicElements["ix-info-page"] & JSXBase.HTMLAttributes<HTMLIxInfoPageElement>;
             /**
              * Text input for entering and validating a single-line value.
+             * Set `aria-label`, `aria-labelledby`, `aria-description` and `aria-describedby`
+             * on `ix-input` to name or describe the native input. These attributes move
+             * off the host. With ARIA element reflection, external descriptions precede
+             * the current helper or error message. External `aria-errormessage` references
+             * are combined with the field's own validation error when invalid.
              * @documentation https://ix.siemens.io/docs/components/input/guide.md
              * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
              * @documentation https://ix.siemens.io/docs/components/forms-layout/guide.md

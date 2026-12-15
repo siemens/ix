@@ -7,7 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { expect, Page } from '@playwright/test';
-import { regressionTest } from '@utils/test';
+import { expectAccessibleNode, regressionTest } from '@utils/test';
 import {
   dismissModal as dismissModalFromIx,
   showModal as showModalFromIx,
@@ -844,7 +844,9 @@ regressionTest.describe('config allowlist', () => {
   regressionTest(
     'showModal ignores non-modal properties from config',
     async ({ mount, page }) => {
-      await mount(``);
+      await mount(
+        `<span id="modal-description" hidden>Modal instructions</span>`
+      );
       await setupModalEnvironment(page);
 
       await page.evaluate(() => {
@@ -863,10 +865,10 @@ regressionTest.describe('config allowlist', () => {
       await expect(modalPanel(page)).toBeVisible();
       await expect(modal).toHaveText('Plain text content');
       await expect(page.locator('#injected')).toHaveCount(0);
-      await expect(modalPanel(page)).toHaveAttribute(
-        'aria-describedby',
-        'modal-description'
-      );
+      await expectAccessibleNode(page, {
+        role: 'dialog',
+        description: 'Modal instructions',
+      });
 
       const state = await modal.evaluate((element: HTMLIxModalElement) => ({
         disableAnimation: element.disableAnimation,

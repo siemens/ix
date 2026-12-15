@@ -14,13 +14,17 @@ import {
   Event,
   EventEmitter,
   h,
+  Mixin,
   Host,
   Prop,
   State,
   Watch,
 } from '@stencil/core';
 import { BaseButton, BaseButtonProps } from '../button/base-button';
-import { A11yAttributes, a11yHostAttributes } from '../utils/a11y';
+import {
+  AriaRoutingMixin,
+  controlPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { waitForComponentReady } from '../utils/component-ready';
 import {
   addDisposableEventListener,
@@ -43,7 +47,7 @@ import { requestAnimationFrameNoNgZone } from '../utils/requestAnimationFrame';
   styleUrl: 'category-filter.scss',
   shadow: true,
 })
-export class CategoryFilter {
+export class CategoryFilter extends Mixin(AriaRoutingMixin) {
   private readonly ID_CUSTOM_FILTER_VALUE = 'CW_CUSTOM_FILTER_VALUE';
 
   private formKeyDownListener?: DisposableEventListener;
@@ -53,13 +57,13 @@ export class CategoryFilter {
   private focusOutListener?: DisposableEventListener;
   private inputListener?: DisposableEventListener;
 
-  private readonly textInput? = makeRef<HTMLInputElement>();
+  private readonly textInput? = makeRef<HTMLInputElement>(this.ariaTarget);
   private tokenListElement?: HTMLDivElement;
   private formElement?: HTMLFormElement;
   private isScrollStateDirty?: boolean;
-  private a11yAttributes?: A11yAttributes;
+  override readonly ariaPolicy = controlPolicy();
 
-  @Element() hostElement!: HTMLIxCategoryFilterElement;
+  @Element() override hostElement!: HTMLIxCategoryFilterElement;
 
   @State() showDropdown = false;
   @State() hasFocus = false;
@@ -232,11 +236,7 @@ export class CategoryFilter {
     }
   }
 
-  componentWillLoad() {
-    this.a11yAttributes = a11yHostAttributes(this.hostElement);
-  }
-
-  componentDidLoad() {
+  override componentDidLoad() {
     setTimeout(() => {
       if (this.filterState !== undefined) {
         this.setFilterState(this.filterState);
@@ -801,7 +801,8 @@ export class CategoryFilter {
     return this.i18nPlainText;
   }
 
-  componentDidRender() {
+  override componentDidRender() {
+    super.componentDidRender();
     if (!this.isScrollStateDirty || !this.tokenListElement) {
       return;
     }
@@ -826,7 +827,8 @@ export class CategoryFilter {
     tokenList.scrollTop = tokenList.scrollHeight;
   }
 
-  disconnectedCallback() {
+  override disconnectedCallback() {
+    super.disconnectedCallback();
     if (this.preventDefaultListener) {
       this.preventDefaultListener();
     }
@@ -877,7 +879,7 @@ export class CategoryFilter {
     return '--si-sys-color-text-accent';
   }
 
-  render() {
+  override render() {
     return (
       <Host class={{ active: this.showDropdown }}>
         <form ref={(el) => (this.formElement = el)}>
@@ -939,8 +941,10 @@ export class CategoryFilter {
                   ref={this.textInput}
                   type="text"
                   placeholder={this.placeholder}
-                  {...this.a11yAttributes}
-                  aria-label={this.ariaLabelFilterInput}
+                  {...this.controlAria}
+                  aria-label={
+                    this.ariaLabelFilterInput ?? this.routedAria['aria-label']
+                  }
                 ></input>
               </div>
             </div>

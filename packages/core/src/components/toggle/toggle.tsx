@@ -22,10 +22,6 @@ import {
 } from '@stencil/core';
 import { a11yBoolean } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
-import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
 import { HookValidationLifecycle, IxFormComponent } from '../utils/input';
 
 /**
@@ -42,8 +38,8 @@ import { HookValidationLifecycle, IxFormComponent } from '../utils/input';
   formAssociated: true,
 })
 export class Toggle
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements IxFormComponent<string>, InheritAriaAttributesMixinContract
+  extends Mixin(...DefaultMixins)
+  implements IxFormComponent<string>
 {
   @AttachInternals() formInternals!: ElementInternals;
 
@@ -118,11 +114,6 @@ export class Toggle
 
   private touched = false;
 
-  override shouldRemoveAriaAttributesFromHost(): boolean {
-    // The host is the switch control, not a wrapper around an inner control.
-    return false;
-  }
-
   onCheckedChange(newChecked: boolean) {
     if (this.disabled) {
       return;
@@ -146,7 +137,6 @@ export class Toggle
   }
 
   override componentWillLoad() {
-    super.componentWillLoad();
     this.updateFormInternalValue();
   }
 
@@ -187,13 +177,6 @@ export class Toggle
     /** This function is intentionally empty */
   }
 
-  private resolveAriaLabel(): string | undefined {
-    if (this.inheritAriaAttributes['aria-labelledby']) {
-      return undefined;
-    }
-    return this.inheritAriaAttributes['aria-label'];
-  }
-
   override render() {
     let toggleText = this.textOff;
 
@@ -205,18 +188,14 @@ export class Toggle
       toggleText = this.textIndeterminate;
     }
 
-    const ariaLabel = this.resolveAriaLabel();
-
     const ariaChecked = this.indeterminate
       ? 'mixed'
       : a11yBoolean(this.checked);
 
     return (
       <Host
-        {...this.inheritAriaAttributes}
         role="switch"
         tabindex={this.disabled ? -1 : 0}
-        aria-label={ariaLabel}
         aria-checked={ariaChecked}
         aria-disabled={a11yBoolean(this.disabled)}
         aria-required={a11yBoolean(this.required)}

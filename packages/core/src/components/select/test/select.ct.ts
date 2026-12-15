@@ -7,8 +7,86 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { expect } from '@playwright/test';
-import { expectFormValue, preventFormSubmission, test } from '@utils/test';
+import {
+  expectAccessibleNode,
+  expectFormValue,
+  preventFormSubmission,
+  regressionTest,
+  test,
+} from '@utils/test';
 import { selectController } from './select-controller';
+
+regressionTest(
+  'combines external references with the current field message',
+  async ({ mount, page }) => {
+    await mount(`
+    <span id="country-label">Billing country</span>
+    <ix-select id="country" label="Country" aria-labelledby="country-label" aria-describedby="country-tip"
+      helper-text="Choose a country" invalid-text="Country is required">
+      <ix-select-item value="de" label="Germany"></ix-select-item>
+    </ix-select>
+    <ix-tooltip id="country-tip" for="#country">Used for tax</ix-tooltip>
+  `);
+    const host = page.locator('ix-select');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(host).not.toHaveAttribute('aria-labelledby');
+    await expect(host).not.toHaveAttribute('aria-describedby');
+    const control = (name: string, description: string) =>
+      expectAccessibleNode(page, { role: 'combobox', name, description });
+    await control('Billing country', 'Used for tax Choose a country');
+    await host.evaluate((el) => el.classList.add('ix-invalid'));
+    await control('Billing country', 'Used for tax Country is required');
+    await host.evaluate((el) => {
+      el.classList.remove('ix-invalid');
+      el.removeAttribute('aria-describedby');
+      el.removeAttribute('aria-labelledby');
+    });
+    await control('Country', 'Choose a country');
+  }
+);
+
+regressionTest(
+  'updates the accessible option without losing the combobox state',
+  async ({ mount, page }) => {
+    await mount(`
+    <span id="region">Federal Republic of Germany</span>
+    <span id="note">EU member</span>
+    <ix-select label="Country" aria-label="Shipping country" aria-controls="region" aria-activedescendant="note">
+      <ix-select-item value="de" label="Germany" aria-label="Deutschland"
+        aria-labelledby="region" aria-describedby="note"></ix-select-item>
+    </ix-select>
+  `);
+    const input = page.getByRole('combobox');
+    await expect(input).toHaveAccessibleName('Shipping country');
+    await expect(input).toHaveAttribute('aria-controls', /-proxy-listbox$/);
+    await expect(input).not.toHaveAttribute('aria-activedescendant', 'note');
+    await page
+      .locator('ix-select')
+      .evaluate((host) => host.removeAttribute('aria-label'));
+    await expect(input).toHaveAccessibleName('Country');
+    await input.click();
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+    const option = page.getByRole('option');
+    await expectAccessibleNode(page, {
+      role: 'option',
+      name: 'Federal Republic of Germany',
+      description: 'EU member',
+    });
+    const item = page.locator('ix-select-item[value="de"]');
+    await item.evaluate((el) => el.removeAttribute('aria-labelledby'));
+    await expectAccessibleNode(page, {
+      role: 'option',
+      name: 'Deutschland',
+      description: 'EU member',
+    });
+    await item.evaluate((el) => el.setAttribute('aria-label', 'Germany (DE)'));
+    await expect(option).toHaveAccessibleName('Germany (DE)');
+    await input.press('ArrowDown');
+    await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
+    await input.press('Enter');
+    await expect(input).toHaveValue('Germany');
+  }
+);
 
 test('a test', async ({ mount, page }) => {
   await mount(`
@@ -406,9 +484,12 @@ test('open filtered dropdown on input arrow down', async ({ mount, page }) => {
 
   await expect(selectCtrl.getDropdownLocator()).toBeVisible();
 
+  // The dropdown reports its open state to the combobox on the next frame.
+  await expect(selectCtrl.getInputLocator()).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  );
   await page.keyboard.press('Escape');
-  // Short timeout to allow for the closing animation to finish
-  await page.waitForTimeout(100);
   await expect(selectCtrl.getDropdownLocator()).not.toBeVisible();
 
   await selectCtrl.focusInput();
