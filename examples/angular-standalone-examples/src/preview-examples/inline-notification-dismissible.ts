@@ -48,6 +48,9 @@ export default class InlineNotificationDismissible {
     this.visible = false;
     this.changeDetector.detectChanges();
     // The close button is gone, so focus a nearby element.
-    this.showButton?.nativeElement.focus();
+    // ix-button delegates focus, which needs its first render.
+    this.showButton?.nativeElement
+      .componentOnReady()
+      .then((button) => button.focus());
   }
 }

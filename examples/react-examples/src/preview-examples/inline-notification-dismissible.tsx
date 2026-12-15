@@ -19,7 +19,8 @@ export default () => {
   useEffect(() => {
     // The close button is gone, so focus a nearby element.
     if (!visible) {
-      showButton.current?.focus();
+      // ix-button delegates focus, which needs its first render.
+      showButton.current?.componentOnReady().then((button) => button.focus());
     }
   }, [visible]);
 

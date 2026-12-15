@@ -18,7 +18,9 @@ const onCloseAnimationCompleted = async () => {
   visible.value = false;
   await nextTick();
   // The close button is gone, so focus a nearby element.
-  (showButton.value?.$el as HTMLElement | undefined)?.focus();
+  // ix-button delegates focus, which needs its first render.
+  const button = showButton.value?.$el as HTMLIxButtonElement | undefined;
+  (await button?.componentOnReady())?.focus();
 };
 </script>
 
