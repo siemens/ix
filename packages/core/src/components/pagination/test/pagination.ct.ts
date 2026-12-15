@@ -198,6 +198,7 @@ regressionTest(
           key: 'Enter',
           isComposing: true,
           bubbles: true,
+          composed: true,
         })
       );
     });
