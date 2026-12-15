@@ -388,6 +388,29 @@ regressionTest(
 );
 
 regressionTest(
+  'should keep the visible error text as the only exposed copy when no control links the messages',
+  async ({ mount, page }) => {
+    await mount(
+      `
+    <ix-field-wrapper invalid-text="Invalid text" is-invalid id="test">
+      <input id="test-input" />
+    </ix-field-wrapper>
+    `
+    );
+
+    const fieldWrapperElement = page.locator('ix-field-wrapper');
+    await expect(fieldWrapperElement).toHaveAttribute('hydrated');
+
+    await expect(
+      fieldWrapperElement.locator('.error-message-container')
+    ).toBeHidden();
+    await expect(
+      fieldWrapperElement.locator('ix-typography.bottom-text')
+    ).not.toHaveAttribute('aria-hidden');
+  }
+);
+
+regressionTest(
   'should resolve message elements when the host ID is not a valid CSS selector',
   async ({ mount, page }) => {
     await mount(

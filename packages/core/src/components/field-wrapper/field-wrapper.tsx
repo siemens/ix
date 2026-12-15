@@ -13,6 +13,7 @@ import {
   Method,
   Mixin,
   Prop,
+  State,
   Watch,
   h,
 } from '@stencil/core';
@@ -116,6 +117,12 @@ export class FieldWrapper
     | MakeRef<HTMLInputElement>
     | MakeRef<HTMLTextAreaElement>;
 
+  /**
+   * Set once the slotted control references the message containers via
+   * `aria-errormessage` / `aria-describedby`.
+   */
+  @State() private ariaMessagesLinked = false;
+
   private readonly slotRef = makeRef<HTMLDivElement>();
   private hasExplicitAriaLabel = false;
   private errorMessageElement?: HTMLElement;
@@ -150,12 +157,9 @@ export class FieldWrapper
   }
 
   override componentWillLoad(): Promise<void> | void {
-    // `aria-errormessage` must reference an element that is not hidden
-    // (`display: none`), so the container is visually hidden via CSS instead.
     this.errorMessageElement = this.getOrCreateMessageContainer(
       'error-message-container',
-      'errormessage',
-      false
+      'errormessage'
     );
     this.helperMessageElement = this.getOrCreateMessageContainer(
       'helper-message-container',
@@ -169,8 +173,7 @@ export class FieldWrapper
    */
   private getOrCreateMessageContainer(
     className: string,
-    idSuffix: string,
-    hidden = true
+    idSuffix: string
   ): HTMLElement {
     const existing = this.hostElement.querySelector<HTMLElement>(
       `.${className}`
@@ -183,7 +186,7 @@ export class FieldWrapper
     const container = document.createElement('span');
     container.classList.add(className);
     container.id = `${this.getHostElementId()}-${idSuffix}`;
-    container.hidden = hidden;
+    container.hidden = true;
     this.hostElement.appendChild(container);
 
     return container;
@@ -195,6 +198,15 @@ export class FieldWrapper
     if (errorMessageElement) {
       errorMessageElement.textContent =
         this.isInvalid && this.invalidText ? this.invalidText : '';
+
+      // `aria-errormessage` must not reference a hidden element, and a live
+      // region only announces changes if it is rendered before its text changes.
+      errorMessageElement.hidden = !this.ariaMessagesLinked;
+      if (this.ariaMessagesLinked) {
+        errorMessageElement.setAttribute('aria-live', 'polite');
+      } else {
+        errorMessageElement.removeAttribute('aria-live');
+      }
     }
 
     if (helperMessageElement) {
@@ -224,6 +236,25 @@ export class FieldWrapper
     return Promise.resolve(this.helperMessageElement ?? null);
   }
 
+  /**
+   * Returns the message containers for the slotted control to reference.
+   * From then on the error container is the only error text exposed to
+   * assistive technology.
+   *
+   * @internal
+   */
+  @Method()
+  linkAriaMessageElements(): Promise<{
+    errorMessageElement: HTMLElement | null;
+    helperMessageElement: HTMLElement | null;
+  }> {
+    this.ariaMessagesLinked = true;
+    return Promise.resolve({
+      errorMessageElement: this.errorMessageElement ?? null,
+      helperMessageElement: this.helperMessageElement ?? null,
+    });
+  }
+
   override render() {
     const textOptions = {
       invalidText: this.invalidText,
@@ -238,7 +269,7 @@ export class FieldWrapper
     };
 
     let additionalAriaAttributes = {};
-    if (this.isInvalid && this.invalidText) {
+    if (this.isInvalid && this.invalidText && !this.ariaMessagesLinked) {
       additionalAriaAttributes = {
         role: 'alert',
         'aria-live': 'polite',
@@ -267,7 +298,12 @@ export class FieldWrapper
           <slot></slot>
         </div>
         <div class={'field-bottom'}>
-          {!this.showTextAsTooltip && <HelperText {...textOptions} />}
+          {!this.showTextAsTooltip && (
+            <HelperText
+              {...textOptions}
+              hideInvalidTextFromAccessibilityTree={this.ariaMessagesLinked}
+            />
+          )}
           <div class="bottom-right">
             <slot name="bottom-right"></slot>
           </div>

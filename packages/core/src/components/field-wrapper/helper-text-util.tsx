@@ -90,6 +90,8 @@ export function HelperText(
     isValid: boolean;
     validText?: string;
     helperText?: string;
+    /** Hides the invalid text from assistive technology when another element exposes it */
+    hideInvalidTextFromAccessibilityTree?: boolean;
   }>
 ) {
   if (!hasAnyText(props)) return null;
@@ -99,6 +101,9 @@ export function HelperText(
         textColor="danger"
         class="bottom-text"
         format="body-paragraph"
+        aria-hidden={
+          props.hideInvalidTextFromAccessibilityTree ? 'true' : undefined
+        }
       >
         <ix-icon
           aria-hidden={a11yBoolean(!!props.invalidText)}

@@ -33,7 +33,7 @@
   }
 
   // Referenced by `aria-errormessage`, which must not point to a `display: none` element.
-  // Keep it in the accessibility tree but out of the visual layout.
+  // Once a control links it, it is in the accessibility tree but out of the visual layout.
   ::slotted(.error-message-container) {
     position: absolute;
     width: 1px;

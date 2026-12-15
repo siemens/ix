@@ -99,6 +99,28 @@ test.describe('validation', () => {
         expect(results.violations).toEqual([]);
       });
 
+      test(`${selector} - should expose the error text to assistive technology only once`, async ({
+        mount,
+        page,
+      }) => {
+        await mount(
+          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
+        );
+        const component = page.locator(selector);
+        const control = component.getByRole('textbox', { name: 'City' });
+        const fieldWrapper = component.locator('ix-field-wrapper');
+
+        await expect(control).toHaveAccessibleDescription('Unknown city');
+        await expect(
+          fieldWrapper.locator('.error-message-container')
+        ).toHaveAttribute('aria-live', 'polite');
+        await expect(
+          fieldWrapper.locator('ix-typography.bottom-text')
+        ).toHaveAttribute('aria-hidden', 'true');
+        await expect(fieldWrapper).not.toHaveAttribute('role', 'alert');
+        await expect(fieldWrapper).not.toHaveAttribute('aria-live');
+      });
+
       test(`${selector} - should not keep stale error text rendered after the invalid state is removed`, async ({
         mount,
         page,

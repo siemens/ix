@@ -2602,6 +2602,10 @@ export namespace Components {
          */
         "label"?: string;
         /**
+          * Returns the message containers for the slotted control to reference. From then on the error container is the only error text exposed to assistive technology.
+         */
+        "linkAriaMessageElements": () => Promise<{ errorMessageElement: HTMLElement | null; helperMessageElement: HTMLElement | null; }>;
+        /**
           * Show label as required
           * @default false
          */
