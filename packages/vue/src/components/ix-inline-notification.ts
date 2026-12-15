@@ -16,10 +16,10 @@ export const IxInlineNotification: StencilVueComponent<JSX.IxInlineNotification>
   'ariaLabelCloseButton',
   'ariaLabelIcon',
   'actionClick',
-  'closeClicked',
+  'closeClick',
   'closeAnimationCompleted'
 ], [
   'actionClick',
-  'closeClicked',
+  'closeClick',
   'closeAnimationCompleted'
 ]);

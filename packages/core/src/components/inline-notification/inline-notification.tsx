@@ -145,7 +145,7 @@ export class InlineNotification {
    *
    * @since 6.2.0
    */
-  @Event() closeClicked!: EventEmitter<void>;
+  @Event() closeClick!: EventEmitter<void>;
 
   /**
    * Emitted after the close animation has finished and the notification is
@@ -190,7 +190,7 @@ export class InlineNotification {
   }
 
   private onCloseClick() {
-    const { defaultPrevented } = this.closeClicked.emit();
+    const { defaultPrevented } = this.closeClick.emit();
     if (defaultPrevented) {
       return;
     }

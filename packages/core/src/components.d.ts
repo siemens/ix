@@ -7357,7 +7357,7 @@ declare global {
     };
     interface HTMLIxInlineNotificationElementEventMap {
         "actionClick": InlineNotificationAction;
-        "closeClicked": void;
+        "closeClick": void;
         "closeAnimationCompleted": void;
     }
     /**
@@ -11769,7 +11769,7 @@ declare namespace LocalJSX {
           * Emitted when the close button is clicked. Call `preventDefault()` on the event to keep the notification open.
           * @since 6.2.0
          */
-        "onCloseClicked"?: (event: IxInlineNotificationCustomEvent<void>) => void;
+        "onCloseClick"?: (event: IxInlineNotificationCustomEvent<void>) => void;
         /**
           * Layout size. `small` shows everything in one row (up to 1 action), `large` stacks title, message and up to 2 actions.
           * @since 6.2.0

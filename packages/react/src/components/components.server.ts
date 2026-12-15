@@ -1208,7 +1208,7 @@ export const IxInfoPage: StencilReactComponent<IxInfoPageElement, IxInfoPageEven
 
 export type IxInlineNotificationEvents = {
     onActionClick: EventName<IxInlineNotificationCustomEvent<InlineNotificationAction>>,
-    onCloseClicked: EventName<IxInlineNotificationCustomEvent<void>>,
+    onCloseClick: EventName<IxInlineNotificationCustomEvent<void>>,
     onCloseAnimationCompleted: EventName<IxInlineNotificationCustomEvent<void>>
 };
 

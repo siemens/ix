@@ -224,7 +224,7 @@ regressionTest.describe('ix-inline-notification', () => {
   );
 
   regressionTest(
-    'closes after closeClicked and hides when the animation completes',
+    'closes after closeClick and hides when the animation completes',
     async ({ mount, page }) => {
       await mount(
         `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
@@ -232,7 +232,7 @@ regressionTest.describe('ix-inline-notification', () => {
       );
       const notification = page.locator('ix-inline-notification');
 
-      const closeClicks = await recordEvents(notification, 'closeClicked');
+      const closeClicks = await recordEvents(notification, 'closeClick');
       const animationsCompleted = await recordEvents(
         notification,
         'closeAnimationCompleted'
@@ -248,7 +248,7 @@ regressionTest.describe('ix-inline-notification', () => {
   );
 
   regressionTest(
-    'stays open when closeClicked is prevented',
+    'stays open when closeClick is prevented',
     async ({ mount, page }) => {
       await mount(
         `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
@@ -256,10 +256,10 @@ regressionTest.describe('ix-inline-notification', () => {
       );
       const notification = page.locator('ix-inline-notification');
       await notification.evaluate((el) =>
-        el.addEventListener('closeClicked', (event) => event.preventDefault())
+        el.addEventListener('closeClick', (event) => event.preventDefault())
       );
 
-      const closeClicks = await recordEvents(notification, 'closeClicked');
+      const closeClicks = await recordEvents(notification, 'closeClick');
       await notification
         .getByRole('button', { name: 'Close notification' })
         .click();
@@ -315,7 +315,7 @@ regressionTest.describe('ix-inline-notification', () => {
       await page.keyboard.press('Enter');
       await expect.poll(actionClicks).toEqual([twoActions[0]]);
 
-      const closeClicks = await recordEvents(notification, 'closeClicked');
+      const closeClicks = await recordEvents(notification, 'closeClick');
       await notification
         .getByRole('button', { name: 'Close notification' })
         .focus();

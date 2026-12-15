@@ -1780,12 +1780,12 @@ export declare interface IxInfoPage extends Components.IxInfoPage {}
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
   inputs: ['actions', 'ariaLabelCloseButton', 'ariaLabelIcon', 'dismissible', 'heading', 'message', 'size', 'variant'],
-  outputs: ['actionClick', 'closeClicked', 'closeAnimationCompleted'],
+  outputs: ['actionClick', 'closeClick', 'closeAnimationCompleted'],
 })
 export class IxInlineNotification {
   protected el: HTMLIxInlineNotificationElement;
   @Output() actionClick = new EventEmitter<IxInlineNotificationCustomEvent<IIxInlineNotificationInlineNotificationAction>>();
-  @Output() closeClicked = new EventEmitter<IxInlineNotificationCustomEvent<void>>();
+  @Output() closeClick = new EventEmitter<IxInlineNotificationCustomEvent<void>>();
   @Output() closeAnimationCompleted = new EventEmitter<IxInlineNotificationCustomEvent<void>>();
   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
     c.detach();
@@ -1807,7 +1807,7 @@ cancel the navigation of an action with `href`. @since 6.2.0
    * Emitted when the close button is clicked. Call `preventDefault()` on the
 event to keep the notification open. @since 6.2.0
    */
-  closeClicked: EventEmitter<IxInlineNotificationCustomEvent<void>>;
+  closeClick: EventEmitter<IxInlineNotificationCustomEvent<void>>;
   /**
    * Emitted after the close animation has finished and the notification is
 hidden. @since 6.2.0
