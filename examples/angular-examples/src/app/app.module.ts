@@ -135,6 +135,11 @@ import EmptyStateCompactBreak from '../preview-examples/empty-state-compact-brea
 import InfoPage from '../preview-examples/info-page';
 import InfoPageIllustration from '../preview-examples/info-page-illustration';
 import InlineNotification from '../preview-examples/inline-notification';
+import InlineNotificationVariants from '../preview-examples/inline-notification-variants';
+import InlineNotificationSizes from '../preview-examples/inline-notification-sizes';
+import InlineNotificationActions from '../preview-examples/inline-notification-actions';
+import InlineNotificationDismissible from '../preview-examples/inline-notification-dismissible';
+import InlineNotificationCustomMessage from '../preview-examples/inline-notification-custom-message';
 import EventList from '../preview-examples/event-list';
 import EventListCompact from '../preview-examples/event-list-compact';
 import EventListCustomItemHeight from '../preview-examples/event-list-custom-item-height';
@@ -428,6 +433,11 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     InfoPage,
     InfoPageIllustration,
     InlineNotification,
+    InlineNotificationVariants,
+    InlineNotificationSizes,
+    InlineNotificationActions,
+    InlineNotificationDismissible,
+    InlineNotificationCustomMessage,
     EventListCompact,
     EventListCustomItemHeight,
     EventListFilled,

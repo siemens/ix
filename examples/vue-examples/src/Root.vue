@@ -130,6 +130,11 @@ import EmptyState from './preview-examples/empty-state.vue';
 import InfoPage from './preview-examples/info-page.vue';
 import InfoPageIllustration from './preview-examples/info-page-illustration.vue';
 import InlineNotification from './preview-examples/inline-notification.vue';
+import InlineNotificationVariants from './preview-examples/inline-notification-variants.vue';
+import InlineNotificationSizes from './preview-examples/inline-notification-sizes.vue';
+import InlineNotificationActions from './preview-examples/inline-notification-actions.vue';
+import InlineNotificationDismissible from './preview-examples/inline-notification-dismissible.vue';
+import InlineNotificationCustomMessage from './preview-examples/inline-notification-custom-message.vue';
 import EventListCompact from './preview-examples/event-list-compact.vue';
 import EventListCustomItemHeight from './preview-examples/event-list-custom-item-height.vue';
 import EventListCustomItemHeightInNumber from './preview-examples/event-list-custom-item-height-in-number.vue';
@@ -406,6 +411,11 @@ const routes: IxPreviewRoutes = {
   '/preview/info-page': InfoPage,
   '/preview/info-page-illustration': InfoPageIllustration,
   '/preview/inline-notification': InlineNotification,
+  '/preview/inline-notification-variants': InlineNotificationVariants,
+  '/preview/inline-notification-sizes': InlineNotificationSizes,
+  '/preview/inline-notification-actions': InlineNotificationActions,
+  '/preview/inline-notification-dismissible': InlineNotificationDismissible,
+  '/preview/inline-notification-custom-message': InlineNotificationCustomMessage,
   '/preview/event-list': EventList,
   '/preview/event-list-compact': EventListCompact,
   '/preview/event-list-custom-item-height': EventListCustomItemHeight,

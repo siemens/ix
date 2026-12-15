@@ -1,0 +1,48 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inline notification sizes</title>
+    <link rel="stylesheet" href="./inline-notification-sizes.css" />
+  </head>
+
+  <body>
+    <div class="inline-notifications">
+      <ix-inline-notification
+        id="small"
+        variant="information"
+        heading="Update available"
+        message="Firmware 2.4 is ready to install."
+      ></ix-inline-notification>
+      <ix-inline-notification
+        id="large"
+        variant="information"
+        size="large"
+        heading="Update available"
+        message="Firmware 2.4 is ready to install. The controller restarts during the update, which takes about 5 minutes."
+      ></ix-inline-notification>
+    </div>
+
+    <script>
+      // Actions are objects, so they are set as properties.
+      document.getElementById('small').actions = [
+        { id: 'install', label: 'Install' },
+      ];
+      document.getElementById('large').actions = [
+        { id: 'install', label: 'Install' },
+        { id: 'later', label: 'Remind me later' },
+      ];
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>
