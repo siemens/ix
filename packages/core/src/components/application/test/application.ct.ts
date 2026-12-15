@@ -480,6 +480,9 @@ regressionTest.describe('banner slot', () => {
     await mount(html);
     await expect(page.locator('ix-application')).toHaveAttribute('hydrated');
     await expect(page.locator('ix-system-banner')).toHaveAttribute('hydrated');
+    await expect(page.locator('ix-application-header')).toHaveAttribute(
+      'hydrated'
+    );
   };
 
   regressionTest(
