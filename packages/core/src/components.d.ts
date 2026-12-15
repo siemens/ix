@@ -44,7 +44,7 @@ import { FlipTileVariant } from "./components/flip-tile/flip-tile.types";
 import { IconButtonVariant } from "./components/icon-button/icon-button.types";
 import { KeyValueLabelPosition } from "./components/key-value/key-value.types";
 import { KpiState } from "./components/kpi/kpi.types";
-import { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent } from "./components/list/list.types";
+import { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent, ListItemTransferEvent } from "./components/list/list.types";
 import { ListItemActionSlotAlignment, ListItemVariant } from "./components/list-item/list-item.types";
 import { CustomCloseEvent, CustomLabelChangeEvent } from "./components/utils/menu-tabs/menu-tabs-utils";
 import { MessageBarType } from "./components/message-bar/message-bar.types";
@@ -106,7 +106,7 @@ export { FlipTileVariant } from "./components/flip-tile/flip-tile.types";
 export { IconButtonVariant } from "./components/icon-button/icon-button.types";
 export { KeyValueLabelPosition } from "./components/key-value/key-value.types";
 export { KpiState } from "./components/kpi/kpi.types";
-export { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent } from "./components/list/list.types";
+export { ListDragBehavior, ListItemGap, ListItemOrderChangeEvent, ListItemTransferEvent } from "./components/list/list.types";
 export { ListItemActionSlotAlignment, ListItemVariant } from "./components/list-item/list-item.types";
 export { CustomCloseEvent, CustomLabelChangeEvent } from "./components/utils/menu-tabs/menu-tabs-utils";
 export { MessageBarType } from "./components/message-bar/message-bar.types";
@@ -3269,6 +3269,11 @@ export namespace Components {
          */
         "dragBehavior": ListDragBehavior;
         /**
+          * Name of the drag group. Items can be dragged between draggable lists that share the same drag group. While an item is lifted with the keyboard, ArrowLeft and ArrowRight move it to the previous or next list of the group.
+          * @since 6.2.0
+         */
+        "dragGroup"?: string;
+        /**
           * Enable drag-and-drop reordering of direct list items.
           * @since 6.0.0
           * @default false
@@ -3304,6 +3309,12 @@ export namespace Components {
           * @default '{item}, position {position} of {total}'
          */
         "i18nReorderPosition": string;
+        /**
+          * i18n announcement when a list item is moved to another list of the same drag group. Use `{item}`, `{list}`, `{position}`, and `{total}` placeholders. `{list}` is the `aria-label` of the target list.
+          * @since 6.2.0
+          * @default '{item} moved to another list, position {position} of {total}.'
+         */
+        "i18nReorderTransferred": string;
         /**
           * Space between direct list items.
           * @since 6.0.0
@@ -7390,6 +7401,7 @@ declare global {
     };
     interface HTMLIxListElementEventMap {
         "itemOrderChange": ListItemOrderChangeEvent;
+        "itemTransfer": ListItemTransferEvent;
     }
     /**
      * @documentation https://ix.siemens.io/docs/components/list/guide.md
@@ -11931,6 +11943,11 @@ declare namespace LocalJSX {
          */
         "dragBehavior"?: ListDragBehavior;
         /**
+          * Name of the drag group. Items can be dragged between draggable lists that share the same drag group. While an item is lifted with the keyboard, ArrowLeft and ArrowRight move it to the previous or next list of the group.
+          * @since 6.2.0
+         */
+        "dragGroup"?: string;
+        /**
           * Enable drag-and-drop reordering of direct list items.
           * @since 6.0.0
           * @default false
@@ -11967,6 +11984,12 @@ declare namespace LocalJSX {
          */
         "i18nReorderPosition"?: string;
         /**
+          * i18n announcement when a list item is moved to another list of the same drag group. Use `{item}`, `{list}`, `{position}`, and `{total}` placeholders. `{list}` is the `aria-label` of the target list.
+          * @since 6.2.0
+          * @default '{item} moved to another list, position {position} of {total}.'
+         */
+        "i18nReorderTransferred"?: string;
+        /**
           * Space between direct list items.
           * @since 6.0.0
           * @default 'sm'
@@ -11977,6 +12000,11 @@ declare namespace LocalJSX {
           * @since 6.0.0
          */
         "onItemOrderChange"?: (event: IxListCustomEvent<ListItemOrderChangeEvent>) => void;
+        /**
+          * Emitted by the source list after a list item has been dropped into another list of the same drag group. Call `preventDefault()` to move the item back to its original position, for example when the application state renders the lists.
+          * @since 6.2.0
+         */
+        "onItemTransfer"?: (event: IxListCustomEvent<ListItemTransferEvent>) => void;
         /**
           * Default visual variant for list items that do not define their own variant.
           * @since 6.0.0
@@ -15477,11 +15505,13 @@ declare namespace LocalJSX {
         "actionSlotAlignment": ListItemActionSlotAlignment;
         "draggable": boolean;
         "dragBehavior": ListDragBehavior;
+        "dragGroup": string;
         "i18nListItem": string;
         "i18nReorderLifted": string;
         "i18nReorderPosition": string;
         "i18nReorderDropped": string;
         "i18nReorderCancelled": string;
+        "i18nReorderTransferred": string;
     }
     interface IxListItemAttributes {
         "variant": ListItemVariant;

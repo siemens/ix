@@ -1957,19 +1957,20 @@ export declare interface IxLinkButton extends Components.IxLinkButton {}
 
 @ProxyCmp({
   defineCustomElementFn: defineIxList,
-  inputs: ['actionOnHover', 'actionSlotAlignment', 'active', 'checkbox', 'disabled', 'divider', 'dragBehavior', 'draggable', 'i18nListItem', 'i18nReorderCancelled', 'i18nReorderDropped', 'i18nReorderLifted', 'i18nReorderPosition', 'itemGap', 'variant']
+  inputs: ['actionOnHover', 'actionSlotAlignment', 'active', 'checkbox', 'disabled', 'divider', 'dragBehavior', 'dragGroup', 'draggable', 'i18nListItem', 'i18nReorderCancelled', 'i18nReorderDropped', 'i18nReorderLifted', 'i18nReorderPosition', 'i18nReorderTransferred', 'itemGap', 'variant']
 })
 @Component({
   selector: 'ix-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['actionOnHover', 'actionSlotAlignment', 'active', 'checkbox', 'disabled', 'divider', 'dragBehavior', 'draggable', 'i18nListItem', 'i18nReorderCancelled', 'i18nReorderDropped', 'i18nReorderLifted', 'i18nReorderPosition', 'itemGap', 'variant'],
-  outputs: ['itemOrderChange'],
+  inputs: ['actionOnHover', 'actionSlotAlignment', 'active', 'checkbox', 'disabled', 'divider', 'dragBehavior', 'dragGroup', 'draggable', 'i18nListItem', 'i18nReorderCancelled', 'i18nReorderDropped', 'i18nReorderLifted', 'i18nReorderPosition', 'i18nReorderTransferred', 'itemGap', 'variant'],
+  outputs: ['itemOrderChange', 'itemTransfer'],
 })
 export class IxList {
   protected el: HTMLIxListElement;
   @Output() itemOrderChange = new EventEmitter<IxListCustomEvent<IIxListListItemOrderChangeEvent>>();
+  @Output() itemTransfer = new EventEmitter<IxListCustomEvent<IIxListListItemTransferEvent>>();
   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
     c.detach();
     this.el = r.nativeElement;
@@ -1979,12 +1980,18 @@ export class IxList {
 
 import type { IxListCustomEvent } from '@siemens/ix/components';
 import type { ListItemOrderChangeEvent as IIxListListItemOrderChangeEvent } from '@siemens/ix/components';
+import type { ListItemTransferEvent as IIxListListItemTransferEvent } from '@siemens/ix/components';
 
 export declare interface IxList extends Components.IxList {
   /**
    * Emitted after a list item has been reordered. @since 6.0.0
    */
   itemOrderChange: EventEmitter<IxListCustomEvent<IIxListListItemOrderChangeEvent>>;
+  /**
+   * Emitted by the source list after a list item has been dropped into another list of the same drag group.
+Call `preventDefault()` to move the item back to its original position, for example when the application state renders the lists. @since 6.2.0
+   */
+  itemTransfer: EventEmitter<IxListCustomEvent<IIxListListItemTransferEvent>>;
 }
 
 
