@@ -113,7 +113,7 @@ export class SystemBanner {
    *
    * @since 6.2.0
    */
-  @Event() closeClicked!: EventEmitter<void>;
+  @Event() closeClick!: EventEmitter<void>;
 
   /**
    * Emitted after the close animation has finished and the banner is hidden.
@@ -149,7 +149,7 @@ export class SystemBanner {
       return;
     }
 
-    const { defaultPrevented } = this.closeClicked.emit();
+    const { defaultPrevented } = this.closeClick.emit();
     if (defaultPrevented) {
       return;
     }

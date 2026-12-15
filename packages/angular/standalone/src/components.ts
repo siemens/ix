@@ -3190,12 +3190,12 @@ export declare interface IxSplitButton extends Components.IxSplitButton {
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
   inputs: ['action', 'ariaLabelCloseButton', 'ariaLabelIcon', 'dismissible', 'hideIcon', 'message', 'variant'],
-  outputs: ['actionClick', 'closeClicked', 'closeAnimationCompleted'],
+  outputs: ['actionClick', 'closeClick', 'closeAnimationCompleted'],
 })
 export class IxSystemBanner {
   protected el: HTMLIxSystemBannerElement;
   @Output() actionClick = new EventEmitter<IxSystemBannerCustomEvent<IIxSystemBannerSystemBannerAction>>();
-  @Output() closeClicked = new EventEmitter<IxSystemBannerCustomEvent<void>>();
+  @Output() closeClick = new EventEmitter<IxSystemBannerCustomEvent<void>>();
   @Output() closeAnimationCompleted = new EventEmitter<IxSystemBannerCustomEvent<void>>();
   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
     c.detach();
@@ -3217,7 +3217,7 @@ to cancel the navigation of an action with `href`. @since 6.2.0
    * Emitted when the close button is clicked. Call `preventDefault()` on the
 event to keep the banner open. @since 6.2.0
    */
-  closeClicked: EventEmitter<IxSystemBannerCustomEvent<void>>;
+  closeClick: EventEmitter<IxSystemBannerCustomEvent<void>>;
   /**
    * Emitted after the close animation has finished and the banner is hidden.
 Inside `ix-application`, focus on the close button moves to the main

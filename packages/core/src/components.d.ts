@@ -8200,7 +8200,7 @@ declare global {
     };
     interface HTMLIxSystemBannerElementEventMap {
         "actionClick": SystemBannerAction;
-        "closeClicked": void;
+        "closeClick": void;
         "closeAnimationCompleted": void;
     }
     /**
@@ -13927,7 +13927,7 @@ declare namespace LocalJSX {
           * Emitted when the close button is clicked. Call `preventDefault()` on the event to keep the banner open.
           * @since 6.2.0
          */
-        "onCloseClicked"?: (event: IxSystemBannerCustomEvent<void>) => void;
+        "onCloseClick"?: (event: IxSystemBannerCustomEvent<void>) => void;
         /**
           * Status variant, determining the status icon and colors. `error` is an additional status that uses the danger colors.
           * @since 6.2.0

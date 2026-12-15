@@ -102,6 +102,18 @@
   text-decoration: underline;
   cursor: pointer;
 
+  @include hover.hover {
+    text-decoration-thickness: cv.get-var(
+      'system-banner-action--text-underline-thickness--hover'
+    );
+  }
+
+  @include hover.active {
+    text-decoration-thickness: cv.get-var(
+      'system-banner-action--text-underline-thickness--hover'
+    );
+  }
+
   // Focus uses the status text color, which contrasts with every background.
   @include hover.focus-visible {
     outline: cv.get-var('system-banner--outline-width--focus') solid

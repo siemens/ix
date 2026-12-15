@@ -1446,7 +1446,7 @@ export const IxSplitButton: StencilReactComponent<IxSplitButtonElement, IxSplitB
 
 export type IxSystemBannerEvents = {
     onActionClick: EventName<IxSystemBannerCustomEvent<SystemBannerAction>>,
-    onCloseClicked: EventName<IxSystemBannerCustomEvent<void>>,
+    onCloseClick: EventName<IxSystemBannerCustomEvent<void>>,
     onCloseAnimationCompleted: EventName<IxSystemBannerCustomEvent<void>>
 };
 
@@ -1457,7 +1457,7 @@ export const IxSystemBanner: StencilReactComponent<IxSystemBannerElement, IxSyst
     react: React,
     events: {
         onActionClick: 'actionClick',
-        onCloseClicked: 'closeClicked',
+        onCloseClick: 'closeClick',
         onCloseAnimationCompleted: 'closeAnimationCompleted'
     } as IxSystemBannerEvents,
     defineCustomElement: defineIxSystemBanner

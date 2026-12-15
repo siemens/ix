@@ -10367,7 +10367,7 @@
           "deprecated": false
         },
         {
-          "name": "closeClicked",
+          "name": "closeClick",
           "detail": "void",
           "bubbles": true,
           "cancelable": true,

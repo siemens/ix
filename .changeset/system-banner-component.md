@@ -9,7 +9,7 @@ Add `ix-system-banner` for application-wide messages, for example "Connection lo
 
 - Seven variants: `information`, `success`, `caution`, `warning`, `error`, `danger` and `critical`.
 - An optional action is passed through the `action` property, and clicks are reported by the `actionClick` event, whose detail is the clicked action object.
-- With `dismissible`, a close button emits `closeClicked`, which can be canceled with `preventDefault()`, followed by `closeAnimationCompleted`.
+- With `dismissible`, a close button emits `closeClick`, which can be canceled with `preventDefault()`, followed by `closeAnimationCompleted`.
 - `ix-application` has a new `banner` slot that places the banner above the application header. While the banner is visible, it takes the top safe-area inset from the header and respects the left and right insets. When the banner closes with focus on its close button, focus moves to the main content.
 
 `ix-message-bar` is deprecated. Use `ix-system-banner` for application-wide messages or `ix-inline-notification` for contextual messages.

@@ -15,10 +15,10 @@ export const IxSystemBanner: StencilVueComponent<JSX.IxSystemBanner> = /*@__PURE
   'ariaLabelCloseButton',
   'ariaLabelIcon',
   'actionClick',
-  'closeClicked',
+  'closeClick',
   'closeAnimationCompleted'
 ], [
   'actionClick',
-  'closeClicked',
+  'closeClick',
   'closeAnimationCompleted'
 ]);

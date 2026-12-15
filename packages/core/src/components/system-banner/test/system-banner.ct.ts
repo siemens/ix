@@ -200,7 +200,7 @@ regressionTest.describe('ix-system-banner', () => {
   );
 
   regressionTest(
-    'closes after closeClicked and hides when the animation completes',
+    'closes after closeClick and hides when the animation completes',
     async ({ mount, page }) => {
       await mount(
         `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
@@ -208,7 +208,7 @@ regressionTest.describe('ix-system-banner', () => {
       );
       const banner = page.locator('ix-system-banner');
 
-      const closeClicks = await recordEvents(banner, 'closeClicked');
+      const closeClicks = await recordEvents(banner, 'closeClick');
       const animationsCompleted = await recordEvents(
         banner,
         'closeAnimationCompleted'
@@ -222,7 +222,7 @@ regressionTest.describe('ix-system-banner', () => {
   );
 
   regressionTest(
-    'stays open when closeClicked is prevented',
+    'stays open when closeClick is prevented',
     async ({ mount, page }) => {
       await mount(
         `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
@@ -230,10 +230,10 @@ regressionTest.describe('ix-system-banner', () => {
       );
       const banner = page.locator('ix-system-banner');
       await banner.evaluate((el) =>
-        el.addEventListener('closeClicked', (event) => event.preventDefault())
+        el.addEventListener('closeClick', (event) => event.preventDefault())
       );
 
-      const closeClicks = await recordEvents(banner, 'closeClicked');
+      const closeClicks = await recordEvents(banner, 'closeClick');
       await banner.getByRole('button', { name: 'Close banner' }).click();
       await expect.poll(closeClicks).toHaveLength(1);
 
@@ -243,7 +243,7 @@ regressionTest.describe('ix-system-banner', () => {
   );
 
   regressionTest(
-    'emits closeClicked once for repeated clicks during the fade',
+    'emits closeClick once for repeated clicks during the fade',
     async ({ mount, page }) => {
       await mount(
         `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
@@ -251,7 +251,7 @@ regressionTest.describe('ix-system-banner', () => {
       );
       const banner = page.locator('ix-system-banner');
 
-      const closeClicks = await recordEvents(banner, 'closeClicked');
+      const closeClicks = await recordEvents(banner, 'closeClick');
       await banner.getByRole('button', { name: 'Close banner' }).dblclick();
 
       await expect(banner).toBeHidden();
@@ -356,7 +356,7 @@ regressionTest.describe('ix-system-banner', () => {
       await page.keyboard.press('Enter');
       await expect.poll(actionClicks).toEqual([details]);
 
-      const closeClicks = await recordEvents(banner, 'closeClicked');
+      const closeClicks = await recordEvents(banner, 'closeClick');
       await banner.getByRole('button', { name: 'Close banner' }).focus();
       await page.keyboard.press('Space');
       await expect.poll(closeClicks).toHaveLength(1);

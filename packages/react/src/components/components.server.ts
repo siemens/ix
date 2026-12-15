@@ -2082,7 +2082,7 @@ export const IxSplitButton: StencilReactComponent<IxSplitButtonElement, IxSplitB
 
 export type IxSystemBannerEvents = {
     onActionClick: EventName<IxSystemBannerCustomEvent<SystemBannerAction>>,
-    onCloseClicked: EventName<IxSystemBannerCustomEvent<void>>,
+    onCloseClick: EventName<IxSystemBannerCustomEvent<void>>,
     onCloseAnimationCompleted: EventName<IxSystemBannerCustomEvent<void>>
 };
 

@@ -86,6 +86,8 @@ $system-banner-variant-values: (
       'system-banner-close--border-radius': sys.$si-sys-sizing-border-radius-xs,
       'system-banner-action--border-radius':
         sys.$si-sys-sizing-border-radius-xs,
+      'system-banner-action--text-underline-thickness--hover':
+        sys.$si-sys-sizing-size-10,
       'system-banner--outline-width--focus':
         sys.$si-sys-sizing-focus-ring-width,
       'system-banner--outline-offset--focus':
