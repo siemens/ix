@@ -134,6 +134,21 @@ regressionTest.describe('ix-inline-notification', () => {
     }
   );
 
+  regressionTest(
+    'shows message when only whitespace is slotted',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Message">
+        </ix-inline-notification>`,
+        { icons }
+      );
+
+      await expect(
+        page.locator('ix-inline-notification').getByText('Message')
+      ).toBeVisible();
+    }
+  );
+
   regressionTest('overrides accessible labels', async ({ mount, page }) => {
     await mount(
       `<ix-inline-notification

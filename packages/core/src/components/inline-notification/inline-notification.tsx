@@ -21,6 +21,7 @@ import {
 } from '@stencil/core';
 import { a11yBoolean } from '../utils/a11y';
 import { animate, Easing } from '../utils/animate';
+import { hasSlottedContent } from '../utils/shadow-dom';
 import type { StatusVariant } from '../utils/status.types';
 import type {
   InlineNotificationAction,
@@ -156,13 +157,22 @@ export class InlineNotification {
   @Event() closeAnimationCompleted!: EventEmitter<void>;
 
   @State() private closed = false;
+  @State() private hasSlottedMessage = false;
 
   private static readonly closeDuration = 300;
 
   @Watch('actions')
   @Watch('size')
   validateActions() {
-    const actions = this.actions ?? [];
+    if (this.actions != null && !Array.isArray(this.actions)) {
+      console.warn(
+        'ix-inline-notification: actions must be an array, set it as a property instead of an attribute.',
+        this.hostElement
+      );
+      return;
+    }
+
+    const actions = this.getActions();
     const max = MAX_ACTIONS[this.size] ?? MAX_ACTIONS.small;
     if (actions.length > max) {
       console.warn(
@@ -180,6 +190,10 @@ export class InlineNotification {
 
   componentWillLoad() {
     this.validateActions();
+  }
+
+  private getActions(): InlineNotificationAction[] {
+    return Array.isArray(this.actions) ? this.actions : [];
   }
 
   private onActionClick(event: MouseEvent, action: InlineNotificationAction) {
@@ -231,7 +245,7 @@ export class InlineNotification {
 
   render() {
     const max = MAX_ACTIONS[this.size] ?? MAX_ACTIONS.small;
-    const actions = (this.actions ?? []).slice(0, max);
+    const actions = this.getActions().slice(0, max);
     const statusLabel =
       this.ariaLabelIcon?.trim() || STATUS_LABELS[this.variant];
 
@@ -252,7 +266,15 @@ export class InlineNotification {
             <div class="text">
               {this.heading && <span class="heading">{this.heading}</span>}
               <span class="message">
-                <slot>{this.message}</slot>
+                {/* Not slot fallback: whitespace-only light DOM would hide it. */}
+                <slot
+                  onSlotchange={(event) =>
+                    (this.hasSlottedMessage = hasSlottedContent(
+                      event.target as HTMLSlotElement
+                    ))
+                  }
+                ></slot>
+                {!this.hasSlottedMessage && this.message}
               </span>
             </div>
           </div>

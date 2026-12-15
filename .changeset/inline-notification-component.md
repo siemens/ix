@@ -1,5 +1,8 @@
 ---
 '@siemens/ix': minor
+'@siemens/ix-angular': minor
+'@siemens/ix-react': minor
+'@siemens/ix-vue': minor
 ---
 
 Add `ix-inline-notification` for contextual messages inside a page section, for example above a form or inside a card.

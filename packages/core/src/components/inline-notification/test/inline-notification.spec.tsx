@@ -9,6 +9,7 @@
 
 import { h, render } from '@stencil/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { InlineNotificationAction } from '../inline-notification.types';
 
 describe('ix-inline-notification', () => {
   afterEach(() => {
@@ -50,6 +51,25 @@ describe('ix-inline-notification', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('action ids must be unique')
     );
+  });
+
+  it('warns and renders no actions when actions is not an array', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { root } = await render(
+      <ix-inline-notification
+        message="Message"
+        actions={
+          '[{"id":"a","label":"A"}]' as unknown as InlineNotificationAction[]
+        }
+      ></ix-inline-notification>
+    );
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('actions must be an array'),
+      expect.anything()
+    );
+    expect(root.shadowRoot!.querySelector('.actions')).toBeNull();
   });
 
   it('does not warn for supported actions', async () => {
