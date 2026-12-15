@@ -237,6 +237,34 @@ regressionTest(
 );
 
 regressionTest(
+  'should reject decimal and exponent items-per-page input',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced item-count="15"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const input = pagination.locator('ix-select').getByRole('combobox');
+    for (const invalidValue of ['25.5', '1e2']) {
+      await input.fill(invalidValue);
+      await input.press('Enter');
+    }
+    expect(await itemCounts.evaluate((values) => values)).toEqual([]);
+
+    await input.fill('25');
+    await input.press('Enter');
+    expect(await itemCounts.evaluate((values) => values)).toEqual([25]);
+  }
+);
+
+regressionTest(
   'should dispatch typed items count change on blur',
   async ({ mount, page }) => {
     await mount(`
