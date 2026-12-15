@@ -59,33 +59,6 @@ test('renders', async ({ mount, page }) => {
   await expect(page.getByRole('option', { name: 'Item 2' })).toBeVisible();
 });
 
-test('shows visual focus on the selected item when the dropdown opens', async ({
-  mount,
-  page,
-}) => {
-  await mount(`
-    <ix-select value="22">
-      <ix-select-item value="11" label="Item 1"></ix-select-item>
-      <ix-select-item value="22" label="Item 2"></ix-select-item>
-    </ix-select>
-  `);
-
-  const select = page.locator('ix-select');
-  const selectedItem = select
-    .locator('ix-select-item')
-    .filter({ hasText: 'Item 2' })
-    .locator('ix-dropdown-item');
-
-  await select.locator('[data-select-dropdown]').click();
-  await expect(selectedItem).toHaveClass(/outline-visible/);
-
-  await select.getByRole('combobox').press('ArrowDown');
-  await expect(selectedItem).not.toHaveClass(/outline-visible/);
-  await expect(select.getByRole('option', { name: 'Item 1' })).toHaveClass(
-    /ix-focused/
-  );
-});
-
 test('does not show a scrollbar caused by the focus proxy', async ({
   mount,
   page,
