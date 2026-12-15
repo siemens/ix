@@ -4288,7 +4288,7 @@ export namespace Components {
          */
         "required": boolean;
         /**
-          * Indicates if the stepper buttons should be shown
+          * Indicates if the stepper buttons should be shown. Pressing and holding a stepper button keeps stepping the value (mouse, pen and touch), speeding up the longer the button is held.
          */
         "showStepperButtons"?: boolean;
         /**
@@ -13412,7 +13412,7 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
-          * Indicates if the stepper buttons should be shown
+          * Indicates if the stepper buttons should be shown. Pressing and holding a stepper button keeps stepping the value (mouse, pen and touch), speeding up the longer the button is held.
          */
         "showStepperButtons"?: boolean;
         /**
@@ -15140,7 +15140,7 @@ declare namespace LocalJSX {
          */
         "name"?: string;
         /**
-          * An event will be dispatched each time the slide-toggle changes its value.
+          * Emitted when the toggle changes its checked state. Call `preventDefault()` to revert `checked` and `indeterminate` to their previous values, including changes made inside the handler. To apply a different value instead, set `checked` after the event has been dispatched.
          */
         "onCheckedChange"?: (event: IxToggleCustomEvent<boolean>) => void;
         /**

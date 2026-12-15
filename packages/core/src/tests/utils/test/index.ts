@@ -86,6 +86,33 @@ export const recordEvents = async (locator: Locator, names: string[]) => {
 };
 
 /**
+ * Records `click` events on every element matched by `locator`. Returns a
+ * function that reads the trimmed text of each clicked element recorded so
+ * far, in click order.
+ */
+export const recordClicks = async (locator: Locator) => {
+  const key = `__recordedClicks_${Math.random().toString(36).slice(2)}`;
+
+  await locator.evaluateAll((elements, storeKey) => {
+    const clicks: string[] = [];
+    (window as unknown as Record<string, string[]>)[storeKey] = clicks;
+    elements.forEach((element) =>
+      element.addEventListener('click', () =>
+        clicks.push(element.textContent?.trim() ?? '')
+      )
+    );
+  }, key);
+
+  return () =>
+    locator
+      .page()
+      .evaluate(
+        (storeKey) => (window as unknown as Record<string, string[]>)[storeKey],
+        key
+      );
+};
+
+/**
  * Presses Tab until the deepest focused element (piercing shadow roots) has
  * the given text, failing after `maxTabs` presses.
  */
