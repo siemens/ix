@@ -205,13 +205,34 @@ regressionTest(
     await input.press('Enter');
 
     expect(await itemCounts.evaluate((values) => values)).toEqual([25]);
-
-    await pagination.evaluate((elm: HTMLIxPaginationElement) => {
-      elm.itemCount = 25;
-    });
     await expect(select.locator('ix-select-item[value="25"]')).toHaveCount(1);
     await expect(select.locator('ix-select-item[value="40"]')).toHaveCount(1);
     await expect(input).toHaveValue('25');
+  }
+);
+
+regressionTest(
+  'should emit and select a typed items count matching the current prop',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced item-count="15"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const select = pagination.locator('ix-select');
+    const input = select.getByRole('combobox');
+    await input.fill('15');
+    await input.press('Enter');
+
+    expect(await itemCounts.evaluate((values) => values)).toEqual([15]);
+    await expect(input).toHaveValue('15');
   }
 );
 

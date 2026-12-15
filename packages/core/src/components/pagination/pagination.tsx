@@ -15,6 +15,7 @@ import {
   h,
   Host,
   Prop,
+  State,
   Watch,
 } from '@stencil/core';
 import { BaseButton, BaseButtonProps } from '../button/base-button';
@@ -310,21 +311,22 @@ export class Pagination {
 
   private itemCountInputValue = '';
 
+  @State() private committedItemCount?: number;
+
   private handleItemCountInput(inputValue: string) {
     const count = Number.parseInt(inputValue, 10);
     if (!Number.isInteger(count) || count <= 0) {
       return;
     }
 
-    if (count !== this.itemCount) {
-      this.itemCountChanged.emit(count);
-    }
-
+    this.committedItemCount = count;
     this.itemCountInputValue = '';
+    this.itemCountChanged.emit(count);
   }
 
   @Watch('itemCount')
-  clearItemCountInputValue() {
+  onItemCountChange(itemCount: number) {
+    this.committedItemCount = itemCount;
     this.itemCountInputValue = '';
   }
 
@@ -396,7 +398,7 @@ export class Pagination {
               hideListHeader
               i18nPlaceholder=""
               i18nSelectListHeader=""
-              value={`${this.itemCount}`}
+              value={`${this.committedItemCount ?? this.itemCount}`}
               onInputChange={(event) => {
                 this.itemCountInputValue = event.detail;
               }}
@@ -413,12 +415,18 @@ export class Pagination {
                   Array.isArray(e.detail) ? e.detail[0] : e.detail
                 );
                 this.itemCountInputValue = '';
+                this.committedItemCount = count;
                 this.itemCountChanged.emit(count);
               }}
             >
-              {(this.itemCountOptions.includes(this.itemCount)
+              {(this.itemCountOptions.includes(
+                this.committedItemCount ?? this.itemCount
+              )
                 ? this.itemCountOptions
-                : [...this.itemCountOptions, this.itemCount]
+                : [
+                    ...this.itemCountOptions,
+                    this.committedItemCount ?? this.itemCount,
+                  ]
               ).map((option) => (
                 <ix-select-item
                   label={`${option}`}
