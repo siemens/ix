@@ -313,9 +313,19 @@ export class Pagination {
 
   @State() private committedItemCount?: number;
 
+  private parseItemCount(inputValue: string): number | undefined {
+    const value = inputValue.trim();
+    if (!/^\d+$/.test(value)) {
+      return;
+    }
+
+    const count = Number(value);
+    return Number.isSafeInteger(count) && count > 0 ? count : undefined;
+  }
+
   private handleItemCountInput(inputValue: string) {
-    const count = Number.parseInt(inputValue, 10);
-    if (!Number.isInteger(count) || count <= 0) {
+    const count = this.parseItemCount(inputValue);
+    if (count === undefined) {
       return;
     }
 
@@ -411,9 +421,13 @@ export class Pagination {
                 this.handleItemCountInput(this.itemCountInputValue);
               }}
               onValueChange={(e) => {
-                const count = Number.parseInt(
+                const count = this.parseItemCount(
                   Array.isArray(e.detail) ? e.detail[0] : e.detail
                 );
+                if (count === undefined) {
+                  return;
+                }
+
                 this.itemCountInputValue = '';
                 this.committedItemCount = count;
                 this.itemCountChanged.emit(count);
