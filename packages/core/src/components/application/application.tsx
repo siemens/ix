@@ -230,7 +230,8 @@ export class Application {
     this.footerElement?.focus({ preventScroll: true });
   }
 
-  @Listen('closeAnimationCompleted')
+  // Capture runs before the banner's own listeners, which may remove it.
+  @Listen('closeAnimationCompleted', { capture: true })
   onBannerCloseAnimationCompleted(event: Event) {
     const target = event.target as Element;
     if (target.parentElement !== this.hostElement || target.slot !== 'banner') {

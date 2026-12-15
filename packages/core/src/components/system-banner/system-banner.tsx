@@ -155,13 +155,16 @@ export class SystemBanner {
     }
 
     this.closing = true;
+    const finishClose = () => {
+      this.closed = true;
+      this.closeAnimationCompleted.emit();
+    };
     animate(this.hostElement, [{ opacity: 1 }, { opacity: 0 }], {
       duration: SystemBanner.closeDuration,
       easing: Easing.easeOutQuad,
-      onComplete: () => {
-        this.closed = true;
-        this.closeAnimationCompleted.emit();
-      },
+      onComplete: finishClose,
+      // An interrupted fade still closes; otherwise the close button stays dead.
+      onStop: finishClose,
     });
   }
 

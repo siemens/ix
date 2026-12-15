@@ -519,6 +519,41 @@ regressionTest.describe('banner slot', () => {
   );
 
   regressionTest(
+    'moves focus to the main content when a listener removes the banner',
+    async ({ mount, page }) => {
+      await mount(app());
+      const banner = page.locator('ix-system-banner');
+      await banner.evaluate((el) =>
+        el.addEventListener('closeAnimationCompleted', () => el.remove())
+      );
+
+      await banner.getByRole('button', { name: 'Close banner' }).focus();
+      await page.keyboard.press('Enter');
+
+      await expect(banner).toHaveCount(0);
+      await expect(page.locator('ix-application main')).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'keeps the layout without banner when the banner is hidden',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-application style="height: 20rem">
+          <ix-system-banner slot="banner" message="Banner" hidden></ix-system-banner>
+          <ix-application-header name="My application"></ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `);
+
+      await expect(page.locator('ix-system-banner')).toBeHidden();
+      await expect(page.locator('ix-application')).not.toHaveClass(
+        /banner-visible/
+      );
+    }
+  );
+
+  regressionTest(
     'moves the top safe area from the header to the banner and applies side insets',
     async ({ mount, page }) => {
       await mount(

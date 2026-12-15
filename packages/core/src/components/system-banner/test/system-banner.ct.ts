@@ -260,6 +260,38 @@ regressionTest.describe('ix-system-banner', () => {
   );
 
   regressionTest(
+    'is hidden with the hidden attribute',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner message="Message" hidden></ix-system-banner>`,
+        { icons }
+      );
+
+      await expect(page.locator('ix-system-banner')).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'still closes when the fade is interrupted',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
+        { icons }
+      );
+      const banner = page.locator('ix-system-banner');
+      const completed = await recordEvents(banner, 'closeAnimationCompleted');
+
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+      await banner.evaluate((el) =>
+        el.getAnimations().forEach((animation) => animation.cancel())
+      );
+
+      await expect.poll(completed).toHaveLength(1);
+      await expect(banner).toBeHidden();
+    }
+  );
+
+  regressionTest(
     'stays hidden when its properties change after closing',
     async ({ mount, page }) => {
       await mount(

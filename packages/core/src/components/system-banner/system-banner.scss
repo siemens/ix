@@ -42,7 +42,8 @@
   }
 }
 
-:host(.closed) {
+:host(.closed),
+:host([hidden]) {
   display: none;
 }
 
