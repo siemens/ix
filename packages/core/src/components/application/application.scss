@@ -71,9 +71,9 @@
 
   // The banner is the topmost element, so it takes the top safe area.
   ::slotted([slot='banner']) {
-    padding-top: var(--ix-safe-area-inset-top, 0px);
-    padding-right: var(--ix-safe-area-inset-right, 0px);
-    padding-left: var(--ix-safe-area-inset-left, 0px);
+    padding-top: cv.get-var('application-banner--padding-top');
+    padding-right: cv.get-var('application-banner--padding-right');
+    padding-left: cv.get-var('application-banner--padding-left');
   }
 
   .logo-wrapper {
@@ -122,8 +122,9 @@
 }
 
 // Prevents the header from adding the top safe area a second time.
+// The inset is a global property, so it isn't in a vars file.
 :host(.banner-visible) ::slotted([slot='application-header']) {
-  --ix-safe-area-inset-top: 0px;
+  @include cv.set-var('safe-area-inset-top', 0px, $external: true);
 }
 
 :host(:dir(rtl)) .skip-link {

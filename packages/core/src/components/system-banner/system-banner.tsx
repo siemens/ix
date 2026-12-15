@@ -27,6 +27,7 @@ import type { SystemBannerAction } from './system-banner.types';
 
 type Variant = SystemBanner['variant'];
 
+// TODO(EIX-358): add @documentation once the ix.siemens.io guide page is published.
 /**
  * Application-wide message shown above the application header, for example
  * "Connection lost" or "Maintenance scheduled".

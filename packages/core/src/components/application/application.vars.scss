@@ -34,6 +34,10 @@
       'application--width': 100vw,
       'application--height': 100vh,
       'application-menu--margin-left--md': menu-rail.$width,
+      'application-banner--padding-top': var(--ix-safe-area-inset-top, 0px),
+      'application-banner--padding-right':
+        var(--ix-safe-area-inset-right, 0px),
+      'application-banner--padding-left': var(--ix-safe-area-inset-left, 0px),
     )
   );
 }
