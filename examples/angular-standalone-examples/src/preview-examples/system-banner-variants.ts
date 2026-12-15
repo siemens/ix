@@ -18,30 +18,37 @@ import { IxSystemBanner } from '@siemens/ix-angular/standalone';
       <ix-system-banner
         variant="information"
         message="A new version is available."
+        has-icon
       ></ix-system-banner>
       <ix-system-banner
         variant="success"
         message="The connection was restored."
+        has-icon
       ></ix-system-banner>
       <ix-system-banner
         variant="warning"
         message="Some services respond slowly."
+        has-icon
       ></ix-system-banner>
       <ix-system-banner
         variant="caution"
         message="Scheduled maintenance on Saturday from 22:00 to 23:00 UTC."
+        has-icon
       ></ix-system-banner>
       <ix-system-banner
         variant="danger"
         message="The connection to the server was lost."
+        has-icon
       ></ix-system-banner>
       <ix-system-banner
         variant="critical"
         message="The plant is in emergency stop."
+        has-icon
       ></ix-system-banner>
       <ix-system-banner
         variant="error"
         message="Changes could not be synchronized."
+        has-icon
       ></ix-system-banner>
     </div>
   `,

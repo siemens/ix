@@ -6,8 +6,10 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
+import type { SystemBannerAction } from '@siemens/ix';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
+import { action } from 'storybook/actions';
 
 type Variant =
   | 'information'
@@ -21,7 +23,7 @@ type Variant =
 type Element = {
   variant: Variant;
   message: string;
-  hasAction: boolean;
+  action?: SystemBannerAction;
   dismissible: boolean;
   hasIcon: boolean;
 };
@@ -43,7 +45,10 @@ const banner = (args: Element) => html`
     message=${args.message}
     ?dismissible=${args.dismissible}
     ?has-icon=${args.hasIcon}
-    .action=${args.hasAction ? { id: 'action', label: 'Action' } : undefined}
+    .action=${args.action}
+    @actionClick=${action('actionClick')}
+    @closeClick=${action('closeClick')}
+    @closeAnimationCompleted=${action('closeAnimationCompleted')}
   ></ix-system-banner>
 `;
 
@@ -56,8 +61,9 @@ const meta = {
       control: { type: 'select' },
       options: variants,
     },
-    hasAction: {
-      control: { type: 'boolean' },
+    // Editable as JSON: id, label, href and target.
+    action: {
+      control: { type: 'object' },
     },
     dismissible: {
       control: { type: 'boolean' },
@@ -84,9 +90,32 @@ export const Default: Story = {
   args: {
     variant: 'information',
     message: 'Message',
-    hasAction: true,
     dismissible: true,
     hasIcon: false,
+  },
+};
+
+export const WithAction: Story = {
+  args: {
+    variant: 'warning',
+    message: 'Your license expires in 14 days.',
+    action: {
+      id: 'renew',
+      label: 'Renew license',
+      href: 'https://ix.siemens.io',
+      target: '_blank',
+    },
+    dismissible: true,
+    hasIcon: false,
+  },
+};
+
+export const WithIcon: Story = {
+  args: {
+    variant: 'caution',
+    message: 'Scheduled maintenance on Saturday from 22:00 to 23:00 UTC.',
+    dismissible: true,
+    hasIcon: true,
   },
 };
 
@@ -95,7 +124,7 @@ export const InApplication: Story = {
     variant: 'warning',
     message:
       'Scheduled maintenance on Saturday from 22:00 to 23:00 UTC. Some services may be unavailable.',
-    hasAction: true,
+    action: { id: 'details', label: 'Details' },
     dismissible: true,
     hasIcon: false,
   },
