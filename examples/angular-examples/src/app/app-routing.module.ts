@@ -250,6 +250,10 @@ import Spinner from '../preview-examples/spinner';
 import SpinnerLarge from '../preview-examples/spinner-large';
 import SplitButton from '../preview-examples/split-button';
 import SystemBanner from '../preview-examples/system-banner';
+import SystemBannerVariants from '../preview-examples/system-banner-variants';
+import SystemBannerActionExample from '../preview-examples/system-banner-action';
+import SystemBannerDismissible from '../preview-examples/system-banner-dismissible';
+import SystemBannerCustomMessage from '../preview-examples/system-banner-custom-message';
 import SplitButtonIcons from '../preview-examples/split-button-icons';
 import Tabs from '../preview-examples/tabs';
 import TabsOverflow from '../preview-examples/tabs-overflow';
@@ -1120,6 +1124,22 @@ const routes: Routes = [
       {
         path: 'system-banner',
         component: SystemBanner,
+      },
+      {
+        path: 'system-banner-variants',
+        component: SystemBannerVariants,
+      },
+      {
+        path: 'system-banner-action',
+        component: SystemBannerActionExample,
+      },
+      {
+        path: 'system-banner-dismissible',
+        component: SystemBannerDismissible,
+      },
+      {
+        path: 'system-banner-custom-message',
+        component: SystemBannerCustomMessage,
       },
       {
         path: 'tabs-rounded',
