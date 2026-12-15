@@ -262,7 +262,7 @@ export class Modal {
     let hasUnresolvedReference = false;
 
     const addAncestors = (element: DomElement) => {
-      let ancestor = element.parentElement;
+      let ancestor: Element | null = element.parentElement;
       while (ancestor) {
         ancestors.add(ancestor);
         const root = ancestor.getRootNode();
