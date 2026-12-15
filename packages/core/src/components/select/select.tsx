@@ -646,6 +646,7 @@ export class Select
     this.dropdownShow = event.detail;
 
     if (event.detail) {
+      this.updateSelectedItemVisualFocus();
       this.inputElement?.focus();
 
       // Skip when opened by typing, otherwise the next keystroke replaces the typed filter text
@@ -660,6 +661,7 @@ export class Select
       this.isDropdownEmpty = this.isEveryDropdownItemHidden;
       this.checkVisibilityOfProxyList();
     } else {
+      this.clearItemVisualFocus();
       this.updateSelection();
       this.inputFilterText = '';
       this.dropdownItemsVisualFocused = false;
@@ -667,10 +669,41 @@ export class Select
     }
   }
 
+  private updateSelectedItemVisualFocus() {
+    const selectedItem = this.selectedItems.find(
+      (item) => !item.disabled && !item.hidden
+    );
+    this.dropdownItemsVisualFocused = !!selectedItem;
+
+    this.items.forEach((item) => {
+      const dropdownItem =
+        item.shadowRoot?.querySelector<HTMLIxDropdownItemElement>(
+          'ix-dropdown-item'
+        );
+      if (dropdownItem) {
+        dropdownItem.hasVisualFocus = item === selectedItem;
+      }
+    });
+  }
+
+  private clearItemVisualFocus() {
+    this.items.forEach((item) => {
+      const dropdownItem =
+        item.shadowRoot?.querySelector<HTMLIxDropdownItemElement>(
+          'ix-dropdown-item'
+        );
+      if (dropdownItem) {
+        dropdownItem.hasVisualFocus = false;
+      }
+    });
+  }
+
   private setItemFilter() {
     this.inputFilterText = this.inputElement?.value.trim() ?? '';
 
     if (this.inputFilterText) {
+      this.clearItemVisualFocus();
+      this.dropdownItemsVisualFocused = false;
       this.items.forEach((item) => {
         const proxyItem = this.hostElement.shadowRoot?.getElementById(
           `${item.id}-${PROXY_LISTITEM_ID_SUFFIX}`
@@ -1541,6 +1574,14 @@ export class Select
                     onFocus={() => this.onInputFocus()}
                     onBlur={(e) => this.onInputBlur(e)}
                     onInput={() => this.setItemFilter()}
+                    onKeyDown={(event: KeyboardEvent) => {
+                      if (
+                        event.key === 'ArrowDown' ||
+                        event.key === 'ArrowUp'
+                      ) {
+                        this.clearItemVisualFocus();
+                      }
+                    }}
                   />
                   {this.allowClear &&
                   !this.disabled &&
