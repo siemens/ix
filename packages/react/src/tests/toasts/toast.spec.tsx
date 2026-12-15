@@ -148,6 +148,46 @@ describe(`toast`, () => {
       await waitFor(() => expect(onUnmount).toHaveBeenCalledWith('Rich again'));
     });
 
+    it(`applies overlapping updates in call order`, async () => {
+      const instance = await showToast({
+        message: <Mounted label="Working" />,
+        autoClose: false,
+      });
+      toastContainer = document.querySelector('ix-toast-container');
+      await screen.findByText('Working');
+      const toastElement = document.querySelector('ix-toast')!;
+
+      // The first update waits for React; the second one must still win.
+      const first = instance.update({
+        message: <Mounted label="Almost done" />,
+        type: 'warning',
+      });
+      const second = instance.update({ type: 'success' });
+      await Promise.all([first, second]);
+
+      expect(toastElement).toHaveTextContent('Almost done');
+      expect(toastElement.type).toBe('success');
+    });
+
+    it(`doesn't block later updates while a message never commits`, async () => {
+      const Suspended = () => {
+        throw new Promise(() => {});
+      };
+      const instance = await showToast({
+        message: <Mounted label="Working" />,
+        autoClose: false,
+      });
+      toastContainer = document.querySelector('ix-toast-container');
+      await screen.findByText('Working');
+      const toastElement = document.querySelector('ix-toast')!;
+
+      void instance.update({ message: <Suspended /> });
+      await instance.update({ type: 'success', title: 'Done' });
+
+      expect(toastElement.type).toBe('success');
+      expect(toastElement.toastTitle).toBe('Done');
+    });
+
     it(`resolves a pending update when the toast closes`, async () => {
       const instance = await showToast({
         message: <Mounted label="Working" />,

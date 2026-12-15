@@ -60,18 +60,21 @@ export interface ToastConfig {
  *
  * @since 6.1.0
  */
-export type ToastUpdateConfig = Partial<
-  Pick<
-    ToastConfig,
-    | 'title'
-    | 'message'
-    | 'type'
-    | 'autoClose'
-    | 'autoCloseDelay'
-    | 'icon'
-    | 'iconColor'
-    | 'hideIcon'
-  >
+export type ToastUpdateConfig = {
+  // `| undefined` keeps the reset working with `exactOptionalPropertyTypes`.
+  [Key in keyof UpdatableToastConfig]?: UpdatableToastConfig[Key] | undefined;
+};
+
+type UpdatableToastConfig = Pick<
+  ToastConfig,
+  | 'title'
+  | 'message'
+  | 'type'
+  | 'autoClose'
+  | 'autoCloseDelay'
+  | 'icon'
+  | 'iconColor'
+  | 'hideIcon'
 >;
 
 /**

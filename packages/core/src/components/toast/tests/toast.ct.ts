@@ -1276,40 +1276,45 @@ regressionTest(
   'emits onClose once when closed during the auto-close fade-out',
   async ({ mount, page }) => {
     await mount('');
-    const result = await page.evaluateHandle(() =>
-      window.toast({ message: 'Fading', autoCloseDelay: 300 })
-    );
 
-    const closeCount = await page.evaluate(
-      async ({ result }) => {
-        let count = 0;
-        result.onClose.on(() => count++);
-        const toast = document.querySelector('ix-toast')!;
+    // Create the toast and watch for the fade-out in one browser callback, so
+    // the short countdown can't start the fade-out before the observer exists.
+    const closeCount = await page.evaluate(async () => {
+      const result = await window.toast({
+        message: 'Fading',
+        autoCloseDelay: 300,
+      });
+      let count = 0;
+      result.onClose.on(() => count++);
+      const toast = document.querySelector('ix-toast')!;
 
-        await new Promise<void>((resolve) => {
-          const observer = new MutationObserver(() => {
-            if (toast.classList.contains('toast-fade-out')) {
-              observer.disconnect();
-              resolve();
-            }
-          });
-          observer.observe(toast, {
-            attributes: true,
-            attributeFilter: ['class'],
-          });
+      await new Promise<void>((resolve) => {
+        const isFading = () => toast.classList.contains('toast-fade-out');
+        if (isFading()) {
+          resolve();
+          return;
+        }
+        const observer = new MutationObserver(() => {
+          if (isFading()) {
+            observer.disconnect();
+            resolve();
+          }
         });
+        observer.observe(toast, {
+          attributes: true,
+          attributeFilter: ['class'],
+        });
+      });
 
-        // The toast still emits `closeToast` from its fade-out fallback
-        // after `close()` removed it.
-        const lateCloseEvent = new Promise((resolve) =>
-          toast.addEventListener('closeToast', resolve, { once: true })
-        );
-        result.close();
-        await lateCloseEvent;
-        return count;
-      },
-      { result }
-    );
+      // The toast still emits `closeToast` from its fade-out fallback after
+      // `close()` removed it.
+      const lateCloseEvent = new Promise((resolve) =>
+        toast.addEventListener('closeToast', resolve, { once: true })
+      );
+      result.close();
+      await lateCloseEvent;
+      return count;
+    });
 
     expect(closeCount).toBe(1);
     await expect(page.locator('ix-toast')).toHaveCount(0);

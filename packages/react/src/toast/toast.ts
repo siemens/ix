@@ -158,26 +158,22 @@ export async function showToast(
       });
     }
 
-    // Wait for React to commit the message, so `update()` resolves once the
-    // whole update is visible.
+    // Pass the settings to core right away, so updates apply in call order,
+    // and resolve once React has committed the message.
     if (messageContent) {
-      await renderMessage(messageContent, message);
-      return toastInstance.update(rest);
+      const rendered = renderMessage(messageContent, message);
+      await toastInstance.update(rest);
+      return rendered;
     }
 
     const content = createContent();
     messageContent = content;
-    await renderMessage(content, message);
-
-    // A later update or a close replaced this root while it rendered.
-    if (messageContent !== content) {
-      return toastInstance.update(rest);
-    }
-
-    return toastInstance.update({
+    const rendered = renderMessage(content, message);
+    await toastInstance.update({
       ...rest,
       message: content.container,
     });
+    return rendered;
   };
 
   return { ...toastInstance, update };

@@ -100,10 +100,19 @@ export class ToastService {
       const previousView = embeddedView;
 
       if (message instanceof TemplateRef) {
-        embeddedView = createView(message);
+        const view = createView(message);
+
+        // Change detection of the new view can close the toast, e.g. from a
+        // child's ngOnInit. The close listener only destroyed the old view.
+        if (closed) {
+          view.destroy();
+          return;
+        }
+
+        embeddedView = view;
         await instance.update({
           ...rest,
-          message: embeddedView.rootNodes[0],
+          message: view.rootNodes[0],
         });
       } else {
         embeddedView = undefined;

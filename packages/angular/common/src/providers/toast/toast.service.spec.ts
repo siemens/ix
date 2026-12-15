@@ -147,6 +147,26 @@ describe('ToastService update', () => {
     expect(second.view.destroy).toHaveBeenCalledTimes(1);
   });
 
+  test('destroys the new view when it closes the toast while rendering', async () => {
+    const { coreUpdate } = mockCoreToast();
+    const first = createTemplate('first');
+    const second = createTemplate('second');
+
+    const result = await service.show({ message: first.template });
+
+    // E.g. a child component calls `close()` from ngOnInit.
+    second.createEmbeddedView.mockImplementationOnce((context: any) => {
+      context.$implicit.close();
+      return second.view;
+    });
+
+    await result.update({ message: second.template });
+
+    expect(coreUpdate).not.toHaveBeenCalled();
+    expect(first.view.destroy).toHaveBeenCalledTimes(1);
+    expect(second.view.destroy).toHaveBeenCalledTimes(1);
+  });
+
   test('ignores updates after the toast is closed', async () => {
     const { coreUpdate } = mockCoreToast();
     const first = createTemplate('first');
