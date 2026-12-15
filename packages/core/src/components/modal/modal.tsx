@@ -114,9 +114,7 @@ export class Modal {
   }
 
   private getLabelElement(id: string) {
-    const root = this.hostElement.getRootNode();
-    const hostRoot =
-      root instanceof Document || root instanceof ShadowRoot ? root : document;
+    const hostRoot = this.getLabelRoot();
 
     return (
       hostRoot.getElementById(id) ??
@@ -124,21 +122,55 @@ export class Modal {
     );
   }
 
+  private getLabelRoot(): Document | ShadowRoot {
+    const root = this.hostElement.getRootNode();
+    return root instanceof Document || root instanceof ShadowRoot
+      ? root
+      : document;
+  }
+
+  private isElementHidden(element: DomElement) {
+    let current: DomElement | null = element;
+    while (current) {
+      if (
+        current.hasAttribute('hidden') ||
+        current.getAttribute('aria-hidden') === 'true' ||
+        globalThis.getComputedStyle(current).display === 'none'
+      ) {
+        return true;
+      }
+
+      const root = current.getRootNode();
+      current =
+        current.parentElement ??
+        (root instanceof ShadowRoot ? root.host : null);
+    }
+
+    const visibility = globalThis.getComputedStyle(element).visibility;
+    return visibility === 'hidden' || visibility === 'collapse';
+  }
+
+  private normalizeAccessibleText(text: string, preserveWhitespace: boolean) {
+    return preserveWhitespace ? text : text.replace(/\s+/g, ' ').trim();
+  }
+
   private getAccessibleText(
     element: DomElement,
     visited = new Set<DomElement>(),
     isReferencedElement = false,
-    isResolvingReference = false
+    isResolvingReference = false,
+    includeHiddenDescendants = false,
+    preserveWhitespace = false
   ): string {
     if (visited.has(element)) {
       return '';
     }
     visited.add(element);
 
-    if (
-      !isReferencedElement &&
-      element.getAttribute('aria-hidden') === 'true'
-    ) {
+    const isHidden = this.isElementHidden(element);
+    const includeHidden =
+      includeHiddenDescendants || (isReferencedElement && isHidden);
+    if (isHidden && !includeHidden) {
       return '';
     }
 
@@ -152,37 +184,50 @@ export class Modal {
         .map((id) => this.getLabelElement(id))
         .filter((labelElement): labelElement is HTMLElement => !!labelElement)
         .map((labelElement) =>
-          this.getAccessibleText(labelElement, new Set(visited), true, true)
+          this.getAccessibleText(
+            labelElement,
+            new Set(visited),
+            true,
+            true,
+            false,
+            true
+          )
         )
         .filter(Boolean)
         .join(' ');
 
-      if (label) {
-        return label;
+      if (label.trim()) {
+        return this.normalizeAccessibleText(label, preserveWhitespace);
       }
     }
 
     const ariaLabel = element.getAttribute('aria-label');
     if (ariaLabel) {
-      return ariaLabel.trim();
+      return this.normalizeAccessibleText(ariaLabel, preserveWhitespace);
     }
 
     if (element.tagName === 'IMG' || element.tagName === 'AREA') {
-      return element.getAttribute('alt')?.trim() ?? '';
+      return this.normalizeAccessibleText(
+        element.getAttribute('alt') ?? '',
+        preserveWhitespace
+      );
     }
 
     if (
       element.tagName === 'INPUT' &&
       (element as HTMLInputElement).type === 'image'
     ) {
-      return element.getAttribute('alt')?.trim() ?? '';
+      return this.normalizeAccessibleText(
+        element.getAttribute('alt') ?? '',
+        preserveWhitespace
+      );
     }
 
     if (element.tagName === 'BR') {
-      return ' ';
+      return this.normalizeAccessibleText(' ', preserveWhitespace);
     }
 
-    return Array.from(element.childNodes)
+    const text = Array.from(element.childNodes)
       .map((child) =>
         child.nodeType === Node.TEXT_NODE
           ? (child.textContent ?? '')
@@ -191,13 +236,15 @@ export class Modal {
                 child,
                 new Set(visited),
                 false,
-                isResolvingReference
+                isResolvingReference,
+                includeHidden,
+                true
               )
             : ''
       )
-      .join('')
-      .replace(/\s+/g, ' ')
-      .trim();
+      .join('');
+
+    return this.normalizeAccessibleText(text, preserveWhitespace);
   }
 
   private observeReferencedLabels() {
@@ -211,6 +258,19 @@ export class Modal {
       this.hostElement.getAttribute('aria-labelledby') ??
       this.ariaAttributes['aria-labelledby'];
     const labels = new Set<DomElement>();
+    const ancestors = new Set<DomElement>();
+    let hasUnresolvedReference = false;
+
+    const addAncestors = (element: DomElement) => {
+      let ancestor = element.parentElement;
+      while (ancestor) {
+        ancestors.add(ancestor);
+        const root = ancestor.getRootNode();
+        ancestor =
+          ancestor.parentElement ??
+          (root instanceof ShadowRoot ? root.host : null);
+      }
+    };
 
     const addReferencedLabels = (references: string | null | undefined) => {
       references
@@ -220,9 +280,9 @@ export class Modal {
           const label = this.getLabelElement(id);
           if (label) {
             labels.add(label);
-            if (label.parentElement) {
-              labels.add(label.parentElement);
-            }
+            addAncestors(label);
+          } else {
+            hasUnresolvedReference = true;
           }
         });
     };
@@ -232,22 +292,47 @@ export class Modal {
     const header = this.hostElement.querySelector('ix-modal-header');
     if (header) {
       labels.add(header);
+      addAncestors(header);
       addReferencedLabels(header.getAttribute('aria-labelledby'));
     }
 
+    const labelOptions: MutationObserverInit = {
+      attributes: true,
+      attributeFilter: [
+        'alt',
+        'aria-hidden',
+        'aria-label',
+        'aria-labelledby',
+        'class',
+        'hidden',
+        'id',
+        'style',
+      ],
+      childList: true,
+      characterData: true,
+      subtree: true,
+    };
+
     for (const label of labels) {
-      this.referencedLabelObserver.observe(label, {
+      this.referencedLabelObserver.observe(label, labelOptions);
+    }
+
+    for (const ancestor of ancestors) {
+      this.referencedLabelObserver.observe(ancestor, {
         attributes: true,
-        attributeFilter: [
-          'alt',
-          'aria-hidden',
-          'aria-label',
-          'aria-labelledby',
-        ],
-        childList: true,
-        characterData: true,
-        subtree: true,
+        attributeFilter: ['aria-hidden', 'class', 'hidden', 'style'],
       });
+    }
+
+    if (hasUnresolvedReference) {
+      for (const root of new Set([this.getLabelRoot(), document])) {
+        this.referencedLabelObserver.observe(root, {
+          attributes: true,
+          attributeFilter: ['id'],
+          childList: true,
+          subtree: true,
+        });
+      }
     }
   }
 
@@ -267,10 +352,19 @@ export class Modal {
         .map((id) => this.getLabelElement(id))
         .filter((element): element is HTMLElement => !!element)
         .map((element) =>
-          this.getAccessibleText(element, new Set<DomElement>(), true, true)
+          this.getAccessibleText(
+            element,
+            new Set<DomElement>(),
+            true,
+            true,
+            false,
+            true
+          )
         )
         .filter(Boolean)
-        .join(' ');
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
 
       if (labelText) {
         dialog.setAttribute('aria-label', labelText);
@@ -484,39 +578,67 @@ export class Modal {
     this.ariaAttributes = a11yHostAttributes(this.hostElement);
   }
 
-  componentDidLoad() {
-    this.accessibleNameObserver = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (
-          mutation.type === 'attributes' &&
-          mutation.target === this.hostElement
-        ) {
-          if (mutation.attributeName === 'aria-label') {
-            this.ariaAttributes['aria-label'] =
-              this.hostElement.getAttribute('aria-label') ?? undefined;
-          } else if (mutation.attributeName === 'aria-labelledby') {
-            this.ariaAttributes['aria-labelledby'] =
-              this.hostElement.getAttribute('aria-labelledby') ?? undefined;
+  private observeAccessibleNameChanges() {
+    if (!this.accessibleNameObserver) {
+      this.accessibleNameObserver = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          if (
+            mutation.type === 'attributes' &&
+            mutation.target === this.hostElement
+          ) {
+            if (mutation.attributeName === 'aria-label') {
+              this.ariaAttributes['aria-label'] =
+                this.hostElement.getAttribute('aria-label') ?? undefined;
+            } else if (mutation.attributeName === 'aria-labelledby') {
+              this.ariaAttributes['aria-labelledby'] =
+                this.hostElement.getAttribute('aria-labelledby') ?? undefined;
+            }
           }
         }
-      }
 
-      this.observeReferencedLabels();
-      this.syncDialogAccessibleName();
-    });
+        this.observeReferencedLabels();
+        if (this.dialog) {
+          this.syncDialogAccessibleName();
+        }
+      });
+    }
+
     this.accessibleNameObserver.observe(this.hostElement, {
       attributes: true,
-      attributeFilter: ['aria-label', 'aria-labelledby'],
+      attributeFilter: [
+        'aria-label',
+        'aria-labelledby',
+        'class',
+        'hidden',
+        'id',
+        'style',
+      ],
       childList: true,
       characterData: true,
       subtree: true,
     });
 
-    this.referencedLabelObserver = new MutationObserver(() => {
-      this.syncDialogAccessibleName();
-      this.observeReferencedLabels();
-    });
+    if (!this.referencedLabelObserver) {
+      this.referencedLabelObserver = new MutationObserver(() => {
+        if (this.dialog) {
+          this.syncDialogAccessibleName();
+        }
+        this.observeReferencedLabels();
+      });
+    }
+
     this.observeReferencedLabels();
+    if (this.dialog) {
+      this.syncDialogAccessibleName();
+    }
+  }
+
+  connectedCallback() {
+    this.observeAccessibleNameChanges();
+  }
+
+  componentDidLoad() {
+    this.observeAccessibleNameChanges();
   }
 
   disconnectedCallback() {
