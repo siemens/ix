@@ -89,6 +89,23 @@ regressionTest(
     await expect(
       page.getByRole('dialog', { name: 'Save changes' })
     ).toBeVisible();
+
+    const modal = page.locator('ix-modal');
+    await expect(modal).not.toHaveAttribute('aria-label');
+
+    await modal.evaluate((element) => {
+      element.setAttribute('aria-label', 'Updated label');
+    });
+    await expect(
+      page.getByRole('dialog', { name: 'Updated label' })
+    ).toBeVisible();
+
+    await modal.evaluate((element) => {
+      element.removeAttribute('aria-label');
+    });
+    await expect(
+      page.getByRole('dialog', { name: 'Save', exact: true })
+    ).toBeVisible();
   }
 );
 
