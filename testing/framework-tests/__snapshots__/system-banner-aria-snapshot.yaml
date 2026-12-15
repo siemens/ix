@@ -3,9 +3,7 @@
     - listitem:
       - link "Skip to main content":
         - /url: "#ix-application-main-content"
-  - alert:
-    - img "Warning"
-    - text: /Scheduled maintenance on Saturday from \d+:\d+ to \d+:\d+ UTC\. Some services may be unavailable\./
+  - alert: /Warning Scheduled maintenance on Saturday from \d+:\d+ to \d+:\d+ UTC\. Some services may be unavailable\./
   - button "Details"
   - button "Close banner"
   - banner:

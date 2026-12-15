@@ -79,11 +79,11 @@ export class SystemBanner {
   @Prop({ reflect: true }) dismissible = false;
 
   /**
-   * Hides the status icon.
+   * Shows the status icon of the variant.
    *
    * @since 6.2.0
    */
-  @Prop() hideIcon = false;
+  @Prop() hasIcon = false;
 
   /**
    * Accessible label of the close button.
@@ -93,8 +93,8 @@ export class SystemBanner {
   @Prop() ariaLabelCloseButton = 'Close banner';
 
   /**
-   * Accessible label of the status icon. Defaults to the variant name, for
-   * example "Warning".
+   * Accessible label of the status. Defaults to the variant name, for
+   * example "Warning". Announced even when the icon is not shown.
    *
    * @since 6.2.0
    */
@@ -206,9 +206,7 @@ export class SystemBanner {
             {/* Keyed by role: a new live region is announced reliably. */}
             <div class="content" role={role} key={role}>
               {/* Without the icon, the status is still announced. */}
-              {this.hideIcon ? (
-                <span class="visually-hidden">{statusLabel}</span>
-              ) : (
+              {this.hasIcon ? (
                 <ix-icon
                   class="status-icon"
                   name={getBadgeStatusIcon(variant, true)}
@@ -216,6 +214,8 @@ export class SystemBanner {
                   role="img"
                   aria-label={statusLabel}
                 ></ix-icon>
+              ) : (
+                <span class="visually-hidden">{statusLabel}</span>
               )}
               <span class="message">
                 <slot>{this.message}</slot>

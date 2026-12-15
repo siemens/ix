@@ -2092,7 +2092,7 @@ export const IxSystemBanner: StencilReactComponent<IxSystemBannerElement, IxSyst
         variant: 'variant',
         message: 'message',
         dismissible: 'dismissible',
-        hideIcon: 'hide-icon',
+        hasIcon: 'has-icon',
         ariaLabelCloseButton: 'aria-label-close-button',
         ariaLabelIcon: 'aria-label-icon'
     },

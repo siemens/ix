@@ -47,8 +47,8 @@ regressionTest.describe('system-banner', () => {
   regressionTest('states', async ({ mount, page }) => {
     const container = await mount(
       `<div style="display: grid; gap: 0.5rem; padding: 0.5rem; width: 40rem">
-        <ix-system-banner class="first" message="Message" dismissible></ix-system-banner>
-        <ix-system-banner class="second" message="Message" dismissible></ix-system-banner>
+        <ix-system-banner class="first" message="Message" dismissible has-icon></ix-system-banner>
+        <ix-system-banner class="second" message="Message" dismissible has-icon></ix-system-banner>
       </div>`
     );
     await page

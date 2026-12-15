@@ -10316,8 +10316,8 @@
           "deprecated": false
         },
         {
-          "name": "hideIcon",
-          "attribute": "hide-icon",
+          "name": "hasIcon",
+          "attribute": "has-icon",
           "type": "boolean",
           "mutable": false,
           "reflectToAttribute": false,

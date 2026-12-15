@@ -5030,7 +5030,7 @@ export namespace Components {
          */
         "ariaLabelCloseButton": string;
         /**
-          * Accessible label of the status icon. Defaults to the variant name, for example "Warning".
+          * Accessible label of the status. Defaults to the variant name, for example "Warning". Announced even when the icon is not shown.
           * @since 6.2.0
          */
         "ariaLabelIcon"?: string;
@@ -5041,11 +5041,11 @@ export namespace Components {
          */
         "dismissible": boolean;
         /**
-          * Hides the status icon.
+          * Shows the status icon of the variant.
           * @since 6.2.0
           * @default false
          */
-        "hideIcon": boolean;
+        "hasIcon": boolean;
         /**
           * Message text. Slotted content takes precedence.
           * @since 6.2.0
@@ -13892,7 +13892,7 @@ declare namespace LocalJSX {
          */
         "ariaLabelCloseButton"?: string;
         /**
-          * Accessible label of the status icon. Defaults to the variant name, for example "Warning".
+          * Accessible label of the status. Defaults to the variant name, for example "Warning". Announced even when the icon is not shown.
           * @since 6.2.0
          */
         "ariaLabelIcon"?: string;
@@ -13903,11 +13903,11 @@ declare namespace LocalJSX {
          */
         "dismissible"?: boolean;
         /**
-          * Hides the status icon.
+          * Shows the status icon of the variant.
           * @since 6.2.0
           * @default false
          */
-        "hideIcon"?: boolean;
+        "hasIcon"?: boolean;
         /**
           * Message text. Slotted content takes precedence.
           * @since 6.2.0
@@ -15986,7 +15986,7 @@ declare namespace LocalJSX {
     | 'error';
         "message": string;
         "dismissible": boolean;
-        "hideIcon": boolean;
+        "hasIcon": boolean;
         "ariaLabelCloseButton": string;
         "ariaLabelIcon": string;
     }

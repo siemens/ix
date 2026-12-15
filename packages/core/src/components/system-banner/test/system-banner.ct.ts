@@ -92,7 +92,8 @@ regressionTest.describe('ix-system-banner', () => {
       variants
         .map(
           ({ variant }) =>
-            `<ix-system-banner variant="${variant}" message="Message" dismissible></ix-system-banner>`
+            `<ix-system-banner variant="${variant}" message="Message" dismissible></ix-system-banner>
+            <ix-system-banner variant="${variant}" message="Message" dismissible has-icon></ix-system-banner>`
         )
         .join('')
     );
@@ -119,10 +120,9 @@ regressionTest.describe('ix-system-banner', () => {
 
     await expect(banner).toHaveAttribute('hydrated');
     await expect(banner).toHaveAttribute('variant', 'information');
-    await expect(banner.getByRole('status')).toContainText('Message');
-    await expect(
-      banner.getByRole('img', { name: 'Information' })
-    ).toBeVisible();
+    // No icon by default, but the status is still announced.
+    await expect(banner.getByRole('status')).toHaveText(/Information\s*Message/);
+    await expect(banner.getByRole('img')).toHaveCount(0);
     await expect(banner.getByRole('button')).toHaveCount(0);
   });
 
@@ -133,7 +133,7 @@ regressionTest.describe('ix-system-banner', () => {
         await mountBanner(
           mount,
           page,
-          `<ix-system-banner variant="${variant}" message="Message"></ix-system-banner>`
+          `<ix-system-banner variant="${variant}" message="Message" has-icon></ix-system-banner>`
         );
         const region = page.locator('ix-system-banner').getByRole(role);
 
@@ -144,12 +144,12 @@ regressionTest.describe('ix-system-banner', () => {
   }
 
   regressionTest(
-    'keeps the status in the live region when the icon is hidden',
+    'keeps the status in the live region without the icon',
     async ({ mount, page }) => {
       await mountBanner(
         mount,
         page,
-        `<ix-system-banner variant="warning" message="Message" hide-icon></ix-system-banner>`
+        `<ix-system-banner variant="warning" message="Message"></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
 
@@ -181,6 +181,7 @@ regressionTest.describe('ix-system-banner', () => {
         variant="warning"
         message="Message"
         dismissible
+        has-icon
         aria-label-icon="Achtung"
         aria-label-close-button="Schließen"
       ></ix-system-banner>`
@@ -379,7 +380,7 @@ regressionTest.describe('ix-system-banner', () => {
       await mountBanner(
         mount,
         page,
-        `<ix-system-banner variant="info" message="Message"></ix-system-banner>`
+        `<ix-system-banner variant="info" message="Message" has-icon></ix-system-banner>`
       );
       const region = page.locator('ix-system-banner').getByRole('status');
 

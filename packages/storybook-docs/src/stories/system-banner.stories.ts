@@ -23,7 +23,7 @@ type Element = {
   message: string;
   hasAction: boolean;
   dismissible: boolean;
-  hideIcon: boolean;
+  hasIcon: boolean;
 };
 
 const variants: Variant[] = [
@@ -42,7 +42,7 @@ const banner = (args: Element) => html`
     variant=${args.variant}
     message=${args.message}
     ?dismissible=${args.dismissible}
-    ?hide-icon=${args.hideIcon}
+    ?has-icon=${args.hasIcon}
     .action=${args.hasAction ? { id: 'action', label: 'Action' } : undefined}
   ></ix-system-banner>
 `;
@@ -62,7 +62,7 @@ const meta = {
     dismissible: {
       control: { type: 'boolean' },
     },
-    hideIcon: {
+    hasIcon: {
       control: { type: 'boolean' },
     },
   },
@@ -86,7 +86,7 @@ export const Default: Story = {
     message: 'Message',
     hasAction: true,
     dismissible: true,
-    hideIcon: false,
+    hasIcon: false,
   },
 };
 
@@ -97,7 +97,7 @@ export const InApplication: Story = {
       'Scheduled maintenance on Saturday from 22:00 to 23:00 UTC. Some services may be unavailable.',
     hasAction: true,
     dismissible: true,
-    hideIcon: false,
+    hasIcon: false,
   },
   render: (args) => html`
     <div style="height: 20rem">

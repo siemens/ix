@@ -11,7 +11,7 @@ export const IxSystemBanner: StencilVueComponent<JSX.IxSystemBanner> = /*@__PURE
   'message',
   'action',
   'dismissible',
-  'hideIcon',
+  'hasIcon',
   'ariaLabelCloseButton',
   'ariaLabelIcon',
   'actionClick',
