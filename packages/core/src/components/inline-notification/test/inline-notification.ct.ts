@@ -263,6 +263,55 @@ regressionTest.describe('ix-inline-notification', () => {
   );
 
   regressionTest(
+    'emits closeClick once for repeated clicks during the fade',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+
+      const closeClicks = await recordEvents(notification, 'closeClick');
+      const animationsCompleted = await recordEvents(
+        notification,
+        'closeAnimationCompleted'
+      );
+      await notification
+        .getByRole('button', { name: 'Close notification' })
+        .dblclick();
+
+      await expect(notification).toBeHidden();
+      expect(await closeClicks()).toHaveLength(1);
+      expect(await animationsCompleted()).toHaveLength(1);
+    }
+  );
+
+  regressionTest(
+    'still closes when the fade is interrupted',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      const animationsCompleted = await recordEvents(
+        notification,
+        'closeAnimationCompleted'
+      );
+
+      await notification
+        .getByRole('button', { name: 'Close notification' })
+        .click();
+      await notification.evaluate((el) =>
+        el.getAnimations().forEach((animation) => animation.cancel())
+      );
+
+      await expect.poll(animationsCompleted).toHaveLength(1);
+      await expect(notification).toBeHidden();
+    }
+  );
+
+  regressionTest(
     'stays open when closeClick is prevented',
     async ({ mount, page }) => {
       await mount(

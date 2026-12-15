@@ -11761,7 +11761,7 @@ declare namespace LocalJSX {
          */
         "onActionClick"?: (event: IxInlineNotificationCustomEvent<InlineNotificationAction>) => void;
         /**
-          * Emitted after the close animation has finished and the notification is hidden.
+          * Emitted after the close animation has finished and the notification is hidden. Move focus to a suitable element in this event.
           * @since 6.2.0
          */
         "onCloseAnimationCompleted"?: (event: IxInlineNotificationCustomEvent<void>) => void;

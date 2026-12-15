@@ -150,7 +150,7 @@ export class InlineNotification {
 
   /**
    * Emitted after the close animation has finished and the notification is
-   * hidden.
+   * hidden. Move focus to a suitable element in this event.
    *
    * @since 6.2.0
    */
@@ -158,6 +158,8 @@ export class InlineNotification {
 
   @State() private closed = false;
   @State() private hasSlottedMessage = false;
+
+  private closing = false;
 
   private static readonly closeDuration = 300;
 
@@ -204,18 +206,27 @@ export class InlineNotification {
   }
 
   private onCloseClick() {
+    // Ignores repeated clicks during the fade.
+    if (this.closing) {
+      return;
+    }
+
     const { defaultPrevented } = this.closeClick.emit();
     if (defaultPrevented) {
       return;
     }
 
+    this.closing = true;
+    const finishClose = () => {
+      this.closed = true;
+      this.closeAnimationCompleted.emit();
+    };
     animate(this.hostElement, [{ opacity: 1 }, { opacity: 0 }], {
       duration: InlineNotification.closeDuration,
       easing: Easing.easeOutQuad,
-      onComplete: () => {
-        this.closed = true;
-        this.closeAnimationCompleted.emit();
-      },
+      onComplete: finishClose,
+      // An interrupted fade still closes; otherwise the close button stays dead.
+      onStop: finishClose,
     });
   }
 

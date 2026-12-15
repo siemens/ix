@@ -1695,7 +1695,7 @@ event to keep the notification open. @since 6.2.0
   closeClick: EventEmitter<IxInlineNotificationCustomEvent<void>>;
   /**
    * Emitted after the close animation has finished and the notification is
-hidden. @since 6.2.0
+hidden. Move focus to a suitable element in this event. @since 6.2.0
    */
   closeAnimationCompleted: EventEmitter<IxInlineNotificationCustomEvent<void>>;
 }
