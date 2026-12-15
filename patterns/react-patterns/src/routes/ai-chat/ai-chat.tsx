@@ -594,6 +594,11 @@ const answers: Record<
 };
 
 // The demo never processes the prompt, it only picks a mocked answer.
+const now = () => Date.now();
+
+const elapsedSeconds = (startedAt: number) =>
+  Math.max(1, Math.round((now() - startedAt) / 1000));
+
 function pickAnswer(prompt: string) {
   if (/alarm/i.test(prompt)) {
     return answers.alarms;
@@ -754,7 +759,7 @@ export default function AiChat() {
 
   const completeAnswer = (current: Run) => {
     const { aiId, answer, plan, startedAt } = current;
-    const seconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+    const seconds = elapsedSeconds(startedAt);
 
     finishStep(current, plan.length - 1);
     updateAi(aiId, (ai) => ({
@@ -820,7 +825,7 @@ export default function AiChat() {
       answer,
       plan: [thinkingStep, ...answer.steps, writingStep],
       tokens: answer.markdown.match(/\s*\S+/g) ?? [],
-      startedAt: Date.now(),
+      startedAt: now(),
     };
 
     updateAi(aiId, (ai) => ({
