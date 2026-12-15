@@ -1,0 +1,28 @@
+.changeset/field-wrapper-errormessage-visible.md
+  h_c5a773bf2fda8b 5
+packages/core/src/components.d.ts
+  h_c5a773bf2fda8b 2604-2607
+packages/core/src/components/field-wrapper/field-wrapper.scss
+  h_c5a773bf2fda8b 36
+packages/core/src/components/field-wrapper/field-wrapper.tsx
+  h_c5a773bf2fda8b 16,120-125,162,176,189,201-209,239-257,272,301-306
+packages/core/src/components/field-wrapper/helper-text-util.tsx
+  h_c5a773bf2fda8b 93-94,104-106
+packages/core/src/components/field-wrapper/tests/field-wrapper.ct.ts
+  h_c5a773bf2fda8b 390-412
+packages/core/src/components/input/tests/validation.ct.ts
+  h_c5a773bf2fda8b 102-123
+packages/core/src/components/utils/input/validation.ts
+  h_c5a773bf2fda8b 207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c1f5aeefc6f8e73f019eb25643bd6bb24dd0899d",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
