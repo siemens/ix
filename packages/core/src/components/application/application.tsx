@@ -234,7 +234,11 @@ export class Application {
   @Listen('closeAnimationCompleted', { capture: true })
   onBannerCloseAnimationCompleted(event: Event) {
     const target = event.target as Element;
-    if (target.parentElement !== this.hostElement || target.slot !== 'banner') {
+    // The banner may sit inside a wrapper that is assigned to the slot.
+    const inBannerSlot = Array.from(this.hostElement.children).some(
+      (child) => child.slot === 'banner' && child.contains(target)
+    );
+    if (!inBannerSlot) {
       return;
     }
 

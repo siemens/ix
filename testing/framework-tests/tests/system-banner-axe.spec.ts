@@ -16,6 +16,7 @@ test('system banner - accessibility check', async ({ page }) => {
 
   const skipLink = page.getByRole('link', { name: 'Skip to main content' });
   await skipLink.focus();
+  await expect(page.getByRole('button', { name: 'Details' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Details' })).toBeFocused();
   await page.keyboard.press('Tab');

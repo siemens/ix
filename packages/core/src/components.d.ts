@@ -13919,7 +13919,7 @@ declare namespace LocalJSX {
          */
         "onActionClick"?: (event: IxSystemBannerCustomEvent<SystemBannerAction>) => void;
         /**
-          * Emitted after the close animation has finished and the banner is hidden. Inside `ix-application`, focus on the close button moves to the main content. Elsewhere, move focus to a suitable element in this event.
+          * Emitted when the close animation has finished, right before the banner is removed from the layout. Remove the banner or move focus in this event. Inside `ix-application`, focus on the close button moves to the main content. Elsewhere, move focus to a suitable element.
           * @since 6.2.0
          */
         "onCloseAnimationCompleted"?: (event: IxSystemBannerCustomEvent<void>) => void;

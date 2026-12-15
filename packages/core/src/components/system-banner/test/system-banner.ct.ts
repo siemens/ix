@@ -18,7 +18,7 @@ import {
   iconWarningOctagon,
   iconWarningRhomb,
 } from '@siemens/ix-icons/icons';
-import { regressionTest } from '@utils/test';
+import { Mount, regressionTest } from '@utils/test';
 
 const icons = {
   iconAlarm,
@@ -42,6 +42,14 @@ const variants = [
 ] as const;
 
 const details = { id: 'details', label: 'Details' };
+
+// Mounts with icons and waits until every banner is hydrated.
+async function mountBanner(mount: Mount, page: Page, html: string) {
+  await mount(html, { icons });
+  for (const banner of await page.locator('ix-system-banner').all()) {
+    await expect(banner).toHaveAttribute('hydrated');
+  }
+}
 
 // The action is an object property, so it is set from script.
 async function setAction(
@@ -77,10 +85,36 @@ async function recordEvents(locator: Locator, eventName: string) {
 }
 
 regressionTest.describe('ix-system-banner', () => {
+  regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+    await mountBanner(
+      mount,
+      page,
+      variants
+        .map(
+          ({ variant }) =>
+            `<ix-system-banner variant="${variant}" message="Message" dismissible></ix-system-banner>`
+        )
+        .join('')
+    );
+    await page
+      .locator('ix-system-banner')
+      .evaluateAll((elements: HTMLIxSystemBannerElement[], action) => {
+        elements.forEach((el) => (el.action = action));
+      }, details);
+    await expect(
+      page.locator('ix-system-banner .action').first()
+    ).toBeVisible();
+
+    const results = await makeAxeBuilder().analyze();
+    expect(results.violations).toEqual([]);
+  });
+
   regressionTest('renders', async ({ mount, page }) => {
-    await mount(`<ix-system-banner message="Message"></ix-system-banner>`, {
-      icons,
-    });
+    await mountBanner(
+      mount,
+      page,
+      `<ix-system-banner message="Message"></ix-system-banner>`
+    );
     const banner = page.locator('ix-system-banner');
 
     await expect(banner).toHaveAttribute('hydrated');
@@ -96,9 +130,10 @@ regressionTest.describe('ix-system-banner', () => {
     regressionTest(
       `${variant} exposes ${role} role and status label`,
       async ({ mount, page }) => {
-        await mount(
-          `<ix-system-banner variant="${variant}" message="Message"></ix-system-banner>`,
-          { icons }
+        await mountBanner(
+          mount,
+          page,
+          `<ix-system-banner variant="${variant}" message="Message"></ix-system-banner>`
         );
         const region = page.locator('ix-system-banner').getByRole(role);
 
@@ -111,9 +146,10 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'keeps the status in the live region when the icon is hidden',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner variant="warning" message="Message" hide-icon></ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner variant="warning" message="Message" hide-icon></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
 
@@ -125,9 +161,10 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'slotted content replaces message',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner message="Fallback"><b>Rich</b> message</ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Fallback"><b>Rich</b> message</ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
 
@@ -137,15 +174,16 @@ regressionTest.describe('ix-system-banner', () => {
   );
 
   regressionTest('overrides accessible labels', async ({ mount, page }) => {
-    await mount(
+    await mountBanner(
+      mount,
+      page,
       `<ix-system-banner
         variant="warning"
         message="Message"
         dismissible
         aria-label-icon="Achtung"
         aria-label-close-button="Schließen"
-      ></ix-system-banner>`,
-      { icons }
+      ></ix-system-banner>`
     );
     const banner = page.locator('ix-system-banner');
 
@@ -158,9 +196,11 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'emits actionClick with the action',
     async ({ mount, page }) => {
-      await mount(`<ix-system-banner message="Message"></ix-system-banner>`, {
-        icons,
-      });
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message"></ix-system-banner>`
+      );
       const banner = page.locator('ix-system-banner');
       await setAction(page, details);
 
@@ -174,9 +214,11 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'renders href actions as links and lets actionClick cancel navigation',
     async ({ mount, page }) => {
-      await mount(`<ix-system-banner message="Message"></ix-system-banner>`, {
-        icons,
-      });
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message"></ix-system-banner>`
+      );
       const banner = page.locator('ix-system-banner');
       await setAction(page, {
         id: 'docs',
@@ -202,9 +244,10 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'closes after closeClick and hides when the animation completes',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
 
@@ -224,9 +267,10 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'stays open when closeClick is prevented',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
       await banner.evaluate((el) =>
@@ -245,26 +289,32 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'emits closeClick once for repeated clicks during the fade',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
-        { icons }
+      // Reduced motion (the ct default) would skip the fade.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
 
       const closeClicks = await recordEvents(banner, 'closeClick');
+      const completed = await recordEvents(banner, 'closeAnimationCompleted');
       await banner.getByRole('button', { name: 'Close banner' }).dblclick();
 
       await expect(banner).toBeHidden();
       expect(await closeClicks()).toHaveLength(1);
+      expect(await completed()).toHaveLength(1);
     }
   );
 
   regressionTest(
     'is hidden with the hidden attribute',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner message="Message" hidden></ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" hidden></ix-system-banner>`
       );
 
       await expect(page.locator('ix-system-banner')).toBeHidden();
@@ -274,18 +324,26 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'still closes when the fade is interrupted',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
-        { icons }
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
       const completed = await recordEvents(banner, 'closeAnimationCompleted');
 
-      await banner.getByRole('button', { name: 'Close banner' }).click();
-      await banner.evaluate((el) =>
-        el.getAnimations().forEach((animation) => animation.cancel())
-      );
+      // Same task as the click, so the fade is still running when cancelled.
+      const cancelled = await banner.evaluate((el) => {
+        el.shadowRoot!.querySelector<HTMLButtonElement>(
+          '.close-button'
+        )!.click();
+        const animations = el.getAnimations();
+        animations.forEach((animation) => animation.cancel());
+        return animations.length;
+      });
 
+      expect(cancelled).toBeGreaterThan(0);
       await expect.poll(completed).toHaveLength(1);
       await expect(banner).toBeHidden();
     }
@@ -294,9 +352,10 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'stays hidden when its properties change after closing',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
       await banner.getByRole('button', { name: 'Close banner' }).click();
@@ -317,9 +376,10 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'falls back to information for unknown variants',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner variant="info" message="Message"></ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner variant="info" message="Message"></ix-system-banner>`
       );
       const region = page.locator('ix-system-banner').getByRole('status');
 
@@ -332,9 +392,11 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'switches to an alert when the variant escalates',
     async ({ mount, page }) => {
-      await mount(`<ix-system-banner message="Message"></ix-system-banner>`, {
-        icons,
-      });
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message"></ix-system-banner>`
+      );
       const banner = page.locator('ix-system-banner');
       await expect(banner.getByRole('status')).toBeVisible();
 
@@ -350,11 +412,12 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'tabs through the action, then the close button',
     async ({ mount, page }) => {
-      await mount(
+      await mountBanner(
+        mount,
+        page,
         `<button>Before</button>
         <ix-system-banner message="Message" dismissible></ix-system-banner>
-        <button>After</button>`,
-        { icons }
+        <button>After</button>`
       );
       const banner = page.locator('ix-system-banner');
       await setAction(page, details);
@@ -376,9 +439,10 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'activates the action and close with Enter and Space',
     async ({ mount, page }) => {
-      await mount(
-        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
       await setAction(page, details);
@@ -400,9 +464,10 @@ regressionTest.describe('ix-system-banner', () => {
     'hides immediately with reduced motion',
     async ({ mount, page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await mount(
-        `<ix-system-banner message="Message" dismissible></ix-system-banner>`,
-        { icons }
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" dismissible></ix-system-banner>`
       );
       const banner = page.locator('ix-system-banner');
 
@@ -411,27 +476,4 @@ regressionTest.describe('ix-system-banner', () => {
       await expect(banner).toBeHidden();
     }
   );
-
-  regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
-    await mount(
-      variants
-        .map(
-          ({ variant }) =>
-            `<ix-system-banner variant="${variant}" message="Message" dismissible></ix-system-banner>`
-        )
-        .join(''),
-      { icons }
-    );
-    await page
-      .locator('ix-system-banner')
-      .evaluateAll((elements: HTMLIxSystemBannerElement[], action) => {
-        elements.forEach((el) => (el.action = action));
-      }, details);
-    await expect(
-      page.locator('ix-system-banner .action').first()
-    ).toBeVisible();
-
-    const results = await makeAxeBuilder().analyze();
-    expect(results.violations).toEqual([]);
-  });
 });

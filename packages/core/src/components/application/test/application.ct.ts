@@ -6,8 +6,8 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect, Locator } from '@playwright/test';
-import { regressionTest, viewPorts } from '@utils/test';
+import { expect, Locator, Page } from '@playwright/test';
+import { Mount, regressionTest, viewPorts } from '@utils/test';
 
 regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
   await mount(`
@@ -476,10 +476,16 @@ regressionTest.describe('banner slot', () => {
     </ix-application>
   `;
 
+  const mountApp = async (mount: Mount, page: Page, html: string) => {
+    await mount(html);
+    await expect(page.locator('ix-application')).toHaveAttribute('hydrated');
+    await expect(page.locator('ix-system-banner')).toHaveAttribute('hydrated');
+  };
+
   regressionTest(
     'shows the banner above the header and restores the layout when closed',
     async ({ mount, page }) => {
-      await mount(app());
+      await mountApp(mount, page, app());
       const application = page.locator('ix-application');
       const banner = page.locator('ix-system-banner');
       const header = page.locator('ix-application-header');
@@ -507,7 +513,33 @@ regressionTest.describe('banner slot', () => {
   regressionTest(
     'moves focus to the main content when the banner closes',
     async ({ mount, page }) => {
-      await mount(app());
+      await mountApp(mount, page, app());
+      const banner = page.locator('ix-system-banner');
+
+      await banner.getByRole('button', { name: 'Close banner' }).focus();
+      await page.keyboard.press('Enter');
+
+      await expect(banner).toBeHidden();
+      await expect(page.locator('ix-application main')).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'moves focus to the main content when a wrapped banner closes',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem">
+          <div slot="banner">
+            <ix-system-banner message="Banner" dismissible></ix-system-banner>
+          </div>
+          <ix-application-header name="My application"></ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
       const banner = page.locator('ix-system-banner');
 
       await banner.getByRole('button', { name: 'Close banner' }).focus();
@@ -521,7 +553,7 @@ regressionTest.describe('banner slot', () => {
   regressionTest(
     'moves focus to the main content when a listener removes the banner',
     async ({ mount, page }) => {
-      await mount(app());
+      await mountApp(mount, page, app());
       const banner = page.locator('ix-system-banner');
       await banner.evaluate((el) =>
         el.addEventListener('closeAnimationCompleted', () => el.remove())
@@ -538,13 +570,17 @@ regressionTest.describe('banner slot', () => {
   regressionTest(
     'keeps the layout without banner when the banner is hidden',
     async ({ mount, page }) => {
-      await mount(`
+      await mountApp(
+        mount,
+        page,
+        `
         <ix-application style="height: 20rem">
           <ix-system-banner slot="banner" message="Banner" hidden></ix-system-banner>
           <ix-application-header name="My application"></ix-application-header>
           <ix-content>Page content</ix-content>
         </ix-application>
-      `);
+      `
+      );
 
       await expect(page.locator('ix-system-banner')).toBeHidden();
       await expect(page.locator('ix-application')).not.toHaveClass(
@@ -556,7 +592,9 @@ regressionTest.describe('banner slot', () => {
   regressionTest(
     'moves the top safe area from the header to the banner and applies side insets',
     async ({ mount, page }) => {
-      await mount(
+      await mountApp(
+        mount,
+        page,
         app(
           '--ix-safe-area-inset-top: 20px; --ix-safe-area-inset-left: 12px; --ix-safe-area-inset-right: 16px'
         )
