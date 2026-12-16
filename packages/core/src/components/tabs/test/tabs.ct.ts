@@ -210,6 +210,10 @@ regressionTest.describe('overflow threshold', () => {
       </div>
     `);
     await expect(page.getByRole('tab')).toHaveCount(3);
+    await expect(page.locator('ix-tabs')).toHaveAttribute('hydrated');
+    for (const item of await page.locator('ix-tab-item').all()) {
+      await expect(item).toHaveAttribute('hydrated');
+    }
 
     const tabsWidth = await page
       .locator('ix-tab-item')
@@ -225,17 +229,18 @@ regressionTest.describe('overflow threshold', () => {
           tabsWidth + spare
         );
 
-    return { setSpare };
+    const overflowButton = page
+      .locator('ix-tabs')
+      .getByRole('button', { name: 'Show all tabs' });
+
+    return { setSpare, overflowButton };
   };
 
   // Below the 44px reserved end padding, which used to count as overflow
   regressionTest(
     'should not show overflow button when tabs fit with little spare space',
     async ({ mount, page }) => {
-      const { setSpare } = await mountSizedTabs(mount, page);
-      const overflowButton = page.locator(
-        'ix-tabs ix-dropdown-button.tabs-context-menu'
-      );
+      const { setSpare, overflowButton } = await mountSizedTabs(mount, page);
 
       for (const spare of [40, 20, 2]) {
         await setSpare(spare);
@@ -254,10 +259,7 @@ regressionTest.describe('overflow threshold', () => {
   regressionTest(
     'should show working overflow button when tabs do not fit',
     async ({ mount, page }) => {
-      const { setSpare } = await mountSizedTabs(mount, page);
-      const overflowButton = page.locator(
-        'ix-tabs ix-dropdown-button.tabs-context-menu'
-      );
+      const { setSpare, overflowButton } = await mountSizedTabs(mount, page);
 
       await setSpare(-20);
       await expect(overflowButton).toBeVisible();
@@ -277,10 +279,7 @@ regressionTest.describe('overflow threshold', () => {
   regressionTest(
     'should hide overflow button again once tabs fit',
     async ({ mount, page }) => {
-      const { setSpare } = await mountSizedTabs(mount, page);
-      const overflowButton = page.locator(
-        'ix-tabs ix-dropdown-button.tabs-context-menu'
-      );
+      const { setSpare, overflowButton } = await mountSizedTabs(mount, page);
 
       await setSpare(-20);
       await expect(overflowButton).toBeVisible();
