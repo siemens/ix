@@ -22,7 +22,7 @@ export type ToastConfig = Omit<IxToastConfig, 'message' | 'action'> & {
  * Settings that can be changed on an open toast. The message also accepts a
  * `TemplateRef`.
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 export type ToastUpdateConfig = Omit<IxToastUpdateConfig, 'message'> & {
   message?: IxToastUpdateConfig['message'] | TemplateRef<any>;
@@ -32,7 +32,7 @@ export type ToastUpdateConfig = Omit<IxToastUpdateConfig, 'message'> & {
  * Result of `ToastService.show`. `update` also accepts a `TemplateRef` as
  * message.
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 export type ShowToastResult = Omit<IxShowToastResult, 'update'> & {
   update: (config: ToastUpdateConfig) => Promise<void>;

@@ -28,7 +28,7 @@ export type ToastConfig = {
  * Settings that can be changed on an open toast. The message also accepts
  * React nodes.
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 export type ToastUpdateConfig = Omit<IxToastUpdateConfig, 'message'> & {
   message?: IxToastUpdateConfig['message'] | React.ReactNode;
@@ -37,7 +37,7 @@ export type ToastUpdateConfig = Omit<IxToastUpdateConfig, 'message'> & {
 /**
  * Result of `showToast`. `update` also accepts React nodes as message.
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 export type ShowToastResult = Omit<IxShowToastResult, 'update'> & {
   update: (config: ToastUpdateConfig) => Promise<void>;

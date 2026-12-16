@@ -22,7 +22,7 @@ export type ShowToastResult = {
    * (or stops it for `autoClose: false`). Other updates leave the countdown
    * untouched. Has no effect once the toast is closed.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   update: (config: ToastUpdateConfig) => Promise<void>;
 };

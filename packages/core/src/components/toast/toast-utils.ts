@@ -58,7 +58,7 @@ export interface ToastConfig {
  * Only the keys that are present are applied. A key that is present with the
  * value `undefined` resets that setting to its default.
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 export type ToastUpdateConfig = {
   // `| undefined` keeps the reset working with `exactOptionalPropertyTypes`.
