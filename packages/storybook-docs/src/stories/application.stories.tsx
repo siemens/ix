@@ -52,6 +52,9 @@ const meta = {
     )
   ),
   argTypes: makeArgTypes<Partial<ArgTypes<Element>>>('ix-application'),
+  parameters: {
+    layout: 'fullscreen',
+  },
 } satisfies Meta<Element>;
 
 export default meta;
