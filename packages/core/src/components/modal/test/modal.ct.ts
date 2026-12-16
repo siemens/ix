@@ -70,6 +70,13 @@ async function waitForModalDialogOpen(page: Page) {
   await expect(panel).toHaveClass(/modal-open-settled/, { timeout: 5000 });
 }
 
+async function openModal(page: Page) {
+  const modal = page.locator('ix-modal');
+  await expect(modal).toHaveAttribute('hydrated');
+  await modal.evaluate((element: HTMLIxModalElement) => element.showModal());
+  await waitForModalDialogOpen(page);
+}
+
 async function createToggleExample(page: Page) {
   await page.evaluate(() => {
     function createModalExample() {
@@ -118,6 +125,30 @@ async function createSelectOverflowExample(page: Page) {
     });
   });
 }
+
+regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+  await mount(`
+    <ix-modal aria-labelledby="report-title" disable-animation>
+      <ix-modal-header id="report-title">Report</ix-modal-header>
+      <ix-modal-content>Report is ready.</ix-modal-content>
+    </ix-modal>
+  `);
+  await openModal(page);
+  await expect(page.getByRole('button', { name: 'Close modal' })).toBeFocused();
+
+  const results = await makeAxeBuilder().analyze();
+  expect(results.violations).toEqual([]);
+});
+
+regressionTest('renders', async ({ mount, page }) => {
+  await mount(`
+    <ix-modal disable-animation>
+      <ix-modal-content>Report is ready.</ix-modal-content>
+    </ix-modal>
+  `);
+  await openModal(page);
+  await expect(page.getByText('Report is ready.')).toBeVisible();
+});
 
 regressionTest('closes on Escape key down', async ({ mount, page }) => {
   await mount(``);
@@ -477,6 +508,9 @@ regressionTest.describe('isNonBlocking', () => {
       });
 
       await waitForModalDialogOpen(page);
+      await expect(
+        page.getByRole('button', { name: 'Close modal' })
+      ).toBeFocused();
       await page.evaluate(() => {
         document.getElementById('behind')?.focus();
       });
@@ -601,6 +635,168 @@ regressionTest('emits one event on close', async ({ mount, page }) => {
   await expect(dialog).not.toBeVisible();
 
   expect(await page.evaluate(() => globalThis.__counter)).toBe(1);
+});
+
+regressionTest.describe('initial focus', () => {
+  for (const disabled of [true, false]) {
+    regressionTest(
+      `focuses the header close button when the footer action is ${
+        disabled ? 'disabled' : 'enabled'
+      }`,
+      async ({ mount, page }) => {
+        await mount(`
+          <ix-modal>
+            <ix-modal-header>Report</ix-modal-header>
+            <ix-modal-content>Loading...</ix-modal-content>
+            <ix-modal-footer>
+              <ix-button ${disabled ? 'disabled' : ''}>Refresh</ix-button>
+            </ix-modal-footer>
+          </ix-modal>
+        `);
+        await openModal(page);
+        await expect(
+          page.getByRole('button', { name: 'Close modal' })
+        ).toBeFocused();
+      }
+    );
+  }
+
+  regressionTest('skips unavailable controls', async ({ mount, page }) => {
+    await mount(`
+      <ix-modal disable-animation>
+        <ix-modal-header hide-close>Report</ix-modal-header>
+        <ix-modal-content>
+          <button disabled>Delete</button>
+          <button tabindex="-1">Edit</button>
+          <ix-input tabindex="-1" label="Name"></ix-input>
+          <input type="hidden" />
+          <div hidden><button>Hidden</button></div>
+          <div inert><button>Inactive</button></div>
+        </ix-modal-content>
+        <ix-modal-footer><ix-button>Refresh</ix-button></ix-modal-footer>
+      </ix-modal>
+    `);
+    await openModal(page);
+    await expect(page.getByRole('button', { name: 'Refresh' })).toBeFocused();
+  });
+
+  regressionTest(
+    'focuses a native summary before a later action',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-modal disable-animation>
+          <details><summary>Review details</summary>Report</details>
+          <button>Continue</button>
+        </ix-modal>
+      `);
+      await openModal(page);
+      await expect(page.getByText('Review details')).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'focuses a tabbable shadow host before its internal controls',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-modal disable-animation>
+          <custom-group role="group" aria-label="Options" tabindex="0">
+            <button>First</button>
+          </custom-group>
+        </ix-modal>
+      `);
+      const group = page.locator('custom-group');
+      await group.evaluate((host) => {
+        host.attachShadow({ mode: 'open' }).innerHTML =
+          '<slot></slot><button>Later</button>';
+      });
+      await openModal(page);
+      await expect(page.getByRole('group', { name: 'Options' })).toBeFocused();
+      await expect(
+        page.getByRole('button', { name: 'Later' })
+      ).not.toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'focuses a slotted input before a later action',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-modal disable-animation>
+          <ix-modal-content><ix-input label="Name"></ix-input></ix-modal-content>
+          <ix-modal-footer><ix-button>Save</ix-button></ix-modal-footer>
+        </ix-modal>
+      `);
+      await openModal(page);
+      await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'focuses the dialog when all controls are disabled',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-modal disable-animation>
+          <ix-modal-header hide-close>Report</ix-modal-header>
+          <ix-modal-footer><ix-button disabled>Refresh</ix-button></ix-modal-footer>
+        </ix-modal>
+      `);
+      await openModal(page);
+      await expect(modalPanel(page)).toBeFocused();
+    }
+  );
+
+  regressionTest('focuses a text-only dialog', async ({ mount, page }) => {
+    await mount('<ix-modal disable-animation>Loading...</ix-modal>');
+    await openModal(page);
+    await expect(modalPanel(page)).toBeFocused();
+  });
+
+  regressionTest(
+    'preserves focus inside an already open dialog',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-modal disable-animation>
+          <button>Cancel</button>
+          <button>Save</button>
+        </ix-modal>
+      `);
+      await openModal(page);
+      const save = page.getByRole('button', { name: 'Save' });
+      await save.focus();
+      await openModal(page);
+      await expect(save).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'falls back when the explicit autofocus target is disabled',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-modal disable-animation>
+          <button disabled auto-focus>Edit</button>
+          <button>Continue</button>
+        </ix-modal>
+      `);
+      await openModal(page);
+      await expect(
+        page.getByRole('button', { name: 'Continue' })
+      ).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'honors auto-focus over the first control',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-modal disable-animation>
+          <ix-modal-header>Report</ix-modal-header>
+          <ix-modal-footer><ix-button auto-focus>Refresh</ix-button></ix-modal-footer>
+        </ix-modal>
+      `);
+      await openModal(page);
+      await expect(page.getByRole('button', { name: 'Refresh' })).toBeFocused();
+    }
+  );
 });
 
 regressionTest('button receives focus on load', async ({ mount, page }) => {
