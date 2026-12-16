@@ -154,6 +154,7 @@ import GenericListAdditionalOptions from '../preview-examples/generic-list-addit
 import GenericListBasic from '../preview-examples/generic-list-basic';
 import GenericListCustomContent from '../preview-examples/generic-list-custom-content';
 import GenericListDraggable from '../preview-examples/generic-list-draggable';
+import GenericListDragBetweenLists from '../preview-examples/generic-list-drag-between-lists';
 import GenericListNotificationIcon from '../preview-examples/generic-list-notification-icon';
 import GenericListUsers from '../preview-examples/generic-list-users';
 import GenericListVariants from '../preview-examples/generic-list-variants';
@@ -438,6 +439,7 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     GenericListBasic,
     GenericListCustomContent,
     GenericListDraggable,
+    GenericListDragBetweenLists,
     GenericListNotificationIcon,
     GenericListUsers,
     GenericListVariants,

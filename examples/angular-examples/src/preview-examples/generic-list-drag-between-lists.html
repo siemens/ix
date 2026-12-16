@@ -1,0 +1,40 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<div class="lists">
+  <section>
+    <ix-typography id="active-projects" format="h4">
+      Active projects
+    </ix-typography>
+    <ix-list
+      draggable
+      dragGroup="projects"
+      aria-labelledby="active-projects"
+      (itemTransfer)="onItemTransfer($event)"
+    >
+      <ix-list-item icon="project" label="Factory overview"></ix-list-item>
+      <ix-list-item icon="project" label="Production line 1"></ix-list-item>
+      <ix-list-item icon="project" label="Production line 2"></ix-list-item>
+    </ix-list>
+  </section>
+  <section>
+    <ix-typography id="archived-projects" format="h4">
+      Archived projects
+    </ix-typography>
+    <ix-list
+      draggable
+      dragGroup="projects"
+      aria-labelledby="archived-projects"
+      (itemTransfer)="onItemTransfer($event)"
+    >
+      <ix-list-item icon="project" label="Old plant"></ix-list-item>
+      <ix-list-item icon="project" label="Test line"></ix-list-item>
+    </ix-list>
+  </section>
+</div>
