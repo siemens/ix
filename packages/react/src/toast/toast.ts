@@ -16,7 +16,7 @@ import type {
   ToastUpdateConfig as IxToastUpdateConfig,
 } from '@siemens/ix';
 import { toast } from '@siemens/ix/components';
-import { createElement, useLayoutEffect } from 'react';
+import { Component, createElement, Fragment, useLayoutEffect } from 'react';
 import ReactDOMClient from 'react-dom/client';
 
 export type ToastConfig = {
@@ -64,6 +64,54 @@ function CommitSignal({
   return children;
 }
 
+/**
+ * Catches render errors of the message, so the update that rendered it can
+ * reject instead of waiting for a commit that never happens. Renders the next
+ * message again once it receives one.
+ */
+class MessageBoundary extends Component<
+  { children: React.ReactNode; onError: (error: unknown) => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    this.props.onError(error);
+  }
+
+  componentDidUpdate(
+    prevProps: { children: React.ReactNode },
+    prevState: { failed: boolean }
+  ) {
+    if (prevState.failed && prevProps.children !== this.props.children) {
+      this.setState({ failed: false });
+    }
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/**
+ * Renders a string with `<br>` between its lines, like core does for string
+ * messages.
+ */
+function withLineBreaks(text: string): React.ReactNode {
+  const lines = text.split(/\r\n|\r|\n/);
+  return createElement(
+    Fragment,
+    null,
+    ...lines.flatMap((line, index) =>
+      index === 0 ? [line] : [createElement('br'), line]
+    )
+  );
+}
+
 function createContent(): ReactContent {
   const container = document.createElement('DIV');
   const root = ReactDOMClient.createRoot(container);
@@ -85,18 +133,33 @@ export async function showToast(
 
   const isPlainMessage = typeof config.message === 'string' && !config.action;
 
-  // Renders waiting for a commit. A commit settles all of them, because
-  // React may batch several renders into one commit.
-  const pendingRenders: Array<() => void> = [];
+  // Renders waiting for a commit. A commit or a render error settles all of
+  // them, because React may batch several renders into one commit.
+  type PendingRender = {
+    resolve: () => void;
+    reject: (error: unknown) => void;
+  };
+  const pendingRenders: PendingRender[] = [];
   const settleRenders = () => {
-    pendingRenders.splice(0).forEach((resolve) => resolve());
+    pendingRenders.splice(0).forEach(({ resolve }) => resolve());
+  };
+  const failRenders = (error: unknown) => {
+    pendingRenders.splice(0).forEach(({ reject }) => reject(error));
   };
   const withCommitSignal = (node: React.ReactNode) =>
-    createElement(CommitSignal, { onCommit: settleRenders }, node);
+    createElement(
+      MessageBoundary,
+      { onError: failRenders },
+      createElement(
+        CommitSignal,
+        { onCommit: settleRenders },
+        typeof node === 'string' ? withLineBreaks(node) : node
+      )
+    );
 
   const renderMessage = (content: ReactContent, node: React.ReactNode) =>
-    new Promise<void>((resolve) => {
-      pendingRenders.push(resolve);
+    new Promise<void>((resolve, reject) => {
+      pendingRenders.push({ resolve, reject });
       content.root.render(withCommitSignal(node));
     });
 
@@ -159,21 +222,21 @@ export async function showToast(
     }
 
     // Pass the settings to core right away, so updates apply in call order,
-    // and resolve once React has committed the message.
-    if (messageContent) {
-      const rendered = renderMessage(messageContent, message);
-      await toastInstance.update(rest);
-      return rendered;
+    // and resolve once React has committed the message. Rejects if the
+    // message throws while rendering.
+    const content = messageContent ?? createContent();
+    const rendered = renderMessage(content, message);
+
+    if (content === messageContent) {
+      await Promise.all([toastInstance.update(rest), rendered]);
+      return;
     }
 
-    const content = createContent();
     messageContent = content;
-    const rendered = renderMessage(content, message);
-    await toastInstance.update({
-      ...rest,
-      message: content.container,
-    });
-    return rendered;
+    await Promise.all([
+      toastInstance.update({ ...rest, message: content.container }),
+      rendered,
+    ]);
   };
 
   return { ...toastInstance, update };

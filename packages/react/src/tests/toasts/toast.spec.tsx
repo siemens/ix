@@ -148,6 +148,23 @@ describe(`toast`, () => {
       await waitFor(() => expect(onUnmount).toHaveBeenCalledWith('Rich again'));
     });
 
+    it(`keeps line breaks of a string after a React message`, async () => {
+      const instance = await showToast({
+        message: <Mounted label="Rich" />,
+        autoClose: false,
+      });
+      toastContainer = document.querySelector('ix-toast-container');
+      await screen.findByText('Rich');
+
+      await instance.update({ message: 'First line\nSecond line' });
+
+      // Same as a string message without a React root, which core renders
+      // with `<br>` between the lines.
+      const lineBreak = document.querySelector('ix-toast br');
+      expect(lineBreak?.previousSibling?.textContent).toBe('First line');
+      expect(lineBreak?.nextSibling?.textContent).toBe('Second line');
+    });
+
     it(`applies overlapping updates in call order`, async () => {
       const instance = await showToast({
         message: <Mounted label="Working" />,
@@ -201,6 +218,38 @@ describe(`toast`, () => {
 
       await expect(pending).resolves.toBeUndefined();
       expect(document.querySelector('ix-toast')).toBeNull();
+    });
+
+    it(`rejects an update whose message throws and recovers on the next one`, async () => {
+      // React reports the caught render error to the console.
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      const Broken = () => {
+        throw new Error('Render failed');
+      };
+
+      try {
+        const instance = await showToast({
+          message: <Mounted label="Working" />,
+          autoClose: false,
+        });
+        toastContainer = document.querySelector('ix-toast-container');
+        await screen.findByText('Working');
+
+        await expect(
+          instance.update({ message: <Broken />, title: 'Failed' })
+        ).rejects.toThrow('Render failed');
+        // The settings still apply; the failed message renders nothing.
+        const toastElement = document.querySelector('ix-toast')!;
+        expect(toastElement.toastTitle).toBe('Failed');
+        expect(screen.queryByText('Working')).toBeNull();
+
+        await instance.update({ message: <Mounted label="Recovered" /> });
+        expect(screen.getByText('Recovered')).not.toBeNull();
+      } finally {
+        consoleError.mockRestore();
+      }
     });
 
     it(`ignores updates after the toast is closed`, async () => {
