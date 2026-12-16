@@ -1,0 +1,14 @@
+packages/storybook-docs/src/stories/application.stories.tsx
+  h_c5a773bf2fda8b 55-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ec014b4158ac0bb5fbaaf23d40a931d446f3c6c6",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
