@@ -18,9 +18,8 @@ const onCloseAnimationCompleted = async () => {
   visible.value = false;
   await nextTick();
   // The close button is gone, so focus a nearby element.
-  // ix-button delegates focus, which needs its first render.
-  const button = showButton.value?.$el as HTMLIxButtonElement | undefined;
-  (await button?.componentOnReady())?.focus();
+  // Kept rendered, so focus doesn't wait for its first render.
+  (showButton.value?.$el as HTMLIxButtonElement | undefined)?.focus();
 };
 </script>
 
@@ -35,7 +34,7 @@ const onCloseAnimationCompleted = async () => {
       dismissible
       @closeAnimationCompleted="onCloseAnimationCompleted"
     ></IxInlineNotification>
-    <IxButton v-else ref="showButton" @click="visible = true">
+    <IxButton ref="showButton" :hidden="visible" @click="visible = true">
       Show notification
     </IxButton>
   </div>

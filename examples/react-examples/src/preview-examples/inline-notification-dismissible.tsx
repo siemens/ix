@@ -19,25 +19,28 @@ export default () => {
   useEffect(() => {
     // The close button is gone, so focus a nearby element.
     if (!visible) {
-      // ix-button delegates focus, which needs its first render.
-      showButton.current?.componentOnReady().then((button) => button.focus());
+      // Kept rendered, so focus doesn't wait for its first render.
+      showButton.current?.focus();
     }
   }, [visible]);
 
   return (
     <div className="inline-notifications">
-      {visible ? (
+      {visible && (
         <IxInlineNotification
           variant="success"
           message="Configuration saved."
           dismissible
           onCloseAnimationCompleted={() => setVisible(false)}
         ></IxInlineNotification>
-      ) : (
-        <IxButton ref={showButton} onClick={() => setVisible(true)}>
-          Show notification
-        </IxButton>
       )}
+      <IxButton
+        ref={showButton}
+        hidden={visible}
+        onClick={() => setVisible(true)}
+      >
+        Show notification
+      </IxButton>
     </div>
   );
 };

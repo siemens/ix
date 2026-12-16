@@ -27,11 +27,10 @@ import { IxButton, IxInlineNotification } from '@siemens/ix-angular/standalone';
         dismissible
         (closeAnimationCompleted)="onCloseAnimationCompleted()"
       ></ix-inline-notification>
-      } @else {
-      <ix-button #showButton (click)="visible = true"
+      }
+      <ix-button #showButton [hidden]="visible" (click)="visible = true"
         >Show notification</ix-button
       >
-      }
     </div>
   `,
   styleUrls: ['./inline-notification-dismissible.css'],
@@ -48,9 +47,7 @@ export default class InlineNotificationDismissible {
     this.visible = false;
     this.changeDetector.detectChanges();
     // The close button is gone, so focus a nearby element.
-    // ix-button delegates focus, which needs its first render.
-    this.showButton?.nativeElement
-      .componentOnReady()
-      .then((button) => button.focus());
+    // Kept rendered, so focus doesn't wait for its first render.
+    this.showButton?.nativeElement.focus();
   }
 }
