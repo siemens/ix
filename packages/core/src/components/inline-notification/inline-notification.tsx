@@ -21,6 +21,7 @@ import {
 } from '@stencil/core';
 import { a11yBoolean } from '../utils/a11y';
 import { animate, Easing } from '../utils/animate';
+import { createMutationObserver } from '../utils/mutation-observer';
 import { hasSlottedContent } from '../utils/shadow-dom';
 import type { StatusVariant } from '../utils/status.types';
 import type {
@@ -160,6 +161,12 @@ export class InlineNotification {
   @State() private hasSlottedMessage = false;
 
   private closing = false;
+  private closeEventPending = false;
+  private messageSlot?: HTMLSlotElement;
+  // slotchange misses in-place text edits, e.g. Vue/Angular interpolation.
+  private readonly textObserver = createMutationObserver(() =>
+    this.updateHasSlottedMessage()
+  );
 
   private static readonly closeDuration = 300;
 
@@ -190,8 +197,31 @@ export class InlineNotification {
     }
   }
 
+  connectedCallback() {
+    this.textObserver.observe(this.hostElement, {
+      characterData: true,
+      subtree: true,
+    });
+  }
+
+  disconnectedCallback() {
+    this.textObserver.disconnect();
+  }
+
   componentWillLoad() {
     this.validateActions();
+  }
+
+  componentDidRender() {
+    // Emitted once the closed state is rendered, so listeners see it hidden.
+    if (this.closeEventPending && this.closed) {
+      this.closeEventPending = false;
+      this.closeAnimationCompleted.emit();
+    }
+  }
+
+  private updateHasSlottedMessage() {
+    this.hasSlottedMessage = hasSlottedContent(this.messageSlot);
   }
 
   private getActions(): InlineNotificationAction[] {
@@ -218,8 +248,8 @@ export class InlineNotification {
 
     this.closing = true;
     const finishClose = () => {
+      this.closeEventPending = true;
       this.closed = true;
-      this.closeAnimationCompleted.emit();
     };
     animate(this.hostElement, [{ opacity: 1 }, { opacity: 0 }], {
       duration: InlineNotification.closeDuration,
@@ -279,11 +309,8 @@ export class InlineNotification {
               <span class="message">
                 {/* Not slot fallback: whitespace-only light DOM would hide it. */}
                 <slot
-                  onSlotchange={(event) =>
-                    (this.hasSlottedMessage = hasSlottedContent(
-                      event.target as HTMLSlotElement
-                    ))
-                  }
+                  ref={(slot) => (this.messageSlot = slot)}
+                  onSlotchange={() => this.updateHasSlottedMessage()}
                 ></slot>
                 {!this.hasSlottedMessage && this.message}
               </span>

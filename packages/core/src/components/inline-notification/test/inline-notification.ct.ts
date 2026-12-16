@@ -24,6 +24,7 @@ import {
   iconWarningRhombFilled,
 } from '@siemens/ix-icons/icons';
 import { regressionTest } from '@utils/test';
+import type { InlineNotificationAction } from '../inline-notification.types';
 
 const icons = {
   iconAlarmFilled,
@@ -57,10 +58,10 @@ const twoActions = [
 ];
 
 // Actions are an array property, so they are set from script.
-async function setActions(page: Page, actions: { label: string }[]) {
+async function setActions(page: Page, actions: InlineNotificationAction[]) {
   const notification = page.locator('ix-inline-notification');
   await notification.evaluate((el: HTMLIxInlineNotificationElement, value) => {
-    el.actions = value as HTMLIxInlineNotificationElement['actions'];
+    el.actions = value;
   }, actions);
   await expect(notification.getByText(actions[0].label)).toBeVisible();
 }
@@ -142,10 +143,36 @@ regressionTest.describe('ix-inline-notification', () => {
         </ix-inline-notification>`,
         { icons }
       );
+      const notification = page.locator('ix-inline-notification');
 
-      await expect(
-        page.locator('ix-inline-notification').getByText('Message')
-      ).toBeVisible();
+      await expect(notification).toHaveAttribute('hydrated');
+      await expect(notification.getByText('Message')).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'updates the message fallback when slotted text changes in place',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Fallback"> </ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await expect(notification).toHaveAttribute('hydrated');
+      await expect(notification.getByText('Fallback')).toBeVisible();
+
+      // Frameworks update interpolated text in place, without slotchange.
+      const setText = (text: string) =>
+        notification.evaluate((el, value) => {
+          (el.firstChild as Text).data = value;
+        }, text);
+
+      await setText('Live');
+      await expect(notification.getByText('Live')).toBeVisible();
+      await expect(notification.getByText('Fallback')).toBeHidden();
+
+      await setText(' ');
+      await expect(notification.getByText('Fallback')).toBeVisible();
     }
   );
 
@@ -263,13 +290,45 @@ regressionTest.describe('ix-inline-notification', () => {
   );
 
   regressionTest(
-    'emits closeClick once for repeated clicks during the fade',
+    'is out of the layout when closeAnimationCompleted fires',
     async ({ mount, page }) => {
       await mount(
         `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
         { icons }
       );
       const notification = page.locator('ix-inline-notification');
+      await expect(notification).toHaveAttribute('hydrated');
+      await notification.evaluate((el) => {
+        el.addEventListener('closeAnimationCompleted', () =>
+          el.setAttribute(
+            'data-display-on-complete',
+            getComputedStyle(el).display
+          )
+        );
+      });
+
+      await notification
+        .getByRole('button', { name: 'Close notification' })
+        .click();
+
+      await expect(notification).toHaveAttribute(
+        'data-display-on-complete',
+        'none'
+      );
+    }
+  );
+
+  regressionTest(
+    'emits closeClick once for repeated clicks during the fade',
+    async ({ mount, page }) => {
+      // The fade has no duration with reduced motion.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await mount(
+        `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await expect(notification).toHaveAttribute('hydrated');
 
       const closeClicks = await recordEvents(notification, 'closeClick');
       const animationsCompleted = await recordEvents(
@@ -289,11 +348,13 @@ regressionTest.describe('ix-inline-notification', () => {
   regressionTest(
     'still closes when the fade is interrupted',
     async ({ mount, page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
       await mount(
         `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
         { icons }
       );
       const notification = page.locator('ix-inline-notification');
+      await expect(notification).toHaveAttribute('hydrated');
       const animationsCompleted = await recordEvents(
         notification,
         'closeAnimationCompleted'
@@ -302,9 +363,12 @@ regressionTest.describe('ix-inline-notification', () => {
       await notification
         .getByRole('button', { name: 'Close notification' })
         .click();
-      await notification.evaluate((el) =>
-        el.getAnimations().forEach((animation) => animation.cancel())
-      );
+      const cancelled = await notification.evaluate((el) => {
+        const animations = el.getAnimations();
+        animations.forEach((animation) => animation.cancel());
+        return animations.length;
+      });
+      expect(cancelled).toBeGreaterThan(0);
 
       await expect.poll(animationsCompleted).toHaveLength(1);
       await expect(notification).toBeHidden();

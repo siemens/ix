@@ -144,8 +144,7 @@ $icon-padding-small: cv.get-var(
   }
 }
 
-.action,
-.close-button {
+.action {
   @include hover.focus-visible {
     outline: cv.get-var('inline-notification--outline-width--focus') solid
       cv.get-var('inline-notification--outline-color--focus');
@@ -163,25 +162,34 @@ $icon-padding-small: cv.get-var(
   // Centers the button on the first text line.
   margin-block-start: calc(
     #{$icon-padding-small} + (
-        #{cv.get-var('inline-notification-status-icon--size')} - #{cv.get-var(
-            'inline-notification-close--size'
-          )}
-      ) / 2
-  );
-  padding: 0;
-  border: none;
-  border-radius: cv.get-var('inline-notification-close--border-radius');
-  background-color: transparent;
-  color: inherit;
+      #{cv.get-var('inline-notification-status-icon--size')} - #{cv.get-var(
+        'inline-notification-close--size'
+        )}
+        ) / 2
+        );
+        padding: 0;
+        border: none;
+        border-radius: cv.get-var('inline-notification-close--border-radius');
+        background-color: transparent;
+        color: inherit;
 
-  @include hover.hover {
-    background-color: cv.get-var('inline-notification--background--hover');
+        @include hover.hover {
+          background-color: cv.get-var('inline-notification--background--hover');
     color: cv.get-var('inline-notification--color--contrast');
   }
 
   @include hover.active {
     background-color: cv.get-var('inline-notification--background--active');
     color: cv.get-var('inline-notification--color--contrast');
+  }
+
+  // Inset ring in the icon color: an outside ring would be clipped at the edge.
+  @include hover.focus-visible {
+    outline: cv.get-var('inline-notification--outline-width--focus') solid
+      currentColor;
+    outline-offset: calc(
+      -1 * #{cv.get-var('inline-notification--outline-width--focus')}
+    );
   }
 }
 
