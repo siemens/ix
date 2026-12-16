@@ -51,6 +51,7 @@ const ALERT_VARIANTS: ReadonlySet<Variant> = new Set([
 
 const MAX_ACTIONS = 2;
 
+// TODO(EIX-358): add @documentation once the ix.siemens.io guide page is published.
 /**
  * Contextual message shown inside a section of a page, for example above a
  * form, inside a card or inside a table.
@@ -110,6 +111,7 @@ export class InlineNotification {
 
   /**
    * Shows a close button that lets the user dismiss the notification.
+   * A dismissed notification stays hidden; render a new one to show it again.
    *
    * @since 6.2.0
    */
@@ -167,6 +169,16 @@ export class InlineNotification {
 
   private static readonly closeDuration = 300;
 
+  @Watch('variant')
+  validateVariant() {
+    if (!Object.hasOwn(STATUS_LABELS, this.variant)) {
+      console.warn(
+        `ix-inline-notification: unsupported variant "${this.variant}", falling back to "information".`,
+        this.hostElement
+      );
+    }
+  }
+
   @Watch('actions')
   validateActions() {
     if (this.actions != null && !Array.isArray(this.actions)) {
@@ -181,6 +193,12 @@ export class InlineNotification {
     if (actions.length > MAX_ACTIONS) {
       console.warn(
         `ix-inline-notification: supports at most ${MAX_ACTIONS} actions, the remaining actions are not rendered.`
+      );
+    }
+
+    if (actions.some((action) => !action.label?.trim())) {
+      console.warn(
+        'ix-inline-notification: actions without a label are not rendered.'
       );
     }
 
@@ -201,10 +219,21 @@ export class InlineNotification {
 
   disconnectedCallback() {
     this.textObserver.disconnect();
+    // A detached host doesn't re-render, so componentDidRender won't emit.
+    if (this.closeEventPending) {
+      this.closeEventPending = false;
+      this.closeAnimationCompleted.emit();
+    }
   }
 
   componentWillLoad() {
+    this.validateVariant();
     this.validateActions();
+  }
+
+  componentDidLoad() {
+    // slotchange may not fire for the initial assignment.
+    this.updateHasSlottedMessage();
   }
 
   componentDidRender() {
@@ -217,6 +246,12 @@ export class InlineNotification {
 
   private updateHasSlottedMessage() {
     this.hasSlottedMessage = hasSlottedContent(this.messageSlot);
+  }
+
+  private get resolvedVariant(): Variant {
+    return Object.hasOwn(STATUS_LABELS, this.variant)
+      ? this.variant
+      : 'information';
   }
 
   private getActions(): InlineNotificationAction[] {
@@ -243,8 +278,12 @@ export class InlineNotification {
 
     this.closing = true;
     const finishClose = () => {
-      this.closeEventPending = true;
       this.closed = true;
+      if (this.hostElement.isConnected) {
+        this.closeEventPending = true;
+      } else {
+        this.closeAnimationCompleted.emit();
+      }
     };
     animate(this.hostElement, [{ opacity: 1 }, { opacity: 0 }], {
       duration: InlineNotification.closeDuration,
@@ -280,27 +319,30 @@ export class InlineNotification {
   }
 
   render() {
-    const actions = this.getActions().slice(0, MAX_ACTIONS);
-    const statusLabel =
-      this.ariaLabelIcon?.trim() || STATUS_LABELS[this.variant];
+    const actions = this.getActions()
+      .filter((action) => action.label?.trim())
+      .slice(0, MAX_ACTIONS);
+    const variant = this.resolvedVariant;
+    const statusLabel = this.ariaLabelIcon?.trim() || STATUS_LABELS[variant];
+    const hasMessage = this.hasSlottedMessage || !!this.message;
+    const role = ALERT_VARIANTS.has(variant) ? 'alert' : 'status';
 
     return (
       <Host class={{ closed: this.closed }}>
         <div class="notification">
-          <div
-            class="content"
-            role={ALERT_VARIANTS.has(this.variant) ? 'alert' : 'status'}
-          >
+          {/* Keyed by role: a new live region is announced reliably. */}
+          <div class="content" role={role} key={role}>
             <ix-badge
               class="status-icon"
               type="status-icon"
-              variant={this.variant}
+              variant={variant}
               role="img"
               aria-label={statusLabel}
             ></ix-badge>
             <div class="text">
               {this.heading && <span class="heading">{this.heading}</span>}
-              <span class="message">
+              {/* Hidden, not removed: the slot must stay to detect content. */}
+              <span class="message" hidden={!hasMessage}>
                 {/* Not slot fallback: whitespace-only light DOM would hide it. */}
                 <slot
                   ref={(slot) => (this.messageSlot = slot)}

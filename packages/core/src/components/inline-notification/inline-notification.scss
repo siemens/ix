@@ -31,7 +31,14 @@ $icon-padding-small: cv.get-var(
 }
 
 @each $variant, $values in $inline-notification-variant-values {
-  :host([variant='#{$variant}']) {
+  // Information is the base, so unsupported variants still get colors.
+  $selector: if(
+    $variant == information,
+    ':host',
+    ":host([variant='#{$variant}'])"
+  );
+
+  #{$selector} {
     @include cv.set-var(
       'inline-notification--background',
       map.get($values, background)

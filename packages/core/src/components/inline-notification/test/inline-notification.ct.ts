@@ -456,6 +456,38 @@ regressionTest.describe('ix-inline-notification', () => {
   );
 
   regressionTest(
+    'emits closeAnimationCompleted when removed during the fade',
+    async ({ mount, page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await mount(
+        `<ix-inline-notification message="Message" dismissible></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await expect(notification).toHaveAttribute('hydrated');
+      await recordEvents(notification, 'closeAnimationCompleted');
+
+      await notification
+        .getByRole('button', { name: 'Close notification' })
+        .click();
+      // Keeps a handle, since the detached host is no longer locatable.
+      const host = await notification.elementHandle();
+      if (!host) throw new Error('notification not found');
+      await host.evaluate((el) => el.remove());
+
+      await expect
+        .poll(() =>
+          host.evaluate(
+            (el) =>
+              (el as HTMLElement & { __events: Record<string, unknown[]> })
+                .__events.closeAnimationCompleted.length
+          )
+        )
+        .toBe(1);
+    }
+  );
+
+  regressionTest(
     'stays open when closeClick is prevented',
     async ({ mount, page }) => {
       await mount(
@@ -550,6 +582,101 @@ regressionTest.describe('ix-inline-notification', () => {
       await expect(notification).toBeHidden();
     }
   );
+
+  regressionTest(
+    'hides the empty message next to a heading',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification size="large" heading="Saved"></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+
+      await expect(notification.getByText('Saved')).toBeVisible();
+      // No accessible role; hidden so it adds no flex gap.
+      await expect(notification.locator('.message')).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'shows slotted text instead of the message on first render',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-inline-notification message="Property">Slotted</ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+
+      await expect(notification.getByText('Slotted')).toBeVisible();
+      await expect(notification.getByText('Property')).toHaveCount(0);
+    }
+  );
+
+  regressionTest(
+    'falls back to information for an unsupported variant',
+    async ({ mount, page }) => {
+      const warnings: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'warning') warnings.push(message.text());
+      });
+      await mount(
+        `<ix-inline-notification variant="info" message="Message"></ix-inline-notification>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+
+      await expect(
+        notification.getByRole('img', { name: 'Information' })
+      ).toBeVisible();
+      await expect(notification.getByRole('status')).toBeVisible();
+      expect(warnings.some((text) => text.includes('"info"'))).toBe(true);
+    }
+  );
+
+  regressionTest(
+    'recreates the live region when the role changes',
+    async ({ mount, page }) => {
+      await mount(`<ix-inline-notification>Slotted</ix-inline-notification>`, {
+        icons,
+      });
+      const notification = page.locator('ix-inline-notification');
+      await expect(notification.getByRole('status')).toBeVisible();
+      await notification
+        .getByRole('status')
+        .evaluate((el) => el.setAttribute('data-old', ''));
+
+      await notification.evaluate((el: HTMLIxInlineNotificationElement) => {
+        el.variant = 'error';
+      });
+
+      const alert = notification.getByRole('alert');
+      await expect(alert).toBeVisible();
+      // A new node is announced; a role flip on the old one often isn't.
+      await expect(alert).not.toHaveAttribute('data-old');
+      await expect(notification.getByText('Slotted')).toBeVisible();
+    }
+  );
+
+  regressionTest('skips actions without a label', async ({ mount, page }) => {
+    const warnings: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'warning') warnings.push(message.text());
+    });
+    await mount(
+      `<ix-inline-notification message="Message"></ix-inline-notification>`,
+      { icons }
+    );
+    const notification = page.locator('ix-inline-notification');
+    await setActions(page, [
+      { id: 'retry', label: 'Retry' },
+      { id: 'empty', label: ' ' },
+    ]);
+
+    await expect(notification.getByRole('button')).toHaveText(['Retry']);
+    expect(warnings.some((text) => text.includes('without a label'))).toBe(
+      true
+    );
+  });
 
   regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
     await mount(

@@ -2991,7 +2991,7 @@ export namespace Components {
          */
         "ariaLabelIcon"?: string;
         /**
-          * Shows a close button that lets the user dismiss the notification.
+          * Shows a close button that lets the user dismiss the notification. A dismissed notification stays hidden; render a new one to show it again.
           * @since 6.2.0
           * @default false
          */
@@ -11740,7 +11740,7 @@ declare namespace LocalJSX {
          */
         "ariaLabelIcon"?: string;
         /**
-          * Shows a close button that lets the user dismiss the notification.
+          * Shows a close button that lets the user dismiss the notification. A dismissed notification stays hidden; render a new one to show it again.
           * @since 6.2.0
           * @default false
          */
