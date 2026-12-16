@@ -49,13 +49,17 @@ export class TabSet {
   private panelsObserver?: MutationObserver;
 
   componentWillLoad() {
-    this.panelsObserver = new MutationObserver(() =>
-      this.onPanelComponentsChange()
-    );
+    this.panelsObserver = new MutationObserver((records) => {
+      if (records.some((record) => record.type === 'attributes')) {
+        this.checkPanelsVisibility();
+      }
+      this.onPanelComponentsChange();
+    });
 
     this.panelsObserver.observe(this.hostElement, {
       childList: true,
       subtree: true,
+      attributeFilter: ['active-tab-key'],
     });
 
     this.onPanelComponentsChange();
