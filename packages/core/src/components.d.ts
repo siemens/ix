@@ -2974,7 +2974,7 @@ export namespace Components {
      */
     interface IxInlineNotification {
         /**
-          * Link-style actions. `small` renders at most 1 action, `large` at most 2. Clicking an action emits `actionClick` with the action object.
+          * Link-style actions, at most 2 are rendered. Clicking an action emits `actionClick` with the action object.
           * @since 6.2.0
           * @default []
          */
@@ -3007,7 +3007,7 @@ export namespace Components {
          */
         "message"?: string;
         /**
-          * Layout size. `small` shows everything in one row (up to 1 action), `large` stacks title, message and up to 2 actions.
+          * Layout size. `small` shows the actions next to the title and message, `large` stacks title, message and actions.
           * @since 6.2.0
           * @default 'small'
          */
@@ -11723,7 +11723,7 @@ declare namespace LocalJSX {
      */
     interface IxInlineNotification {
         /**
-          * Link-style actions. `small` renders at most 1 action, `large` at most 2. Clicking an action emits `actionClick` with the action object.
+          * Link-style actions, at most 2 are rendered. Clicking an action emits `actionClick` with the action object.
           * @since 6.2.0
           * @default []
          */
@@ -11771,7 +11771,7 @@ declare namespace LocalJSX {
          */
         "onCloseClick"?: (event: IxInlineNotificationCustomEvent<void>) => void;
         /**
-          * Layout size. `small` shows everything in one row (up to 1 action), `large` stacks title, message and up to 2 actions.
+          * Layout size. `small` shows the actions next to the title and message, `large` stacks title, message and actions.
           * @since 6.2.0
           * @default 'small'
          */

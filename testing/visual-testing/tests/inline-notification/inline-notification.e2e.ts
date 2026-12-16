@@ -45,26 +45,28 @@ regressionTest.describe('inline-notification', () => {
   regressionTest('states', async ({ mount, page }) => {
     const container = await mount(
       `<div style="display: grid; gap: 0.5rem; padding: 0.5rem; width: 40rem">
-        <ix-inline-notification class="small" heading="Title" message="Message" dismissible></ix-inline-notification>
-        <ix-inline-notification class="large" size="large" heading="Title" message="Message" dismissible></ix-inline-notification>
+        <ix-inline-notification class="small-notification" heading="Title" message="Message" dismissible></ix-inline-notification>
+        <ix-inline-notification class="large-notification" size="large" heading="Title" message="Message" dismissible></ix-inline-notification>
       </div>`
     );
     await page
-      .locator('ix-inline-notification.small')
+      .locator('ix-inline-notification.small-notification')
       .evaluate((element) =>
         Object.assign(element, { actions: [{ id: 'action', label: 'Action' }] })
       );
-    await page.locator('ix-inline-notification.large').evaluate((element) =>
-      Object.assign(element, {
-        actions: [
-          { id: 'action-1', label: 'Action 1' },
-          { id: 'action-2', label: 'Link action', href: '#' },
-        ],
-      })
-    );
+    await page
+      .locator('ix-inline-notification.large-notification')
+      .evaluate((element) =>
+        Object.assign(element, {
+          actions: [
+            { id: 'action-1', label: 'Action 1' },
+            { id: 'action-2', label: 'Link action', href: '#' },
+          ],
+        })
+      );
 
-    const small = page.locator('ix-inline-notification.small');
-    const large = page.locator('ix-inline-notification.large');
+    const small = page.locator('ix-inline-notification.small-notification');
+    const large = page.locator('ix-inline-notification.large-notification');
     const smallAction = small.getByRole('button', { name: 'Action' });
 
     await focusWithKeyboard(

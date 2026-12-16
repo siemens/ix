@@ -176,6 +176,83 @@ regressionTest.describe('ix-inline-notification', () => {
     }
   );
 
+  regressionTest(
+    'shows the message next to the title only when both fit on one line',
+    async ({ mount, page }) => {
+      await mount(
+        `<div style="width: 30rem">
+          <ix-inline-notification class="short" heading="Title" message="Message"></ix-inline-notification>
+          <ix-inline-notification class="long" heading="Title" message="This message is too long to fit on the same line as the title in this narrow notification"></ix-inline-notification>
+        </div>`,
+        { icons }
+      );
+      for (const notification of await page
+        .locator('ix-inline-notification')
+        .all()) {
+        await expect(notification).toHaveAttribute('hydrated');
+      }
+      const box = async (cls: string, text: string) => {
+        const rect = await page
+          .locator(`ix-inline-notification.${cls}`)
+          .getByText(text, { exact: true })
+          .boundingBox();
+        expect(rect).not.toBeNull();
+        return rect as NonNullable<typeof rect>;
+      };
+
+      const shortHeading = await box('short', 'Title');
+      const shortMessage = await box('short', 'Message');
+      expect(shortMessage.y).toBe(shortHeading.y);
+      expect(shortMessage.x).toBeGreaterThan(shortHeading.x);
+
+      const longHeading = await box('long', 'Title');
+      const longMessage = await box(
+        'long',
+        'This message is too long to fit on the same line as the title in this narrow notification'
+      );
+      expect(longMessage.y).toBeGreaterThanOrEqual(
+        longHeading.y + longHeading.height
+      );
+      expect(longMessage.x).toBe(longHeading.x);
+    }
+  );
+
+  regressionTest(
+    'centers actions on wrapped text and keeps close on the first line',
+    async ({ mount, page }) => {
+      await mount(
+        `<div style="width: 30rem">
+          <ix-inline-notification heading="Title" message="This message is too long to fit on the same line as the title in this narrow notification" dismissible></ix-inline-notification>
+        </div>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await expect(notification).toHaveAttribute('hydrated');
+      await setActions(page, [{ id: 'retry', label: 'Retry' }]);
+
+      const rect = async (locator: Locator) => {
+        const box = await locator.boundingBox();
+        expect(box).not.toBeNull();
+        return box as NonNullable<typeof box>;
+      };
+      const center = (box: { y: number; height: number }) =>
+        box.y + box.height / 2;
+      const host = await rect(notification);
+      const action = await rect(
+        notification.getByRole('button', { name: 'Retry' })
+      );
+      const close = await rect(
+        notification.getByRole('button', { name: 'Close notification' })
+      );
+      const heading = await rect(
+        notification.getByText('Title', { exact: true })
+      );
+
+      expect(Math.abs(center(action) - center(host))).toBeLessThanOrEqual(1);
+      expect(Math.abs(center(close) - center(heading))).toBeLessThanOrEqual(1);
+    }
+  );
+
   regressionTest('overrides accessible labels', async ({ mount, page }) => {
     await mount(
       `<ix-inline-notification
@@ -198,7 +275,7 @@ regressionTest.describe('ix-inline-notification', () => {
   });
 
   regressionTest(
-    'limits actions to 1 in small and 2 in large size',
+    'renders at most 2 actions in both sizes',
     async ({ mount, page }) => {
       await mount(
         `<ix-inline-notification message="Message"></ix-inline-notification>`,
@@ -207,7 +284,10 @@ regressionTest.describe('ix-inline-notification', () => {
       const notification = page.locator('ix-inline-notification');
       await setActions(page, [...twoActions, { id: 'more', label: 'More' }]);
 
-      await expect(notification.getByRole('button')).toHaveText(['Retry']);
+      await expect(notification.getByRole('button')).toHaveText([
+        'Retry',
+        'Details',
+      ]);
 
       await notification.evaluate((el: HTMLIxInlineNotificationElement) => {
         el.size = 'large';

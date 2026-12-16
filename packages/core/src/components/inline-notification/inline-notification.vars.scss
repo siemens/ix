@@ -98,15 +98,13 @@ $inline-notification-variant-values: (
       'inline-notification--min-height--small': sys.$si-sys-sizing-size-90,
       'inline-notification--gap': sys.$si-sys-sizing-spacing-x-40,
       'inline-notification--gap--large': sys.$si-sys-sizing-spacing-x-20,
-      'inline-notification-text--row-gap--large':
-        sys.$si-sys-sizing-spacing-y-20,
-      'inline-notification-message--min-width': 12.5rem,
+      'inline-notification-text--row-gap': sys.$si-sys-sizing-spacing-y-20,
       'inline-notification-status-icon--size': sys.$si-sys-sizing-size-60,
       'inline-notification-action--text-underline-thickness--hover':
         sys.$si-sys-sizing-size-10,
       'inline-notification-status-icon--padding-y--small':
         sys.$si-sys-sizing-spacing-y-30,
-      'inline-notification-actions--gap--large': sys.$si-sys-sizing-spacing-x-80,
+      'inline-notification-actions--gap': sys.$si-sys-sizing-spacing-x-80,
       'inline-notification-actions--padding-top--large':
         sys.$si-sys-sizing-spacing-y-40,
       'inline-notification-close--size': sys.$si-sys-sizing-size-70,

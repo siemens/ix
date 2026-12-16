@@ -16,7 +16,7 @@ describe('ix-inline-notification', () => {
     vi.restoreAllMocks();
   });
 
-  it('warns when more actions are passed than the size supports', async () => {
+  it('warns when more than 2 actions are passed', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await render(
@@ -25,12 +25,13 @@ describe('ix-inline-notification', () => {
         actions={[
           { id: 'a', label: 'A' },
           { id: 'b', label: 'B' },
+          { id: 'c', label: 'C' },
         ]}
       ></ix-inline-notification>
     );
 
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('supports at most 1 action')
+      expect.stringContaining('supports at most 2 actions')
     );
   });
 
@@ -72,12 +73,11 @@ describe('ix-inline-notification', () => {
     expect(root.shadowRoot!.querySelector('.actions')).toBeNull();
   });
 
-  it('does not warn for supported actions', async () => {
+  it('does not warn for 2 actions in the small size', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await render(
       <ix-inline-notification
-        size="large"
         message="Message"
         actions={[
           { id: 'a', label: 'A' },

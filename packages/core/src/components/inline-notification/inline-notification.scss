@@ -95,7 +95,9 @@ $icon-padding-small: cv.get-var(
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
-  column-gap: cv.get-var('inline-notification--gap');
+  // Wrapped row gap matches the large size.
+  gap: cv.get-var('inline-notification-text--row-gap')
+    cv.get-var('inline-notification--gap');
   min-width: 0;
   padding-block: calc(#{$icon-padding-small} + #{$text-offset});
   overflow-wrap: anywhere;
@@ -103,20 +105,24 @@ $icon-padding-small: cv.get-var(
 
 .heading {
   flex: 0 1 auto;
+  min-width: 0;
 
   @include fonts.typography-body-sbold;
 }
 
 .message {
-  flex: 1 1 0;
-  // A long heading pushes the message to the next line.
-  min-width: min(#{cv.get-var('inline-notification-message--min-width')}, 100%);
+  // Content-width basis: the message moves below the title as a whole when both don't fit on one line.
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .actions {
   display: flex;
   flex: none;
+  // Centered on wrapped text, as in Figma; the close button stays on the first line.
+  align-self: center;
   flex-wrap: wrap;
+  column-gap: cv.get-var('inline-notification-actions--gap');
   padding-block: calc(#{$icon-padding-small} + #{$text-offset});
 }
 
@@ -162,19 +168,19 @@ $icon-padding-small: cv.get-var(
   // Centers the button on the first text line.
   margin-block-start: calc(
     #{$icon-padding-small} + (
-      #{cv.get-var('inline-notification-status-icon--size')} - #{cv.get-var(
-        'inline-notification-close--size'
-        )}
-        ) / 2
-        );
-        padding: 0;
-        border: none;
-        border-radius: cv.get-var('inline-notification-close--border-radius');
-        background-color: transparent;
-        color: inherit;
+        #{cv.get-var('inline-notification-status-icon--size')} - #{cv.get-var(
+            'inline-notification-close--size'
+          )}
+      ) / 2
+  );
+  padding: 0;
+  border: none;
+  border-radius: cv.get-var('inline-notification-close--border-radius');
+  background-color: transparent;
+  color: inherit;
 
-        @include hover.hover {
-          background-color: cv.get-var('inline-notification--background--hover');
+  @include hover.hover {
+    background-color: cv.get-var('inline-notification--background--hover');
     color: cv.get-var('inline-notification--color--contrast');
   }
 
@@ -215,7 +221,6 @@ $icon-padding-small: cv.get-var(
   .text {
     flex-direction: column;
     flex-wrap: nowrap;
-    row-gap: cv.get-var('inline-notification-text--row-gap--large');
     padding-block: $text-offset 0;
   }
 
@@ -227,7 +232,6 @@ $icon-padding-small: cv.get-var(
   .actions {
     grid-column: 1;
     grid-row: 2;
-    column-gap: cv.get-var('inline-notification-actions--gap--large');
     padding-block: cv.get-var('inline-notification-actions--padding-top--large')
       0;
     // Aligns actions with the text column, next to the icon.
