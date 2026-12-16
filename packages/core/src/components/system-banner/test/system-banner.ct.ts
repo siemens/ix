@@ -63,6 +63,15 @@ async function setAction(
   await expect(banner.getByText(action.label)).toBeVisible();
 }
 
+// Collects console warnings; attach before mounting.
+function recordWarnings(page: Page) {
+  const warnings: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'warning') warnings.push(message.text());
+  });
+  return warnings;
+}
+
 // Listener is attached before acting; returns a getter for expect.poll.
 async function recordEvents(locator: Locator, eventName: string) {
   await locator.evaluate((el, name) => {
@@ -121,7 +130,9 @@ regressionTest.describe('ix-system-banner', () => {
     await expect(banner).toHaveAttribute('hydrated');
     await expect(banner).toHaveAttribute('variant', 'information');
     // No icon by default, but the status is still announced.
-    await expect(banner.getByRole('status')).toHaveText(/Information\s*Message/);
+    await expect(banner.getByRole('status')).toHaveText(
+      /Information\s*Message/
+    );
     await expect(banner.getByRole('img')).toHaveCount(0);
     await expect(banner.getByRole('button')).toHaveCount(0);
   });
@@ -170,6 +181,81 @@ regressionTest.describe('ix-system-banner', () => {
 
       await expect(banner.getByText('Rich')).toBeVisible();
       await expect(banner.getByText('Fallback')).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'shows message when only whitespace is slotted',
+    async ({ mount, page }) => {
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message">
+        </ix-system-banner>`
+      );
+
+      await expect(
+        page.locator('ix-system-banner').getByText('Message')
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'updates the message fallback when slotted text changes in place',
+    async ({ mount, page }) => {
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Fallback"> </ix-system-banner>`
+      );
+      const banner = page.locator('ix-system-banner');
+      await expect(banner.getByText('Fallback')).toBeVisible();
+
+      // Frameworks update interpolated text in place, without slotchange.
+      const setText = (text: string) =>
+        banner.evaluate((el, value) => {
+          (el.firstChild as Text).data = value;
+        }, text);
+
+      await setText('Live');
+      await expect(banner.getByText('Live')).toBeVisible();
+      await expect(banner.getByText('Fallback')).toBeHidden();
+
+      await setText(' ');
+      await expect(banner.getByText('Fallback')).toBeVisible();
+    }
+  );
+
+  regressionTest('skips an action without a label', async ({ mount, page }) => {
+    const warnings = recordWarnings(page);
+    await mountBanner(
+      mount,
+      page,
+      `<ix-system-banner message="Message"></ix-system-banner>`
+    );
+    const banner = page.locator('ix-system-banner');
+    await banner.evaluate((el: HTMLIxSystemBannerElement) => {
+      el.action = { id: 'empty', label: ' ' };
+    });
+
+    await expect.poll(() => warnings.join()).toContain('without a label');
+    await expect(banner.getByRole('button')).toHaveCount(0);
+  });
+
+  regressionTest(
+    'warns when the action is set as an attribute',
+    async ({ mount, page }) => {
+      const warnings = recordWarnings(page);
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message" action="Details"></ix-system-banner>`
+      );
+
+      expect(warnings.join()).toContain('must be an object');
+      await expect(
+        page.locator('ix-system-banner').getByRole('button')
+      ).toHaveCount(0);
     }
   );
 
@@ -377,6 +463,7 @@ regressionTest.describe('ix-system-banner', () => {
   regressionTest(
     'falls back to information for unknown variants',
     async ({ mount, page }) => {
+      const warnings = recordWarnings(page);
       await mountBanner(
         mount,
         page,
@@ -387,6 +474,7 @@ regressionTest.describe('ix-system-banner', () => {
       await expect(
         region.getByRole('img', { name: 'Information' })
       ).toBeVisible();
+      expect(warnings.join()).toContain('"info"');
     }
   );
 

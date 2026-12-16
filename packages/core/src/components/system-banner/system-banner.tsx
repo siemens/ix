@@ -17,9 +17,12 @@ import {
   Host,
   Prop,
   State,
+  Watch,
 } from '@stencil/core';
 import { a11yBoolean } from '../utils/a11y';
 import { animate, Easing } from '../utils/animate';
+import { createMutationObserver } from '../utils/mutation-observer';
+import { hasSlottedContent } from '../utils/shadow-dom';
 import { ALERT_VARIANTS, STATUS_LABELS } from '../utils/status-labels';
 import type { StatusVariant } from '../utils/status.types';
 import { getBadgeStatusIcon } from '../badge/badge.status-icon';
@@ -127,10 +130,81 @@ export class SystemBanner {
   @Event() closeAnimationCompleted!: EventEmitter<void>;
 
   @State() private closed = false;
+  @State() private hasSlottedMessage = false;
 
   private closing = false;
+  private messageSlot?: HTMLSlotElement;
+  // slotchange misses in-place text edits, e.g. Vue/Angular interpolation.
+  private readonly textObserver = createMutationObserver(() =>
+    this.updateHasSlottedMessage()
+  );
 
   private static readonly closeDuration = 300;
+
+  @Watch('variant')
+  validateVariant() {
+    if (!Object.hasOwn(STATUS_LABELS, this.variant)) {
+      console.warn(
+        `ix-system-banner: unsupported variant "${this.variant}", falling back to "information".`,
+        this.hostElement
+      );
+    }
+  }
+
+  @Watch('action')
+  validateAction() {
+    if (this.action == null) {
+      return;
+    }
+
+    if (typeof this.action !== 'object') {
+      console.warn(
+        'ix-system-banner: action must be an object, set it as a property instead of an attribute.',
+        this.hostElement
+      );
+      return;
+    }
+
+    if (!this.action.label?.trim()) {
+      console.warn(
+        'ix-system-banner: an action without a label is not rendered.',
+        this.hostElement
+      );
+    }
+  }
+
+  connectedCallback() {
+    this.textObserver.observe(this.hostElement, {
+      characterData: true,
+      subtree: true,
+    });
+  }
+
+  disconnectedCallback() {
+    this.textObserver.disconnect();
+  }
+
+  componentWillLoad() {
+    this.validateVariant();
+    this.validateAction();
+  }
+
+  componentDidLoad() {
+    // slotchange may not fire for the initial assignment.
+    this.updateHasSlottedMessage();
+  }
+
+  private updateHasSlottedMessage() {
+    this.hasSlottedMessage = hasSlottedContent(this.messageSlot);
+  }
+
+  private getRenderableAction(): SystemBannerAction | undefined {
+    const action = this.action;
+    if (action && typeof action === 'object' && action.label?.trim()) {
+      return action;
+    }
+    return undefined;
+  }
 
   private get resolvedVariant(): Variant {
     return Object.hasOwn(STATUS_LABELS, this.variant)
@@ -198,6 +272,7 @@ export class SystemBanner {
     const variant = this.resolvedVariant;
     const statusLabel = this.ariaLabelIcon?.trim() || STATUS_LABELS[variant];
     const role = ALERT_VARIANTS.has(variant) ? 'alert' : 'status';
+    const action = this.getRenderableAction();
 
     return (
       <Host class={{ closed: this.closed }}>
@@ -218,10 +293,15 @@ export class SystemBanner {
                 <span class="visually-hidden">{statusLabel}</span>
               )}
               <span class="message">
-                <slot>{this.message}</slot>
+                {/* Not slot fallback: whitespace-only light DOM would hide it. */}
+                <slot
+                  ref={(slot) => (this.messageSlot = slot)}
+                  onSlotchange={() => this.updateHasSlottedMessage()}
+                ></slot>
+                {!this.hasSlottedMessage && this.message}
               </span>
             </div>
-            {this.action && this.renderAction(this.action)}
+            {action && this.renderAction(action)}
           </div>
           {this.dismissible && (
             <button
