@@ -21,6 +21,8 @@ export const IxPane: StencilVueComponent<JSX.IxPane> = /*@__PURE__*/ defineConta
   'ariaLabelCollapseCloseButton',
   'ignoreLayoutSettings',
   'isMobile',
+  'resizable',
+  'ariaLabelResizer',
   'expandedChanged',
   'variantChanged',
   'borderlessChanged',

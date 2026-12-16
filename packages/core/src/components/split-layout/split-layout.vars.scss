@@ -1,0 +1,33 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// Internal: these CSS custom properties are implementation details of the
+// component, not a public API. They are not covered by semantic versioning and
+// can change or be removed in any release without notice.
+
+@use 'tokens/system' as sys;
+@use 'mixins/component-vars' as cv;
+
+:host {
+  @include cv.define-vars(
+    (
+      'split-layout-gutter--size': 1rem,
+      'split-layout-gutter--background': transparent,
+      'split-layout-gutter--focus-color': sys.$si-sys-color-effects-focus,
+      'split-layout-gutter--focus-width':
+        sys.$si-sys-sizing-border-width-default,
+      'split-layout-indicator--color': sys.$si-sys-color-border-4,
+      'split-layout-indicator--color--hover':
+        sys.$si-sys-color-border-accent-hover,
+      'split-layout-indicator--color--active':
+        sys.$si-sys-color-border-accent-active,
+      'split-layout-line--thickness': sys.$si-sys-sizing-border-width-selected,
+      'split-layout-thumb--thickness': 0.5rem,
+      'split-layout-thumb--length': 4rem,
+      'split-layout-thumb--border-radius': sys.$si-sys-sizing-border-radius-full,
+    )
+  );
+}

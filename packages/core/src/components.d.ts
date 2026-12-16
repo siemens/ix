@@ -54,6 +54,7 @@ import { ProgressIndicatorSize, ProgressIndicatorStatus } from "./components/pro
 import { SliderMarker } from "./components/slider/slider.types";
 import { SpinnerSize } from "./components/spinner/spinner.types";
 import { SplitButtonVariant } from "./components/split-button/split-button.types";
+import { SplitLayoutOrientation, SplitLayoutVariant } from "./components/split-layout/split-layout.types";
 import { TabClickDetail } from "./components/tab-item/tab-item.types";
 import { TextareaResizeBehavior } from "./components/input/textarea.types";
 import { TimeInputValidityState } from "./components/time-input/time-input.types";
@@ -116,6 +117,7 @@ export { ProgressIndicatorSize, ProgressIndicatorStatus } from "./components/pro
 export { SliderMarker } from "./components/slider/slider.types";
 export { SpinnerSize } from "./components/spinner/spinner.types";
 export { SplitButtonVariant } from "./components/split-button/split-button.types";
+export { SplitLayoutOrientation, SplitLayoutVariant } from "./components/split-layout/split-layout.types";
 export { TabClickDetail } from "./components/tab-item/tab-item.types";
 export { TextareaResizeBehavior } from "./components/input/textarea.types";
 export { TimeInputValidityState } from "./components/time-input/time-input.types";
@@ -4176,6 +4178,12 @@ export namespace Components {
          */
         "ariaLabelIcon"?: string;
         /**
+          * ARIA label of the resizer
+          * @since 6.2.0
+          * @default 'Resize pane'
+         */
+        "ariaLabelResizer": string;
+        /**
           * Toggle the border of the pane. Defaults to the borderless attribute of the pane layout. If used standalone it defaults to false.
           * @default false
          */
@@ -4222,6 +4230,12 @@ export namespace Components {
           * @default false
          */
         "noPadding": boolean;
+        /**
+          * Allows resizing the expanded pane by dragging its inner edge or by using the arrow keys while the resizer is focused. Not available on mobile.
+          * @since 6.2.0
+          * @default false
+         */
+        "resizable": boolean;
         /**
           * The maximum size of the sidebar, when it is expanded
           * @default '240px'
@@ -4304,6 +4318,11 @@ export namespace Components {
           * @default 'accent'
          */
         "variant": ChipVariant;
+    }
+    /**
+     * Internal development playground for previewing and testing components.
+     */
+    interface IxPlayground {
     }
     /**
      * Floating panel anchored to a trigger element.
@@ -5006,6 +5025,79 @@ export namespace Components {
           * @default 'primary'
          */
         "variant": SplitButtonVariant;
+    }
+    /**
+     * Splits the available space into resizable sections. Each child element is a section.
+     * Use `ix-split-layout-pane` children to configure size, minimum and maximum size, resizing, collapsing and scrolling per section.
+     * Sections are resized by dragging the splitter or by using the arrow keys while it is focused.
+     * Collapsible panes are toggled by double-clicking the splitter or pressing Enter while it is focused.
+     * @since 6.2.0
+     */
+    interface IxSplitLayout {
+        /**
+          * ARIA label of the splitters
+          * @since 6.2.0
+          * @default 'Resize section'
+         */
+        "ariaLabelSplitter": string;
+        /**
+          * Direction in which the sections are placed. `horizontal` places sections side by side, `vertical` stacks them.
+          * @since 6.2.0
+          * @default 'horizontal'
+         */
+        "orientation": SplitLayoutOrientation;
+        /**
+          * Visual style of the splitter between sections. `thumb` shows a drag handle, `line` shows a drag line.
+          * @since 6.2.0
+          * @default 'thumb'
+         */
+        "variant": SplitLayoutVariant;
+    }
+    /**
+     * Pane of an `ix-split-layout`. Configures the size, resizing, collapsing and scrolling behavior of one section.
+     * Sizes accept any CSS length, for example `200px`, `30%` or `12rem`.
+     * @since 6.2.0
+     */
+    interface IxSplitLayoutPane {
+        /**
+          * Collapsed state of the pane.
+          * @since 6.2.0
+          * @default false
+         */
+        "collapsed": boolean;
+        /**
+          * If true, the pane can be collapsed by double-clicking an adjacent splitter or pressing Enter while it is focused.
+          * @since 6.2.0
+          * @default false
+         */
+        "collapsible": boolean;
+        /**
+          * If true, the splitters next to the pane cannot resize it.
+          * @since 6.2.0
+          * @default false
+         */
+        "disableResizing": boolean;
+        /**
+          * If true, overflowing content of the pane is clipped instead of scrollable.
+          * @since 6.2.0
+          * @default false
+         */
+        "disableScrolling": boolean;
+        /**
+          * Maximum size of the pane, for example `400px`, `50%` or `24rem`.
+          * @since 6.2.0
+         */
+        "maxSize"?: string;
+        /**
+          * Minimum size of the pane, for example `100px`, `10%` or `6rem`.
+          * @since 6.2.0
+         */
+        "minSize"?: string;
+        /**
+          * Size of the pane along the split direction, for example `200px`, `30%` or `12rem`. Panes without a size share the remaining space. Keep at least one pane without a size. The size is updated when the user resizes the pane.
+          * @since 6.2.0
+         */
+        "size"?: string;
     }
     /**
      * A single selectable tab within a tab set.
@@ -6253,6 +6345,10 @@ export interface IxSliderCustomEvent<T> extends CustomEvent<T> {
 export interface IxSplitButtonCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxSplitButtonElement;
+}
+export interface IxSplitLayoutPaneCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxSplitLayoutPaneElement;
 }
 export interface IxTabItemCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -7859,6 +7955,15 @@ declare global {
         prototype: HTMLIxPillElement;
         new (): HTMLIxPillElement;
     };
+    /**
+     * Internal development playground for previewing and testing components.
+     */
+    interface HTMLIxPlaygroundElement extends Components.IxPlayground, HTMLStencilElement {
+    }
+    var HTMLIxPlaygroundElement: {
+        prototype: HTMLIxPlaygroundElement;
+        new (): HTMLIxPlaygroundElement;
+    };
     interface HTMLIxPopoverElementEventMap {
         "showChange": boolean;
         "showChanged": boolean;
@@ -8139,6 +8244,42 @@ declare global {
     var HTMLIxSplitButtonElement: {
         prototype: HTMLIxSplitButtonElement;
         new (): HTMLIxSplitButtonElement;
+    };
+    /**
+     * Splits the available space into resizable sections. Each child element is a section.
+     * Use `ix-split-layout-pane` children to configure size, minimum and maximum size, resizing, collapsing and scrolling per section.
+     * Sections are resized by dragging the splitter or by using the arrow keys while it is focused.
+     * Collapsible panes are toggled by double-clicking the splitter or pressing Enter while it is focused.
+     * @since 6.2.0
+     */
+    interface HTMLIxSplitLayoutElement extends Components.IxSplitLayout, HTMLStencilElement {
+    }
+    var HTMLIxSplitLayoutElement: {
+        prototype: HTMLIxSplitLayoutElement;
+        new (): HTMLIxSplitLayoutElement;
+    };
+    interface HTMLIxSplitLayoutPaneElementEventMap {
+        "sizeChange": string;
+        "collapsedChange": boolean;
+    }
+    /**
+     * Pane of an `ix-split-layout`. Configures the size, resizing, collapsing and scrolling behavior of one section.
+     * Sizes accept any CSS length, for example `200px`, `30%` or `12rem`.
+     * @since 6.2.0
+     */
+    interface HTMLIxSplitLayoutPaneElement extends Components.IxSplitLayoutPane, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxSplitLayoutPaneElementEventMap>(type: K, listener: (this: HTMLIxSplitLayoutPaneElement, ev: IxSplitLayoutPaneCustomEvent<HTMLIxSplitLayoutPaneElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxSplitLayoutPaneElementEventMap>(type: K, listener: (this: HTMLIxSplitLayoutPaneElement, ev: IxSplitLayoutPaneCustomEvent<HTMLIxSplitLayoutPaneElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxSplitLayoutPaneElement: {
+        prototype: HTMLIxSplitLayoutPaneElement;
+        new (): HTMLIxSplitLayoutPaneElement;
     };
     interface HTMLIxTabItemElementEventMap {
         "tabClick": TabClickDetail;
@@ -8594,6 +8735,7 @@ declare global {
         "ix-pane": HTMLIxPaneElement;
         "ix-pane-layout": HTMLIxPaneLayoutElement;
         "ix-pill": HTMLIxPillElement;
+        "ix-playground": HTMLIxPlaygroundElement;
         "ix-popover": HTMLIxPopoverElement;
         "ix-popover-content": HTMLIxPopoverContentElement;
         "ix-popover-footer": HTMLIxPopoverFooterElement;
@@ -8610,6 +8752,8 @@ declare global {
         "ix-slider": HTMLIxSliderElement;
         "ix-spinner": HTMLIxSpinnerElement;
         "ix-split-button": HTMLIxSplitButtonElement;
+        "ix-split-layout": HTMLIxSplitLayoutElement;
+        "ix-split-layout-pane": HTMLIxSplitLayoutPaneElement;
         "ix-tab-item": HTMLIxTabItemElement;
         "ix-tab-panel": HTMLIxTabPanelElement;
         "ix-tab-set": HTMLIxTabSetElement;
@@ -12900,6 +13044,12 @@ declare namespace LocalJSX {
          */
         "ariaLabelIcon"?: string;
         /**
+          * ARIA label of the resizer
+          * @since 6.2.0
+          * @default 'Resize pane'
+         */
+        "ariaLabelResizer"?: string;
+        /**
           * Toggle the border of the pane. Defaults to the borderless attribute of the pane layout. If used standalone it defaults to false.
           * @default false
          */
@@ -12960,6 +13110,12 @@ declare namespace LocalJSX {
           * This event is triggered when the variant of the pane is changed
          */
         "onVariantChanged"?: (event: IxPaneCustomEvent<VariantChangedEvent>) => void;
+        /**
+          * Allows resizing the expanded pane by dragging its inner edge or by using the arrow keys while the resizer is focused. Not available on mobile.
+          * @since 6.2.0
+          * @default false
+         */
+        "resizable"?: boolean;
         /**
           * The maximum size of the sidebar, when it is expanded
           * @default '240px'
@@ -13042,6 +13198,11 @@ declare namespace LocalJSX {
           * @default 'accent'
          */
         "variant"?: ChipVariant;
+    }
+    /**
+     * Internal development playground for previewing and testing components.
+     */
+    interface IxPlayground {
     }
     /**
      * Floating panel anchored to a trigger element.
@@ -13786,6 +13947,89 @@ declare namespace LocalJSX {
           * @default 'primary'
          */
         "variant"?: SplitButtonVariant;
+    }
+    /**
+     * Splits the available space into resizable sections. Each child element is a section.
+     * Use `ix-split-layout-pane` children to configure size, minimum and maximum size, resizing, collapsing and scrolling per section.
+     * Sections are resized by dragging the splitter or by using the arrow keys while it is focused.
+     * Collapsible panes are toggled by double-clicking the splitter or pressing Enter while it is focused.
+     * @since 6.2.0
+     */
+    interface IxSplitLayout {
+        /**
+          * ARIA label of the splitters
+          * @since 6.2.0
+          * @default 'Resize section'
+         */
+        "ariaLabelSplitter"?: string;
+        /**
+          * Direction in which the sections are placed. `horizontal` places sections side by side, `vertical` stacks them.
+          * @since 6.2.0
+          * @default 'horizontal'
+         */
+        "orientation"?: SplitLayoutOrientation;
+        /**
+          * Visual style of the splitter between sections. `thumb` shows a drag handle, `line` shows a drag line.
+          * @since 6.2.0
+          * @default 'thumb'
+         */
+        "variant"?: SplitLayoutVariant;
+    }
+    /**
+     * Pane of an `ix-split-layout`. Configures the size, resizing, collapsing and scrolling behavior of one section.
+     * Sizes accept any CSS length, for example `200px`, `30%` or `12rem`.
+     * @since 6.2.0
+     */
+    interface IxSplitLayoutPane {
+        /**
+          * Collapsed state of the pane.
+          * @since 6.2.0
+          * @default false
+         */
+        "collapsed"?: boolean;
+        /**
+          * If true, the pane can be collapsed by double-clicking an adjacent splitter or pressing Enter while it is focused.
+          * @since 6.2.0
+          * @default false
+         */
+        "collapsible"?: boolean;
+        /**
+          * If true, the splitters next to the pane cannot resize it.
+          * @since 6.2.0
+          * @default false
+         */
+        "disableResizing"?: boolean;
+        /**
+          * If true, overflowing content of the pane is clipped instead of scrollable.
+          * @since 6.2.0
+          * @default false
+         */
+        "disableScrolling"?: boolean;
+        /**
+          * Maximum size of the pane, for example `400px`, `50%` or `24rem`.
+          * @since 6.2.0
+         */
+        "maxSize"?: string;
+        /**
+          * Minimum size of the pane, for example `100px`, `10%` or `6rem`.
+          * @since 6.2.0
+         */
+        "minSize"?: string;
+        /**
+          * Emitted after the user collapsed or expanded the pane.
+          * @since 6.2.0
+         */
+        "onCollapsedChange"?: (event: IxSplitLayoutPaneCustomEvent<boolean>) => void;
+        /**
+          * Emitted after the user resized the pane. Contains the new size, in `%` if `size` was declared in percent, otherwise in `px`.
+          * @since 6.2.0
+         */
+        "onSizeChange"?: (event: IxSplitLayoutPaneCustomEvent<string>) => void;
+        /**
+          * Size of the pane along the split direction, for example `200px`, `30%` or `12rem`. Panes without a size share the remaining space. Keep at least one pane without a size. The size is updated when the user resizes the pane.
+          * @since 6.2.0
+         */
+        "size"?: string;
     }
     /**
      * A single selectable tab within a tab set.
@@ -15671,6 +15915,8 @@ declare namespace LocalJSX {
         "ariaLabelCollapseCloseButton": string;
         "ignoreLayoutSettings": boolean;
         "isMobile": boolean;
+        "resizable": boolean;
+        "ariaLabelResizer": string;
     }
     interface IxPaneLayoutAttributes {
         "layout": 'full-vertical' | 'full-horizontal';
@@ -15831,6 +16077,20 @@ declare namespace LocalJSX {
         "disableButton": boolean;
         "disableDropdownButton": boolean;
         "enableTopLayer": boolean;
+    }
+    interface IxSplitLayoutAttributes {
+        "orientation": SplitLayoutOrientation;
+        "variant": SplitLayoutVariant;
+        "ariaLabelSplitter": string;
+    }
+    interface IxSplitLayoutPaneAttributes {
+        "size": string;
+        "minSize": string;
+        "maxSize": string;
+        "disableResizing": boolean;
+        "collapsible": boolean;
+        "collapsed": boolean;
+        "disableScrolling": boolean;
     }
     interface IxTabItemAttributes {
         "tabKey": string;
@@ -16125,6 +16385,7 @@ declare namespace LocalJSX {
         "ix-pane": Omit<IxPane, keyof IxPaneAttributes> & { [K in keyof IxPane & keyof IxPaneAttributes]?: IxPane[K] } & { [K in keyof IxPane & keyof IxPaneAttributes as `attr:${K}`]?: IxPaneAttributes[K] } & { [K in keyof IxPane & keyof IxPaneAttributes as `prop:${K}`]?: IxPane[K] };
         "ix-pane-layout": Omit<IxPaneLayout, keyof IxPaneLayoutAttributes> & { [K in keyof IxPaneLayout & keyof IxPaneLayoutAttributes]?: IxPaneLayout[K] } & { [K in keyof IxPaneLayout & keyof IxPaneLayoutAttributes as `attr:${K}`]?: IxPaneLayoutAttributes[K] } & { [K in keyof IxPaneLayout & keyof IxPaneLayoutAttributes as `prop:${K}`]?: IxPaneLayout[K] };
         "ix-pill": Omit<IxPill, keyof IxPillAttributes> & { [K in keyof IxPill & keyof IxPillAttributes]?: IxPill[K] } & { [K in keyof IxPill & keyof IxPillAttributes as `attr:${K}`]?: IxPillAttributes[K] } & { [K in keyof IxPill & keyof IxPillAttributes as `prop:${K}`]?: IxPill[K] };
+        "ix-playground": IxPlayground;
         "ix-popover": Omit<IxPopover, keyof IxPopoverAttributes> & { [K in keyof IxPopover & keyof IxPopoverAttributes]?: IxPopover[K] } & { [K in keyof IxPopover & keyof IxPopoverAttributes as `attr:${K}`]?: IxPopoverAttributes[K] } & { [K in keyof IxPopover & keyof IxPopoverAttributes as `prop:${K}`]?: IxPopover[K] };
         "ix-popover-content": Omit<IxPopoverContent, keyof IxPopoverContentAttributes> & { [K in keyof IxPopoverContent & keyof IxPopoverContentAttributes]?: IxPopoverContent[K] } & { [K in keyof IxPopoverContent & keyof IxPopoverContentAttributes as `attr:${K}`]?: IxPopoverContentAttributes[K] } & { [K in keyof IxPopoverContent & keyof IxPopoverContentAttributes as `prop:${K}`]?: IxPopoverContent[K] };
         "ix-popover-footer": Omit<IxPopoverFooter, keyof IxPopoverFooterAttributes> & { [K in keyof IxPopoverFooter & keyof IxPopoverFooterAttributes]?: IxPopoverFooter[K] } & { [K in keyof IxPopoverFooter & keyof IxPopoverFooterAttributes as `attr:${K}`]?: IxPopoverFooterAttributes[K] } & { [K in keyof IxPopoverFooter & keyof IxPopoverFooterAttributes as `prop:${K}`]?: IxPopoverFooter[K] };
@@ -16141,6 +16402,8 @@ declare namespace LocalJSX {
         "ix-slider": Omit<IxSlider, keyof IxSliderAttributes> & { [K in keyof IxSlider & keyof IxSliderAttributes]?: IxSlider[K] } & { [K in keyof IxSlider & keyof IxSliderAttributes as `attr:${K}`]?: IxSliderAttributes[K] } & { [K in keyof IxSlider & keyof IxSliderAttributes as `prop:${K}`]?: IxSlider[K] };
         "ix-spinner": Omit<IxSpinner, keyof IxSpinnerAttributes> & { [K in keyof IxSpinner & keyof IxSpinnerAttributes]?: IxSpinner[K] } & { [K in keyof IxSpinner & keyof IxSpinnerAttributes as `attr:${K}`]?: IxSpinnerAttributes[K] } & { [K in keyof IxSpinner & keyof IxSpinnerAttributes as `prop:${K}`]?: IxSpinner[K] };
         "ix-split-button": Omit<IxSplitButton, keyof IxSplitButtonAttributes> & { [K in keyof IxSplitButton & keyof IxSplitButtonAttributes]?: IxSplitButton[K] } & { [K in keyof IxSplitButton & keyof IxSplitButtonAttributes as `attr:${K}`]?: IxSplitButtonAttributes[K] } & { [K in keyof IxSplitButton & keyof IxSplitButtonAttributes as `prop:${K}`]?: IxSplitButton[K] };
+        "ix-split-layout": Omit<IxSplitLayout, keyof IxSplitLayoutAttributes> & { [K in keyof IxSplitLayout & keyof IxSplitLayoutAttributes]?: IxSplitLayout[K] } & { [K in keyof IxSplitLayout & keyof IxSplitLayoutAttributes as `attr:${K}`]?: IxSplitLayoutAttributes[K] } & { [K in keyof IxSplitLayout & keyof IxSplitLayoutAttributes as `prop:${K}`]?: IxSplitLayout[K] };
+        "ix-split-layout-pane": Omit<IxSplitLayoutPane, keyof IxSplitLayoutPaneAttributes> & { [K in keyof IxSplitLayoutPane & keyof IxSplitLayoutPaneAttributes]?: IxSplitLayoutPane[K] } & { [K in keyof IxSplitLayoutPane & keyof IxSplitLayoutPaneAttributes as `attr:${K}`]?: IxSplitLayoutPaneAttributes[K] } & { [K in keyof IxSplitLayoutPane & keyof IxSplitLayoutPaneAttributes as `prop:${K}`]?: IxSplitLayoutPane[K] };
         "ix-tab-item": Omit<IxTabItem, keyof IxTabItemAttributes> & { [K in keyof IxTabItem & keyof IxTabItemAttributes]?: IxTabItem[K] } & { [K in keyof IxTabItem & keyof IxTabItemAttributes as `attr:${K}`]?: IxTabItemAttributes[K] } & { [K in keyof IxTabItem & keyof IxTabItemAttributes as `prop:${K}`]?: IxTabItem[K] } & OneOf<"tabKey", IxTabItem["tabKey"], IxTabItemAttributes["tabKey"]>;
         "ix-tab-panel": Omit<IxTabPanel, keyof IxTabPanelAttributes> & { [K in keyof IxTabPanel & keyof IxTabPanelAttributes]?: IxTabPanel[K] } & { [K in keyof IxTabPanel & keyof IxTabPanelAttributes as `attr:${K}`]?: IxTabPanelAttributes[K] } & { [K in keyof IxTabPanel & keyof IxTabPanelAttributes as `prop:${K}`]?: IxTabPanel[K] } & OneOf<"tabKey", IxTabPanel["tabKey"], IxTabPanelAttributes["tabKey"]>;
         "ix-tab-set": IxTabSet;
@@ -16699,6 +16962,10 @@ declare module "@stencil/core" {
              */
             "ix-pill": LocalJSX.IntrinsicElements["ix-pill"] & JSXBase.HTMLAttributes<HTMLIxPillElement>;
             /**
+             * Internal development playground for previewing and testing components.
+             */
+            "ix-playground": LocalJSX.IntrinsicElements["ix-playground"] & JSXBase.HTMLAttributes<HTMLIxPlaygroundElement>;
+            /**
              * Floating panel anchored to a trigger element.
              * @documentation https://ix.siemens.io/docs/components/popover/guide.md
              * @figma-main-component-id 145668:12518
@@ -16795,6 +17062,20 @@ declare module "@stencil/core" {
              * @figma-main-component-id 237:4370
              */
             "ix-split-button": LocalJSX.IntrinsicElements["ix-split-button"] & JSXBase.HTMLAttributes<HTMLIxSplitButtonElement>;
+            /**
+             * Splits the available space into resizable sections. Each child element is a section.
+             * Use `ix-split-layout-pane` children to configure size, minimum and maximum size, resizing, collapsing and scrolling per section.
+             * Sections are resized by dragging the splitter or by using the arrow keys while it is focused.
+             * Collapsible panes are toggled by double-clicking the splitter or pressing Enter while it is focused.
+             * @since 6.2.0
+             */
+            "ix-split-layout": LocalJSX.IntrinsicElements["ix-split-layout"] & JSXBase.HTMLAttributes<HTMLIxSplitLayoutElement>;
+            /**
+             * Pane of an `ix-split-layout`. Configures the size, resizing, collapsing and scrolling behavior of one section.
+             * Sizes accept any CSS length, for example `200px`, `30%` or `12rem`.
+             * @since 6.2.0
+             */
+            "ix-split-layout-pane": LocalJSX.IntrinsicElements["ix-split-layout-pane"] & JSXBase.HTMLAttributes<HTMLIxSplitLayoutPaneElement>;
             /**
              * A single selectable tab within a tab set.
              * @documentation https://ix.siemens.io/docs/components/tabs/code.md

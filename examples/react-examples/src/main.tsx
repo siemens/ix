@@ -219,6 +219,7 @@ import Pagination from './preview-examples/pagination';
 import PaginationAdvanced from './preview-examples/pagination-advanced';
 import Pane from './preview-examples/pane';
 import PaneLayout from './preview-examples/pane-layout';
+import PaneLayoutResizable from './preview-examples/pane-layout-resizable';
 import Pill from './preview-examples/pill';
 import PillVariants from './preview-examples/pill-variants';
 import Popover from './preview-examples/popover';
@@ -250,6 +251,8 @@ import SliderValidation from './preview-examples/slider-validation';
 import Spinner from './preview-examples/spinner';
 import SpinnerLarge from './preview-examples/spinner-large';
 import SplitButton from './preview-examples/split-button';
+import SplitLayout from './preview-examples/split-layout';
+import SplitLayoutPanes from './preview-examples/split-layout-panes';
 import SplitButtonIcons from './preview-examples/split-button-icons';
 import Tabs from './preview-examples/tabs';
 import TabsOverflow from './preview-examples/tabs-overflow';
@@ -482,6 +485,7 @@ const routes: IxPreviewRoutes = {
   '/preview/pagination': Pagination,
   '/preview/pane': Pane,
   '/preview/pane-layout': PaneLayout,
+  '/preview/pane-layout-resizable': PaneLayoutResizable,
   '/preview/pill': Pill,
   '/preview/pill-variants': PillVariants,
   '/preview/popover': Popover,
@@ -498,6 +502,8 @@ const routes: IxPreviewRoutes = {
   '/preview/spinner': Spinner,
   '/preview/split-button-icons': SplitButtonIcons,
   '/preview/split-button': SplitButton,
+  '/preview/split-layout': SplitLayout,
+  '/preview/split-layout-panes': SplitLayoutPanes,
   '/preview/tabs-rounded': TabsRounded,
   '/preview/tabs': Tabs,
   '/preview/tabs-overflow': TabsOverflow,

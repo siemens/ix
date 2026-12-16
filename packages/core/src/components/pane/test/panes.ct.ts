@@ -7,7 +7,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { expect, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { iconStar } from '@siemens/ix-icons/icons';
 import {
   expectCollectedAfterRemoval,
@@ -829,3 +829,230 @@ regressionTest(
     );
   }
 );
+
+const resizablePaneMarkup = (composition: string, attributes = '') => `
+  <div style="display: flex; width: 800px; height: 600px">
+    <ix-pane
+      heading="Pane"
+      composition="${composition}"
+      size="240px"
+      resizable
+      expanded
+      ${attributes}
+    ></ix-pane>
+  </div>
+`;
+
+async function getBoundingBox(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error('Element has no bounding box');
+  }
+  return box;
+}
+
+async function expectPaneSize(
+  page: Page,
+  dimension: 'width' | 'height',
+  size: number
+) {
+  await expect
+    .poll(
+      async () => (await page.locator('ix-pane').boundingBox())?.[dimension]
+    )
+    .toBeCloseTo(size, 0);
+}
+
+regressionTest.describe('resizable', () => {
+  regressionTest.beforeEach(async ({ page }) => {
+    await page.setViewportSize(viewPorts.lg);
+  });
+
+  regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+    await mount(resizablePaneMarkup('left'));
+    await expect(page.getByRole('separator')).toBeVisible();
+
+    const results = await makeAxeBuilder().analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  regressionTest(
+    'does not render a resizer by default',
+    async ({ mount, page }) => {
+      await mount(`
+        <div style="width: 800px; height: 600px">
+          <ix-pane heading="Pane" composition="left" expanded></ix-pane>
+        </div>
+      `);
+      await expect(page.locator('ix-pane')).toHaveAttribute('hydrated');
+
+      await expect(page.getByRole('separator')).toHaveCount(0);
+    }
+  );
+
+  regressionTest(
+    'renders a resizer only while expanded',
+    async ({ mount, page }) => {
+      await mount(resizablePaneMarkup('left'));
+      const pane = page.locator('ix-pane');
+      await expect(page.getByRole('separator')).toHaveCount(1);
+
+      await pane.evaluate((el: HTMLIxPaneElement) => (el.expanded = false));
+
+      await expect(page.getByRole('separator')).toHaveCount(0);
+    }
+  );
+
+  regressionTest('resizer has ARIA attributes', async ({ mount, page }) => {
+    await mount(resizablePaneMarkup('left'));
+
+    const resizer = page.getByRole('separator', { name: 'Resize pane' });
+    await expect(resizer).toHaveAttribute('tabindex', '0');
+    await expect(resizer).toHaveAttribute('aria-orientation', 'vertical');
+    await expect(resizer).toHaveAttribute('aria-controls', 'pane-left');
+    await expect(resizer).toHaveAttribute('aria-valuemin', '0');
+    await expect(resizer).toHaveAttribute('aria-valuemax', '100');
+    await expect(resizer).toHaveAttribute('aria-valuenow', '30');
+  });
+
+  regressionTest('uses custom ARIA label', async ({ mount, page }) => {
+    await mount(
+      resizablePaneMarkup('top', 'aria-label-resizer="Bereich anpassen"')
+    );
+
+    const resizer = page.getByRole('separator', { name: 'Bereich anpassen' });
+    await expect(resizer).toHaveAttribute('aria-orientation', 'horizontal');
+  });
+
+  (
+    [
+      ['left', 'width', 'ArrowRight', 'ArrowLeft'],
+      ['right', 'width', 'ArrowLeft', 'ArrowRight'],
+      ['top', 'height', 'ArrowDown', 'ArrowUp'],
+      ['bottom', 'height', 'ArrowUp', 'ArrowDown'],
+    ] as const
+  ).forEach(([composition, dimension, growKey, shrinkKey]) => {
+    regressionTest(
+      `resizes ${composition} pane with keyboard`,
+      async ({ mount, page }) => {
+        await mount(resizablePaneMarkup(composition));
+        await expectPaneSize(page, dimension, 240);
+
+        await page.getByRole('separator').focus();
+        await page.keyboard.press(growKey);
+        await page.keyboard.press(growKey);
+        await expectPaneSize(page, dimension, 272);
+
+        await page.keyboard.press(shrinkKey);
+        await expectPaneSize(page, dimension, 256);
+      }
+    );
+  });
+
+  regressionTest('resizes pane by dragging', async ({ mount, page }) => {
+    await mount(resizablePaneMarkup('right'));
+    await expectPaneSize(page, 'width', 240);
+
+    const resizer = page.getByRole('separator');
+    const box = await getBoundingBox(resizer);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, y, { steps: 5 });
+    await page.mouse.up();
+
+    await expectPaneSize(page, 'width', 300);
+    await expect(page.locator('ix-pane')).not.toHaveClass(/\bresizing\b/);
+  });
+
+  regressionTest(
+    'keeps a minimum size and leaves space for the layout',
+    async ({ mount, page }) => {
+      await mount(resizablePaneMarkup('left'));
+      await expectPaneSize(page, 'width', 240);
+
+      const resizer = page.getByRole('separator');
+      const box = await getBoundingBox(resizer);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 400, y, { steps: 5 });
+      await expectPaneSize(page, 'width', 120);
+
+      await page.mouse.move(x + 1000, y, { steps: 5 });
+      await page.mouse.up();
+      await expectPaneSize(page, 'width', 680);
+    }
+  );
+
+  regressionTest(
+    'keeps the resized size after collapsing and expanding',
+    async ({ mount, page }) => {
+      await mount(resizablePaneMarkup('left'));
+      const pane = page.locator('ix-pane');
+
+      await page.getByRole('separator').focus();
+      await page.keyboard.press('ArrowRight');
+      await expectPaneSize(page, 'width', 256);
+
+      await pane.evaluate((el: HTMLIxPaneElement) => (el.expanded = false));
+      await expect(page.getByRole('separator')).toHaveCount(0);
+      await pane.evaluate((el: HTMLIxPaneElement) => (el.expanded = true));
+
+      await expectPaneSize(page, 'width', 256);
+    }
+  );
+
+  regressionTest(
+    'discards the resized size when size changes',
+    async ({ mount, page }) => {
+      await mount(resizablePaneMarkup('left'));
+      const pane = page.locator('ix-pane');
+
+      await page.getByRole('separator').focus();
+      await page.keyboard.press('ArrowRight');
+      await expectPaneSize(page, 'width', 256);
+
+      await pane.evaluate((el: HTMLIxPaneElement) => (el.size = '320px'));
+
+      await expectPaneSize(page, 'width', 320);
+    }
+  );
+
+  regressionTest(
+    'renders resizers for panes inside a pane layout',
+    async ({ mount, page }) => {
+      await mount(`
+        <div style="height: 600px">
+          <ix-pane-layout layout="full-vertical">
+            <ix-pane slot="left" heading="Left" resizable expanded></ix-pane>
+            <ix-pane slot="top" heading="Top" resizable expanded></ix-pane>
+            <div slot="content">Content</div>
+          </ix-pane-layout>
+        </div>
+      `);
+
+      await expect(page.getByRole('separator')).toHaveCount(2);
+    }
+  );
+
+  regressionTest(
+    'does not render a resizer on mobile',
+    async ({ mount, page }) => {
+      await page.setViewportSize(viewPorts.sm);
+      await mount(`
+        <ix-pane-layout>
+          <ix-pane slot="left" heading="Left" resizable expanded></ix-pane>
+          <div slot="content">Content</div>
+        </ix-pane-layout>
+      `);
+      await expectPaneIsMobile(page, true);
+
+      await expect(page.getByRole('separator')).toHaveCount(0);
+    }
+  );
+});
