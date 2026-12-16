@@ -411,6 +411,79 @@ regressionTest(
 );
 
 regressionTest(
+  'linkAriaMessageElements should render the error message element before it resolves',
+  async ({ mount, page }) => {
+    await mount(
+      `
+    <ix-field-wrapper invalid-text="Invalid text" is-invalid id="test">
+      <input id="test-input" />
+    </ix-field-wrapper>
+    `
+    );
+
+    const fieldWrapperElement = page.locator('ix-field-wrapper');
+    await expect(fieldWrapperElement).toHaveAttribute('hydrated');
+
+    // The caller sets `aria-errormessage` right after this promise resolves,
+    // so the element must already be rendered and live at that point.
+    const stateAtResolve = await fieldWrapperElement.evaluate(
+      async (el: HTMLIxFieldWrapperElement) => {
+        const { errorMessageElement } = await el.linkAriaMessageElements();
+        return {
+          hidden: errorMessageElement?.hidden,
+          ariaLive: errorMessageElement?.getAttribute('aria-live'),
+        };
+      }
+    );
+
+    expect(stateAtResolve).toEqual({ hidden: false, ariaLive: 'polite' });
+  }
+);
+
+regressionTest(
+  'should not replace the error text node when the text did not change',
+  async ({ mount, page }) => {
+    await mount(
+      `
+    <ix-field-wrapper label="Name" invalid-text="Invalid text" is-invalid id="test">
+      <input id="test-input" />
+    </ix-field-wrapper>
+    `
+    );
+
+    const fieldWrapperElement = page.locator('ix-field-wrapper');
+    await expect(fieldWrapperElement).toHaveAttribute('hydrated');
+    await fieldWrapperElement.evaluate((el: HTMLIxFieldWrapperElement) =>
+      el.linkAriaMessageElements()
+    );
+    const errorMessageElement = fieldWrapperElement.locator(
+      '.error-message-container'
+    );
+    await expect(errorMessageElement).toHaveAttribute('aria-live', 'polite');
+
+    const mutations = await fieldWrapperElement.evaluate(
+      async (el: HTMLIxFieldWrapperElement) => {
+        const span = el.querySelector('.error-message-container')!;
+        const records: MutationRecord[] = [];
+        const observer = new MutationObserver((r) => records.push(...r));
+        observer.observe(span, { childList: true, characterData: true });
+
+        // Unrelated prop change re-renders the wrapper
+        el.label = 'Other label';
+        el.helperText = 'Some helper';
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+
+        observer.disconnect();
+        return records.length;
+      }
+    );
+
+    expect(mutations).toBe(0);
+  }
+);
+
+regressionTest(
   'should resolve message elements when the host ID is not a valid CSS selector',
   async ({ mount, page }) => {
     await mount(

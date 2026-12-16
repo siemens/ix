@@ -90,7 +90,6 @@ export function HelperText(
     isValid: boolean;
     validText?: string;
     helperText?: string;
-    /** Hides the invalid text from assistive technology when another element exposes it */
     hideInvalidTextFromAccessibilityTree?: boolean;
   }>
 ) {

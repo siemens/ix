@@ -192,35 +192,58 @@ export class FieldWrapper
     return container;
   }
 
-  override componentWillRender() {
-    const { errorMessageElement, helperMessageElement } = this;
+  /**
+   * Assigning `textContent` replaces the text node, which would count as a
+   * change inside a live region even if the text is identical.
+   */
+  private setMessageText(element: HTMLElement, text: string) {
+    if (element.textContent !== text) {
+      element.textContent = text;
+    }
+  }
 
-    if (errorMessageElement) {
-      errorMessageElement.textContent =
-        this.isInvalid && this.invalidText ? this.invalidText : '';
+  private syncErrorMessageElement() {
+    const { errorMessageElement } = this;
 
-      // `aria-errormessage` must not reference a hidden element, and a live
-      // region only announces changes if it is rendered before its text changes.
-      errorMessageElement.hidden = !this.ariaMessagesLinked;
-      if (this.ariaMessagesLinked) {
-        errorMessageElement.setAttribute('aria-live', 'polite');
-      } else {
-        errorMessageElement.removeAttribute('aria-live');
-      }
+    if (!errorMessageElement) {
+      return;
     }
 
+    this.setMessageText(
+      errorMessageElement,
+      this.isInvalid && this.invalidText ? this.invalidText : ''
+    );
+
+    // `aria-errormessage` must not reference a hidden element, and a live
+    // region only announces changes if it is rendered before its text changes.
+    errorMessageElement.hidden = !this.ariaMessagesLinked;
+    if (this.ariaMessagesLinked) {
+      errorMessageElement.setAttribute('aria-live', 'polite');
+    } else {
+      errorMessageElement.removeAttribute('aria-live');
+    }
+  }
+
+  override componentWillRender() {
+    const { helperMessageElement } = this;
+
+    this.syncErrorMessageElement();
+
     if (helperMessageElement) {
-      helperMessageElement.textContent = resolveTextFromValidationState({
-        isInvalid: this.isInvalid,
-        invalidText: this.invalidText,
-        isWarning: this.isWarning,
-        warningText: this.warningText,
-        isInfo: this.isInfo,
-        infoText: this.infoText,
-        isValid: this.isValid,
-        validText: this.validText,
-        helperText: this.helperText,
-      });
+      this.setMessageText(
+        helperMessageElement,
+        resolveTextFromValidationState({
+          isInvalid: this.isInvalid,
+          invalidText: this.invalidText,
+          isWarning: this.isWarning,
+          warningText: this.warningText,
+          isInfo: this.isInfo,
+          infoText: this.infoText,
+          isValid: this.isValid,
+          validText: this.validText,
+          helperText: this.helperText,
+        })
+      );
     }
   }
 
@@ -249,6 +272,10 @@ export class FieldWrapper
     helperMessageElement: HTMLElement | null;
   }> {
     this.ariaMessagesLinked = true;
+    // The caller sets `aria-errormessage` as soon as this resolves. Render the
+    // element now instead of waiting for the next render, so the reference never
+    // points at a hidden element.
+    this.syncErrorMessageElement();
     return Promise.resolve({
       errorMessageElement: this.errorMessageElement ?? null,
       helperMessageElement: this.helperMessageElement ?? null,
