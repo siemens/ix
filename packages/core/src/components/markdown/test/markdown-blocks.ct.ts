@@ -97,16 +97,13 @@ regressionTest(
   }
 );
 
-regressionTest(
-  'task list checkbox can be toggled',
-  async ({ mount, page }) => {
-    const markdown = await mountMarkdown(mount, page, '- [ ] Open');
-    const checkbox = markdown.getByRole('checkbox', { name: 'Open' });
-    await expect(checkbox).not.toBeChecked();
-    await checkbox.click();
-    await expect(checkbox).toBeChecked();
-  }
-);
+regressionTest('task list checkbox can be toggled', async ({ mount, page }) => {
+  const markdown = await mountMarkdown(mount, page, '- [ ] Open');
+  const checkbox = markdown.getByRole('checkbox', { name: 'Open' });
+  await expect(checkbox).not.toBeChecked();
+  await checkbox.click();
+  await expect(checkbox).toBeChecked();
+});
 
 regressionTest(
   'renders thematic breaks as dividers',
