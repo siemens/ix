@@ -8249,6 +8249,16 @@
           "deprecated": false
         },
         {
+          "name": "ariaLabelItemCount",
+          "attribute": "aria-label-item-count",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "ariaLabelJumpBackward",
           "attribute": "aria-label-jump-backward",
           "type": "string",

@@ -22,6 +22,18 @@ const createOnPageSelectedListener = (pagination: Locator) =>
       })
   );
 
+regressionTest(
+  'accessibility advanced',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount('<ix-pagination advanced count="10"></ix-pagination>');
+    await expect(page.locator('ix-pagination')).toHaveAttribute('hydrated');
+    await expect(page.locator('ix-select')).toHaveAttribute('hydrated');
+
+    const results = await makeAxeBuilder().analyze();
+    expect(results.violations).toEqual([]);
+  }
+);
+
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`
     <ix-pagination>
@@ -34,6 +46,32 @@ regressionTest('renders', async ({ mount, page }) => {
     page.getByRole('navigation', { name: 'Pagination' })
   ).toBeVisible();
 });
+
+regressionTest(
+  'names the item count select in advanced mode',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced count="10"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+    await expect(page.locator('ix-select')).toHaveAttribute('hydrated');
+
+    await expect(page.getByRole('combobox', { name: 'Items' })).toBeVisible();
+
+    await pagination.evaluate((element: HTMLIxPaginationElement) => {
+      element.i18nItems = 'Einträge';
+    });
+    await expect(
+      page.getByRole('combobox', { name: 'Einträge' })
+    ).toBeVisible();
+
+    await pagination.evaluate((element: HTMLIxPaginationElement) => {
+      element.ariaLabelItemCount = 'Items per page';
+    });
+    await expect(
+      page.getByRole('combobox', { name: 'Items per page' })
+    ).toBeVisible();
+  }
+);
 
 regressionTest('localizes the navigation landmark', async ({ mount, page }) => {
   await mount(

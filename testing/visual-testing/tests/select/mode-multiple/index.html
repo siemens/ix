@@ -17,6 +17,7 @@ SPDX-License-Identifier: MIT
   <body padding="2rem">
     <h1>Normal</h1>
     <ix-select
+      id="normal-select"
       aria-label="normal-select"
       value="2"
       mode="multiple"
@@ -29,6 +30,7 @@ SPDX-License-Identifier: MIT
 
     <h1>All Chip</h1>
     <ix-select
+      id="all-chip-select"
       aria-label="all-chip-select"
       value="2"
       mode="multiple"
@@ -46,14 +48,10 @@ SPDX-License-Identifier: MIT
         await window.customElements.whenDefined('ix-select');
         await window.customElements.whenDefined('ix-select-item');
 
-        const select = document.querySelector(
-          'ix-select[aria-label="normal-select"]'
-        );
+        const select = document.getElementById('normal-select');
         select.value = ['1', '3'];
 
-        const allSelect = document.querySelector(
-          'ix-select[aria-label="all-chip-select"]'
-        );
+        const allSelect = document.getElementById('all-chip-select');
         allSelect.value = ['1', '2', '3'];
       })();
     </script>
