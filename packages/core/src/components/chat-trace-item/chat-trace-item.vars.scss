@@ -29,8 +29,6 @@
       'chat-trace-item--padding-block-end': sys.$si-sys-sizing-spacing-y-60,
       'chat-trace-item-detail--padding-block-start':
         sys.$si-sys-sizing-spacing-y-30,
-      'chat-trace-item-detail--padding-inline-start':
-        sys.$si-sys-sizing-spacing-x-30,
       'chat-trace-item-detail--padding-inline-end':
         sys.$si-sys-sizing-spacing-x-40,
       'chat-trace-item-summary--padding-inline-end':
@@ -53,7 +51,10 @@
         cv.get-var('chat-trace-item-summary--padding-block'),
       // Gap between a marker and the connector line, equal to the summary padding
       'chat-trace-item-connector--spacing':
-        cv.get-var('chat-trace-item-summary--padding-block')
+        cv.get-var('chat-trace-item-summary--padding-block'),
+      // Aligns the detail content with the label
+      'chat-trace-item-detail--padding-inline-start':
+        cv.get-var('chat-trace-item-summary--gap')
     )
   );
 }
