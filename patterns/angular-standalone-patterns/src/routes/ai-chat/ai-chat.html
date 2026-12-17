@@ -14,7 +14,7 @@ LICENSE file in the root directory of this source tree.
       <br />
       How can I help you today?
     </h2>
-    <ix-typography format="body" textColor="secondary">
+    <ix-typography format="body-paragraph" textColor="secondary">
       Choose a suggested prompt below or type your own to begin. Answers are mocked and your prompt
       never leaves the page.
     </ix-typography>
@@ -37,13 +37,11 @@ LICENSE file in the root directory of this source tree.
       </ix-chip>
       }
     </div>
-    <div class="chat-welcome__prompts">
+    <ix-list variant="outline" itemGap="md">
       @for (prompt of welcomePrompts(); track prompt) {
-      <ix-button variant="secondary" alignment="start" (click)="sendPrompt(prompt)">
-        {{ prompt }}
-      </ix-button>
+      <ix-list-item active [label]="prompt" (itemClick)="sendPrompt(prompt)"></ix-list-item>
       }
-    </div>
+    </ix-list>
   </div>
   <ix-button slot="welcome-action" variant="tertiary" icon="refresh" (click)="refreshPrompts()">
     Refresh prompts

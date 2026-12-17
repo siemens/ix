@@ -35,6 +35,8 @@ import {
   IxChatTraceItem,
   IxChatUserMessage,
   IxIconButton,
+  IxList,
+  IxListItem,
   IxMarkdown,
   IxMessageBar,
   IxTypography,
@@ -149,22 +151,20 @@ function copy(text: string) {
         <br />
         How can I help you today?
       </h2>
-      <IxTypography format="body" text-color="secondary">
+      <IxTypography format="body-paragraph" text-color="secondary">
         Choose a suggested prompt below or type your own to begin. The Vercel AI
         SDK manages the conversation, the answers are mocked in the transport.
       </IxTypography>
     </div>
-    <div slot="welcome-content" class="chat-welcome__prompts">
-      <IxButton
+    <IxList slot="welcome-content" variant="outline" item-gap="md">
+      <IxListItem
         v-for="prompt in welcomePrompts"
         :key="prompt"
-        variant="secondary"
-        alignment="start"
-        @click="send(prompt)"
-      >
-        {{ prompt }}
-      </IxButton>
-    </div>
+        active
+        :label="prompt"
+        @item-click="send(prompt)"
+      />
+    </IxList>
 
     <template v-for="(message, index) in messages" :key="message.id">
       <IxChatUserMessage
@@ -290,12 +290,6 @@ function copy(text: string) {
 .chat-welcome__greeting {
   margin: 0 0 var(--si-sys-sizing-spacing-y-40);
   font: var(--si-sys-typography-h1);
-}
-
-.chat-welcome__prompts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-40);
 }
 
 .trace-detail {

@@ -63,6 +63,8 @@ import {
   IxDropdownItem,
   IxIcon,
   IxIconButton,
+  IxList,
+  IxListItem,
   IxMarkdown,
   IxPill,
   IxTypography,
@@ -998,7 +1000,7 @@ export default function AiChat() {
             <br />
             How can I help you today?
           </h2>
-          <IxTypography format="body" textColor="secondary">
+          <IxTypography format="body-paragraph" textColor="secondary">
             Choose a suggested prompt below or type your own to begin. Answers
             are mocked and your prompt never leaves the page.
           </IxTypography>
@@ -1030,18 +1032,16 @@ export default function AiChat() {
               </IxChip>
             ))}
           </div>
-          <div className="chat-welcome__prompts">
+          <IxList variant="outline" itemGap="md">
             {welcomePrompts.map((prompt) => (
-              <IxButton
+              <IxListItem
                 key={prompt}
-                variant="secondary"
-                alignment="start"
-                onClick={() => sendPrompt(prompt)}
-              >
-                {prompt}
-              </IxButton>
+                active
+                label={prompt}
+                onItemClick={() => sendPrompt(prompt)}
+              />
             ))}
-          </div>
+          </IxList>
         </div>
         <IxButton
           slot="welcome-action"

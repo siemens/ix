@@ -34,6 +34,8 @@ import {
   IxChatTraceItem,
   IxChatUserMessage,
   IxIconButton,
+  IxList,
+  IxListItem,
   IxMarkdown,
   IxMessageBar,
   IxTypography,
@@ -128,24 +130,22 @@ export default function AiChatAiSdk() {
           <br />
           How can I help you today?
         </h2>
-        <IxTypography format="body" textColor="secondary">
+        <IxTypography format="body-paragraph" textColor="secondary">
           Choose a suggested prompt below or type your own to begin. The Vercel
           AI SDK manages the conversation, the answers are mocked in the
           transport.
         </IxTypography>
       </div>
-      <div slot="welcome-content" className="chat-welcome__prompts">
+      <IxList slot="welcome-content" variant="outline" itemGap="md">
         {welcomePrompts.map((prompt) => (
-          <IxButton
+          <IxListItem
             key={prompt}
-            variant="secondary"
-            alignment="start"
-            onClick={() => send(prompt)}
-          >
-            {prompt}
-          </IxButton>
+            active
+            label={prompt}
+            onItemClick={() => send(prompt)}
+          />
         ))}
-      </div>
+      </IxList>
 
       {messages.map((message, index) => {
         if (message.role === 'user') {

@@ -12,12 +12,6 @@
   font: var(--si-sys-typography-h1);
 }
 
-.chat-welcome__prompts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-40);
-}
-
 .trace-detail {
   display: flex;
   flex-direction: column;

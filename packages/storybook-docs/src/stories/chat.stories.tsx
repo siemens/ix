@@ -400,25 +400,31 @@ function createWelcome() {
 
   return [
     <div slot="welcome-header">
-      <h2 style={{ margin: '0' }}>
+      <h2
+        style={{
+          margin: '0 0 var(--si-sys-sizing-spacing-y-40)',
+          font: 'var(--si-sys-typography-h1)',
+        }}
+      >
         Hello, Jennie.
         <br />
         How can I help you today?
       </h2>
-      <p style={{ margin: '0.5rem 0 0' }}>
+      <p
+        style={{
+          margin: '0',
+          font: 'var(--si-sys-typography-body-paragraph)',
+          color: 'var(--si-sys-color-text-secondary)',
+        }}
+      >
         Choose a suggested prompt below or type your own to begin.
       </p>
     </div>,
-    <div
-      slot="welcome-content"
-      style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
-    >
+    <ix-list slot="welcome-content" variant="outline" item-gap="md">
       {prompts.map((prompt) => (
-        <ix-button variant="secondary" alignment="start">
-          {prompt}
-        </ix-button>
+        <ix-list-item active label={prompt}></ix-list-item>
       ))}
-    </div>,
+    </ix-list>,
     <ix-button slot="welcome-action" variant="tertiary" icon={iconRefresh}>
       Refresh prompts
     </ix-button>,

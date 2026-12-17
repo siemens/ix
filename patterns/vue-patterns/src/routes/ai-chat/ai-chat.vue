@@ -62,6 +62,8 @@ import {
   IxDropdown,
   IxDropdownItem,
   IxIconButton,
+  IxList,
+  IxListItem,
   IxMarkdown,
   IxPill,
   IxTypography,
@@ -891,7 +893,7 @@ function removeAttachment(id: number) {
         <br />
         How can I help you today?
       </h2>
-      <IxTypography format="body" textColor="secondary">
+      <IxTypography format="body-paragraph" textColor="secondary">
         Choose a suggested prompt below or type your own to begin. Answers are
         mocked and your prompt never leaves the page.
       </IxTypography>
@@ -918,17 +920,15 @@ function removeAttachment(id: number) {
           {{ category.label }}
         </IxChip>
       </div>
-      <div class="chat-welcome__prompts">
-        <IxButton
+      <IxList variant="outline" item-gap="md">
+        <IxListItem
           v-for="prompt in welcomePrompts"
           :key="prompt"
-          variant="secondary"
-          alignment="start"
-          @click="sendPrompt(prompt)"
-        >
-          {{ prompt }}
-        </IxButton>
-      </div>
+          active
+          :label="prompt"
+          @item-click="sendPrompt(prompt)"
+        />
+      </IxList>
     </div>
     <IxButton
       slot="welcome-action"
@@ -1200,11 +1200,5 @@ function removeAttachment(id: number) {
   outline: var(--si-sys-sizing-focus-ring-width) solid
     var(--si-sys-color-effects-focus);
   outline-offset: var(--si-sys-sizing-focus-ring-offset);
-}
-
-.chat-welcome__prompts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-40);
 }
 </style>

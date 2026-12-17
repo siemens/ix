@@ -14,16 +14,16 @@ LICENSE file in the root directory of this source tree.
       <br />
       How can I help you today?
     </h2>
-    <ix-typography format="body" textColor="secondary">
+    <ix-typography format="body-paragraph" textColor="secondary">
       Choose a suggested prompt below or type your own to begin. The Vercel AI SDK manages the
       conversation, the answers are mocked in the transport.
     </ix-typography>
   </div>
-  <div slot="welcome-content" class="chat-welcome__prompts">
+  <ix-list slot="welcome-content" variant="outline" itemGap="md">
     @for (prompt of welcomePrompts; track prompt) {
-    <ix-button variant="secondary" alignment="start" (click)="send(prompt)">{{ prompt }}</ix-button>
+    <ix-list-item active [label]="prompt" (itemClick)="send(prompt)"></ix-list-item>
     }
-  </div>
+  </ix-list>
 
   @for (message of chat.messages; track message.id; let index = $index) { @if (message.role ===
   'user') {
