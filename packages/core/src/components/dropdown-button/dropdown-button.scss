@@ -9,6 +9,25 @@
 @use 'mixins/shadow-dom/component';
 @use './dropdown-button.vars' as *;
 @use 'mixins/component-vars' as cv;
+@use '../button/button-variants' as *;
+
+// The nested button is inert, so it never matches :hover or :active itself.
+// Point its base colors at the matching state colors while the host is hovered
+// or pressed. The open state keeps its look from the button's `active` class.
+@mixin nested-button-state($state) {
+  @each $variant in $btn-variants {
+    @each $property in (background, border-color, color) {
+      @include cv.set-var(
+        'button--#{$property}--#{$variant}',
+        cv.get-var(
+          'button--#{$property}--#{$variant}--#{$state}',
+          $external: true
+        ),
+        $external: true
+      );
+    }
+  }
+}
 
 :host {
   display: inline-block;
@@ -122,4 +141,18 @@
 
 :host(.disabled) {
   pointer-events: none;
+}
+
+:host(:hover:not(.disabled)) {
+  ix-button,
+  ix-icon-button {
+    @include nested-button-state(hover);
+  }
+}
+
+:host(:active:not(.disabled)) {
+  ix-button,
+  ix-icon-button {
+    @include nested-button-state(active);
+  }
 }
