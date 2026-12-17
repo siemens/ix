@@ -44,6 +44,10 @@ $dropdown-offset: cv.get-var('dropdown--offset');
   display: none !important;
 }
 
+:host(.top-layer) {
+  position: absolute;
+}
+
 // Set while keyboard navigation waits for more items to render
 :host([aria-busy='true']) {
   cursor: progress;

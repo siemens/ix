@@ -1723,6 +1723,7 @@ export class Dropdown
         data-ix-focus-trap
         class={{
           'dropdown-menu': true,
+          'top-layer': this.enableTopLayer,
           show: this.show,
           // overflow handling not needed when using top-layer
           overflow: !this.suppressOverflowBehavior && !this.enableTopLayer,

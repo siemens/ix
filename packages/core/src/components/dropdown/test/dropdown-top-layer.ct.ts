@@ -202,6 +202,37 @@ regressionTest.describe('enableTopLayer feature', () => {
     );
 
     regressionTest(
+      'does not change trigger layout position in a flex row',
+      async ({ mount, page }) => {
+        await mount(`
+        <div style="display: flex; justify-content: space-between; width: 600px;">
+          <span>Label</span>
+          <ix-button id="trigger">Ask</ix-button>
+          <ix-dropdown
+            id="dropdown"
+            trigger="trigger"
+            enable-top-layer="true"
+            aria-label="Menu"
+          >
+            <ix-dropdown-item label="Item 1"></ix-dropdown-item>
+            <ix-dropdown-item label="Item 2"></ix-dropdown-item>
+          </ix-dropdown>
+        </div>
+      `);
+
+        const trigger = page.locator('#trigger');
+        const before = await trigger.boundingBox();
+
+        await trigger.click();
+
+        const after = await trigger.boundingBox();
+        expect(before).not.toBeNull();
+        expect(after).not.toBeNull();
+        expect(after?.x).toBe(before?.x);
+      }
+    );
+
+    regressionTest(
       'escapes CSS stacking context - dropdown is fully visible and not hidden (enableTopLayer=true)',
       async ({ mount, page }) => {
         await mount(`
