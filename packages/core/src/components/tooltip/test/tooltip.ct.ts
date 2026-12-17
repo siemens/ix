@@ -675,22 +675,17 @@ regressionTest.describe('a11y description', () => {
       await page.locator('ix-button').evaluate((el) => {
         el.setAttribute('href', '#target');
       });
-      await expect(page.locator('ix-button a')).toHaveCount(1);
+      const link = page.locator('ix-button a');
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute('aria-describedby', '');
       await expect
         .poll(() =>
-          page.locator('ix-button').evaluate((el) => {
-            const a = el.shadowRoot?.querySelector('a') as
-              | (HTMLAnchorElement & { ariaDescribedByElements?: Element[] })
-              | null
-              | undefined;
-            return [
-              a?.localName,
-              a?.getAttribute('aria-describedby'),
-              a?.ariaDescribedByElements?.map((e: Element) => e.localName),
-            ];
-          })
+          link.evaluate(
+            (a: HTMLAnchorElement & { ariaDescribedByElements?: Element[] }) =>
+              a.ariaDescribedByElements?.map((e) => e.localName)
+          )
         )
-        .toEqual(['a', '', ['ix-tooltip']]);
+        .toEqual(['ix-tooltip']);
     }
   );
 

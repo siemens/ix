@@ -753,7 +753,7 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
     ])) {
       this.unlinkAnchorDescription(anchor);
     }
-
+    this.clearTimeouts();
     this.disposeAutoUpdate?.();
     this.disposeTriggerListener?.();
     this.disposeTooltipListener?.();
