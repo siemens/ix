@@ -42,10 +42,6 @@
     text-align: start;
     cursor: pointer;
 
-    @include hover.hover {
-      color: cv.get-var('chat-activity-trace-header--color--hover');
-    }
-
     @include hover.focus-visible {
       outline: cv.get-var('chat-activity-trace--outline-width--focus') solid
         cv.get-var('chat-activity-trace--outline-color--focus');

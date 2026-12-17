@@ -18,7 +18,6 @@
   @include cv.define-vars(
     (
       'chat-activity-trace-header--color': sys.$si-sys-color-text-secondary,
-      'chat-activity-trace-header--color--hover': sys.$si-sys-color-text-primary,
       'chat-activity-trace--outline-color--focus':
         sys.$si-sys-color-effects-focus,
       'chat-activity-trace--gap': sys.$si-sys-sizing-spacing-y-20,
