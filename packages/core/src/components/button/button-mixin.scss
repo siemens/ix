@@ -112,9 +112,8 @@
     }
   }
 
+  // Host keeps pointer-events so clicks on disabled buttons are swallowed instead of reaching the parent
   :host(.disabled) {
-    pointer-events: none;
-
     @include btn-base-variant-disabled($name);
   }
 }
