@@ -242,6 +242,11 @@ import SpinnerLarge from './preview-examples/spinner-large.vue';
 import Spinner from './preview-examples/spinner.vue';
 import SplitButtonIcons from './preview-examples/split-button-icons.vue';
 import SplitButton from './preview-examples/split-button.vue';
+import SystemBanner from './preview-examples/system-banner.vue';
+import SystemBannerVariants from './preview-examples/system-banner-variants.vue';
+import SystemBannerAction from './preview-examples/system-banner-action.vue';
+import SystemBannerDismissible from './preview-examples/system-banner-dismissible.vue';
+import SystemBannerCustomMessage from './preview-examples/system-banner-custom-message.vue';
 import TabsRounded from './preview-examples/tabs-rounded.vue';
 import Tabs from './preview-examples/tabs.vue';
 import TabsOverflow from './preview-examples/tabs-overflow.vue';
@@ -460,6 +465,11 @@ const routes: IxPreviewRoutes = {
   '/preview/spinner': Spinner,
   '/preview/spinner-large': SpinnerLarge,
   '/preview/split-button': SplitButton,
+  '/preview/system-banner': SystemBanner,
+  '/preview/system-banner-variants': SystemBannerVariants,
+  '/preview/system-banner-action': SystemBannerAction,
+  '/preview/system-banner-dismissible': SystemBannerDismissible,
+  '/preview/system-banner-custom-message': SystemBannerCustomMessage,
   '/preview/split-button-icons': SplitButtonIcons,
   '/preview/tabs': Tabs,
   '/preview/tabs-overflow': TabsOverflow,

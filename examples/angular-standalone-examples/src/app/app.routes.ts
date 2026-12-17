@@ -571,6 +571,20 @@ export const routePaths: IxPreviewRoutes = {
     import('../preview-examples/spinner-large').then((m) => m.default),
   'preview/split-button': () =>
     import('../preview-examples/split-button').then((m) => m.default),
+  'preview/system-banner': () =>
+    import('../preview-examples/system-banner').then((m) => m.default),
+  'preview/system-banner-variants': () =>
+    import('../preview-examples/system-banner-variants').then((m) => m.default),
+  'preview/system-banner-action': () =>
+    import('../preview-examples/system-banner-action').then((m) => m.default),
+  'preview/system-banner-dismissible': () =>
+    import('../preview-examples/system-banner-dismissible').then(
+      (m) => m.default
+    ),
+  'preview/system-banner-custom-message': () =>
+    import('../preview-examples/system-banner-custom-message').then(
+      (m) => m.default
+    ),
   'preview/split-button-icons': () =>
     import('../preview-examples/split-button-icons').then((m) => m.default),
   'preview/tabs': () =>

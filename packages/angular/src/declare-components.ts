@@ -101,6 +101,7 @@ export const DIRECTIVES = [
   d.IxSlider,
   d.IxSpinner,
   d.IxSplitButton,
+  d.IxSystemBanner,
   d.IxTabItem,
   d.IxTabs,
   d.IxTextarea,
