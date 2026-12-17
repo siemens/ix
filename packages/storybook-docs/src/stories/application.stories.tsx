@@ -63,12 +63,13 @@ type Story = StoryObj<Element>;
 export const Default: Story = {};
 
 /**
- * Same application shell as the default story.
+ * Focused fields at the top, side and bottom edges of the content area.
  * The content header stays in place while the page scrolls.
  * The first field starts focused so its outline is visible along the top and side edges.
  * Scroll to the last field to check the outline along the bottom edge.
  */
-export const Scrolling: Story = {
+export const FocusAtContentEdges: Story = {
+  name: 'Focus at content edges',
   render: stencil((args) =>
     renderApplication(
       args,
