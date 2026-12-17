@@ -10,7 +10,8 @@
 @use '../foundation/body';
 @use '../foundation/scrollbar';
 
-:root {
+:root,
+:host {
   --ix-safe-area-inset-top: 0px;
   --ix-safe-area-inset-right: 0px;
   --ix-safe-area-inset-bottom: 0px;

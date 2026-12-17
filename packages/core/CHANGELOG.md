@@ -1,5 +1,56 @@
 # @siemens/ix
 
+## 6.1.0
+
+### Minor Changes
+
+- [#2971](https://github.com/siemens/ix/pull/2971) [`9d76027`](https://github.com/siemens/ix/commit/9d7602746080b5968914d21e550e2713972c6c71) Thanks [@Mohith26](https://github.com/Mohith26)! - Add press and hold to the `ix-number-input` stepper buttons. Holding the increment or decrement button keeps stepping the value after a short delay and speeds up the longer it is held. It works for mouse, pen and touch, and stops on release, when the pointer leaves the button, or when `min`/`max` is reached.
+
+  Fixes [#2593](https://github.com/siemens/ix/issues/2593)
+
+### Patch Changes
+
+- [#3074](https://github.com/siemens/ix/pull/3074) [`18e4408`](https://github.com/siemens/ix/commit/18e44082079c968fd0c6871bb5f6796449366fe2) Thanks [@lzeiml](https://github.com/lzeiml)! - The `ix-avatar` trigger inside `ix-application-header` now keeps its button role (with `aria-haspopup="menu"` and `aria-expanded`) instead of the invalid `role="menu"`. The trigger is named by the host's `aria-label`, falling back to `username`.
+
+  Fixes [#3046](https://github.com/siemens/ix/issues/3046)
+
+- [#3072](https://github.com/siemens/ix/pull/3072) [`3959eed`](https://github.com/siemens/ix/commit/3959eed659729a4bdf2a8145eb8fcb56ca58aeef) Thanks [@alexkaduk](https://github.com/alexkaduk)! - Fix `ix-dropdown`, `ix-dropdown-button` and `ix-select` opening far from their trigger when an ancestor sets `container-type`. Updates `@floating-ui/dom` to `^1.7.6` (peer dependency range raised accordingly). Fixes [#3052](https://github.com/siemens/ix/issues/3052).
+
+- [#3055](https://github.com/siemens/ix/pull/3055) [`abcde8f`](https://github.com/siemens/ix/commit/abcde8f3d25b17e59cdf934517ee15c058ba52b7) Thanks [@JonaMaiss](https://github.com/JonaMaiss)! - Remove dynamically forwarded ARIA attributes from component hosts so they remain only on the inner control, preventing accessibility violations after menu toggles and framework-bound ARIA updates.
+
+  Components that act as the control themselves keep their ARIA attributes on the host: `ix-toggle` and `ix-badge` when used without an anchor.
+
+  Removing an ARIA attribute from a component, for example by setting it to `null` or removing it in Angular, now also removes it from the inner control.
+
+  ARIA attributes that are changed while a component is detached from the DOM are now correctly applied when it is added back.
+
+  Fixes [#3001](https://github.com/siemens/ix/issues/3001).
+
+- [#2985](https://github.com/siemens/ix/pull/2985) [`9d38399`](https://github.com/siemens/ix/commit/9d38399e396e6eca174ea5cb00cfa41099fde9f4) Thanks [@benjgil](https://github.com/benjgil)! - **ix-input**, **ix-textarea**: Setting `value` programmatically now always updates the displayed text and the form value.
+
+  Fixes [#2982](https://github.com/siemens/ix/issues/2982)
+
+- [#3029](https://github.com/siemens/ix/pull/3029) [`aa3e7ec`](https://github.com/siemens/ix/commit/aa3e7ec760f4cd9510a165e485f325bb8defef8d) Thanks [@dmytro-halimov](https://github.com/dmytro-halimov)! - Pressing <kbd>Enter</kbd> or <kbd>Space</kbd> on an `ix-menu-item` inside an `ix-menu-category` now activates the item the same way a mouse click does. Its `click` handlers, `href` navigation, and router links (for example Angular `routerLink`) now run. In the collapsed menu, the category dropdown closes and focus returns to the category. Top-level `ix-menu-item` entries with an `href` now also activate on <kbd>Space</kbd>, like other menu items. Holding <kbd>Enter</kbd> or <kbd>Space</kbd> activates a menu item only once.
+
+  Fixes [#3014](https://github.com/siemens/ix/issues/3014)
+
+- [#3027](https://github.com/siemens/ix/pull/3027) [`0a24ef5`](https://github.com/siemens/ix/commit/0a24ef55f6868bac37beda816a161b9c5a9e8e40) Thanks [@0xABCD01](https://github.com/0xABCD01)! - `ix-menu` no longer throws an uncaught error when a window resize arrives before the menu is rendered. The overflow indicator update is now skipped until the menu items container exists.
+
+  Fixes [#3026](https://github.com/siemens/ix/issues/3026)
+
+- [#3061](https://github.com/siemens/ix/pull/3061) [`18aa5c3`](https://github.com/siemens/ix/commit/18aa5c3a3a0db47b85586132c77ea00c181cfe9b) Thanks [@dmytro-halimov](https://github.com/dmytro-halimov)! - Selected states now use the `accent-active` color instead of `accent-hover`, so a selected item no longer looks like it is being hovered. This affects the selected indicator, text and border of `ix-tabs` and `ix-tab-item`, the selection indicator of `ix-group`, `ix-group-item` and `ix-menu-item`, the selected border of `ix-event-list-item`, and pressed `ix-toggle-button` and `ix-icon-toggle-button`.
+
+  Pressed toggle buttons now match the design:
+
+  - At rest, pressed buttons use the `accent-active` background (primary) or text and icon color (other variants). Pressed secondary buttons also show an `accent-active` border.
+  - While a pressed button is being clicked, it shows the active background instead of the hover background, and subtle variants use the `accent-active` text and icon color.
+
+- [#2999](https://github.com/siemens/ix/pull/2999) [`10ed590`](https://github.com/siemens/ix/commit/10ed590ae970e6ac4791343d8d67e1e153c7d99b) Thanks [@kwy404](https://github.com/kwy404)! - **ix-textarea**: Accept `textareaHeight` and `textareaWidth` units in any case (e.g. `200PX`, `10REM`). Such values were ignored before, so the textarea fell back to its default size.
+
+- [#3056](https://github.com/siemens/ix/pull/3056) [`32de485`](https://github.com/siemens/ix/commit/32de485947b794a58c28351a787252f5decb01f8) Thanks [@JonaMaiss](https://github.com/JonaMaiss)! - `ix-toggle-button` is now named by its visible text. The icon-derived `aria-label` fallback only applies to icon-only toggle buttons, so it no longer overrides the text with "Unknown" or the icon name. An explicit `aria-label` is still respected.
+
+  Fixes [#3038](https://github.com/siemens/ix/issues/3038)
+
 ## 6.0.0
 
 ### Major Changes

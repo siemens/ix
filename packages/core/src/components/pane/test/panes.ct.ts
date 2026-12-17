@@ -468,7 +468,7 @@ regressionTest(
     });
 
     await expect(
-      pane.locator('ix-icon-button[aria-label="Close pane"]')
+      pane.getByRole('button', { name: 'Close pane' })
     ).toBeFocused();
   }
 );

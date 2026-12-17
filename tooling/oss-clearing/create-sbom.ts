@@ -42,6 +42,26 @@ function modifyDependenciesByIxMetaProperty(pnpmJson: any, pkg: any) {
   return pnpmJson;
 }
 
+/**
+ * pnpm auto-installs peer dependencies, so `pnpm ls` reports them as regular
+ * dependencies. Consumers install peers themselves, so they are not part of
+ * the package unless they are also a regular dependency or explicitly flagged
+ * through `siemensix.dependencies` (e.g. bundled code).
+ */
+function removePeerDependencies(pnpmJson: any, pkg: any) {
+  const peers = Object.keys(pkg.peerDependencies ?? {});
+  const kept = new Set([
+    ...Object.keys(pkg.dependencies ?? {}),
+    ...(pkg.siemensix?.dependencies ?? []),
+  ]);
+
+  peers
+    .filter((name) => !kept.has(name))
+    .forEach((name) => delete pnpmJson.dependencies?.[name]);
+
+  return pnpmJson;
+}
+
 async function handleCoreLibraryDependencies(pnpmJson: any) {
   const pkg = JSON.parse(
     (
@@ -142,6 +162,11 @@ async function createSBom(packageName: string) {
   if (packageName === '@siemens/ix-icons') {
     npmJson = await handleIconsLibraryDependencies(npmJson);
   }
+
+  npmJson = removePeerDependencies(
+    npmJson,
+    getPkg(path.join(npmJson.path, 'package.json'))
+  );
 
   const lFac = new CDX.Contrib.License.Factories.LicenseFactory(
     (expression) => {

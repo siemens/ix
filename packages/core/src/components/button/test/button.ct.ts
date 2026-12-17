@@ -17,11 +17,133 @@ declare global {
   }
 }
 
+regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
+  await mount(`<ix-button>Content</ix-button>`);
+  expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+});
+
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`<ix-button>Content</ix-button>`);
   const button = page.locator('ix-button');
   await expect(button).toHaveAttribute('hydrated');
 });
+
+regressionTest(
+  'forwards dynamic ARIA attributes only to the inner control',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`<ix-button aria-label="Initial">Content</ix-button>`);
+    const host = page.locator('ix-button');
+    const control = host.getByRole('button');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(control).toHaveAttribute('aria-label', 'Initial');
+    await expect(host).not.toHaveAttribute('aria-label');
+
+    for (const attribute of [
+      'aria-label',
+      'aria-expanded',
+      'aria-pressed',
+      'aria-current',
+    ]) {
+      for (const value of ['true', 'false', 'false', '']) {
+        await host.evaluate(
+          (element, { attribute, value }) =>
+            element.setAttribute(attribute, value),
+          { attribute, value }
+        );
+        await expect(control).toHaveAttribute(attribute, value);
+        await expect(host).not.toHaveAttribute(attribute);
+      }
+
+      await host.evaluate(
+        (element, attribute) => element.removeAttribute(attribute),
+        attribute
+      );
+      await expect(control).not.toHaveAttribute(attribute);
+    }
+
+    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+  }
+);
+
+regressionTest(
+  'clears forwarded ARIA when reflected properties are set to null',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`
+      <ix-button aria-label="Initial" aria-expanded="false" aria-pressed="false"
+        aria-current="false" aria-description="Initial"
+        aria-braillelabel="Initial">Content</ix-button>
+    `);
+    const host = page.locator('ix-button');
+    const control = host.getByRole('button');
+    await expect(host).toHaveAttribute('hydrated');
+
+    for (const [attribute, property] of [
+      ['aria-label', 'ariaLabel'],
+      ['aria-expanded', 'ariaExpanded'],
+      ['aria-pressed', 'ariaPressed'],
+      ['aria-current', 'ariaCurrent'],
+      ['aria-description', 'ariaDescription'],
+      ['aria-braillelabel', 'ariaBrailleLabel'],
+    ] as const) {
+      await expect(control).toHaveAttribute(attribute);
+      await expect(host).not.toHaveAttribute(attribute);
+
+      for (const value of ['true', 'false', 'false', '']) {
+        await host.evaluate(
+          (element, { property, value }) => {
+            element[property] = value;
+          },
+          { property, value }
+        );
+        await expect(control).toHaveAttribute(attribute, value);
+        await expect(host).not.toHaveAttribute(attribute);
+        await host.evaluate((element, property) => {
+          element[property] = null;
+        }, property);
+        await expect(control).not.toHaveAttribute(attribute);
+        await expect(host).not.toHaveAttribute(attribute);
+      }
+    }
+
+    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+  }
+);
+
+regressionTest(
+  'preserves reapplied ARIA after reconnecting with a shared observer',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`
+      <div>
+        <ix-button id="reconnected" aria-label="Initial">Content</ix-button>
+        <ix-button id="other">Other</ix-button>
+      </div>
+    `);
+    const host = page.locator('#reconnected');
+    const control = host.getByRole('button');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(page.locator('#other')).toHaveAttribute('hydrated');
+    await expect(control).toHaveAccessibleName('Initial');
+
+    await host.evaluate((element) => {
+      const parent = element.parentElement;
+      if (!parent) {
+        throw new Error('Expected the button to have a parent before removal');
+      }
+      element.remove();
+      element.removeAttribute('aria-label');
+      element.setAttribute('aria-label', 'Reapplied');
+      parent.appendChild(element);
+    });
+
+    await expect(control).toHaveAttribute('aria-label', 'Reapplied');
+    await expect(control).toHaveAccessibleName('Reapplied');
+    await expect(host).not.toHaveAttribute('aria-label');
+    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+
+    await host.evaluate((element) => element.removeAttribute('aria-label'));
+    await expect(control).not.toHaveAttribute('aria-label');
+  }
+);
 
 regressionTest(
   'all button variants follow default and compact density',
