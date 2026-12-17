@@ -621,6 +621,7 @@ regressionTest.describe('a11y description', () => {
   regressionTest(
     'keeps description while closed, delayed and open',
     async ({ mount, page }) => {
+      await page.clock.install({ time: CLOCK_START });
       await mount(`
         <ix-tooltip for="#anchor" show-delay="300">tooltip text</ix-tooltip>
         <button id="anchor">native</button>
@@ -628,12 +629,16 @@ regressionTest.describe('a11y description', () => {
       const tooltip = page.locator('ix-tooltip');
       await expect(tooltip).toHaveAttribute('hydrated');
       await expect.poll(() => getButtonDescription(page)).toBe('tooltip text');
+      await page.clock.pauseAt(CLOCK_PAUSE);
 
       const anchor = page.getByRole('button', { name: 'native', exact: true });
       await anchor.focus();
+      await page.clock.runFor(299);
       await expect(tooltip).not.toHaveClass(/visible/);
       expect(await getButtonDescription(page)).toBe('tooltip text');
 
+      await page.clock.runFor(1);
+      await page.clock.resume();
       await expect(tooltip).toHaveClass(/visible/);
       expect(await getButtonDescription(page)).toBe('tooltip text');
 
@@ -650,8 +655,42 @@ regressionTest.describe('a11y description', () => {
         <ix-tooltip for=".anchor">tooltip text</ix-tooltip>
         <ix-button class="anchor">button</ix-button>
       `);
+      await expect(page.locator('ix-tooltip')).toHaveAttribute('hydrated');
       await expect(page.locator('ix-button')).toHaveAttribute('hydrated');
       await expect.poll(() => getButtonDescription(page)).toBe('tooltip text');
+    }
+  );
+
+  regressionTest(
+    're-links the description when the inner control of ix-button is replaced',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-tooltip for=".anchor">tooltip text</ix-tooltip>
+        <ix-button class="anchor">button</ix-button>
+      `);
+      await expect(page.locator('ix-tooltip')).toHaveAttribute('hydrated');
+      await expect(page.locator('ix-button')).toHaveAttribute('hydrated');
+      await expect.poll(() => getButtonDescription(page)).toBe('tooltip text');
+
+      await page.locator('ix-button').evaluate((el) => {
+        el.setAttribute('href', '#target');
+      });
+      await expect(page.locator('ix-button a')).toHaveCount(1);
+      await expect
+        .poll(() =>
+          page.locator('ix-button').evaluate((el) => {
+            const a = el.shadowRoot?.querySelector('a') as
+              | (HTMLAnchorElement & { ariaDescribedByElements?: Element[] })
+              | null
+              | undefined;
+            return [
+              a?.localName,
+              a?.getAttribute('aria-describedby'),
+              a?.ariaDescribedByElements?.map((e: Element) => e.localName),
+            ];
+          })
+        )
+        .toEqual(['a', '', ['ix-tooltip']]);
     }
   );
 
@@ -664,6 +703,7 @@ regressionTest.describe('a11y description', () => {
         <button id="anchor" aria-describedby="other">native</button>
       `);
       const anchor = page.getByRole('button', { name: 'native', exact: true });
+      await expect(page.locator('ix-tooltip')).toHaveAttribute('hydrated');
       await expect(anchor).toHaveAttribute(
         'aria-describedby',
         /^other ix-component-ix-tooltip/

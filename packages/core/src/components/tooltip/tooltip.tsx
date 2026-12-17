@@ -56,6 +56,13 @@ type AnchorWithDescribedByElements = Element & {
   ariaDescribedByElements?: Element[] | null;
 };
 
+type DescribedAnchor = {
+  target: Element;
+  id: string;
+  via: 'id' | 'elements';
+};
+
+// These forward host ARIA attributes to an inner button or link
 // These forward host ARIA attributes to an inner button or link
 const ARIA_FORWARDING_ANCHORS = [
   'ix-button',
@@ -137,7 +144,8 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
   private hasDisconnected = false;
   private syncRun = 0;
   private registerRun = 0;
-  private readonly describedAnchors = new Map<Element, Element>();
+  private readonly describedAnchors = new Map<Element, DescribedAnchor>();
+  private readonly innerObservers = new Map<Element, MutationObserver>();
 
   private readonly instance = tooltipInstance++;
 
@@ -477,7 +485,10 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
   private async syncAnchorDescriptions(anchors: Element[]) {
     const run = ++this.syncRun;
 
-    for (const anchor of [...this.describedAnchors.keys()]) {
+    for (const anchor of new Set([
+      ...this.describedAnchors.keys(),
+      ...this.innerObservers.keys(),
+    ])) {
       if (!anchors.includes(anchor)) {
         this.unlinkAnchorDescription(anchor);
       }
@@ -490,9 +501,29 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
       return;
     }
 
-    anchors.forEach((anchor, index) =>
-      this.linkAnchorDescription(anchor, targets[index])
-    );
+    anchors.forEach((anchor, index) => {
+      this.linkAnchorDescription(anchor, targets[index]);
+      this.observeInnerControl(anchor);
+    });
+  }
+
+  // The inner control of ix-button is replaced e.g. when href changes
+  private observeInnerControl(anchor: Element) {
+    if (
+      !ARIA_FORWARDING_ANCHORS.includes(anchor.localName) ||
+      !anchor.shadowRoot ||
+      this.innerObservers.has(anchor)
+    ) {
+      return;
+    }
+    const observer = new MutationObserver(async () => {
+      const target = await this.getDescribeTarget(anchor);
+      if (this.hostElement.isConnected && this.innerObservers.has(anchor)) {
+        this.linkAnchorDescription(anchor, target);
+      }
+    });
+    observer.observe(anchor.shadowRoot, { childList: true, subtree: true });
+    this.innerObservers.set(anchor, observer);
   }
 
   private async getDescribeTarget(anchor: Element): Promise<Element> {
@@ -517,10 +548,11 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
   }
 
   private linkAnchorDescription(anchor: Element, target: Element) {
-    if (this.describedAnchors.get(anchor) === target) {
+    const current = this.describedAnchors.get(anchor);
+    if (current?.target === target && this.isLinked(current)) {
       return;
     }
-    this.unlinkAnchorDescription(anchor);
+    this.unlinkAnchorDescription(anchor, false);
     if (!this.canReference(target)) {
       return;
     }
@@ -540,7 +572,7 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
     if (sameTree && !hasElementReferences) {
       if (!ids.includes(id)) {
         target.setAttribute('aria-describedby', [...ids, id].join(' '));
-        this.describedAnchors.set(anchor, target);
+        this.describedAnchors.set(anchor, { target, id, via: 'id' });
       }
       return;
     }
@@ -552,18 +584,49 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
     const elements = withElements.ariaDescribedByElements ?? [];
     if (!elements.includes(this.hostElement)) {
       withElements.ariaDescribedByElements = [...elements, this.hostElement];
-      this.describedAnchors.set(anchor, target);
+      this.describedAnchors.set(anchor, { target, id, via: 'elements' });
     }
   }
 
-  private unlinkAnchorDescription(anchor: Element) {
-    const target = this.describedAnchors.get(anchor);
+  private isLinked({ target, id, via }: DescribedAnchor) {
+    if (via === 'id') {
+      return (target.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .includes(id);
+    }
+    return (
+      (
+        target as AnchorWithDescribedByElements
+      ).ariaDescribedByElements?.includes(this.hostElement) ?? false
+    );
+  }
+
+  private unlinkAnchorDescription(anchor: Element, stopObserving = true) {
+    if (stopObserving) {
+      this.innerObservers.get(anchor)?.disconnect();
+      this.innerObservers.delete(anchor);
+    }
+
+    const described = this.describedAnchors.get(anchor);
     this.describedAnchors.delete(anchor);
-    if (!target) {
+    if (!described) {
       return;
     }
 
-    const id = this.getHostElementId();
+    const { target, id, via } = described;
+    const withElements = target as AnchorWithDescribedByElements;
+
+    if (via === 'elements') {
+      const elements = withElements.ariaDescribedByElements;
+      if (elements?.includes(this.hostElement)) {
+        const remaining = elements.filter((el) => el !== this.hostElement);
+        withElements.ariaDescribedByElements = remaining.length
+          ? remaining
+          : null;
+      }
+      return;
+    }
+
     const attribute = target.getAttribute('aria-describedby');
     if (attribute !== null) {
       const ids = attribute
@@ -574,15 +637,6 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
       } else {
         target.removeAttribute('aria-describedby');
       }
-    }
-
-    const withElements = target as AnchorWithDescribedByElements;
-    const elements = withElements.ariaDescribedByElements;
-    if (elements?.includes(this.hostElement)) {
-      const remaining = elements.filter((el) => el !== this.hostElement);
-      withElements.ariaDescribedByElements = remaining.length
-        ? remaining
-        : null;
     }
   }
 
@@ -693,10 +747,12 @@ export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
   override disconnectedCallback() {
     this.hasDisconnected = true;
     this.syncRun++;
-    for (const anchor of [...this.describedAnchors.keys()]) {
+    for (const anchor of new Set([
+      ...this.describedAnchors.keys(),
+      ...this.innerObservers.keys(),
+    ])) {
       this.unlinkAnchorDescription(anchor);
     }
-    this.clearTimeouts();
 
     this.disposeAutoUpdate?.();
     this.disposeTriggerListener?.();
