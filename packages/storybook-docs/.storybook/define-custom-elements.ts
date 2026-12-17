@@ -99,6 +99,8 @@ import { defineCustomElement as ixSelectItem } from '@siemens/ix/components/ix-s
 import { defineCustomElement as ixSlider } from '@siemens/ix/components/ix-slider.js';
 import { defineCustomElement as ixSpinner } from '@siemens/ix/components/ix-spinner.js';
 import { defineCustomElement as ixSplitButton } from '@siemens/ix/components/ix-split-button.js';
+import { defineCustomElement as ixSplitLayout } from '@siemens/ix/components/ix-split-layout.js';
+import { defineCustomElement as ixSplitLayoutPane } from '@siemens/ix/components/ix-split-layout-pane.js';
 import { defineCustomElement as ixTabItem } from '@siemens/ix/components/ix-tab-item.js';
 import { defineCustomElement as ixTabs } from '@siemens/ix/components/ix-tabs.js';
 import { defineCustomElement as ixTextarea } from '@siemens/ix/components/ix-textarea.js';
@@ -215,6 +217,8 @@ ixSelectItem();
 ixSlider();
 ixSpinner();
 ixSplitButton();
+ixSplitLayout();
+ixSplitLayoutPane();
 ixTabItem();
 ixTabs();
 ixTextarea();

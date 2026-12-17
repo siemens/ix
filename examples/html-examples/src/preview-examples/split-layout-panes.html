@@ -1,0 +1,38 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Split layout panes example</title>
+  </head>
+  <body>
+    <ix-split-layout style="height: 20rem">
+      <ix-split-layout-pane size="25%" min-size="10rem" collapsible>
+        <div style="padding: 1rem">
+          <ix-typography format="h4">Navigation</ix-typography>
+        </div>
+      </ix-split-layout-pane>
+      <ix-split-layout-pane>
+        <div style="padding: 1rem">
+          <ix-typography format="h4">Content</ix-typography>
+        </div>
+      </ix-split-layout-pane>
+      <ix-split-layout-pane size="15rem" max-size="25rem" disable-scrolling>
+        <div style="padding: 1rem">
+          <ix-typography format="h4">Details</ix-typography>
+        </div>
+      </ix-split-layout-pane>
+    </ix-split-layout>
+
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>

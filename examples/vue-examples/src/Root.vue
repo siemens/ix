@@ -215,6 +215,7 @@ import NumberInput from './preview-examples/number-input.vue';
 import PaginationAdvanced from './preview-examples/pagination-advanced.vue';
 import Pagination from './preview-examples/pagination.vue';
 import PaneLayout from './preview-examples/pane-layout.vue';
+import PaneLayoutResizable from './preview-examples/pane-layout-resizable.vue';
 import Pane from './preview-examples/pane.vue';
 import PillVariants from './preview-examples/pill-variants.vue';
 import Pill from './preview-examples/pill.vue';
@@ -242,6 +243,8 @@ import SpinnerLarge from './preview-examples/spinner-large.vue';
 import Spinner from './preview-examples/spinner.vue';
 import SplitButtonIcons from './preview-examples/split-button-icons.vue';
 import SplitButton from './preview-examples/split-button.vue';
+import SplitLayout from './preview-examples/split-layout.vue';
+import SplitLayoutPanes from './preview-examples/split-layout-panes.vue';
 import TabsRounded from './preview-examples/tabs-rounded.vue';
 import Tabs from './preview-examples/tabs.vue';
 import TabsOverflow from './preview-examples/tabs-overflow.vue';
@@ -457,9 +460,12 @@ const routes: IxPreviewRoutes = {
   '/preview/select-validation': SelectValidation,
   '/preview/pane': Pane,
   '/preview/pane-layout': PaneLayout,
+  '/preview/pane-layout-resizable': PaneLayoutResizable,
   '/preview/spinner': Spinner,
   '/preview/spinner-large': SpinnerLarge,
   '/preview/split-button': SplitButton,
+  '/preview/split-layout': SplitLayout,
+  '/preview/split-layout-panes': SplitLayoutPanes,
   '/preview/split-button-icons': SplitButtonIcons,
   '/preview/tabs': Tabs,
   '/preview/tabs-overflow': TabsOverflow,

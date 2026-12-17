@@ -1,0 +1,6 @@
+- main:
+  - text: Navigation
+  - separator "Resize section"
+  - text: Content
+  - separator "Resize section"
+  - text: Details

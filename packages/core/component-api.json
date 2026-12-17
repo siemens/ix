@@ -8429,6 +8429,17 @@
           "deprecated": false
         },
         {
+          "name": "ariaLabelResizer",
+          "attribute": "aria-label-resizer",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Resize pane'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "borderless",
           "attribute": "borderless",
           "type": "boolean",
@@ -8506,6 +8517,17 @@
         {
           "name": "noPadding",
           "attribute": "no-padding",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "resizable",
+          "attribute": "resizable",
           "type": "boolean",
           "mutable": false,
           "reflectToAttribute": false,
@@ -10256,6 +10278,158 @@
         {
           "name": "buttonClick",
           "detail": "MouseEvent",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
+      "cssProperties": [],
+      "slots": [
+        "default"
+      ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-split-layout",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "ariaLabelSplitter",
+          "attribute": "aria-label-splitter",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Resize section'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "orientation",
+          "attribute": "orientation",
+          "type": "\"horizontal\" | \"vertical\"",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "'horizontal'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "attribute": "variant",
+          "type": "\"line\" | \"thumb\"",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "'thumb'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [],
+      "cssProperties": [],
+      "slots": [
+        "default"
+      ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-split-layout-pane",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "collapsed",
+          "attribute": "collapsed",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "collapsible",
+          "attribute": "collapsible",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "disableResizing",
+          "attribute": "disable-resizing",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "disableScrolling",
+          "attribute": "disable-scrolling",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "maxSize",
+          "attribute": "max-size",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "minSize",
+          "attribute": "min-size",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "attribute": "size",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [
+        {
+          "name": "collapsedChange",
+          "detail": "boolean",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        },
+        {
+          "name": "sizeChange",
+          "detail": "string",
           "bubbles": true,
           "cancelable": true,
           "composed": true,
