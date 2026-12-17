@@ -597,7 +597,9 @@ export class Popover
               if (key === 'Enter' || key === ' ') {
                 event.preventDefault();
                 this.togglePopover();
+                return;
               }
+              this.handleTriggerEscape(event as KeyboardEvent);
             },
           },
         ]);
@@ -636,10 +638,22 @@ export class Popover
             eventType: 'focusout',
             callback: (event: Event) => this.scheduleHideFromTrigger(event),
           },
+          {
+            element: el,
+            eventType: 'keydown',
+            callback: (event: Event) =>
+              this.handleTriggerEscape(event as KeyboardEvent),
+          },
         ]);
       }
     } catch {
       // Trigger element not found yet
+    }
+  }
+
+  private handleTriggerEscape(event: KeyboardEvent) {
+    if (this.show) {
+      popoverController.handleEscape(event);
     }
   }
 
