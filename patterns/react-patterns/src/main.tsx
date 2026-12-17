@@ -6,6 +6,7 @@ import { corporateThemeAvailable } from './generated/corporate-theme-availabilit
 
 import Index from './routes/index';
 import AiChat from './routes/ai-chat/ai-chat';
+import AiChatAiSdk from './routes/ai-chat-ai-sdk/ai-chat-ai-sdk';
 
 const getQueryParamsFromHash = () => {
   const [, queryString] = window.location.hash.split('?');
@@ -81,6 +82,7 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/ai-chat" element={<AiChat />} />
+        <Route path="/ai-chat-ai-sdk" element={<AiChatAiSdk />} />
       </Routes>
     </HashRouter>
   </StrictMode>

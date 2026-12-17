@@ -13,9 +13,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.201",
     "@siemens/ix": "workspace:*",
     "@siemens/ix-icons": "^4.0.1",
     "@siemens/ix-react": "workspace:*",
+    "ai": "^7.1.5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.2.0"

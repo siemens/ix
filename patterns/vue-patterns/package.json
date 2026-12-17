@@ -13,9 +13,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ai-sdk/vue": "^4.0.195",
     "@siemens/ix": "workspace:*",
     "@siemens/ix-icons": "^4.0.0",
     "@siemens/ix-vue": "workspace:*",
+    "ai": "^7.1.5",
     "vue": "^3.5.0",
     "vue-router": "^4.5.0"
   },

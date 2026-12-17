@@ -1,0 +1,68 @@
+{
+  "$schema": "./../tooling/registry/schemas/authored-pattern.schema.json",
+  "name": "ai-chat-ai-sdk",
+  "description": "AI chat built on the Vercel AI SDK. useChat manages messages, streaming and status while reasoning, tool calls, sources, files and data parts map to the iX chat components. A mock transport replaces the backend.",
+  "keywords": [
+    "ai",
+    "chat",
+    "ai sdk",
+    "vercel",
+    "useChat",
+    "assistant",
+    "streaming",
+    "tool calls",
+    "sources",
+    "activity trace"
+  ],
+  "preview": "react-patterns/dist/ix/ai-chat-ai-sdk",
+  "variants": {
+    "react": {
+      "files": [
+        {
+          "sourcePath": "react-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk.tsx"
+        },
+        {
+          "sourcePath": "react-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk.css"
+        },
+        {
+          "sourcePath": "react-patterns/src/routes/ai-chat-ai-sdk/mock-transport.ts"
+        },
+        {
+          "sourcePath": "react-patterns/src/routes/ai-chat-ai-sdk/message-parts.ts"
+        }
+      ]
+    },
+    "angular": {
+      "files": [
+        {
+          "sourcePath": "angular-standalone-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk.ts"
+        },
+        {
+          "sourcePath": "angular-standalone-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk.html"
+        },
+        {
+          "sourcePath": "angular-standalone-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk.css"
+        },
+        {
+          "sourcePath": "angular-standalone-patterns/src/routes/ai-chat-ai-sdk/mock-transport.ts"
+        },
+        {
+          "sourcePath": "angular-standalone-patterns/src/routes/ai-chat-ai-sdk/message-parts.ts"
+        }
+      ]
+    },
+    "vue": {
+      "files": [
+        {
+          "sourcePath": "vue-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk.vue"
+        },
+        {
+          "sourcePath": "vue-patterns/src/routes/ai-chat-ai-sdk/mock-transport.ts"
+        },
+        {
+          "sourcePath": "vue-patterns/src/routes/ai-chat-ai-sdk/message-parts.ts"
+        }
+      ]
+    }
+  }
+}

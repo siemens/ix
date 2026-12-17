@@ -1,0 +1,127 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<ix-chat style="height: 36rem">
+  <div slot="welcome-header">
+    <h2 class="chat-welcome__greeting">
+      Hello, Jennie.
+      <br />
+      How can I help you today?
+    </h2>
+    <ix-typography format="body" textColor="secondary">
+      Choose a suggested prompt below or type your own to begin. The Vercel AI SDK manages the
+      conversation, the answers are mocked in the transport.
+    </ix-typography>
+  </div>
+  <div slot="welcome-content" class="chat-welcome__prompts">
+    @for (prompt of welcomePrompts; track prompt) {
+    <ix-button variant="secondary" alignment="start" (click)="send(prompt)">{{ prompt }}</ix-button>
+    }
+  </div>
+
+  @for (message of chat.messages; track message.id; let index = $index) { @if (message.role ===
+  'user') {
+  <ix-chat-user-message [message]="getText(message)">
+    @for (file of getFiles(message); track $index) {
+    <ix-chat-attachment
+      slot="attachments"
+      [fileName]="file.name"
+      [icon]="file.icon"
+      hideRemoveButton
+    ></ix-chat-attachment>
+    }
+  </ix-chat-user-message>
+  } @else { @let active = isActive(index); @let steps = getTraceSteps(message, active); @let sources
+  = getSources(message);
+  <ix-chat-ai-message>
+    @if (steps.length > 0) {
+    <ix-chat-activity-trace slot="trace" [label]="getTraceLabel(message, steps.length)">
+      @for (step of steps; track $index) {
+      <ix-chat-trace-item [label]="step.label" [icon]="step.icon" [state]="step.state">
+        @if (step.input || step.output) {
+        <div class="trace-detail">
+          @if (step.input) {
+          <p>{{ step.input }}</p>
+          } @if (step.output) {
+          <p>{{ step.output }}</p>
+          }
+        </div>
+        }
+      </ix-chat-trace-item>
+      }
+    </ix-chat-activity-trace>
+    } @if (getText(message)) {
+    <ix-markdown
+      [markdown]="getText(message)"
+      [streaming]="active && chat.status === 'streaming'"
+      [sources]="sources"
+      [options]="markdownOptions"
+      (actionClick)="handleMarkdownAction($event)"
+    ></ix-markdown>
+    } @if (!active) {
+    <ix-icon-button
+      slot="actions"
+      aria-label="Copy"
+      icon="copy"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="copy(getText(message))"
+    ></ix-icon-button>
+    <ix-icon-button
+      slot="actions"
+      aria-label="Regenerate"
+      icon="refresh"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="chat.regenerate({ messageId: message.id })"
+    ></ix-icon-button>
+    @if (sources.length > 0) {
+    <ix-chat-source-chip slot="sources" [sources]="sources"></ix-chat-source-chip>
+    } }
+  </ix-chat-ai-message>
+  } } @if (chat.error) {
+  <ix-message-bar type="danger" persistent>
+    {{ chat.error.message }}
+    <ix-button variant="tertiary" (click)="chat.regenerate()">Retry</ix-button>
+  </ix-message-bar>
+  }
+
+  <ix-chat-input
+    slot="prompt"
+    placeholder="Ask about alarms, maintenance or the line status..."
+    [characterLimit]="500"
+    interruptible
+    [state]="busy ? 'processing' : 'input'"
+    [value]="draft()"
+    (valueChange)="draft.set($event.detail)"
+    (promptSubmit)="send($event.detail)"
+    (promptInterrupt)="chat.stop()"
+  >
+    @for (file of attachments(); track $index) {
+    <ix-chat-attachment
+      slot="attachments"
+      [fileName]="file.filename"
+      [icon]="getFileIcon(file.mediaType)"
+      (removeClick)="removeAttachment($index)"
+    ></ix-chat-attachment>
+    }
+    <ix-icon-button
+      slot="start"
+      aria-label="Attach file"
+      icon="attach"
+      size="24"
+      variant="subtle-tertiary"
+      (click)="attachFile()"
+    ></ix-icon-button>
+
+    @for (prompt of followUps; track prompt) {
+    <ix-button slot="follow-up" variant="secondary" (click)="send(prompt)">{{ prompt }}</ix-button>
+    }
+  </ix-chat-input>
+</ix-chat>

@@ -20,7 +20,7 @@ const applyThemeFromQueryParams = () => {
   const resolvedTheme =
     rawTheme === 'brand' && !corporateThemeAvailable
       ? 'community'
-      : (rawTheme ?? fallbackTheme);
+      : rawTheme ?? fallbackTheme;
 
   document.documentElement.setAttribute('data-ix-theme', resolvedTheme);
 
@@ -78,7 +78,14 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/', component: () => import('./routes/index.vue') },
-    { path: '/ai-chat', component: () => import('./routes/ai-chat/ai-chat.vue') },
+    {
+      path: '/ai-chat',
+      component: () => import('./routes/ai-chat/ai-chat.vue'),
+    },
+    {
+      path: '/ai-chat-ai-sdk',
+      component: () => import('./routes/ai-chat-ai-sdk/ai-chat-ai-sdk.vue'),
+    },
   ],
 });
 
