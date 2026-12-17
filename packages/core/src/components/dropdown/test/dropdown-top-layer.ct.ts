@@ -222,8 +222,8 @@ regressionTest.describe('enableTopLayer feature', () => {
 
         const trigger = page.locator('#trigger');
         const dropdown = page.locator('#dropdown');
-        await expect(trigger).toHaveClass(/\bhydrated\b/);
-        await expect(dropdown).toHaveClass(/\bhydrated\b/);
+        await expect(trigger).toHaveAttribute('hydrated');
+        await expect(dropdown).toHaveAttribute('hydrated');
 
         const before = await trigger.boundingBox();
 
