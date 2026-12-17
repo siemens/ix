@@ -221,10 +221,15 @@ regressionTest.describe('enableTopLayer feature', () => {
       `);
 
         const trigger = page.locator('#trigger');
+        const dropdown = page.locator('#dropdown');
+        await expect(trigger).toHaveClass(/\bhydrated\b/);
+        await expect(dropdown).toHaveClass(/\bhydrated\b/);
+
         const before = await trigger.boundingBox();
 
         await trigger.click();
 
+        await expect(dropdown.getByRole('dialog')).toBeVisible();
         const after = await trigger.boundingBox();
         expect(before).not.toBeNull();
         expect(after).not.toBeNull();
