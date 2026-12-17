@@ -85,21 +85,37 @@ export type MarkdownOptions = {
   /** Extensions, merged into the options. Own `components` win. */
   extensions?: MarkdownExtension[];
   /**
-   * Syntax highlighter for fenced code blocks.
-   * Must return a DOM node, never an HTML string.
+   * Syntax highlighter for fenced code blocks. Must return a DOM node,
+   * never an HTML string. IX ships no highlighter; see `CodeBlockHighlight`
+   * for a highlight.js recipe using `toSafeHighlightFragment`.
    */
   highlight?: CodeBlockHighlight;
+  /**
+   * Closes unfinished Markdown syntax in the open (last) block while
+   * `streaming` is true. Receives the source of that block only and must
+   * return the repaired source. Not called when `streaming` is false.
+   * Compatible with `remend`: `{ repair: remend }`. IX ships no repair
+   * library; without it the open block renders as-is.
+   */
+  repair?: MarkdownRepair;
 };
+
+/**
+ * Closes unfinished Markdown syntax of the open block while streaming.
+ */
+export type MarkdownRepair = (source: string) => string;
 
 export type ResolvedMarkdownOptions = {
   plugins: MarkdownPlugin[];
   components: MarkdownComponents;
   highlight?: CodeBlockHighlight;
+  repair?: MarkdownRepair;
 };
 
 /**
  * Merges extensions into the options: extension plugins run first, then the
- * own plugins; own components override extension components.
+ * own plugins; own components override extension components. `highlight`
+ * and `repair` are taken from the options only.
  */
 export const resolveMarkdownOptions = (
   options?: MarkdownOptions
@@ -116,5 +132,6 @@ export const resolveMarkdownOptions = (
       options?.components
     ),
     highlight: options?.highlight,
+    repair: options?.repair,
   };
 };

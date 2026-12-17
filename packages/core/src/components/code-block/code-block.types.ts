@@ -9,7 +9,24 @@
 
 /**
  * Turns code into highlighted DOM. Must return a DOM node, never an HTML string.
- * Return `undefined` to render the code as plain text.
+ * Return `undefined` to render the code as plain text. IX ships no
+ * highlighter; pass one of your choice. Use `toSafeHighlightFragment` to
+ * turn highlighter HTML into sanitized DOM.
+ *
+ * @example
+ * // highlight.js recipe; install `highlight.js` yourself
+ * import hljs from 'highlight.js/lib/core';
+ * import typescript from 'highlight.js/lib/languages/typescript';
+ * import { toSafeHighlightFragment, type CodeBlockHighlight } from '@siemens/ix';
+ *
+ * hljs.registerLanguage('typescript', typescript);
+ *
+ * const highlight: CodeBlockHighlight = (code, language) =>
+ *   language && hljs.getLanguage(language)
+ *     ? toSafeHighlightFragment(
+ *         hljs.highlight(code, { language, ignoreIllegals: true }).value
+ *       )
+ *     : undefined;
  */
 export type CodeBlockHighlight = (
   code: string,

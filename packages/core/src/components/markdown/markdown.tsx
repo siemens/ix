@@ -60,8 +60,9 @@ export class Markdown {
 
   /**
    * Options for rendering: remark `plugins`, `components` that map node
-   * types or Directive names to Custom components, `extensions` and a
-   * `highlight` hook for fenced code. A plain object that can be shared
+   * types or Directive names to Custom components, `extensions`, a
+   * `highlight` hook for fenced code and a `repair` hook for streaming.
+   * A plain object that can be shared
    * between views. Replace the object to apply changes.
    *
    * @since 6.2.0
@@ -70,9 +71,11 @@ export class Markdown {
 
   /**
    * Set while the Markdown source is still growing, e.g. while an LLM
-   * answer is streamed. The unfinished last block is repaired for display,
-   * completed blocks keep their DOM. When it turns `false`, the final
-   * result is reconciled.
+   * answer is streamed. Completed blocks keep their DOM, only the open
+   * (last) block is re-rendered. With `options.repair`, unfinished syntax
+   * of the open block is closed for display; without it, the open block
+   * renders as-is and unfinished markers show until they are closed.
+   * When it turns `false`, the final result is reconciled.
    *
    * @since 6.2.0
    */
@@ -210,7 +213,7 @@ export class Markdown {
     const options = this.options;
     const streaming = this.streaming;
     const labels = this.labelsKey();
-    this.reconciler.setRenderer(renderer);
+    this.reconciler.setRenderer(renderer, this.resolved?.repair);
     this.reconciler.update(
       markdown ?? '',
       streaming,

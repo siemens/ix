@@ -40,10 +40,12 @@ function copySafeNodes(source: Node, target: Node) {
 }
 
 /**
- * Converts highlight.js HTML into new DOM. The HTML is parsed in an inert
- * document and only text and `span` elements with highlight.js classes are kept.
+ * Converts highlighter HTML (highlight.js `hljs-*` classes) into sanitized
+ * DOM for a `CodeBlockHighlight`. The HTML is parsed in an inert document;
+ * only text and `span` elements are kept, and only `hljs-*` and sub-scope
+ * classes (e.g. `function_`) on them. Everything else is reduced to text.
  */
-export function toSafeFragment(html: string): DocumentFragment {
+export function toSafeHighlightFragment(html: string): DocumentFragment {
   const parsed = new DOMParser().parseFromString(
     `<!DOCTYPE html><body>${html}`,
     'text/html'

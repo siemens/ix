@@ -29,6 +29,9 @@
         },
         {
           "sourcePath": "react-patterns/src/routes/ai-chat-ai-sdk/message-parts.ts"
+        },
+        {
+          "sourcePath": "react-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk-markdown-options.ts"
         }
       ]
     },
@@ -48,6 +51,9 @@
         },
         {
           "sourcePath": "angular-standalone-patterns/src/routes/ai-chat-ai-sdk/message-parts.ts"
+        },
+        {
+          "sourcePath": "angular-standalone-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk-markdown-options.ts"
         }
       ]
     },
@@ -61,6 +67,9 @@
         },
         {
           "sourcePath": "vue-patterns/src/routes/ai-chat-ai-sdk/message-parts.ts"
+        },
+        {
+          "sourcePath": "vue-patterns/src/routes/ai-chat-ai-sdk/ai-chat-ai-sdk-markdown-options.ts"
         }
       ]
     }

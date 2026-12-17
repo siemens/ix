@@ -24,7 +24,6 @@
       "dependsOn": ["^build"],
       "outputs": [
         "components/**",
-        "code-highlight/**",
         "hydrate/**",
         "dist/**",
         "dist-css/**",

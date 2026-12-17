@@ -12,9 +12,7 @@ import type {
   ChatSource,
   ChatTraceItemState,
   MarkdownAction,
-  MarkdownOptions,
 } from '@siemens/ix';
-import { createHighlightJs } from '@siemens/ix/code-highlight';
 import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
@@ -71,6 +69,7 @@ import {
 } from '@siemens/ix-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import './ai-chat.css';
+import { markdownOptions } from './ai-chat-markdown-options';
 
 // Icons referenced by name in markdown directives (e.g. `icon=add`) must be registered.
 addIcons({
@@ -164,8 +163,6 @@ type Run = {
   tokens: string[];
   startedAt: number;
 };
-
-const markdownOptions: MarkdownOptions = { highlight: createHighlightJs() };
 
 const toCodeMarkdown = ({
   code,

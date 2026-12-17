@@ -8,8 +8,7 @@
  */
 
 import { useChat } from '@ai-sdk/react';
-import type { MarkdownAction, MarkdownOptions } from '@siemens/ix';
-import { createHighlightJs } from '@siemens/ix/code-highlight';
+import type { MarkdownAction } from '@siemens/ix';
 import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
@@ -53,6 +52,7 @@ import {
   getTraceLabel,
   getTraceSteps,
 } from './message-parts';
+import { markdownOptions } from './ai-chat-ai-sdk-markdown-options';
 
 // Icons referenced by name in markdown directives (e.g. `icon=add`) must be registered.
 addIcons({
@@ -64,8 +64,6 @@ addIcons({
   iconTrend,
   iconWarning,
 });
-
-const markdownOptions: MarkdownOptions = { highlight: createHighlightJs() };
 
 const transport = createMockTransport();
 

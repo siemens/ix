@@ -31,7 +31,10 @@ SPDX-License-Identifier: MIT
       }
     </style>
     <script type="module">
-      import { createHighlightJs } from '@siemens/ix/code-highlight';
+      import { toSafeHighlightFragment } from '@siemens/ix';
+      import hljs from 'highlight.js/lib/core';
+      import typescript from 'highlight.js/lib/languages/typescript';
+      import remend from 'remend';
       import { addIcons } from '@siemens/ix-icons';
       import {
         iconCopy,
@@ -40,6 +43,15 @@ SPDX-License-Identifier: MIT
         iconSingleCheck,
         iconStar,
       } from '@siemens/ix-icons/icons';
+
+      hljs.registerLanguage('typescript', typescript);
+
+      const highlight = (code, language) =>
+        language && hljs.getLanguage(language)
+          ? toSafeHighlightFragment(
+              hljs.highlight(code, { language, ignoreIllegals: true }).value
+            )
+          : undefined;
 
       addIcons({
         iconCopy,
@@ -83,7 +95,7 @@ SPDX-License-Identifier: MIT
 
       await customElements.whenDefined('ix-markdown');
       const element = document.querySelector('ix-markdown');
-      element.options = { highlight: createHighlightJs() };
+      element.options = { highlight, repair: remend };
       element.markdown = markdown;
     </script>
   </head>

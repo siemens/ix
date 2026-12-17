@@ -18,10 +18,11 @@ import type {
   MarkdownOptions,
 } from '@siemens/ix';
 import type { Components } from '@siemens/ix/components';
-import { createHighlightJs } from '@siemens/ix/code-highlight';
 import { h } from '@stencil/core';
+import remend from 'remend';
 import type { ArgTypes, Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, waitFor } from 'storybook/test';
+import { highlight } from '@utils/highlight';
 import { stencil } from '@utils/stencil-render';
 import { makeArgTypes } from './utils/generic-render';
 
@@ -100,8 +101,7 @@ Images need an absolute http(s) URL, so the two images below are not shown:
 ![data image](data:image/png;base64,iVBORw0KGgo=)
 `;
 
-const highlight = createHighlightJs();
-const highlightOptions: MarkdownOptions = { highlight };
+const highlightOptions: MarkdownOptions = { highlight, repair: remend };
 
 function renderMarkdown(args: Partial<Element>) {
   return (
@@ -381,6 +381,7 @@ const quoteAsMessageBar: MarkdownComponentFactory = (ctx) => {
 
 const appOptions: MarkdownOptions = {
   highlight,
+  repair: remend,
   components: {
     kpi: 'ix-kpi',
     machine: machineCard,

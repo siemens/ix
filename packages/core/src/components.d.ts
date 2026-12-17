@@ -3648,7 +3648,7 @@ export namespace Components {
          */
         "markdown": string;
         /**
-          * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions` and a `highlight` hook for fenced code. A plain object that can be shared between views. Replace the object to apply changes.
+          * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions`, a `highlight` hook for fenced code and a `repair` hook for streaming. A plain object that can be shared between views. Replace the object to apply changes.
           * @since 6.2.0
          */
         "options"?: MarkdownOptions;
@@ -3658,7 +3658,7 @@ export namespace Components {
          */
         "sources"?: MarkdownSource[];
         /**
-          * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. The unfinished last block is repaired for display, completed blocks keep their DOM. When it turns `false`, the final result is reconciled.
+          * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. Completed blocks keep their DOM, only the open (last) block is re-rendered. With `options.repair`, unfinished syntax of the open block is closed for display; without it, the open block renders as-is and unfinished markers show until they are closed. When it turns `false`, the final result is reconciled.
           * @since 6.2.0
           * @default false
          */
@@ -12741,7 +12741,7 @@ declare namespace LocalJSX {
          */
         "onActionClick"?: (event: IxMarkdownCustomEvent<MarkdownAction>) => void;
         /**
-          * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions` and a `highlight` hook for fenced code. A plain object that can be shared between views. Replace the object to apply changes.
+          * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions`, a `highlight` hook for fenced code and a `repair` hook for streaming. A plain object that can be shared between views. Replace the object to apply changes.
           * @since 6.2.0
          */
         "options"?: MarkdownOptions;
@@ -12751,7 +12751,7 @@ declare namespace LocalJSX {
          */
         "sources"?: MarkdownSource[];
         /**
-          * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. The unfinished last block is repaired for display, completed blocks keep their DOM. When it turns `false`, the final result is reconciled.
+          * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. Completed blocks keep their DOM, only the open (last) block is re-rendered. With `options.repair`, unfinished syntax of the open block is closed for display; without it, the open block renders as-is and unfinished markers show until they are closed. When it turns `false`, the final result is reconciled.
           * @since 6.2.0
           * @default false
          */

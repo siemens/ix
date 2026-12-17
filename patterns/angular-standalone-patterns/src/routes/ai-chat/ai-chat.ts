@@ -13,9 +13,7 @@ import type {
   ChatSource,
   ChatTraceItemState,
   MarkdownAction,
-  MarkdownOptions,
 } from '@siemens/ix';
-import { createHighlightJs } from '@siemens/ix/code-highlight';
 import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
@@ -70,6 +68,7 @@ import {
   IxTypography,
 } from '@siemens/ix-angular/standalone';
 import { TraceSection } from './trace-section';
+import { markdownOptions } from './ai-chat-markdown-options';
 
 type StepDetail = {
   input?: string;
@@ -152,8 +151,6 @@ type Run = {
   tokens: string[];
   startedAt: number;
 };
-
-const markdownOptions: MarkdownOptions = { highlight: createHighlightJs() };
 
 const toCodeMarkdown = ({
   code,

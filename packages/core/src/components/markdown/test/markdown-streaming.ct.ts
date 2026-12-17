@@ -128,33 +128,24 @@ regressionTest(
   }
 );
 
-regressionTest('incomplete syntax', async ({ mount, page }) => {
+regressionTest('incomplete syntax without repair', async ({ mount, page }) => {
   const markdown = await mountMarkdown(mount, page);
 
-  await test_case('unclosed strong renders formatted', async () => {
+  await test_case('unclosed strong shows its raw marker', async () => {
     await update(markdown, 'This is **bold', true);
-    await expect(markdown.locator('strong')).toHaveText('bold');
+    await expect(markdown.locator('strong')).toHaveCount(0);
+    await expect(markdown.locator('p')).toHaveText('This is **bold');
   });
 
-  await test_case('unclosed emphasis renders formatted', async () => {
-    await update(markdown, 'This is *slanted', true);
-    await expect(markdown.locator('em')).toHaveText('slanted');
-  });
-
-  await test_case('unclosed inline code renders formatted', async () => {
-    await update(markdown, 'Call `foo', true);
-    await expect(markdown.locator('code')).toHaveText('foo');
+  await test_case('partial link shows as raw text', async () => {
+    await update(markdown, 'See [the docs](./gui', true);
+    await expect(markdown.locator('p')).toHaveText('See [the docs](./gui');
+    await expect(markdown.locator('a')).toHaveCount(0);
   });
 
   await test_case('unclosed fence renders as code', async () => {
     await update(markdown, 'Intro\n\n```ts\nconst a = 1;', true);
     await expect(markdown.locator('pre code')).toContainText('const a = 1;');
-  });
-
-  await test_case('partial link shows as text', async () => {
-    await update(markdown, 'See [the docs](https://exam', true);
-    await expect(markdown.locator('a')).toHaveCount(0);
-    await expect(markdown.locator('p')).toHaveText('See the docs');
   });
 
   await test_case('unfinished table is held back', async () => {
@@ -170,7 +161,84 @@ regressionTest('incomplete syntax', async ({ mount, page }) => {
     await update(markdown, 'Before\n\n::button[Retry', true);
     await expect(markdown.locator('p')).toHaveText('Before');
   });
+
+  await test_case('finished blocks keep their DOM nodes', async () => {
+    await update(markdown, 'First\n\nThis is **bo', true);
+    await expect(markdown.locator('p')).toHaveText(['First', 'This is **bo']);
+    await markdown
+      .locator('p')
+      .first()
+      .evaluate((el) => {
+        (window as any).__first = el;
+      });
+
+    await update(markdown, 'First\n\nThis is **bold', true);
+    await expect(markdown.locator('p').last()).toHaveText('This is **bold');
+    const same = await markdown
+      .locator('p')
+      .first()
+      .evaluate((el) => (window as any).__first === el);
+    expect(same).toBe(true);
+  });
 });
+
+const setFakeRepair = (element: Locator) =>
+  element.evaluate((el: HTMLIxMarkdownElement) => {
+    const calls: string[] = [];
+    (window as any).__repairCalls = calls;
+    el.options = {
+      repair: (source: string) => {
+        calls.push(source);
+        return (source.match(/\*\*/g) ?? []).length % 2 === 1
+          ? `${source}**`
+          : source;
+      },
+    };
+  });
+
+const repairCalls = (page: Page) =>
+  page.evaluate(() => (window as any).__repairCalls as string[]);
+
+regressionTest(
+  'repair closes syntax of the open block only',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(mount, page);
+    await setFakeRepair(markdown);
+
+    await update(markdown, 'First **done**\n\nThis is **bold', true);
+    await expect(markdown.locator('p').last().locator('strong')).toHaveText(
+      'bold'
+    );
+
+    const calls = await repairCalls(page);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every((source) => source === 'This is **bold')).toBe(true);
+  }
+);
+
+regressionTest(
+  'repair is not called when not streaming',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(mount, page);
+    await setFakeRepair(markdown);
+
+    await update(markdown, 'This is **bold', false);
+    await expect(markdown.locator('p')).toHaveText('This is **bold');
+    expect(await repairCalls(page)).toEqual([]);
+  }
+);
+
+regressionTest(
+  'changing the repair option re-renders the open block',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(mount, page);
+    await update(markdown, 'This is **bold', true);
+    await expect(markdown.locator('p')).toHaveText('This is **bold');
+
+    await setFakeRepair(markdown);
+    await expect(markdown.locator('strong')).toHaveText('bold');
+  }
+);
 
 const test_case = async (_name: string, body: () => Promise<void>) => body();
 

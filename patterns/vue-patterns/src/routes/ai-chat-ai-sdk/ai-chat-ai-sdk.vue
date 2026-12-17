@@ -9,8 +9,7 @@
 
 <script setup lang="ts">
 import { useChat } from '@ai-sdk/vue';
-import type { MarkdownAction, MarkdownOptions } from '@siemens/ix';
-import { createHighlightJs } from '@siemens/ix/code-highlight';
+import type { MarkdownAction } from '@siemens/ix';
 import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
@@ -53,6 +52,7 @@ import {
 } from './message-parts';
 import { createMockTransport } from './mock-transport';
 import type { ChatMessage } from './mock-transport';
+import { markdownOptions } from './ai-chat-ai-sdk-markdown-options';
 
 // Icons referenced by name in markdown directives (e.g. `icon=add`) must be registered.
 addIcons({
@@ -64,8 +64,6 @@ addIcons({
   iconTrend,
   iconWarning,
 });
-
-const markdownOptions: MarkdownOptions = { highlight: createHighlightJs() };
 
 const welcomePrompts = [
   'Summarize the open alarms',

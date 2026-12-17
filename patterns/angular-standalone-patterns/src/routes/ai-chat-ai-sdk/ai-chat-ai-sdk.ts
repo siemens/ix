@@ -9,8 +9,7 @@
 
 import { Chat } from '@ai-sdk/angular';
 import { Component, signal } from '@angular/core';
-import type { MarkdownAction, MarkdownOptions } from '@siemens/ix';
-import { createHighlightJs } from '@siemens/ix/code-highlight';
+import type { MarkdownAction } from '@siemens/ix';
 import {
   IxButton,
   IxChat,
@@ -52,6 +51,7 @@ import {
 } from './message-parts';
 import { createMockTransport } from './mock-transport';
 import type { ChatMessage } from './mock-transport';
+import { markdownOptions } from './ai-chat-ai-sdk-markdown-options';
 
 const markdownActionPrompts: Record<string, string> = {
   'create-work-order': 'Create a work order for press 13',
@@ -87,7 +87,7 @@ const mockFiles = [
 })
 export class AiChatAiSdk {
   readonly chat = new Chat<ChatMessage>({ transport: createMockTransport() });
-  readonly markdownOptions: MarkdownOptions = { highlight: createHighlightJs() };
+  readonly markdownOptions = markdownOptions;
   readonly welcomePrompts = [
     'Summarize the open alarms',
     'Which assets need maintenance first?',

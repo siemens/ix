@@ -8,8 +8,6 @@
  */
 
 import type { Nodes, Root } from 'mdast';
-/*! remend (https://github.com/vercel/streamdown/tree/main/packages/remend), Apache-2.0. Licensed under the Apache License, Version 2.0; http://www.apache.org/licenses/LICENSE-2.0 */
-import remend from 'remend';
 import { directiveActions } from './markdown-directives';
 import {
   destroyComponents,
@@ -17,6 +15,7 @@ import {
   type MarkdownParser,
   type MountedComponent,
 } from './markdown-renderer';
+import type { MarkdownRepair } from './markdown.types';
 
 interface RenderedBlock {
   /** Start offset of the block in the (repaired) source; acts as its key. */
@@ -139,17 +138,23 @@ const hideUnfinishedTextDirective = (
 };
 
 /**
- * Closes unfinished syntax in the trailing (open) block of `source`.
+ * Closes unfinished syntax in the trailing (open) block of `source` with the
+ * consumer-provided `repair` function.
  */
-const repairOpenBlock = (source: string, root: Root, parse: MarkdownParser) => {
+const repairOpenBlock = (
+  source: string,
+  root: Root,
+  parse: MarkdownParser,
+  repair?: MarkdownRepair
+) => {
   const last = root.children.at(-1);
-  const offsets = last && offsetsOf(last);
+  const offsets = repair && last && offsetsOf(last);
   if (!offsets) {
     return { source, root };
   }
 
   const { start } = offsets;
-  const repaired = source.slice(0, start) + remend(source.slice(start));
+  const repaired = source.slice(0, start) + repair(source.slice(start));
   if (repaired === source) {
     return { source, root };
   }
@@ -164,14 +169,16 @@ const repairOpenBlock = (source: string, root: Root, parse: MarkdownParser) => {
  */
 export class MarkdownStreamReconciler {
   private blocks: RenderedBlock[] = [];
+  private repair?: MarkdownRepair;
 
   constructor(
     private readonly host: HTMLElement,
     private renderer: MarkdownRenderer
   ) {}
 
-  setRenderer(renderer: MarkdownRenderer) {
+  setRenderer(renderer: MarkdownRenderer, repair?: MarkdownRepair) {
     this.renderer = renderer;
+    this.repair = repair;
   }
 
   /**
@@ -206,7 +213,7 @@ export class MarkdownStreamReconciler {
     if (streaming) {
       const parse = (value: string) => this.renderer.parse(value);
       ({ source, root } = hideUnfinishedTextDirective(source, root, parse));
-      ({ source, root } = repairOpenBlock(source, root, parse));
+      ({ source, root } = repairOpenBlock(source, root, parse, this.repair));
     }
 
     const children = root.children;

@@ -13,9 +13,7 @@ import type {
   ChatSource,
   ChatTraceItemState,
   MarkdownAction,
-  MarkdownOptions,
 } from '@siemens/ix';
-import { createHighlightJs } from '@siemens/ix/code-highlight';
 import { addIcons } from '@siemens/ix-icons';
 import {
   iconAdd,
@@ -70,6 +68,7 @@ import {
 } from '@siemens/ix-vue';
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue';
 import TraceSection from './trace-section.vue';
+import { markdownOptions } from './ai-chat-markdown-options';
 
 // Icons referenced by name in markdown directives (e.g. `icon=add`) must be registered.
 addIcons({
@@ -163,8 +162,6 @@ type Run = {
   tokens: string[];
   startedAt: number;
 };
-
-const markdownOptions: MarkdownOptions = { highlight: createHighlightJs() };
 
 const toCodeMarkdown = ({
   code,

@@ -46,6 +46,7 @@ export type { ChatAttachmentStatus } from './components/chat-attachment/chat-att
 export type { ChatTraceItemState } from './components/chat-trace-item/chat-trace-item.types';
 export type { ChatSource } from './components/chat-source-chip/chat-source-chip.types';
 export type { CodeBlockHighlight } from './components/code-block/code-block.types';
+export { toSafeHighlightFragment } from './components/code-block/safe-highlight-fragment';
 export type {
   MarkdownComponentContext,
   MarkdownComponentFactory,
@@ -54,6 +55,7 @@ export type {
   MarkdownComponents,
   MarkdownExtension,
   MarkdownPlugin,
+  MarkdownRepair,
   MarkdownSource,
   MdastNode,
 } from './components/markdown/markdown.types';

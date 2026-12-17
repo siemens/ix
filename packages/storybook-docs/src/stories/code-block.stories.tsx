@@ -7,9 +7,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 import type { Components } from '@siemens/ix/components';
-import { createHighlightJs } from '@siemens/ix/code-highlight';
 import { h } from '@stencil/core';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { highlight } from '@utils/highlight';
 import { stencil } from '@utils/stencil-render';
 
 type Element = Components.IxCodeBlock;
@@ -27,8 +27,6 @@ export class Greeting {
 
 const longLineCode = `const columns = ['timestamp', 'deviceId', 'temperature', 'pressure', 'vibration', 'status', 'operator', 'location', 'firmwareVersion'];
 const rows = await fetch('https://example.com/api/v1/plants/plant-42/lines/line-7/machines/machine-13/telemetry?from=2026-01-01&to=2026-01-31');`;
-
-const highlight = createHighlightJs();
 
 const meta = {
   title: 'Example/Code Block',

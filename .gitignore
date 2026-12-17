@@ -157,7 +157,6 @@ yarn-error.log*
 ##
 packages/core/components/
 packages/core/hydrate/
-packages/core/code-highlight/
 packages/*/dist/
 test-apps/*/dist/
 packages/*/www/
