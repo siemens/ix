@@ -20,6 +20,7 @@ export const IxTabItem: StencilVueComponent<JSX.IxTabItem> = /*@__PURE__*/ defin
   'small',
   'layout',
   'iconOnly',
+  'fallbackTabStop',
   'tabClick',
   'tabClose'
 ], [

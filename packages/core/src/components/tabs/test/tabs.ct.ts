@@ -637,19 +637,25 @@ regressionTest(
 regressionTest(
   'should not select or emit on render after keyboard interaction',
   async ({ mount, page }) => {
-    await mount(`<button id="render">Render tabs</button><div id="host"></div>`);
+    await mount(
+      `<button id="render">Render tabs</button><div id="host"></div>`
+    );
 
     const changes = await page.evaluateHandle(() => {
       const details: (string | undefined)[] = [];
-      document.getElementById('render')!.addEventListener('click', () => {
-        document.getElementById('host')!.innerHTML = `
+      document.querySelector('#render')?.addEventListener('click', () => {
+        const host = document.querySelector('#host');
+        if (!host) {
+          return;
+        }
+        host.innerHTML = `
           <ix-tabs id="tabs">
             <ix-tab-item tab-key="a">Tab A</ix-tab-item>
             <ix-tab-item tab-key="b">Tab B</ix-tab-item>
           </ix-tabs>`;
         document
-          .getElementById('tabs')!
-          .addEventListener('tabChange', (event: Event) =>
+          .querySelector('#tabs')
+          ?.addEventListener('tabChange', (event: Event) =>
             details.push((event as CustomEvent).detail)
           );
       });
@@ -673,6 +679,34 @@ regressionTest(
       /\bselected\b/
     );
     expect(await changes.jsonValue()).toEqual([]);
+  }
+);
+
+regressionTest(
+  'should keep unselected tabs reachable by keyboard',
+  async ({ mount, page }) => {
+    await mount(`
+      <button>Before</button>
+      <ix-tabs>
+        <ix-tab-item tab-key="a" disabled>Tab A</ix-tab-item>
+        <ix-tab-item tab-key="b">Tab B</ix-tab-item>
+        <ix-tab-item tab-key="c">Tab C</ix-tab-item>
+      </ix-tabs>
+    `);
+
+    const tabB = page.getByRole('tab', { name: 'Tab B' });
+    const tabC = page.getByRole('tab', { name: 'Tab C' });
+    await expect(tabB).toHaveAttribute('hydrated', '');
+
+    await page.getByRole('button', { name: 'Before' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(tabB).toBeFocused();
+    await expect(tabB).toHaveAttribute('aria-selected', 'false');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(tabC).toBeFocused();
+    await expect(tabC).toHaveAttribute('aria-selected', 'true');
+    await expect(tabB).toHaveAttribute('tabindex', '-1');
   }
 );
 

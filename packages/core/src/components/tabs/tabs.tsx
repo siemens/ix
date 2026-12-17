@@ -224,6 +224,12 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
 
   private onComponentChildrenChange() {
     const tabItems = this.tabs;
+    const hasSelectedTab = tabItems.some(
+      (tab) => tab.selected && !tab.disabled
+    );
+    const fallbackTab = hasSelectedTab
+      ? undefined
+      : tabItems.find((tab) => !tab.disabled);
 
     tabItems.forEach((tab) => {
       const propertiesToInherit = {
@@ -232,6 +238,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
         rounded: this.rounded,
         placement: this.placement,
         iconOnly: tabItems.every((t) => !t.label && !!t.icon),
+        fallbackTabStop: tab === fallbackTab,
       };
 
       Object.assign(tab, propertiesToInherit);
@@ -297,7 +304,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
     const tabs = this.tabs.filter((tab) => !tab.disabled);
     let currentIndex = tabs.findIndex((tab) => tab.selected);
 
-    if (this.keyboardNavigation === 'manual') {
+    if (this.keyboardNavigation === 'manual' || currentIndex === -1) {
       currentIndex = tabs.findIndex((tab) => tab === document.activeElement);
     }
 

@@ -2099,7 +2099,8 @@ export const IxTabItem: StencilReactComponent<IxTabItemElement, IxTabItemEvents,
         rounded: 'rounded',
         small: 'small',
         layout: 'layout',
-        iconOnly: 'icon-only'
+        iconOnly: 'icon-only',
+        fallbackTabStop: 'fallback-tab-stop'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxTabItem as StencilReactComponent<IxTabItemElement, IxTabItemEvents, Components.IxTabItem, 'tabKey'>,

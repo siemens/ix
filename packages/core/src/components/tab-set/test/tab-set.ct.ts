@@ -130,6 +130,43 @@ regressionTest(
 );
 
 regressionTest(
+  'should keep panel of selected tab visible when activeTabKey targets a disabled tab',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-tab-set>
+        <ix-tabs active-tab-key="tab-1">
+          <ix-tab-item tab-key="tab-1" label="Tab 1"></ix-tab-item>
+          <ix-tab-item tab-key="tab-2" label="Tab 2" disabled></ix-tab-item>
+        </ix-tabs>
+        <ix-tab-panel tab-key="tab-1">Content 1</ix-tab-panel>
+        <ix-tab-panel tab-key="tab-2">Content 2</ix-tab-panel>
+      </ix-tab-set>
+    `);
+
+    const panels = page.locator('ix-tab-panel');
+    const tabs = page.locator('ix-tabs');
+    await expect(tabs).toHaveAttribute('hydrated', '');
+    await expect(page.getByRole('tab', { name: 'Tab 1' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(panels.nth(0)).not.toHaveAttribute('hidden', '');
+
+    await tabs.evaluate((element: HTMLIxTabsElement) => {
+      element.activeTabKey = 'tab-2';
+    });
+
+    await expect(tabs).toHaveJSProperty('activeTabKey', 'tab-2');
+    await expect(page.getByRole('tab', { name: 'Tab 1' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(panels.nth(0)).not.toHaveAttribute('hidden', '');
+    await expect(panels.nth(1)).toHaveAttribute('hidden', '');
+  }
+);
+
+regressionTest(
   'should set aria-labelledby on tab-panel referencing tab-item id',
   async ({ mount, page }) => {
     await mount(`
