@@ -1089,7 +1089,8 @@ export class Dropdown
                 // In roving mode focus lives on the items. Tab must leave the
                 // dropdown (native tab order already skips the inactive
                 // `tabindex="-1"` items) and close it, instead of being trapped.
-                onTabKey: (event) => this.closeAndReleaseFocus(event),
+                onTabKey: (event, origin) =>
+                  this.closeAndReleaseFocus(event, origin),
               }
             : {
                 // Without a trigger there is no trigger keydown handler that
@@ -1175,10 +1176,13 @@ export class Dropdown
     }
   }
 
-  private closeAndReleaseFocus(event: KeyboardEvent) {
+  private closeAndReleaseFocus(
+    event: KeyboardEvent,
+    origin: EventTarget | null = event.target
+  ) {
     const hierarchy = this.getDropdownHierarchy();
     const rootDropdown = hierarchy[hierarchy.length - 1];
-    const focusTarget = rootDropdown.getTabExitTarget(event);
+    const focusTarget = rootDropdown.getTabExitTarget(event, origin);
     if (focusTarget) {
       event.preventDefault();
     }
@@ -1213,16 +1217,15 @@ export class Dropdown
     return hierarchy;
   }
 
-  private getTabExitTarget(event: KeyboardEvent) {
+  private getTabExitTarget(event: KeyboardEvent, origin: EventTarget | null) {
     // Focus was moved into the dropdown from `focusReturnElement`, so Tab
     // continues from there instead of from the trigger
     const trigger = (this.focusReturnElement ??
       this.triggerElement ??
       this.anchorElement) as HTMLElement;
-    const eventTarget = event.target as Element | null;
     const leavesFocusedItem =
-      eventTarget !== null &&
-      closestPassShadow(eventTarget, 'ix-dropdown') !== null;
+      origin instanceof Node &&
+      closestPassShadow(origin, 'ix-dropdown') !== null;
 
     if (event.shiftKey && leavesFocusedItem) {
       return trigger;

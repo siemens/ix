@@ -1103,6 +1103,81 @@ regressionTest(
 );
 
 regressionTest(
+  'should keep navigation keys in a text field nested in a category item',
+  async ({ mount, page }) => {
+    await page.setViewportSize(viewPorts.lg);
+
+    await mount(`
+      <ix-application>
+        <ix-menu start-expanded>
+          <ix-menu-category label="Category label">
+            <ix-menu-item active>Item 1</ix-menu-item>
+            <ix-menu-item><ix-input label="Filter"></ix-input></ix-menu-item>
+            <ix-menu-item>Item 3</ix-menu-item>
+          </ix-menu-category>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    const categoryElement = page.locator('ix-menu-category');
+    await expect(categoryElement.locator('.menu-items')).toHaveClass(
+      /menu-items--expanded/
+    );
+
+    const field = page.getByRole('textbox', { name: 'Filter' });
+    await field.click();
+    await page.keyboard.type('ab');
+
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      await page.keyboard.press(key);
+      await expect(field).toBeFocused();
+    }
+
+    await page.keyboard.type('c');
+    await expect(field).toHaveValue('abc');
+
+    // Navigation from the item itself still works
+    const items = categoryElement.locator(':scope > ix-menu-item');
+    await items.nth(0).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(items.nth(1)).toHaveVisibleFocus();
+  }
+);
+
+regressionTest(
+  'should keep navigation keys in a text field nested in a collapsed category item',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu>
+          <ix-menu-item>Other</ix-menu-item>
+          <ix-menu-category label="Category label">
+            <ix-menu-item>Item 1</ix-menu-item>
+            <ix-menu-item><ix-input label="Filter"></ix-input></ix-menu-item>
+            <ix-menu-item>Item 3</ix-menu-item>
+          </ix-menu-category>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    const { dropdown } = await openCollapsedCategoryDropdown(page);
+
+    const field = page.getByRole('textbox', { name: 'Filter' });
+    await field.click();
+    await page.keyboard.type('ab');
+
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      await page.keyboard.press(key);
+      await expect(field).toBeFocused();
+    }
+
+    await page.keyboard.type('c');
+    await expect(field).toHaveValue('abc');
+    await expect(dropdown).toBeVisible();
+  }
+);
+
+regressionTest(
   'keeps collapsed category dropdown open when pointer slowly crosses the gap',
   async ({ mount, page }) => {
     await mount(collapsedMenuWithCategory);

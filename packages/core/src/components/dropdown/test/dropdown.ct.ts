@@ -1174,6 +1174,92 @@ regressionTest.describe('A11y', () => {
   });
 
   regressionTest(
+    'Tab moves between text fields nested in a roving item and closes once it leaves the dropdown',
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-button id="trigger">Open</ix-button>
+        <ix-dropdown trigger="trigger" navigation-mode="roving-tabindex">
+          <ix-dropdown-item label="Range">
+            <input aria-label="From" />
+            <input aria-label="To" />
+          </ix-dropdown-item>
+          <ix-dropdown-item label="Item 2"></ix-dropdown-item>
+        </ix-dropdown>
+        <button id="after">After</button>
+      `);
+      const dropdown = page.locator('ix-dropdown');
+      await expect(page.locator('#trigger')).toHaveAttribute('hydrated');
+      await expect(dropdown).toHaveAttribute('hydrated');
+
+      await page.locator('#trigger').focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('ix-dropdown-item').first()).toBeFocused();
+
+      await page.getByRole('textbox', { name: 'From' }).focus();
+      await page.keyboard.press('Tab');
+
+      await expect(page.getByRole('textbox', { name: 'To' })).toBeFocused();
+      await expect(dropdown).toHaveClass(/show/);
+
+      await page.keyboard.press('Tab');
+
+      await expect(dropdown).not.toHaveClass(/show/);
+      await expect(page.locator('#after')).toBeFocused();
+    }
+  );
+
+  for (const consumer of ['light DOM', 'shadow DOM'] as const) {
+    regressionTest(
+      `Shift+Tab from a text field nested in a roving item returns focus to the trigger (${consumer})`,
+      async ({ mount, page }) => {
+        await mount(`<test-shadow-host></test-shadow-host>`);
+        await page.evaluate((useShadowRoot) => {
+          const host = document.querySelector('test-shadow-host')!;
+          const root = useShadowRoot
+            ? host.attachShadow({ mode: 'open' })
+            : host;
+          root.innerHTML = `
+            <button>Before</button>
+            <button id="trigger">Open</button>
+            <!-- Native Shift+Tab lands here, the dropdown moves focus on -->
+            <button>Between</button>
+            <ix-dropdown navigation-mode="roving-tabindex">
+              <ix-dropdown-item label="Range">
+                <input aria-label="From" />
+              </ix-dropdown-item>
+              <ix-dropdown-item label="Item 2"></ix-dropdown-item>
+            </ix-dropdown>
+          `;
+          root.querySelector<HTMLIxDropdownElement>('ix-dropdown')!.trigger =
+            root.querySelector<HTMLElement>('#trigger')!;
+        }, consumer === 'shadow DOM');
+
+        const dropdown = page.locator('ix-dropdown');
+        const trigger = page.getByRole('button', { name: 'Open' });
+        await expect(dropdown).toHaveAttribute('hydrated');
+
+        await trigger.focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(
+          page.getByRole('menuitem', { name: 'Range' })
+        ).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        // The item holding the field is no tab stop, so Shift+Tab leaves the
+        // dropdown
+        await expect(
+          page.getByRole('menuitem', { name: 'Item 2' })
+        ).toBeFocused();
+
+        await page.getByRole('textbox', { name: 'From' }).focus();
+        await page.keyboard.press('Shift+Tab');
+
+        await expect(dropdown).not.toHaveClass(/show/);
+        await expect(trigger).toBeFocused();
+      }
+    );
+  }
+
+  regressionTest(
     'Tab continues within the shadow root of the trigger',
     async ({ mount, page }) => {
       await mount(html`

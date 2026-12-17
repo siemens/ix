@@ -466,6 +466,41 @@ regressionTest(
 );
 
 regressionTest(
+  'keeps Space in a text field nested in an href item',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-application>
+        <ix-menu>
+          <ix-menu-item href="#item"><ix-input label="Search"></ix-input></ix-menu-item>
+        </ix-menu>
+      </ix-application>
+    `);
+
+    const menuItem = page.locator('ix-menu-item');
+    // Before hydration the item has no keydown handler, so the test would
+    // pass without exercising it
+    await expect(menuItem).toHaveAttribute('hydrated');
+
+    const getClicks = await recordClicks(menuItem);
+    const field = page.getByRole('textbox', { name: 'Search' });
+    // Focus without clicking: a click would follow the surrounding link
+    await field.focus();
+    await expect(field).toBeFocused();
+
+    await page.keyboard.type('a');
+    // Repeated keydown without keyup is sent with `repeat: true`
+    await page.keyboard.down(' ');
+    await page.keyboard.down(' ');
+    await page.keyboard.up(' ');
+    await page.keyboard.type('b');
+
+    await expect(field).toHaveValue('a  b');
+    expect(await getClicks()).toEqual([]);
+    expect(getUrlHash(page)).not.toBe('#item');
+  }
+);
+
+regressionTest(
   'keeps native link keyboard behavior outside of a menu',
   async ({ mount, page }) => {
     await mount(`<ix-menu-item href="#item">Item</ix-menu-item>`);

@@ -32,7 +32,10 @@ import {
   InheritAriaAttributesMixin,
   InheritAriaAttributesMixinContract,
 } from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
-import { getComposedPath } from '../utils/shadow-dom';
+import {
+  getComposedPath,
+  isEventFromSlottedContent,
+} from '../utils/shadow-dom';
 import { makeRef } from '../utils/make-ref';
 import { dropdownController } from '../dropdown/dropdown-controller';
 import { createSequentialId } from '../utils/uuid';
@@ -432,6 +435,12 @@ export class MenuCategory
     const path = event.composedPath();
     const currentIndex = items.findIndex((item) => path.includes(item));
     if (currentIndex === -1) {
+      return;
+    }
+
+    // Content slotted into a nested item (e.g. an `ix-input`) keeps its own
+    // keyboard behavior. Only the item itself navigates the category.
+    if (isEventFromSlottedContent(event, items[currentIndex])) {
       return;
     }
 

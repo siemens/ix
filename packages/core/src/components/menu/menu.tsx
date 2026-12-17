@@ -40,6 +40,7 @@ import {
 import { menuController } from '../utils/menu-service/menu-service';
 import { CustomCloseEvent } from '../utils/menu-tabs/menu-tabs-utils';
 import { requestAnimationFrameNoNgZone } from '../utils/requestAnimationFrame';
+import { isEventFromSlottedContent } from '../utils/shadow-dom';
 import { themeSwitcher } from '../utils/theme-switcher';
 import { Disposable } from '../utils/typed-event';
 
@@ -990,10 +991,21 @@ export class Menu {
 
     const path = event.composedPath();
     const currentIndex = items.findIndex((item) => path.includes(item));
+    // Only the container itself, not content nested in it that is not a
+    // navigable item (e.g. a field inside a disabled item).
     const isMenuNavigationFocused =
-      currentIndex === -1 && path.includes(this.menuNavigationContainer);
+      currentIndex === -1 && path[0] === this.menuNavigationContainer;
 
     if (!isMenuNavigationFocused && currentIndex === -1) {
+      return;
+    }
+
+    // Content slotted into an item (e.g. an `ix-input`) keeps its own
+    // keyboard behavior. Only the item itself navigates the menu.
+    if (
+      currentIndex !== -1 &&
+      isEventFromSlottedContent(event, items[currentIndex])
+    ) {
       return;
     }
 
