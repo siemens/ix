@@ -6,6 +6,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
+@use 'mixins/a11y';
 @use 'mixins/shadow-dom/component';
 @use './list-item.vars' as *;
 @use 'mixins/component-vars' as cv;
@@ -86,15 +87,7 @@
   }
 
   .drag-announcement {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    border: 0;
-    white-space: nowrap;
+    @include a11y.visually-hidden;
   }
 
   .standard-content {

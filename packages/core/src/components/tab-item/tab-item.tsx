@@ -19,12 +19,18 @@ import {
   Prop,
 } from '@stencil/core';
 import type { TabClickDetail } from './tab-item.types';
-import { a11yBoolean } from '../utils/a11y';
+import {
+  a11yBoolean,
+  getHostTextContent,
+  renderHostDescriptionSlot,
+  syncDescription,
+} from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
   ComponentIdMixin,
   ComponentIdMixinContract,
 } from '../utils/internal/mixins/id.mixin';
+import { formatBadgeLabel } from '../badge/badge.utils';
 import { BaseTabMixin, BaseTabMixinContract } from './tab.mixin';
 
 /**
@@ -64,7 +70,9 @@ export class TabItem
   @Prop() icon?: string;
 
   /**
-   * Set counter value
+   * Counter value, displayed as a counter badge whenever a value is set (including `0`).
+   * Rounded tab items attach the badge to the circle; other variants show it next to the label.
+   * Values above 99 render as `99+`.
    */
   @Prop() counter?: number;
 
@@ -114,6 +122,25 @@ export class TabItem
    */
   @Event() tabClose!: EventEmitter<TabClickDetail>;
 
+  private getCounterLabel() {
+    if (this.counter === undefined || this.counter === null) {
+      return null;
+    }
+
+    return formatBadgeLabel('counter', String(this.counter));
+  }
+
+  // The attached badge describes the non-focusable circle, so describe the tab instead
+  private readonly syncCounterDescription = () =>
+    syncDescription(
+      this.hostElement,
+      this.rounded ? this.getCounterLabel() : null
+    );
+
+  override componentDidRender() {
+    this.syncCounterDescription();
+  }
+
   private onTabSelect(event: Event) {
     if (event.defaultPrevented) {
       return;
@@ -136,7 +163,7 @@ export class TabItem
 
   override render() {
     let variant: 'normal' | 'icon-only' | 'rounded' = 'normal';
-    const label = this.label || this.hostElement.textContent?.trim();
+    const label = this.label || getHostTextContent(this.hostElement).trim();
 
     if (this.rounded) {
       variant = 'rounded';
@@ -145,6 +172,15 @@ export class TabItem
     } else {
       variant = 'normal';
     }
+
+    const counterLabel = this.getCounterLabel();
+    const hasCounter = counterLabel !== null;
+    const counterBadgeProps = {
+      type: 'counter' as const,
+      variant: 'accent' as const,
+      label: counterLabel ?? undefined,
+      outline: true,
+    };
 
     return (
       <Host
@@ -176,15 +212,18 @@ export class TabItem
           }
         }}
       >
+        {/* Always wrapped so toggling the counter keeps the circle node */}
         {variant === 'rounded' && (
-          <div
-            class={{
-              circle: true,
-            }}
+          <ix-badge
+            class="rounded-counter"
+            {...counterBadgeProps}
+            position="bottom-after"
           >
-            {this.icon && <ix-icon name={this.icon} size="32"></ix-icon>}
-            <slot></slot>
-          </div>
+            <div class="circle">
+              {this.icon && <ix-icon name={this.icon} size="32"></ix-icon>}
+              <slot></slot>
+            </div>
+          </ix-badge>
         )}
         {this.icon && variant === 'icon-only' && (
           <ix-icon name={this.icon} class={'tab-icon'}></ix-icon>
@@ -205,22 +244,8 @@ export class TabItem
           </div>
         )}
 
-        {variant === 'rounded' && this.counter !== undefined && (
-          <div
-            class={{
-              counter: true,
-              selected: this.selected,
-              disabled: this.disabled,
-            }}
-          >
-            {this.counter}
-          </div>
-        )}
-
-        {this.counter && variant !== 'rounded' && (
-          <ix-pill variant="accent" outline class={'tab-counter'}>
-            {this.counter}
-          </ix-pill>
+        {variant !== 'rounded' && hasCounter && (
+          <ix-badge class="tab-counter" {...counterBadgeProps}></ix-badge>
         )}
         {this.closable && variant !== 'rounded' && (
           <ix-icon-button
@@ -240,6 +265,7 @@ export class TabItem
             }}
           ></ix-icon-button>
         )}
+        {renderHostDescriptionSlot(this.syncCounterDescription)}
       </Host>
     );
   }
