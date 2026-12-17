@@ -20,12 +20,12 @@ import {
   State,
 } from '@stencil/core';
 import { iconDragGripper } from '@siemens/ix-icons/icons';
-import { A11yAttributeName, a11yBoolean } from '../utils/a11y';
+import { a11yBoolean } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  controlPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import {
   ComponentIdMixin,
   ComponentIdMixinContract,
@@ -68,8 +68,8 @@ const interactiveElementSelector = [
   },
 })
 export class ListItem
-  extends Mixin(...DefaultMixins, ComponentIdMixin, InheritAriaAttributesMixin)
-  implements ComponentIdMixinContract, InheritAriaAttributesMixinContract
+  extends Mixin(...DefaultMixins, ComponentIdMixin, AriaRoutingMixin)
+  implements ComponentIdMixinContract
 {
   @Element() override hostElement!: HTMLIxListItemElement;
 
@@ -172,7 +172,9 @@ export class ListItem
 
   @State() private reordering = false;
 
-  private readonly primaryActionRef = makeRef<HTMLButtonElement>();
+  private readonly primaryActionRef = makeRef<HTMLButtonElement>(
+    this.ariaTarget
+  );
 
   private getDragGripper() {
     return this.hostElement.shadowRoot?.querySelector<HTMLButtonElement>(
@@ -321,9 +323,12 @@ export class ListItem
     return !!(this.icon || this.label || this.description);
   }
 
-  override getIgnoredAriaAttributes(): A11yAttributeName[] {
-    return ['role', 'aria-checked', 'aria-disabled', 'aria-pressed'];
-  }
+  override readonly ariaPolicy = controlPolicy(
+    'role',
+    'aria-checked',
+    'aria-disabled',
+    'aria-pressed'
+  );
 
   override componentDidLoad() {
     super.componentDidLoad?.();
@@ -398,8 +403,8 @@ export class ListItem
     const hostId = this.getHostElementId();
     const labelId = `${hostId}-label`;
     const hasInheritedLabel =
-      !!this.inheritAriaAttributes['aria-label'] ||
-      !!this.inheritAriaAttributes['aria-labelledby'];
+      !!this.routedAria['aria-label'] ||
+      this.routedAria['aria-labelledby'] !== undefined;
 
     return (
       <Host
@@ -419,7 +424,7 @@ export class ListItem
       >
         <div class="item-surface">
           <button
-            {...this.inheritAriaAttributes}
+            {...this.controlAria}
             ref={this.primaryActionRef}
             class="primary-action"
             type="button"
@@ -429,7 +434,9 @@ export class ListItem
               this.checkbox ? undefined : a11yBoolean(this.selected)
             }
             aria-labelledby={
-              !hasInheritedLabel && this.label ? labelId : undefined
+              !hasInheritedLabel && this.label
+                ? labelId
+                : this.controlAria['aria-labelledby']
             }
           >
             {this.renderStandardContent(labelId)}

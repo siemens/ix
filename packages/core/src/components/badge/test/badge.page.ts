@@ -170,30 +170,28 @@ export class BadgePage {
     descriptionText: string
   ): Promise<void> {
     const button = this.getButton(buttonName);
-    const describedBy = await button.getAttribute('aria-describedby');
-
-    if (!describedBy) {
-      throw new Error('Expected aria-describedby to be present on button');
-    }
-
     await expect(this.description).toHaveText(descriptionText);
     const descriptionId = await this.description.getAttribute('id');
 
     if (!descriptionId) {
       throw new Error('Expected description id to be present');
     }
-    expect(describedBy.split(/\s+/)).toContain(descriptionId);
-
-    // Description stays in light DOM for aria-describedby (SR-only chrome is
-    // not always exposed via Playwright's accessible description API).
     await expect
       .poll(async () =>
-        this.page.evaluate(
-          (id) => document.getElementById(id)?.textContent ?? null,
+        button.evaluate(
+          (
+            control: HTMLElement & {
+              ariaDescribedByElements?: readonly Element[] | null;
+            },
+            id
+          ) =>
+            control.ariaDescribedByElements?.some(
+              (element) => element === document.getElementById(id)
+            ),
           descriptionId
         )
       )
-      .toBe(descriptionText);
+      .toBe(true);
     await expect(this.indicator).toHaveAttribute('aria-hidden', 'true');
   }
 

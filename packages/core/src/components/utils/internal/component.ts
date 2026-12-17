@@ -6,8 +6,11 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import type { ComponentInterface } from '@stencil/core';
+import { Build, type ComponentInterface } from '@stencil/core';
 import { SetupMixin } from './mixins/setup.mixin';
+
+// Stencil's component tests also set isServer, but provide browser APIs.
+export const isServer = Build.isServer && !Build.isTesting;
 
 /**
  * Host element contract used by IX component interfaces and mixins.

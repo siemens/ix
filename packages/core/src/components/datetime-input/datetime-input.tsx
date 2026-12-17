@@ -62,7 +62,11 @@ import {
   getLuxonTimeFormatMask,
 } from '../utils/datetime/luxon-datetime-format-masks';
 import { a11yBoolean } from '../utils/a11y';
-import { DefaultMixins } from '../utils/internal/component';
+import { DefaultMixins, isServer } from '../utils/internal/component';
+import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import {
   InputPickerMixin,
   InputPickerMixinContract,
@@ -86,7 +90,7 @@ import {
   formAssociated: true,
 })
 export class DatetimeInput
-  extends Mixin(...DefaultMixins, InputPickerMixin)
+  extends Mixin(...DefaultMixins, InputPickerMixin, AriaRoutingMixin)
   implements IxInputFieldComponent<string | undefined>, InputPickerMixinContract
 {
   @Element() override hostElement!: HTMLIxDatetimeInputElement;
@@ -308,7 +312,8 @@ export class DatetimeInput
 
   private readonly slotStartRef = makeRef<HTMLDivElement>();
   private readonly slotEndRef = makeRef<HTMLDivElement>();
-  private readonly inputElementRef = makeRef<HTMLInputElement>();
+  override readonly ariaPolicy = fieldAriaPolicy;
+  private readonly inputElementRef = makeRef<HTMLInputElement>(this.ariaTarget);
   private readonly dropdownElementRef = makeRef<HTMLIxDropdownElement>();
   private readonly datetimePickerRef = makeRef<HTMLIxDatetimePickerElement>();
 
@@ -724,6 +729,8 @@ export class DatetimeInput
   }
 
   override connectedCallback(): void {
+    super.connectedCallback();
+    if (isServer) return;
     this.classObserver = createClassMutationObserver(this.hostElement, () =>
       this.checkClassList()
     );
@@ -736,10 +743,9 @@ export class DatetimeInput
   }
 
   override componentWillLoad(): void {
-    this.onInput(this.value);
-
+    if (!isServer) this.onInput(this.value);
     this.checkClassList();
-    this.updateFormInternalValue(this.value);
+    if (!isServer) this.updateFormInternalValue(this.value);
     this.initialValue = this.value;
     this.syncInputText();
   }
@@ -753,6 +759,7 @@ export class DatetimeInput
   }
 
   override disconnectedCallback(): void {
+    super.disconnectedCallback();
     this.classObserver?.destroy();
     this.disposableChangesAndVisibilityObservers?.();
   }
@@ -843,6 +850,8 @@ export class DatetimeInput
         ></SlotStart>
         <input
           autoComplete="off"
+          aria-label={this.label}
+          {...this.controlAria}
           class={{
             'is-invalid': this.showInputInvalid,
           }}

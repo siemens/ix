@@ -14,13 +14,17 @@ import {
   Event,
   EventEmitter,
   h,
+  Mixin,
   Host,
   Method,
   Prop,
   State,
   Watch,
 } from '@stencil/core';
-import { A11yAttributes, a11yHostAttributes } from '../utils/a11y';
+import {
+  AriaRoutingMixin,
+  controlPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { OnListener } from '../utils/listener';
 import { makeRef } from '../utils/make-ref';
 import {
@@ -56,9 +60,12 @@ function between(min: number, value: number, max: number) {
   shadow: true,
   formAssociated: true,
 })
-export class Slider implements FieldWrapperInterface, IxFormValidationState {
+export class Slider
+  extends Mixin(AriaRoutingMixin)
+  implements FieldWrapperInterface, IxFormValidationState
+{
   @AttachInternals() formInternals!: ElementInternals;
-  @Element() hostElement!: HTMLIxSliderElement;
+  @Element() override hostElement!: HTMLIxSliderElement;
 
   /**
    * Show text below the field component
@@ -153,10 +160,15 @@ export class Slider implements FieldWrapperInterface, IxFormValidationState {
   @State() isInfo = false;
   @State() isWarning = false;
 
-  private a11yAttributes?: A11yAttributes;
+  override readonly ariaPolicy = controlPolicy(
+    'role',
+    'aria-valuemin',
+    'aria-valuemax',
+    'aria-valuenow'
+  );
   private lastFormValue?: string;
   private touched = false;
-  private readonly controlRef = makeRef<HTMLElement>();
+  private readonly controlRef = makeRef<HTMLElement>(this.ariaTarget);
   private readonly thumbRef = makeRef<HTMLDivElement>();
   private readonly tooltipRef = makeRef<HTMLIxTooltipElement>();
 
@@ -204,13 +216,7 @@ export class Slider implements FieldWrapperInterface, IxFormValidationState {
     this.isWarning = isWarning;
   }
 
-  componentWillLoad() {
-    this.a11yAttributes = a11yHostAttributes(this.hostElement, [
-      'role',
-      'aria-valuemin',
-      'aria-valuemax',
-      'aria-valuenow',
-    ]);
+  override componentWillLoad() {
     this.updateRangeVariables();
     this.setFormValueIfChanged(this.value);
   }
@@ -296,7 +302,7 @@ export class Slider implements FieldWrapperInterface, IxFormValidationState {
     return Promise.resolve(this.touched);
   }
 
-  render() {
+  override render() {
     const range = this.rangeMax - this.rangeMin;
 
     const traceReferenceInPercentage =
@@ -412,7 +418,8 @@ export class Slider implements FieldWrapperInterface, IxFormValidationState {
                 aria-valuenow={this.rangeInput}
                 aria-valuemin={this.min}
                 aria-valuemax={this.max}
-                {...this.a11yAttributes}
+                aria-label={this.label}
+                {...this.controlAria}
               />
 
               <ix-tooltip
