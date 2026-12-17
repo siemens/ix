@@ -230,7 +230,7 @@ function syncAriaMessageReferences(
       validationElement,
       'aria-describedby',
       errorMessageElement.id,
-      linkError
+      false
     );
   }
 
