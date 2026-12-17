@@ -586,10 +586,9 @@ regressionTest.describe('a11y description', () => {
       `);
       const tooltip = page.locator('ix-tooltip');
       await expect(tooltip).toHaveAttribute('hydrated');
-      await expect(page.locator('#anchor')).toHaveAttribute(
-        'aria-describedby',
-        /ix-component-ix-tooltip/
-      );
+      await expect(
+        page.getByRole('button', { name: 'native', exact: true })
+      ).toHaveAttribute('aria-describedby', /ix-component-ix-tooltip/);
 
       const results = await makeAxeBuilder().analyze();
       expect(
@@ -611,7 +610,7 @@ regressionTest.describe('a11y description', () => {
       await expect(tooltip).toHaveAttribute('hydrated');
       await expect(tooltip).not.toHaveAttribute('role');
 
-      await page.locator('#anchor').hover();
+      await page.getByRole('button', { name: 'native', exact: true }).hover();
       await expect(tooltip).toHaveAttribute('role', 'tooltip');
 
       await page.mouse.move(700, 500);
@@ -630,14 +629,15 @@ regressionTest.describe('a11y description', () => {
       await expect(tooltip).toHaveAttribute('hydrated');
       await expect.poll(() => getButtonDescription(page)).toBe('tooltip text');
 
-      await page.locator('#anchor').focus();
+      const anchor = page.getByRole('button', { name: 'native', exact: true });
+      await anchor.focus();
       await expect(tooltip).not.toHaveClass(/visible/);
       expect(await getButtonDescription(page)).toBe('tooltip text');
 
       await expect(tooltip).toHaveClass(/visible/);
       expect(await getButtonDescription(page)).toBe('tooltip text');
 
-      await page.locator('#anchor').blur();
+      await anchor.blur();
       await expect(tooltip).not.toHaveClass(/visible/);
       expect(await getButtonDescription(page)).toBe('tooltip text');
     }
@@ -663,7 +663,7 @@ regressionTest.describe('a11y description', () => {
         <ix-tooltip for="#anchor">tooltip text</ix-tooltip>
         <button id="anchor" aria-describedby="other">native</button>
       `);
-      const anchor = page.locator('#anchor');
+      const anchor = page.getByRole('button', { name: 'native', exact: true });
       await expect(anchor).toHaveAttribute(
         'aria-describedby',
         /^other ix-component-ix-tooltip/
@@ -682,26 +682,24 @@ regressionTest.describe('a11y description', () => {
         <button class="anchor" id="first">first</button>
       `);
       await expect(page.locator('ix-tooltip')).toHaveAttribute('hydrated');
-      await expect(page.locator('#first')).toHaveAttribute(
-        'aria-describedby',
-        /ix-component-ix-tooltip/
-      );
+      await expect(
+        page.getByRole('button', { name: 'first', exact: true })
+      ).toHaveAttribute('aria-describedby', /ix-component-ix-tooltip/);
 
       await page.evaluate(() => {
         const added = document.createElement('button');
         added.className = 'anchor';
-        added.id = 'second';
+        added.textContent = 'second';
         document.querySelector('#mount')?.appendChild(added);
         document.querySelector('#first')?.classList.remove('anchor');
       });
 
-      await expect(page.locator('#second')).toHaveAttribute(
-        'aria-describedby',
-        /ix-component-ix-tooltip/
-      );
-      await expect(page.locator('#first')).not.toHaveAttribute(
-        'aria-describedby'
-      );
+      await expect(
+        page.getByRole('button', { name: 'second', exact: true })
+      ).toHaveAttribute('aria-describedby', /ix-component-ix-tooltip/);
+      await expect(
+        page.getByRole('button', { name: 'first', exact: true })
+      ).not.toHaveAttribute('aria-describedby');
     }
   );
 
