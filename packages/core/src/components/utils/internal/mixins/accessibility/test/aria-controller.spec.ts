@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { a11yAttributes } from '../../../../a11y';
 import { AriaController, type AriaPolicy } from '../aria-controller';
+import { observeAriaAttributes } from '../aria-attribute-observer';
 
 describe('AriaController', () => {
   const active = new Set<AriaController>();
@@ -94,6 +95,28 @@ describe('AriaController', () => {
     expect(disconnect).not.toHaveBeenCalled();
     second.controller.disconnect();
     expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a second writer without replacing the original observer', () => {
+    const { host, controller } = create();
+    controller.connect();
+    expect(() => observeAriaAttributes(host, vi.fn())).toThrow(
+      'already registered'
+    );
+    host.setAttribute('aria-label', 'Original');
+    notify([host, 'aria-label']);
+    expect(controller.attributes['aria-label']).toBe('Original');
+  });
+
+  it('reserves component-owned attributes independently of relocation', () => {
+    const { host, controller } = create({
+      ...policy,
+      reserved: ['aria-controls'],
+    });
+    host.setAttribute('aria-controls', 'other');
+    controller.connect();
+    expect(host.hasAttribute('aria-controls')).toBe(false);
+    expect(controller.attributes).not.toHaveProperty('aria-controls');
   });
 
   it.each(a11yAttributes)('relocates and clears opted-in %s', (name) => {

@@ -33,6 +33,7 @@ import { IxSelectItemLabelChangeEvent } from '../select-item/events';
 import { a11yBoolean } from '../utils/a11y';
 import {
   ariaReferencesFor,
+  bindProxyReferences,
   referenceNames,
 } from '../utils/internal/aria-references';
 import {
@@ -56,7 +57,7 @@ import {
   ValidationResults,
   revalidate,
 } from '../utils/input';
-import { DefaultMixins } from '../utils/internal/component';
+import { DefaultMixins, isServer } from '../utils/internal/component';
 import {
   AriaActiveDescendantMixin,
   AriaActiveDescendantMixinContract,
@@ -325,9 +326,8 @@ export class Select
   private overflowDropdownOpenedByKeyboard = false;
 
   private proxyListObserver: MutationObserver | null = null;
-  private readonly proxyReferences = new Set<
-    ReturnType<typeof ariaReferencesFor>
-  >();
+  private proxyListDirty = true;
+  private readonly disposeProxyReferences: (() => void)[] = [];
   private inputElement?: HTMLInputElement;
   private readonly fieldWrapper = makeRef<HTMLIxFieldWrapperElement>();
   private touched = false;
@@ -402,6 +402,7 @@ export class Select
   }
 
   private syncValidity() {
+    if (isServer) return;
     if (this.required && !this.disabled && !this.readonly && !this.hasValue()) {
       const message = this.invalidText?.trim() ? this.invalidText : ' ';
       this.formInternals.setValidity({ valueMissing: true }, message);
@@ -422,6 +423,7 @@ export class Select
   }
 
   updateFormInternalValue(value: string | string[]) {
+    if (isServer) return;
     if (Array.isArray(value)) {
       this.formInternals.setFormValue(value.join(','));
     } else {
@@ -579,6 +581,7 @@ export class Select
   }
 
   override async componentDidLoad() {
+    if (isServer) return;
     this.inputElement?.addEventListener('input', () => {
       this.dropdownShow = true;
       this.inputChange.emit(this.inputElement?.value);
@@ -617,21 +620,32 @@ export class Select
   // The combobox controls its own proxy listbox and moves focus within it.
   override readonly ariaPolicy = {
     ...fieldAriaPolicy,
-    relocate: fieldAriaPolicy.relocate.filter(
-      (name) =>
-        name !== 'aria-controls' &&
-        name !== 'aria-activedescendant' &&
-        name !== 'aria-owns'
-    ),
+    reserved: ['aria-controls', 'aria-activedescendant', 'aria-owns'] as const,
   };
 
   override connectedCallback() {
     super.connectedCallback();
-    this.proxyListObserver ??= new MutationObserver(() =>
-      this.updateAriaProxyListbox()
-    );
+    if (isServer) return;
+    this.proxyListObserver ??= new MutationObserver((records) => {
+      if (
+        records.some(
+          (record) =>
+            record.type === 'childList' || record.target !== this.hostElement
+        )
+      ) {
+        this.updateAriaProxyListbox();
+      }
+    });
     this.proxyListObserver.observe(this.hostElement, {
-      attributeFilter: ['aria-selected', ...fieldAriaPolicy.relocate],
+      attributeFilter: [
+        'aria-selected',
+        'disabled',
+        'hidden',
+        'id',
+        'label',
+        'value',
+        ...fieldAriaPolicy.relocate,
+      ],
       subtree: true,
       childList: true,
     });
@@ -639,8 +653,8 @@ export class Select
   }
 
   private clearProxyReferences() {
-    this.proxyReferences.forEach((refs) => refs.disconnect());
-    this.proxyReferences.clear();
+    this.disposeProxyReferences.forEach((dispose) => dispose());
+    this.disposeProxyReferences.length = 0;
   }
 
   override componentWillLoad() {
@@ -1358,6 +1372,7 @@ export class Select
 
   override async componentDidRender(): Promise<void> {
     super.componentDidRender();
+    if (isServer) return;
     if (!this.isMultipleMode || this.shouldDisplayAllChip()) {
       this.applyOverflowState(null, []);
       return;
@@ -1455,12 +1470,23 @@ export class Select
     return 'proxy-listbox-item';
   }
 
+  @Watch('selectedLabels')
+  @Watch('ariaLabelAddItem')
+  @Watch('inputFilterText')
+  @Watch('dropdownShow')
+  invalidateProxyList() {
+    this.proxyListDirty = true;
+  }
+
   override componentWillRender(): Promise<void> | void {
+    if (isServer) return;
     if (this.addItemElement) {
-      this.addItemElement.hidden = !this.isAddItemVisible();
+      const hidden = !this.isAddItemVisible();
+      if (this.addItemElement.hidden !== hidden)
+        this.addItemElement.hidden = hidden;
       this.addItemElement.label = this.inputFilterText;
     }
-    this.updateAriaProxyListbox();
+    if (this.proxyListDirty) this.updateAriaProxyListbox();
 
     if (this.isMultipleMode && !this.shouldDisplayAllChip()) {
       const selected = this.selectedItems;
@@ -1481,6 +1507,7 @@ export class Select
         `${this.hostId}-proxy-listbox`
       );
     if (!ariaActiveDescendantHelper) return;
+    this.proxyListDirty = false;
     const items = this.focusableItems;
     if (items.length === 0) {
       ariaActiveDescendantHelper.replaceChildren();
@@ -1528,9 +1555,7 @@ export class Select
     );
     // The proxy must be attached before resolving references from the item's tree.
     for (const [item, option] of referencedOptions) {
-      const refs = ariaReferencesFor(option);
-      refs.syncProxy(item, option);
-      this.proxyReferences.add(refs);
+      this.disposeProxyReferences.push(bindProxyReferences(item, option));
     }
   }
 

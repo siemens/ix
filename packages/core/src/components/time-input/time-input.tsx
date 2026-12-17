@@ -54,7 +54,7 @@ import {
   openDropdown as openDropdownUtil,
   shouldShowInputInvalid,
 } from '../utils/input/picker-input.util';
-import { DefaultMixins } from '../utils/internal/component';
+import { DefaultMixins, isServer } from '../utils/internal/component';
 import {
   AriaRoutingMixin,
   fieldAriaPolicy,
@@ -109,6 +109,7 @@ export class TimeInput
   @Prop({ reflect: true, mutable: true }) value: string = '';
 
   @Watch('value') watchValuePropHandler(newValue: string) {
+    if (isServer) return;
     this.onInput(newValue);
   }
 
@@ -407,6 +408,7 @@ export class TimeInput
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (isServer) return;
     this.classObserver = createClassMutationObserver(this.hostElement, () =>
       this.checkClassList()
     );
@@ -426,10 +428,10 @@ export class TimeInput
       }
     }
 
-    this.onInput(this.value);
-
+    if (isServer) this.syncPickerTimeFromValue();
+    else this.onInput(this.value);
     this.checkClassList();
-    this.updateFormInternalValue(this.value);
+    if (!isServer) this.updateFormInternalValue(this.value);
   }
 
   private updatePaddings() {

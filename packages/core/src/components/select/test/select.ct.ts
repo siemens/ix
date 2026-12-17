@@ -16,6 +16,18 @@ import {
 } from '@utils/test';
 import { selectController } from './select-controller';
 
+test('server renders a labelled select without browser observers', async () => {
+  const { renderToString } = await import('@siemens/ix/hydrate');
+  const result = await renderToString(
+    `<ix-select label="Country" aria-describedby="help">
+      <ix-select-item value="de" label="Germany"></ix-select-item>
+    </ix-select><span id="help">Choose a country</span>`,
+    { fullDocument: false, serializeShadowRoot: 'declarative-shadow-dom' }
+  );
+  expect(result.diagnostics).toEqual([]);
+  expect(result.html).toMatch(/<ix-select [^>]*aria-describedby="help"/);
+});
+
 regressionTest(
   'combines external references with the current field message',
   async ({ mount, page }) => {
@@ -51,7 +63,7 @@ regressionTest(
     await mount(`
     <span id="region">Federal Republic of Germany</span>
     <span id="note">EU member</span>
-    <ix-select label="Country" aria-label="Shipping country" aria-controls="region" aria-activedescendant="note">
+    <ix-select label="Country" aria-label="Shipping country" aria-controls="region" aria-activedescendant="note" aria-owns="region">
       <ix-select-item value="de" label="Germany" aria-label="Deutschland"
         aria-labelledby="region" aria-describedby="note"></ix-select-item>
     </ix-select>
@@ -60,6 +72,14 @@ regressionTest(
     await expect(input).toHaveAccessibleName('Shipping country');
     await expect(input).toHaveAttribute('aria-controls', /-proxy-listbox$/);
     await expect(input).not.toHaveAttribute('aria-activedescendant', 'note');
+    for (const name of [
+      'aria-controls',
+      'aria-activedescendant',
+      'aria-owns',
+    ]) {
+      await expect(page.locator('ix-select')).not.toHaveAttribute(name);
+    }
+    await expect(input).not.toHaveAttribute('aria-owns', 'region');
     await page
       .locator('ix-select')
       .evaluate((host) => host.removeAttribute('aria-label'));
@@ -73,6 +93,14 @@ regressionTest(
       description: 'EU member',
     });
     const item = page.locator('ix-select-item[value="de"]');
+    const original = await option.elementHandle();
+    await page
+      .locator('ix-select')
+      .evaluate((el) => el.setAttribute('aria-label', 'Destination'));
+    await expect(input).toHaveAccessibleName('Destination');
+    expect(
+      await option.evaluate((el, previous) => el === previous, original)
+    ).toBe(true);
     await item.evaluate((el) => el.removeAttribute('aria-labelledby'));
     await expectAccessibleNode(page, {
       role: 'option',

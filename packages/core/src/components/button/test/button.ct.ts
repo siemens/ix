@@ -61,6 +61,66 @@ regressionTest(
 );
 
 regressionTest(
+  'resolves references on the first reconnect after a detached render',
+  async ({ mount, page }) => {
+    await mount(`<span id="label">Label</span>
+      <ix-button aria-labelledby="label">Fallback</ix-button>`);
+    await expectAccessibleNode(page, { role: 'button', name: 'Label' });
+    const host = await page.locator('ix-button').elementHandle();
+    if (!host) throw new Error('Missing button');
+    await host.evaluate((el) => {
+      el.remove();
+      el.setAttribute('href', '#save');
+    });
+    await expect
+      .poll(() => host.evaluate((el) => !!el.shadowRoot?.querySelector('a')))
+      .toBe(true);
+    await host.evaluate((el) => document.body.append(el));
+    await expectAccessibleNode(page, { role: 'button', name: 'Label' });
+  }
+);
+
+regressionTest(
+  'does not reuse a removed label under a different ID',
+  async ({ mount, page }) => {
+    await mount(`<span id="label">Label</span>
+      <ix-button aria-labelledby="label">Fallback</ix-button>`);
+    await expectAccessibleNode(page, { role: 'button', name: 'Label' });
+    const label = await page.locator('#label').elementHandle();
+    if (!label) throw new Error('Missing label');
+    await label.evaluate((el) => el.remove());
+    await expectAccessibleNode(page, { role: 'button', name: 'Fallback' });
+    await label.evaluate((el) => {
+      el.id = 'unrelated';
+      el.textContent = 'Unrelated';
+      document.body.append(el);
+    });
+    await expectAccessibleNode(page, { role: 'button', name: 'Fallback' });
+  }
+);
+
+regressionTest(
+  'toggles relocated and pending attributes as one logical value',
+  async ({ mount, page }) => {
+    await mount(`<ix-button aria-label="Original">Fallback</ix-button>`);
+    const host = page.locator('ix-button');
+    const button = host.getByRole('button');
+    await expect(button).toHaveAccessibleName('Original');
+    expect(
+      await host.evaluate((el) => el.toggleAttribute('ARIA-LABEL', true))
+    ).toBe(true);
+    await expect(button).toHaveAccessibleName('Original');
+    expect(
+      await host.evaluate((el) => {
+        el.setAttribute('aria-label', 'New');
+        return el.toggleAttribute('aria-label');
+      })
+    ).toBe(false);
+    await expect(button).toHaveAccessibleName('Fallback');
+  }
+);
+
+regressionTest(
   'limits removal hooks to instances with relocated attributes',
   async ({ mount, page }) => {
     await mount(

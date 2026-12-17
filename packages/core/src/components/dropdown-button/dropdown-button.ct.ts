@@ -15,10 +15,11 @@ regressionTest(
   async ({ mount, page }) => {
     await mount(`
     <span id="actions-label">File actions</span>
-    <ix-dropdown-button label="Actions" aria-labelledby="actions-label" aria-describedby="actions-help">
+    <ix-dropdown-button label="Actions" aria-labelledby="actions-label" aria-describedby="actions-help" aria-controls="actions-panel">
       <ix-dropdown-item label="Edit"></ix-dropdown-item>
     </ix-dropdown-button>
     <span id="actions-help">Choose an action</span>
+    <div id="actions-panel"></div>
   `);
     const host = page.locator('ix-dropdown-button');
     await expect(host).toHaveAttribute('hydrated');
@@ -26,6 +27,7 @@ regressionTest(
     await expect(host).toHaveAccessibleDescription('Choose an action');
     await host.click();
     await expect(host).toHaveAttribute('aria-expanded', 'true');
+    await expect(host).toHaveAttribute('aria-controls', 'actions-panel');
     await expect(host).toHaveAccessibleDescription('Choose an action');
   }
 );

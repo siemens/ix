@@ -80,9 +80,7 @@ export class FormFieldLabel
     this.explicitIsInvalid = newValue;
   }
 
-  private readonly htmlForObserver = new MutationObserver(() =>
-    this.checkForInternalState()
-  );
+  private htmlForObserver?: MutationObserver;
   private htmlForClassObserver?: ClassMutationObserver;
   private controlRefClassObserver?: ClassMutationObserver;
   override readonly ariaPolicy = controlPolicy();
@@ -117,7 +115,7 @@ export class FormFieldLabel
 
   @Watch('htmlFor')
   private registerHtmlForObserver() {
-    if (typeof window === 'undefined') {
+    if (typeof MutationObserver === 'undefined') {
       return;
     }
 
@@ -126,6 +124,9 @@ export class FormFieldLabel
     }
 
     if (this.htmlFor) {
+      this.htmlForObserver ??= new MutationObserver(() =>
+        this.checkForInternalState()
+      );
       this.htmlForObserver.observe(window.document, {
         childList: true,
         subtree: true,
@@ -135,7 +136,7 @@ export class FormFieldLabel
 
   @Watch('controlRef')
   private async registerControlRefObserver() {
-    if (typeof window === 'undefined') {
+    if (typeof MutationObserver === 'undefined') {
       return;
     }
 
@@ -173,6 +174,7 @@ export class FormFieldLabel
   }
 
   private async checkForInternalState() {
+    if (typeof MutationObserver === 'undefined') return;
     if (this.htmlFor) {
       const forElement = document.getElementById(
         this.htmlFor

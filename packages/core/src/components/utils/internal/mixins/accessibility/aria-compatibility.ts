@@ -5,13 +5,17 @@
  */
 import type { A11yAttributeName } from '../../../a11y';
 
-type Clear = (name: string) => boolean;
+type Clear = (name: string) => void;
 let properties: Map<string, string> | undefined;
 
 // Once relocated, removing an absent attribute produces no mutation record.
 // Keep these hooks on the individual host, including while it is detached.
 // Calls through Element.prototype bypass them.
-export function observeRelocatedRemovals(host: HTMLElement, clear: Clear) {
+export function observeRelocatedRemovals(
+  host: HTMLElement,
+  clear: Clear,
+  has: (name: string) => boolean
+) {
   const { removeAttribute, removeAttributeNS, toggleAttribute } = host;
   Object.defineProperties(host, {
     removeAttribute: {
@@ -34,15 +38,18 @@ export function observeRelocatedRemovals(host: HTMLElement, clear: Clear) {
       configurable: true,
       writable: true,
       value(this: HTMLElement, name: string, force?: boolean) {
-        // A relocated attribute is logically present, so toggling removes it.
-        if (this === host && force === undefined) {
-          if (clear(String(name).toLowerCase())) return false;
+        const attribute = String(name).toLowerCase();
+        // A pending physical write takes precedence over the relocated value.
+        if (this === host && !host.hasAttribute(name) && has(attribute)) {
+          if (force) return true;
+          clear(attribute);
+          return false;
         }
         const present =
           force === undefined
             ? toggleAttribute.call(this, name)
             : toggleAttribute.call(this, name, force);
-        if (this === host && !present) clear(String(name).toLowerCase());
+        if (this === host && !present) clear(attribute);
         return present;
       },
     },

@@ -21,7 +21,7 @@ import {
   Watch,
 } from '@stencil/core';
 import { a11yBoolean } from '../utils/a11y';
-import { DefaultMixins } from '../utils/internal/component';
+import { DefaultMixins, isServer } from '../utils/internal/component';
 import { HookValidationLifecycle, IxFormComponent } from '../utils/input';
 
 /**
@@ -141,6 +141,7 @@ export class Toggle
   }
 
   updateFormInternalValue(): void {
+    if (isServer) return;
     if (this.checked) {
       this.formInternals.setFormValue(this.value);
     } else {

@@ -333,10 +333,7 @@ export class DateDropdown
 
   override readonly ariaPolicy = {
     target: 'delegate',
-    managed: () => ({
-      'aria-haspopup': 'true',
-      'aria-expanded': a11yBoolean(this.show),
-    }),
+    reserved: ['aria-controls', 'aria-haspopup', 'aria-expanded'],
     forward: ['aria-hidden'],
     // The host is a presentational wrapper. Popup state is component-owned.
     relocate: buttonControlAttributes.filter(
@@ -556,12 +553,7 @@ export class DateDropdown
   }
 
   override render() {
-    const {
-      'aria-haspopup': _popup,
-      'aria-expanded': _expanded,
-      'aria-controls': _controls,
-      ...attributes
-    } = this.controlAria;
+    const attributes = this.controlAria;
     const ariaLabel = attributes['aria-label'] || this.getButtonLabel();
 
     return (
@@ -587,6 +579,8 @@ export class DateDropdown
           ref={this.triggerRef}
           disabled={this.disabled}
           {...attributes}
+          aria-haspopup="true"
+          aria-expanded={a11yBoolean(this.show)}
           aria-controls="date-dropdown"
           aria-label={ariaLabel}
           {...{ [TRAP_FOCUS_EXCLUDE_ATTRIBUTE]: true }}

@@ -323,6 +323,13 @@ export function HookValidationLifecycle(options?: {
       proto;
 
     const observeFieldClasses = function (this: object, host: HTMLElement) {
+      if (typeof MutationObserver === 'undefined') {
+        proto[methodName].call(
+          this,
+          checkFieldClasses(host, options?.includeChildren)
+        );
+        return;
+      }
       let hasConsumerInvalidClass = host.classList.contains('ix-invalid');
       getValidationLifecycleState(this).classMutationObserver =
         createClassMutationObserver(

@@ -65,6 +65,7 @@ export class MenuCategory
   override readonly ariaPolicy = {
     ...buttonAriaPolicy,
     target: 'delegate',
+    reserved: ['role', 'aria-haspopup', 'aria-expanded'],
   } as const;
   @Element() override hostElement!: HTMLIxMenuCategoryElement;
 
@@ -571,12 +572,6 @@ export class MenuCategory
   }
 
   override render() {
-    const inheritedA11yWithoutRole = {
-      ...this.controlAria,
-    };
-
-    delete inheritedA11yWithoutRole.role;
-
     return (
       <Host
         class={{
@@ -598,7 +593,7 @@ export class MenuCategory
         }}
       >
         <ix-menu-item
-          {...inheritedA11yWithoutRole}
+          {...this.controlAria}
           aria-haspopup={'menu'}
           aria-expanded={this.showItems || this.showDropdown ? 'true' : 'false'}
           id={this.categoryId}

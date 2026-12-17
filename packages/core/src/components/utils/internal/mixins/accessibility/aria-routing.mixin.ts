@@ -3,14 +3,14 @@
  *
  * SPDX-License-Identifier: MIT
  */
-import { Build, MixedInCtor, State } from '@stencil/core';
+import { MixedInCtor, State } from '@stencil/core';
 import type { A11yAttributeName, A11yAttributes } from '../../../a11y';
 import {
   ariaReferencesFor,
   referenceNames,
   withoutReflectedAttributes,
 } from '../../aria-references';
-import type { StencilLifecycle } from '../../component';
+import { isServer, type StencilLifecycle } from '../../component';
 import { AriaController, type AriaPolicy } from './aria-controller';
 
 // Preserve the existing button forwarding surface, including custom roles.
@@ -100,7 +100,10 @@ export const AriaRoutingMixin = <B extends MixedInCtor<StencilLifecycle>>(
     };
 
     get controlAria() {
-      return withoutReflectedAttributes(this.#host, this.routedAria);
+      return withoutReflectedAttributes(
+        this.#target ?? this.#host,
+        this.routedAria
+      );
     }
 
     override connectedCallback() {
@@ -109,14 +112,15 @@ export const AriaRoutingMixin = <B extends MixedInCtor<StencilLifecycle>>(
         this.#host,
         // Server output keeps author attributes on the host, so the client
         // can resolve references after hydration.
-        Build.isServer && !Build.isTesting
+        isServer
           ? {
               ...this.ariaPolicy,
               forward: [
                 ...this.ariaPolicy.forward,
                 ...(this.ariaPolicy.relocate ?? []),
-              ],
+              ].filter((name) => !this.ariaPolicy.reserved?.includes(name)),
               relocate: [],
+              reserved: [],
             }
           : this.ariaPolicy,
         (attributes) => {

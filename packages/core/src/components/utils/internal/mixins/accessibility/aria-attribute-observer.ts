@@ -81,9 +81,15 @@ export const observeAriaAttributes = (
     return false;
   }
 
-  if (!registrations.has(hostElement)) {
-    registrationCount++;
+  const previous = registrations.get(hostElement);
+  if (previous) {
+    if (previous.handler !== handler)
+      throw new Error(
+        `ARIA observer already registered for ${hostElement.localName}`
+      );
+    return true;
   }
+  registrationCount++;
   registrations.set(hostElement, { handler });
   ariaObserver.observe(hostElement, {
     attributeFilter: a11yAttributes,

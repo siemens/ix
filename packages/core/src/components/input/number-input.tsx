@@ -22,6 +22,7 @@ import {
   State,
   Watch,
 } from '@stencil/core';
+import { isServer } from '../utils/internal/component';
 import {
   HookValidationLifecycle,
   IxInputFieldComponent,
@@ -270,11 +271,13 @@ export class NumberInput
   }
 
   override componentWillLoad() {
+    if (isServer) return;
     this.updateOptionalFormInternalValue(this.value);
   }
 
   override connectedCallback() {
     super.connectedCallback();
+    if (isServer) return;
     this.disposableChangesAndVisibilityObservers =
       addDisposableChangesAndVisibilityObservers(
         this.hostElement,
@@ -284,6 +287,7 @@ export class NumberInput
 
   override componentDidRender() {
     super.componentDidRender();
+    if (isServer) return;
     if (this.revalidateAfterRender) {
       this.revalidateAfterRender = false;
       void revalidateAfterPropChange(this, this.inputRef.current, this.touched);

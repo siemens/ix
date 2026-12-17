@@ -14,6 +14,30 @@ type ClearableInput =
   | HTMLIxNumberInputElement
   | HTMLIxTextareaElement;
 
+test('server renders fields and toggle with author references', async () => {
+  const { renderToString } = await import('@siemens/ix/hydrate');
+  const fields = [
+    'ix-input',
+    'ix-number-input',
+    'ix-textarea',
+    'ix-date-input',
+    'ix-time-input',
+    'ix-datetime-input',
+    'ix-toggle',
+  ];
+  const result = await renderToString(
+    fields
+      .map((tag) => `<${tag} label="Field" aria-describedby="help"></${tag}>`)
+      .join('') + '<span id="help">Help</span>',
+    { fullDocument: false, serializeShadowRoot: 'declarative-shadow-dom' }
+  );
+  expect(result.diagnostics).toEqual([]);
+  for (const tag of fields)
+    expect(result.html).toMatch(
+      new RegExp(`<${tag} [^>]*aria-describedby="help"`)
+    );
+});
+
 test.describe('validation', () => {
   test.describe('ix-input', () => {
     test('validation class should persist if provided by user', async ({

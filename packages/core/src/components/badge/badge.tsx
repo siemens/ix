@@ -20,7 +20,7 @@ import {
 } from '@stencil/core';
 import { a11yAttributes, a11yBoolean } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
-import { descriptionIds } from '../utils/internal/mixins/accessibility/aria-controller';
+import { ariaReferencesFor } from '../utils/internal/aria-references';
 import {
   observeAriaAttributes,
   unobserveAriaAttributes,
@@ -212,7 +212,7 @@ export class Badge
 
   private descriptionId = '';
 
-  private anchorElements: HTMLElement[] = [];
+  private removeDescriptions: (() => void)[] = [];
 
   private slotElement?: HTMLSlotElement;
 
@@ -423,7 +423,7 @@ export class Badge
   private syncAnchorDescribedBy() {
     this.clearAnchorDescribedBy();
 
-    if (!this.hasAnchor) {
+    if (!this.hasAnchor || typeof MutationObserver === 'undefined') {
       return;
     }
 
@@ -435,20 +435,15 @@ export class Badge
       return;
     }
 
+    // An attached badge is decorative and rejects ARIA on its wrapper.
+    const anchors = this.getAnchorElements().filter(
+      (anchor) => anchor.localName !== 'ix-badge'
+    );
+    if (!anchors.length) return;
     const descriptionEl = this.ensureLightDomDescription(accessibleText);
-    const anchors = this.getAnchorElements();
-
-    for (const anchor of anchors) {
-      const existing = descriptionIds(anchor);
-      const ids = new Set(
-        existing?.split(/\s+/).filter((id) => id.length > 0) ?? []
-      );
-      ids.add(descriptionEl.id);
-      anchor.setAttribute('aria-describedby', Array.from(ids).join(' '));
-      anchor.dataset.ixBadgeDescribedby = descriptionEl.id;
-    }
-
-    this.anchorElements = anchors;
+    this.removeDescriptions = anchors.map((anchor) =>
+      ariaReferencesFor(anchor).addDescription(descriptionEl)
+    );
   }
 
   private ensureLightDomDescription(text: string): HTMLElement {
@@ -479,25 +474,8 @@ export class Badge
   }
 
   private clearAnchorDescribedBy() {
-    for (const anchor of this.anchorElements) {
-      if (anchor.dataset.ixBadgeDescribedby !== this.descriptionId) {
-        continue;
-      }
-
-      const existing = descriptionIds(anchor);
-      const ids =
-        existing?.split(/\s+/).filter((id) => id !== this.descriptionId) ?? [];
-
-      delete anchor.dataset.ixBadgeDescribedby;
-
-      if (ids.length > 0) {
-        anchor.setAttribute('aria-describedby', ids.join(' '));
-      } else {
-        anchor.removeAttribute('aria-describedby');
-      }
-    }
-
-    this.anchorElements = [];
+    this.removeDescriptions.forEach((remove) => remove());
+    this.removeDescriptions = [];
     this.removeLightDomDescription();
   }
 

@@ -47,12 +47,8 @@ function reflect(
   property: ReferenceProperty,
   elements: readonly Element[]
 ) {
-  const current = readElements(target, property);
-  if (
-    current.length === elements.length &&
-    elements.every((element, index) => element === current[index])
-  )
-    return;
+  // Getters hide detached elements without clearing the browser's stored
+  // references. Always replace the list, even when both appear empty.
   if (property === activeDescendant) target[property] = elements[0] ?? null;
   else target[property] = elements;
 }
@@ -65,7 +61,8 @@ const observers = new WeakMap<
 function collectIds(node: Node, ids: Set<string>) {
   if (!(node instanceof Element)) return;
   if (node.id) ids.add(node.id);
-  node.querySelectorAll('[id]').forEach((element) => ids.add(element.id));
+  if (node.childElementCount)
+    node.querySelectorAll('[id]').forEach((element) => ids.add(element.id));
 }
 
 // A referenced sibling can appear, disappear or change ID without a host
@@ -79,7 +76,8 @@ function observeReferences(root: Root, ids: Iterable<string>, update: Update) {
       for (const record of records) {
         if (record.type === 'attributes') {
           if (record.oldValue) changed.add(record.oldValue);
-          collectIds(record.target, changed);
+          if (record.target instanceof Element && record.target.id)
+            changed.add(record.target.id);
         } else {
           record.addedNodes.forEach((node) => collectIds(node, changed));
           record.removedNodes.forEach((node) => collectIds(node, changed));
@@ -120,6 +118,34 @@ function observeReferences(root: Root, ids: Iterable<string>, update: Update) {
   };
 }
 
+interface ReferenceBinding {
+  root: Root;
+  property: ReferenceProperty;
+  ids: string[];
+  additions: HTMLElement[];
+}
+
+function bindReferences(target: Target, bindings: ReferenceBinding[]) {
+  const roots = new Map<Root, string[]>();
+  for (const { root, ids } of bindings) {
+    roots.set(root, [...(roots.get(root) ?? []), ...ids]);
+  }
+  const subscriptions = Array.from(roots, ([root, ids]) => {
+    const scoped = bindings.filter((binding) => binding.root === root);
+    const update = () => {
+      for (const { property, ids, additions } of scoped) {
+        const elements = ids
+          .map((id) => root.getElementById(id))
+          .filter((element): element is HTMLElement => element !== null);
+        reflect(target, property, [...new Set([...elements, ...additions])]);
+      }
+    };
+    update();
+    return observeReferences(root, ids, update);
+  });
+  return () => subscriptions.forEach((stop) => stop());
+}
+
 // The parent and the nested control may render in either order.
 const controllers = new WeakMap<HTMLElement, AriaReferences>();
 
@@ -136,48 +162,89 @@ export function syncFieldMessage(
 export function ariaReferencesFor(host: HTMLElement) {
   let controller = controllers.get(host);
   if (!controller) {
-    controller = new AriaReferences();
+    controller = new AriaReferences(host);
     controllers.set(host, controller);
   }
   return controller;
 }
 
 export function withoutReflectedAttributes(
-  host: HTMLElement,
+  target: HTMLElement,
   inherited: A11yAttributes
 ) {
   const attributes = { ...inherited };
   for (const name of referenceNames) {
     // Writing the ID string after reflection would clear the element list.
-    if (references[name] in host) {
+    if (references[name] in target) {
       delete attributes[name];
     }
   }
   return attributes;
 }
 
+export function bindProxyReferences(host: HTMLElement, target: HTMLElement) {
+  const binding = new AriaReferences(host);
+  binding.syncProxy(target);
+  return () => binding.disconnect();
+}
+
 class AriaReferences {
+  private routed = false;
+  private readonly descriptions = new Set<HTMLElement>();
+  private nativeDescriptions?: ReturnType<typeof bindNativeDescriptions>;
+  private delegateTarget?: AriaReferences;
   private readonly explicit: Partial<
     Record<ReferenceProperty, readonly Element[]>
   > = {};
   private target?: Target;
   private unsubscribe?: () => void;
-  private source?: { host: HTMLElement; attributes: A11yAttributes };
+  private attributes?: A11yAttributes;
   private delegated?: {
     host: HTMLElement;
     attributes: A11yAttributes;
-    managed?: A11yAttributes;
   };
   private readonly messages: Partial<
     Record<ReferenceName, HTMLElement | null>
   > = {};
   private readonly reflected = new Set<ReferenceName>();
 
-  capture(host: Target, name: ReferenceName, value: string | null) {
+  constructor(private readonly host: HTMLElement) {}
+
+  route() {
+    // A badge can connect before its slotted custom element upgrades.
+    this.nativeDescriptions?.restore();
+    this.nativeDescriptions = undefined;
+    this.routed = true;
+  }
+
+  addDescription(description: HTMLElement) {
+    const update = () => {
+      if (this.routed) {
+        (this.delegateTarget ?? this).refresh();
+      } else if (this.descriptions.size) {
+        this.nativeDescriptions ??= bindNativeDescriptions(
+          this.host,
+          this.descriptions
+        );
+        this.nativeDescriptions.update();
+      } else {
+        this.nativeDescriptions?.restore();
+        this.nativeDescriptions = undefined;
+      }
+    };
+    this.descriptions.add(description);
+    update();
+    return () => {
+      this.descriptions.delete(description);
+      update();
+    };
+  }
+
+  capture(name: ReferenceName, value: string | null) {
     const property = references[name];
     // Assigning an element list reflects an empty string. Read the list before
     // removing the attribute, including targets with no ID.
-    const elements = value === '' ? readElements(host, property) : null;
+    const elements = value === '' ? readElements(this.host, property) : null;
     if (elements?.length) this.explicit[property] = elements;
     else delete this.explicit[property];
   }
@@ -185,7 +252,9 @@ class AriaReferences {
   syncFieldMessage(name: MessageName, message: HTMLElement | null) {
     const property = references[name];
     const external =
-      this.source?.attributes[name]?.trim() || this.explicit[property];
+      this.attributes?.[name]?.trim() ||
+      this.explicit[property] ||
+      (name === 'aria-describedby' && this.descriptions.size);
     if (!external || !this.target || !(property in this.target)) {
       this.messages[name] = message;
       return false;
@@ -194,12 +263,14 @@ class AriaReferences {
     return true;
   }
 
-  delegate(
-    host: HTMLElement,
-    attributes: A11yAttributes,
-    managed?: A11yAttributes
-  ) {
-    this.delegated = { host, attributes, managed };
+  delegate(host: HTMLElement, attributes: A11yAttributes) {
+    ariaReferencesFor(host).delegateTarget = this;
+    if (
+      this.delegated?.host === host &&
+      this.delegated.attributes === attributes
+    )
+      return;
+    this.delegated = { host, attributes };
     this.refresh();
   }
 
@@ -209,26 +280,30 @@ class AriaReferences {
     this.refresh();
   }
 
-  syncProxy(host: HTMLElement, target: HTMLElement) {
+  syncProxy(target: HTMLElement) {
     const attributes: A11yAttributes = {};
     for (const name of referenceNames) {
-      const value = host.getAttribute(name);
+      const value = this.host.getAttribute(name);
       if (value === null) continue;
       if (!(references[name] in target)) target.setAttribute(name, value);
       else {
-        this.capture(host, name, value);
+        this.capture(name, value);
         attributes[name] = value;
       }
     }
-    this.sync(host, target, attributes);
+    this.sync(target, attributes);
   }
 
-  sync(host: HTMLElement, target: HTMLElement, attributes: A11yAttributes) {
-    if (target === this.target && this.source?.attributes === attributes) {
+  sync(target: HTMLElement, attributes: A11yAttributes) {
+    if (!target.isConnected) {
+      this.disconnect();
+      return;
+    }
+    if (target === this.target && this.attributes === attributes) {
       return;
     }
     this.target = target;
-    this.source = { host, attributes };
+    this.attributes = attributes;
     this.refresh();
   }
 
@@ -236,101 +311,136 @@ class AriaReferences {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     const target = this.target;
-    if (!target || !this.source || !target.isConnected) {
+    if (!target || !this.attributes || !target.isConnected) {
       return;
     }
     if (
       this.delegated &&
-      this.source.host.getRootNode() !== this.delegated.host.shadowRoot
+      this.host.getRootNode() !== this.delegated.host.shadowRoot
     ) {
-      for (const name in this.delegated.managed) {
-        target.removeAttribute(name);
-      }
       this.delegated = undefined;
     }
-    // Component-owned trigger state belongs on the native control, not the
-    // intermediate generic wrapper where e.g. aria-expanded is prohibited.
-    for (const [name, value] of Object.entries(this.delegated?.managed ?? {})) {
-      if (value !== undefined && target.getAttribute(name) !== value) {
-        target.setAttribute(name, value);
-      }
-    }
-    const bindings: {
-      root: Root;
-      property: ReferenceProperty;
-      ids: string[];
-      local?: HTMLElement | null;
-    }[] = [];
+    const bindings: ReferenceBinding[] = [];
     for (const name of referenceNames) {
-      const property = references[name];
-      if (!(property in target)) continue;
-      // A nested trigger may control a local popup but use its parent's label.
-      const delegated = this.delegated?.attributes[name] !== undefined;
-      const source = delegated && this.delegated ? this.delegated : this.source;
-      const { host, attributes } = source;
-      const value = attributes[name];
-      const ids =
-        property === activeDescendant
-          ? value
-            ? [value]
-            : undefined
-          : value?.match(/\S+/g);
-      const local = this.messages[name];
-      const explicit = delegated
-        ? (controllers.get(host)?.explicit[property] ??
-          (value === '' ? readElements(host, property) : undefined))
-        : this.explicit[property];
-      if (explicit?.length) {
-        this.reflected.add(name);
-        reflect(target, property, local ? [...explicit, local] : explicit);
-        continue;
-      }
-      if (!ids) {
-        // Never clear component-owned relationships (e.g. the select listbox).
-        if (this.reflected.delete(name) && target.getAttribute(name) === '')
-          target.removeAttribute(name);
-        if (
-          local &&
-          !target.getAttribute(name)?.split(/\s+/).includes(local.id)
-        ) {
-          target.setAttribute(name, local.id);
-        }
-        continue;
-      }
-      const root = host.getRootNode();
-      if (root instanceof Document || root instanceof ShadowRoot) {
-        this.reflected.add(name);
-        bindings.push({ root, property, ids, local });
-      }
+      const binding = this.resolve(target, name, this.attributes);
+      if (binding) bindings.push(binding);
     }
-    if (!bindings.length) {
+    if (bindings.length) this.unsubscribe = bindReferences(target, bindings);
+  }
+
+  private resolve(
+    target: Target,
+    name: ReferenceName,
+    attributes: A11yAttributes
+  ): ReferenceBinding | undefined {
+    const property = references[name];
+    const additions = name === 'aria-describedby' ? [...this.descriptions] : [];
+    if (name === 'aria-describedby' && this.delegated)
+      additions.push(...ariaReferencesFor(this.delegated.host).descriptions);
+    // A nested trigger may control a local popup but use its parent's label.
+    const delegated =
+      this.delegated?.attributes[name] !== undefined
+        ? this.delegated
+        : undefined;
+    const host = delegated?.host ?? this.host;
+    const value = (delegated?.attributes ?? attributes)[name];
+    if (!(property in target)) {
+      if (additions.length || this.reflected.delete(name)) {
+        const merged = new Set(value?.match(/\S+/g));
+        additions.forEach((node) => merged.add(node.id));
+        if (merged.size) target.setAttribute(name, [...merged].join(' '));
+        else target.removeAttribute(name);
+        if (additions.length) this.reflected.add(name);
+      }
       return;
     }
-
-    const update = () => {
-      for (const { root, property, ids, local } of bindings) {
-        const elements = ids
-          .map((id) => root.getElementById(id))
-          .filter((element): element is HTMLElement => element !== null);
-        if (local) elements.push(local);
-        reflect(target, property, elements);
+    const ids =
+      property === activeDescendant
+        ? value
+          ? [value]
+          : undefined
+        : value?.match(/\S+/g);
+    const local = this.messages[name];
+    const explicit = delegated
+      ? (controllers.get(host)?.explicit[property] ??
+        (value === '' ? readElements(host, property) : undefined))
+      : this.explicit[property];
+    if (!ids && !explicit?.length && !additions.length) {
+      // Never clear component-owned relationships (e.g. the select listbox).
+      if (this.reflected.delete(name) && target.getAttribute(name) === '')
+        target.removeAttribute(name);
+      if (
+        local &&
+        !target.getAttribute(name)?.split(/\s+/).includes(local.id)
+      ) {
+        target.setAttribute(name, local.id);
       }
-    };
-    update();
-    const roots = new Map<Root, string[]>();
-    for (const { root, ids } of bindings) {
-      roots.set(root, [...(roots.get(root) ?? []), ...ids]);
+      return;
     }
-    const subscriptions = Array.from(roots, ([root, ids]) =>
-      observeReferences(root, ids, update)
-    );
-    this.unsubscribe = () => subscriptions.forEach((stop) => stop());
+    if (local) additions.push(local);
+    this.reflected.add(name);
+    if (!ids) {
+      reflect(target, property, [
+        ...new Set([...(explicit ?? []), ...additions]),
+      ]);
+      return;
+    }
+    const root = host.getRootNode();
+    if (root instanceof Document || root instanceof ShadowRoot) {
+      return { root, property, ids, additions };
+    }
   }
 
   disconnect() {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
-    this.source = undefined;
+    this.attributes = undefined;
     this.target = undefined;
+    this.delegateTarget = undefined;
   }
+}
+
+// Native anchors keep their author attributes. Observe only author writes,
+// never our own merged output, and restore the latest value on disposal.
+function bindNativeDescriptions(host: Target, descriptions: Set<HTMLElement>) {
+  const name = 'aria-describedby';
+  const property = references[name];
+  let value: string | null;
+  let explicit: readonly Element[] | undefined;
+  const read = () => {
+    value = host.getAttribute(name);
+    explicit = value === '' ? readElements(host, property) : undefined;
+  };
+  const observer = new MutationObserver(() => {
+    read();
+    // An unregistered custom element can relocate or rewrite the attribute.
+    // Track its latest value for cleanup, but never compete with its writer.
+    if (host.localName.includes('-') || host.hasAttribute('is')) return;
+    update();
+  });
+  const pause = () => {
+    if (observer.takeRecords().length) read();
+    observer.disconnect();
+  };
+  const update = () => {
+    pause();
+    if (explicit?.length) {
+      reflect(host, property, [...new Set([...explicit, ...descriptions])]);
+    } else {
+      const ids = new Set(value?.match(/\S+/g));
+      descriptions.forEach((node) => ids.add(node.id));
+      host.setAttribute(name, [...ids].join(' '));
+    }
+    observer.observe(host, { attributeFilter: [name] });
+  };
+  read();
+  return {
+    update,
+    restore() {
+      pause();
+      if (explicit?.length) reflect(host, property, explicit);
+      else if (value === null) host.removeAttribute(name);
+      else host.setAttribute(name, value);
+    },
+  };
 }

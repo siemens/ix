@@ -23,6 +23,7 @@ import {
   h,
 } from '@stencil/core';
 import { A11yAttributes } from '../utils/a11y';
+import { isServer } from '../utils/internal/component';
 import {
   AriaRoutingMixin,
   fieldAriaPolicy,
@@ -61,6 +62,8 @@ let inputIds = 0;
  * off the host. With ARIA element reflection, external descriptions precede
  * the current helper or error message. External `aria-errormessage` references
  * are combined with the field's own validation error when invalid.
+ * Keep ARIA values in application state. To clear a moved attribute, call
+ * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
  *
  * @documentation https://ix.siemens.io/docs/components/input/guide.md
  * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
@@ -259,6 +262,7 @@ export class Input
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (isServer) return;
     this.disposableChangesAndVisibilityObservers =
       addDisposableChangesAndVisibilityObservers(
         this.hostElement,
@@ -276,6 +280,7 @@ export class Input
 
   override componentDidRender() {
     super.componentDidRender();
+    if (isServer) return;
     if (this.revalidateAfterRender) {
       this.revalidateAfterRender = false;
       void revalidateAfterPropChange(this, this.inputRef.current, this.touched);
@@ -295,6 +300,7 @@ export class Input
   }
 
   private syncFormInternals(value: string) {
+    if (isServer) return;
     this.formInternals.setFormValue(value);
 
     if (this.inputRef.current && this.touched) {

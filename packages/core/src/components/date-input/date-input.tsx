@@ -56,7 +56,7 @@ import {
 } from '../utils/input/picker-input.util';
 import { MakeRef, makeRef } from '../utils/make-ref';
 import type { DateInputValidityState } from './date-input.types';
-import { DefaultMixins } from '../utils/internal/component';
+import { DefaultMixins, isServer } from '../utils/internal/component';
 import {
   AriaRoutingMixin,
   fieldAriaPolicy,
@@ -372,6 +372,7 @@ export class DateInput
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (isServer) return;
     this.classObserver = createClassMutationObserver(this.hostElement, () =>
       this.checkClassList()
     );
@@ -384,10 +385,9 @@ export class DateInput
   }
 
   override componentWillLoad(): void {
-    this.onInput(this.value);
-
+    if (!isServer) this.onInput(this.value);
     this.checkClassList();
-    this.updateFormInternalValue(this.value);
+    if (!isServer) this.updateFormInternalValue(this.value);
     this.initialValue = this.value;
     this.syncInputText();
   }

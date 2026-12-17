@@ -565,6 +565,8 @@ export namespace Components {
      * its own tree. The button moves control attributes to the native button or
      * link; they are not retained as attributes on the host. Cross-root labels
      * and descriptions require browser support for ARIA element reflection.
+     * Keep ARIA values in application state. To clear a moved attribute, call
+     * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
      * @documentation https://ix.siemens.io/docs/components/button/guide.md
      * @figma-main-component-id 225:5535
      */
@@ -2975,6 +2977,8 @@ export namespace Components {
      * off the host. With ARIA element reflection, external descriptions precede
      * the current helper or error message. External `aria-errormessage` references
      * are combined with the field's own validation error when invalid.
+     * Keep ARIA values in application state. To clear a moved attribute, call
+     * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
      * @documentation https://ix.siemens.io/docs/components/input/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-layout/guide.md
@@ -6475,6 +6479,8 @@ declare global {
      * its own tree. The button moves control attributes to the native button or
      * link; they are not retained as attributes on the host. Cross-root labels
      * and descriptions require browser support for ARIA element reflection.
+     * Keep ARIA values in application state. To clear a moved attribute, call
+     * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
      * @documentation https://ix.siemens.io/docs/components/button/guide.md
      * @figma-main-component-id 225:5535
      */
@@ -7321,6 +7327,8 @@ declare global {
      * off the host. With ARIA element reflection, external descriptions precede
      * the current helper or error message. External `aria-errormessage` references
      * are combined with the field's own validation error when invalid.
+     * Keep ARIA values in application state. To clear a moved attribute, call
+     * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
      * @documentation https://ix.siemens.io/docs/components/input/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-layout/guide.md
@@ -9113,6 +9121,8 @@ declare namespace LocalJSX {
      * its own tree. The button moves control attributes to the native button or
      * link; they are not retained as attributes on the host. Cross-root labels
      * and descriptions require browser support for ARIA element reflection.
+     * Keep ARIA values in application state. To clear a moved attribute, call
+     * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
      * @documentation https://ix.siemens.io/docs/components/button/guide.md
      * @figma-main-component-id 225:5535
      */
@@ -11658,6 +11668,8 @@ declare namespace LocalJSX {
      * off the host. With ARIA element reflection, external descriptions precede
      * the current helper or error message. External `aria-errormessage` references
      * are combined with the field's own validation error when invalid.
+     * Keep ARIA values in application state. To clear a moved attribute, call
+     * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
      * @documentation https://ix.siemens.io/docs/components/input/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
      * @documentation https://ix.siemens.io/docs/components/forms-layout/guide.md
@@ -16258,6 +16270,8 @@ declare module "@stencil/core" {
              * its own tree. The button moves control attributes to the native button or
              * link; they are not retained as attributes on the host. Cross-root labels
              * and descriptions require browser support for ARIA element reflection.
+             * Keep ARIA values in application state. To clear a moved attribute, call
+             * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
              * @documentation https://ix.siemens.io/docs/components/button/guide.md
              * @figma-main-component-id 225:5535
              */
@@ -16551,6 +16565,8 @@ declare module "@stencil/core" {
              * off the host. With ARIA element reflection, external descriptions precede
              * the current helper or error message. External `aria-errormessage` references
              * are combined with the field's own validation error when invalid.
+             * Keep ARIA values in application state. To clear a moved attribute, call
+             * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
              * @documentation https://ix.siemens.io/docs/components/input/guide.md
              * @documentation https://ix.siemens.io/docs/components/forms-field/guide.md
              * @documentation https://ix.siemens.io/docs/components/forms-layout/guide.md

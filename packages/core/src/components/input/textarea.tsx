@@ -21,6 +21,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { isServer } from '../utils/internal/component';
 import {
   HookValidationLifecycle,
   IxInputFieldComponent,
@@ -249,11 +250,13 @@ export class Textarea
   }
 
   override componentWillLoad() {
+    if (isServer) return;
     this.syncFormInternals(this.value);
   }
 
   override componentDidRender() {
     super.componentDidRender();
+    if (isServer) return;
     if (this.revalidateAfterRender) {
       this.revalidateAfterRender = false;
       void revalidateAfterPropChange(

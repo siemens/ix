@@ -214,6 +214,15 @@ export class DropdownButton
       super.connectedCallback();
     }
 
+    // The host owns this relationship. Do not overwrite author IDs or
+    // an explicit ariaControlsElements assignment during rendering.
+    if (!this.hostElement.hasAttribute('aria-controls')) {
+      this.hostElement.setAttribute(
+        'aria-controls',
+        `dropdown-button-menu-${this.dropdownButtonId}`
+      );
+    }
+
     const hostAriaLabel = this.getHostAriaLabel();
     if (!this.hasConnected || hostAriaLabel !== this.renderedAriaLabel) {
       this.hostAriaLabel = hostAriaLabel;
@@ -356,7 +365,6 @@ export class DropdownButton
 
     // The host is the control. Leave consumer relationships in this tree.
     const ariaAttributes = {
-      'aria-controls': `dropdown-button-menu-${this.dropdownButtonId}`,
       'aria-label': ariaLabel,
       'aria-haspopup': 'true',
       'aria-disabled': a11yBoolean(this.disabled),

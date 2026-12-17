@@ -496,6 +496,80 @@ regressionTest.describe('ix-badge', () => {
     );
 
     regressionTest(
+      'does not fight a custom anchor that consumes its description',
+      async ({ mount, page }) => {
+        await mount(
+          `<ix-badge label="5"><badge-anchor></badge-anchor></ix-badge>`
+        );
+        const anchor = page.locator('badge-anchor');
+        await expect(anchor).toHaveAttribute('aria-describedby', /.+/);
+        const writes = await anchor.evaluate(async (el) => {
+          let count = 0;
+          const consume = () => {
+            // Bound the repro so a regression cannot starve the browser event loop.
+            if (el.hasAttribute('aria-describedby') && ++count < 20)
+              el.removeAttribute('aria-describedby');
+          };
+          const observer = new MutationObserver(consume);
+          observer.observe(el, { attributeFilter: ['aria-describedby'] });
+          consume();
+          await new Promise(requestAnimationFrame);
+          observer.disconnect();
+          return count;
+        });
+        expect(writes).toBe(1);
+        await expect(anchor).not.toHaveAttribute('aria-describedby');
+      }
+    );
+
+    regressionTest(
+      'leaves nested badge wrappers decorative',
+      async ({ mount, page }) => {
+        await mount(
+          `<ix-badge label="5"><ix-badge label="9"><button>Inbox</button></ix-badge></ix-badge>`
+        );
+        const inner = page.locator('ix-badge > ix-badge');
+        await expect(inner).toHaveAttribute('hydrated');
+        await expect(inner).not.toHaveAttribute('aria-describedby');
+        await expect(page.getByRole('button')).toHaveAccessibleDescription('9');
+      }
+    );
+
+    regressionTest(
+      'keeps native author references when a badge changes or disconnects',
+      async ({ mount, page }) => {
+        await mount(html`
+          <ix-badge label="5"><button>Inbox</button></ix-badge>
+          <span hidden id="help">Messages</span>
+          <span hidden data-extra>Priority</span>
+        `);
+        const badge = new BadgePage(page);
+        const button = badge.getButton('Inbox');
+        await expect(button).toHaveAttribute('aria-describedby', /.+/);
+        await button.evaluate((el) =>
+          el.setAttribute('aria-describedby', 'help')
+        );
+        await expect(button).toHaveAttribute('aria-describedby', /^help .+/);
+        const descriptions = () =>
+          button.evaluate((el) =>
+            (Reflect.get(el, 'ariaDescribedByElements') as Element[]).map(
+              (node) => node.textContent
+            )
+          );
+        await button.evaluate((el) => {
+          Reflect.set(el, 'ariaDescribedByElements', [
+            document.querySelector('[data-extra]'),
+          ]);
+        });
+        await expect.poll(descriptions).toEqual(['Priority', '5']);
+        await badge.setLabel('8');
+        await expect.poll(descriptions).toEqual(['Priority', '8']);
+        await button.evaluate((el) => el.parentElement?.replaceWith(el));
+        await expect.poll(descriptions).toEqual(['Priority']);
+      }
+    );
+
+    regressionTest(
       'preserves relocated button descriptions through badge updates and removal',
       async ({ mount, page }) => {
         await mount(html`
@@ -503,6 +577,8 @@ regressionTest.describe('ix-badge', () => {
             <ix-button aria-describedby="existing">Inbox</ix-button>
           </ix-badge>
           <span id="existing" hidden>Messages</span>
+          <span id="second" hidden>Unread</span>
+          <span hidden data-extra>Priority</span>
         `);
         const badge = new BadgePage(page);
         const descriptions = () =>
@@ -514,14 +590,25 @@ regressionTest.describe('ix-badge', () => {
             ) => el.ariaDescribedByElements?.map((node) => node.textContent)
           );
         await expect.poll(descriptions).toEqual(['Messages', '5']);
+        const anchor = page.locator('ix-button');
+        await anchor.evaluate((el) =>
+          el.setAttribute('aria-describedby', 'second')
+        );
+        await expect.poll(descriptions).toEqual(['Unread', '5']);
+        await anchor.evaluate((el) => {
+          Reflect.set(el, 'ariaDescribedByElements', [
+            document.querySelector('[data-extra]'),
+          ]);
+        });
+        await expect.poll(descriptions).toEqual(['Priority', '5']);
         await badge.setLabel('8');
-        await expect.poll(descriptions).toEqual(['Messages', '8']);
+        await expect.poll(descriptions).toEqual(['Priority', '8']);
         await page.locator('ix-badge').evaluate((el) => {
           const anchor = el.querySelector('ix-button');
           if (!anchor) throw new Error('Missing badge anchor');
           el.replaceWith(anchor);
         });
-        await expect.poll(descriptions).toEqual(['Messages']);
+        await expect.poll(descriptions).toEqual(['Priority']);
       }
     );
 

@@ -212,9 +212,7 @@ export class Avatar
   private readonly tooltipRef = makeRef<HTMLIxTooltipElement>();
   override readonly ariaPolicy = {
     ...fieldAriaPolicy,
-    relocate: fieldAriaPolicy.relocate.filter(
-      (name) => name !== 'aria-controls' && name !== 'aria-activedescendant'
-    ),
+    reserved: ['aria-controls', 'aria-activedescendant'] as const,
   };
 
   get items() {

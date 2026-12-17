@@ -43,6 +43,8 @@ export type ButtonVariant =
  * its own tree. The button moves control attributes to the native button or
  * link; they are not retained as attributes on the host. Cross-root labels
  * and descriptions require browser support for ARIA element reflection.
+ * Keep ARIA values in application state. To clear a moved attribute, call
+ * `removeAttribute()` on the host directly; DOM diffs and clones cannot see it.
  *
  * @documentation https://ix.siemens.io/docs/components/button/guide.md
  * @figma-main-component-id 225:5535

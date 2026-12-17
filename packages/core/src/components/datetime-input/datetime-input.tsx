@@ -62,7 +62,7 @@ import {
   getLuxonTimeFormatMask,
 } from '../utils/datetime/luxon-datetime-format-masks';
 import { a11yBoolean } from '../utils/a11y';
-import { DefaultMixins } from '../utils/internal/component';
+import { DefaultMixins, isServer } from '../utils/internal/component';
 import {
   AriaRoutingMixin,
   fieldAriaPolicy,
@@ -730,6 +730,7 @@ export class DatetimeInput
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (isServer) return;
     this.classObserver = createClassMutationObserver(this.hostElement, () =>
       this.checkClassList()
     );
@@ -742,10 +743,9 @@ export class DatetimeInput
   }
 
   override componentWillLoad(): void {
-    this.onInput(this.value);
-
+    if (!isServer) this.onInput(this.value);
     this.checkClassList();
-    this.updateFormInternalValue(this.value);
+    if (!isServer) this.updateFormInternalValue(this.value);
     this.initialValue = this.value;
     this.syncInputText();
   }

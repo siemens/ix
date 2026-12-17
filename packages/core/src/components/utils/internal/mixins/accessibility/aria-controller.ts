@@ -15,18 +15,7 @@ export interface AriaPolicy {
   target: 'control' | 'delegate';
   forward: readonly A11yAttributeName[];
   relocate?: readonly A11yAttributeName[];
-  managed?: () => A11yAttributes;
-}
-
-const controllers = new WeakMap<HTMLElement, AriaController>();
-
-// Internal consumers such as ix-badge must merge their IDs with the original
-// IDs, even after the control has taken ownership of the relationship.
-export function descriptionIds(host: HTMLElement) {
-  return (
-    host.getAttribute('aria-describedby') ??
-    controllers.get(host)?.attributes['aria-describedby']
-  );
+  reserved?: readonly A11yAttributeName[];
 }
 
 export class AriaController {
@@ -41,33 +30,44 @@ export class AriaController {
     private readonly update: (attributes: A11yAttributes) => void
   ) {
     this.remove = host.removeAttribute.bind(host);
-    this.names = [...policy.forward, ...(policy.relocate ?? [])];
-    controllers.set(host, this);
+    this.names = [
+      ...new Set([
+        ...policy.forward,
+        ...(policy.relocate ?? []),
+        ...(policy.reserved ?? []),
+      ]),
+    ];
+    ariaReferencesFor(host).route();
   }
 
   connect() {
     this.read();
-    observeAriaAttributes(this.host, (names) => this.read(names));
+    observeAriaAttributes(this.host, this.read);
   }
 
-  private read(changes?: ReadonlySet<A11yAttributeName>) {
+  private read = (changes?: ReadonlySet<A11yAttributeName>) => {
     const next = { ...this.attributes };
     let changed = false;
     for (const name of this.names) {
       if (changes && !changes.has(name)) continue;
       const value = this.host.getAttribute(name);
+      if (this.policy.reserved?.includes(name)) {
+        if (value !== null) this.remove(name);
+        continue;
+      }
       if (this.policy.relocate?.includes(name)) {
         // Ignore our own removal records. Consumer removals arrive via clear().
         if (value === null) continue;
         if (typeof Element !== 'undefined') {
           this.watchProperty ??= observeRelocatedRemovals(
             this.host,
-            this.clear
+            this.clear,
+            (attribute) => this.relocatedName(attribute) !== undefined
           );
           this.watchProperty(name);
         }
         if (isAriaReference(name)) {
-          ariaReferencesFor(this.host).capture(this.host, name, value);
+          ariaReferencesFor(this.host).capture(name, value);
           changed = true;
         }
         this.remove(name);
@@ -81,38 +81,37 @@ export class AriaController {
       this.attributes = next;
       this.update(next);
     }
+  };
+
+  private relocatedName(attribute: string) {
+    return this.policy.relocate?.find(
+      (candidate) =>
+        candidate === attribute && this.attributes[candidate] !== undefined
+    );
   }
 
   private clear = (attribute: string) => {
-    const name = this.policy.relocate?.find(
-      (candidate) => candidate === attribute
-    );
-    if (!name || this.attributes[name] === undefined) return false;
+    const name = this.relocatedName(attribute);
+    if (!name) return;
     if (isAriaReference(name)) {
-      ariaReferencesFor(this.host).capture(this.host, name, null);
+      ariaReferencesFor(this.host).capture(name, null);
     }
     const next = { ...this.attributes };
     delete next[name];
     this.attributes = next;
     this.update(next);
-    return true;
   };
 
   sync(target: HTMLElement) {
     if (this.policy.target === 'delegate') {
-      ariaReferencesFor(target).delegate(
-        this.host,
-        this.attributes,
-        this.policy.managed?.()
-      );
+      ariaReferencesFor(target).delegate(this.host, this.attributes);
     } else {
-      ariaReferencesFor(this.host).sync(this.host, target, this.attributes);
+      ariaReferencesFor(this.host).sync(target, this.attributes);
     }
   }
 
   disconnect() {
     unobserveAriaAttributes(this.host);
-    if (this.policy.target === 'control')
-      ariaReferencesFor(this.host).disconnect();
+    ariaReferencesFor(this.host).disconnect();
   }
 }
