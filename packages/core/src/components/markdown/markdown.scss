@@ -188,6 +188,14 @@
     list-style: none;
   }
 
+  .task-list {
+    padding-inline-start: 0;
+  }
+
+  li .task-list {
+    padding-inline-start: cv.get-var('markdown-list--padding-inline-start');
+  }
+
   ix-divider {
     margin-block: cv.get-var('markdown-block--gap');
   }

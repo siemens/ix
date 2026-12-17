@@ -300,7 +300,6 @@ export class MarkdownRenderer {
     const item = this.createElement('li', 'task-list-item');
     const checkbox = createIxElement.checkbox(this.document);
     checkbox.checked = checked;
-    checkbox.disabled = true;
 
     const [first, ...rest] = node.children;
     if (first?.type === 'paragraph') {
@@ -565,7 +564,13 @@ export class MarkdownRenderer {
   }
 
   private renderList(node: List): HTMLElement {
-    const list = this.createElement(node.ordered ? 'ol' : 'ul');
+    const isTaskList = node.children.every(
+      (item) => typeof item.checked === 'boolean'
+    );
+    const list = this.createElement(
+      node.ordered ? 'ol' : 'ul',
+      isTaskList ? 'task-list' : undefined
+    );
     if (node.ordered && typeof node.start === 'number' && node.start !== 1) {
       (list as HTMLOListElement).start = node.start;
     }

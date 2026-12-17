@@ -76,23 +76,35 @@ regressionTest(
     await expect(open).not.toBeChecked();
     await expect(markdown.locator('ix-checkbox')).toHaveCount(2);
     await expect(markdown.locator('li')).toHaveCount(3);
-    await expect(markdown.locator('ix-checkbox').first()).toHaveAttribute(
-      'disabled',
-      ''
+    await expect(markdown.locator('ix-checkbox').first()).not.toHaveAttribute(
+      'disabled'
     );
   }
 );
 
 regressionTest(
-  'task list checkbox cannot be toggled',
+  'task lists have no start indentation, nested task lists keep it',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(
+      mount,
+      page,
+      '- [ ] Open\n  - [x] Nested\n\n---\n\n- [ ] Task\n- Plain'
+    );
+    const lists = markdown.locator('ul');
+    await expect(lists.nth(0)).toHaveCSS('padding-inline-start', '0px');
+    await expect(lists.nth(1)).not.toHaveCSS('padding-inline-start', '0px');
+    await expect(lists.nth(2)).not.toHaveCSS('padding-inline-start', '0px');
+  }
+);
+
+regressionTest(
+  'task list checkbox can be toggled',
   async ({ mount, page }) => {
     const markdown = await mountMarkdown(mount, page, '- [ ] Open');
-    const checkbox = markdown.locator('ix-checkbox');
-    await expect(checkbox).toHaveAttribute('hydrated');
-    const label = markdown.getByText('Open');
-    await expect(label).toBeVisible();
-    await label.click({ force: true });
-    await expect(markdown.getByRole('checkbox')).not.toBeChecked();
+    const checkbox = markdown.getByRole('checkbox', { name: 'Open' });
+    await expect(checkbox).not.toBeChecked();
+    await checkbox.click();
+    await expect(checkbox).toBeChecked();
   }
 );
 
