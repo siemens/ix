@@ -146,6 +146,10 @@ $input-end-container-inset: cv.get-var('input-end-container--inset');
       ) !important;
     }
 
+    input:focus {
+      background-color: cv.get-var('input--background--warning--focus');
+    }
+
     input:hover,
     .input-wrapper:hover input {
       background-color: cv.get-var('input--background--warning--hover');
@@ -165,6 +169,10 @@ $input-end-container-inset: cv.get-var('input-end-container--inset');
     input {
       background-color: cv.get-var('input--background--invalid');
       border-color: cv.get-var('input--border-color--invalid') !important;
+    }
+
+    input:focus {
+      background-color: cv.get-var('input--background--invalid--focus');
     }
 
     input:hover,

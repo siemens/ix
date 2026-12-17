@@ -77,7 +77,7 @@
       cv.get-var('toggle-thumb--border-color--off');
   }
 
-  .switch.checked > .slider::before {
+  .switch:is(.checked, .indeterminate) > .slider::before {
     background-color: cv.get-var('toggle-thumb--background--on');
     transform: cv.get-var('toggle-slider--transform--checked');
   }
@@ -108,33 +108,33 @@
       cv.get-var('toggle-thumb--border-color--off--active');
   }
 
-  .switch.checked > .slider {
+  .switch:is(.checked, .indeterminate) > .slider {
     background-color: cv.get-var('toggle--background--on');
     border-color: cv.get-var('toggle--border-color--on');
   }
 
-  .switch.checked > .slider:before {
+  .switch:is(.checked, .indeterminate) > .slider:before {
     border: cv.get-var('toggle-switch--border-width') solid
       cv.get-var('toggle-thumb--border-color--on');
   }
 
-  .switch.checked:hover > .slider {
+  .switch:is(.checked, .indeterminate):hover > .slider {
     background-color: cv.get-var('toggle--background--on--hover');
     border-color: cv.get-var('toggle--border-color--on--hover');
   }
 
-  .switch.checked:hover > .slider:before {
+  .switch:is(.checked, .indeterminate):hover > .slider:before {
     background-color: cv.get-var('toggle-thumb--background--on--hover');
     border: cv.get-var('toggle-switch--border-width') solid
       cv.get-var('toggle-thumb--border-color--on--hover');
   }
 
-  .switch.checked:active > .slider {
+  .switch:is(.checked, .indeterminate):active > .slider {
     background-color: cv.get-var('toggle--background--on--active');
     border-color: cv.get-var('toggle--border-color--on--active');
   }
 
-  .switch.checked:active > .slider:before {
+  .switch:is(.checked, .indeterminate):active > .slider:before {
     background-color: cv.get-var('toggle-thumb--background--on--active');
     border: cv.get-var('toggle-switch--border-width') solid
       cv.get-var('toggle-thumb--border-color--on--active');
@@ -165,23 +165,21 @@
 :host(.disabled) {
   pointer-events: none;
 
-  .switch {
-    opacity: cv.get-var('toggle-switch--opacity');
-  }
-
   .switch > .slider {
     background-color: cv.get-var('toggle--background--off--disabled');
+    border-color: cv.get-var('toggle--border-color--off--disabled');
   }
 
   .switch > .slider:before {
     background-color: cv.get-var('toggle-thumb--background--off--disabled');
   }
 
-  .switch.checked > .slider {
+  .switch:is(.checked, .indeterminate) > .slider {
     background-color: cv.get-var('toggle--background--on--disabled');
+    border-color: cv.get-var('toggle--border-color--on--disabled');
   }
 
-  .switch.checked > .slider:before {
+  .switch:is(.checked, .indeterminate) > .slider:before {
     background-color: cv.get-var('toggle-thumb--background--on--disabled');
   }
 
