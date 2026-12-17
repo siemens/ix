@@ -2,6 +2,6 @@
 '@siemens/ix': patch
 ---
 
-`ix-tooltip` no longer exposes an unnamed `role="tooltip"` while closed, which caused the axe rule `aria-tooltip-name`. The role is now set only while the tooltip is visible (or when the tooltip has its own `aria-label`/`aria-labelledby` with a non-empty name), and the tooltip describes its anchor from keyboard focus or while it is open (`aria-describedby`, or `ariaDescribedByElements` for a nested shadow tree anchor or the inner button/link of `ix-button`, `ix-icon-button` and `ix-toggle-button`). The role also follows later changes to `aria-label`/`aria-labelledby`. A light DOM anchor is not described by a tooltip inside a shadow root, and a nested shadow tree anchor or IX button stays undescribed in browsers without `ariaDescribedByElements`.
+`ix-tooltip` is now inert while closed and only sets `role="tooltip"` while visible, so it no longer exposes an unnamed role (axe rule `aria-tooltip-name`). `ix-badge` no longer sets `aria-label` on its tooltip. Each anchor is linked to its tooltip once when it is registered (`aria-describedby`, or `ariaDescribedByElements` for a nested shadow tree anchor or the inner button/link of `ix-button`, `ix-icon-button` and `ix-toggle-button`), so it is described while the tooltip is closed, waiting for `showDelay` or open. A light DOM anchor is not described by a tooltip inside a shadow root.
 
 Fixes #3036

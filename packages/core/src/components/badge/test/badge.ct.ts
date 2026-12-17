@@ -878,7 +878,7 @@ regressionTest.describe('ix-badge', () => {
     );
   });
 
-  regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
+  regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
     await mount(html`
       <div style="display:flex;gap:16px;align-items:center;">
         <ix-badge label="3" variant="danger">
@@ -909,11 +909,7 @@ regressionTest.describe('ix-badge', () => {
       </div>
     `);
 
-    // Nested tooltips must expose `role="tooltip"` before axe; otherwise
-    // `aria-label` on `ix-tooltip` trips aria-prohibited-attr. Slot text alone is
-    // not enough: content is projected into an inert dialog until shown.
-    await expect(page.getByRole('tooltip')).toHaveCount(2);
-
+    // Closed tooltips expose no role, so axe must not report an unnamed tooltip
     const accessibilityScanResults = await makeAxeBuilder().analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
   });

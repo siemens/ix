@@ -422,10 +422,7 @@ export class Badge
     }
 
     return (
-      <ix-tooltip
-        for={this.indicatorElementRef.waitForCurrent()}
-        aria-label={text}
-      >
+      <ix-tooltip for={this.indicatorElementRef.waitForCurrent()}>
         {text}
       </ix-tooltip>
     );

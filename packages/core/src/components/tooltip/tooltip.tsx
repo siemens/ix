@@ -23,10 +23,14 @@ import {
   h,
   Host,
   Method,
+  Mixin,
   Prop,
   State,
 } from '@stencil/core';
+import { waitForComponentReady } from '../utils/component-ready';
 import { resolveSelector } from '../utils/find-element';
+import { DefaultMixins } from '../utils/internal/component';
+import { ComponentIdMixin } from '../utils/internal/mixins/id.mixin';
 import { makeRef } from '../utils/make-ref';
 import { getSlottedElements } from '../utils/shadow-dom';
 import { addDisposableEventListenerAsArray } from '../utils/disposable-event-listener';
@@ -46,18 +50,18 @@ const INTERACTIVE_HIDE_DELAY = 150;
 const numberToPixel = (value?: number | null) =>
   value !== null ? `${value}px` : '';
 
+let tooltipInstance = 0;
+
 type AnchorWithDescribedByElements = Element & {
   ariaDescribedByElements?: Element[] | null;
 };
 
-// These forward host ARIA attributes to an inner button
+// These forward host ARIA attributes to an inner button or link
 const ARIA_FORWARDING_ANCHORS = [
   'ix-button',
   'ix-icon-button',
   'ix-toggle-button',
 ];
-
-let tooltipInstance = 0;
 
 /**
  * Small overlay that shows contextual information when hovering or focusing an element.
@@ -74,7 +78,7 @@ let tooltipInstance = 0;
   styleUrl: 'tooltip.scss',
   shadow: true,
 })
-export class Tooltip {
+export class Tooltip extends Mixin(...DefaultMixins, ComponentIdMixin) {
   /**
    * CSS selector for hover trigger element e.g. `for="[data-my-custom-select]"`
    */
@@ -117,21 +121,13 @@ export class Tooltip {
   /** @internal */
   @Prop() animationFrame = false;
 
-  @Element() hostElement!: HTMLIxTooltipElement;
+  @Element() override hostElement!: HTMLIxTooltipElement;
 
   @State() private visible = false;
-  @State() private hasOwnAccessibleName = false;
 
   private hideTooltipTimeout?: NodeJS.Timeout;
   private showTooltipTimeout?: NodeJS.Timeout;
   private visibleFor?: Element;
-  private focusedAnchor?: Element;
-  private readonly describedAnchors = new Map<
-    Element,
-    { target: Element; id: string }
-  >();
-  private generatedId?: string;
-  private disposeNameObserver?: () => void;
 
   private disposeAutoUpdate?: () => void;
   private disposeTriggerListener?: () => void;
@@ -139,6 +135,9 @@ export class Tooltip {
   private disposeDomChangeListener?: () => void;
 
   private hasDisconnected = false;
+  private syncRun = 0;
+  private registerRun = 0;
+  private readonly describedAnchors = new Map<Element, Element>();
 
   private readonly instance = tooltipInstance++;
 
@@ -225,169 +224,13 @@ export class Tooltip {
   }
 
   private setAnchorElement(anchorElement?: Element) {
-    // A still-focused anchor keeps its link while another anchor is shown.
-    // On hide, only a newly focused anchor whose show is pending is kept.
-    const pendingFocus =
-      this.focusedAnchor !== this.visibleFor ? this.focusedAnchor : undefined;
-    this.unlinkAllAnchorDescriptions(
-      anchorElement ? [anchorElement, this.focusedAnchor] : [pendingFocus]
-    );
     if (!anchorElement) {
       this.visibleFor = undefined;
       this.visible = false;
     } else {
       this.visibleFor = anchorElement;
       this.visible = true;
-      this.linkAnchorDescription(anchorElement);
     }
-  }
-
-  // References only work within one tree or into a shadow tree of it
-  private canReference(anchor: Element) {
-    const hostRoot = this.hostElement.getRootNode();
-    let root = anchor.getRootNode();
-    while (root !== hostRoot) {
-      if (!(root instanceof ShadowRoot)) {
-        return false;
-      }
-      root = root.host.getRootNode();
-    }
-    return true;
-  }
-
-  private linkAnchorDescription(anchor: Element) {
-    if (this.describedAnchors.has(anchor)) {
-      return;
-    }
-    const target = this.getDescribeTarget(anchor);
-    if (!this.canReference(target)) {
-      return;
-    }
-    if (!this.hostElement.id) {
-      this.generatedId = `ix-tooltip-${this.instance}`;
-      this.hostElement.id = this.generatedId;
-    }
-    const id = this.hostElement.id;
-
-    const anchorWithElements = target as AnchorWithDescribedByElements;
-    const sameTree = target.getRootNode() === this.hostElement.getRootNode();
-    const attributeIds = (target.getAttribute('aria-describedby') ?? '')
-      .split(/\s+/)
-      .filter(Boolean);
-
-    // Setting ariaDescribedByElements empties the attribute
-    const hasElementReferences =
-      attributeIds.length === 0 &&
-      (anchorWithElements.ariaDescribedByElements?.length ?? 0) > 0;
-
-    if (sameTree && !hasElementReferences) {
-      if (!attributeIds.includes(id)) {
-        target.setAttribute(
-          'aria-describedby',
-          [...attributeIds, id].join(' ')
-        );
-        this.describedAnchors.set(anchor, { target, id });
-      }
-      return;
-    }
-
-    // Id references do not cross shadow boundaries
-    if (!('ariaDescribedByElements' in anchorWithElements)) {
-      return;
-    }
-    const elements = anchorWithElements.ariaDescribedByElements ?? [];
-    if (!elements.includes(this.hostElement)) {
-      anchorWithElements.ariaDescribedByElements = [
-        ...elements,
-        this.hostElement,
-      ];
-      this.describedAnchors.set(anchor, { target, id });
-    }
-  }
-
-  private getDescribeTarget(anchor: Element): Element {
-    if (ARIA_FORWARDING_ANCHORS.includes(anchor.localName)) {
-      return anchor.shadowRoot?.querySelector('button, a') ?? anchor;
-    }
-    return anchor;
-  }
-
-  private unlinkAllAnchorDescriptions(keep: (Element | undefined)[] = []) {
-    for (const anchor of [...this.describedAnchors.keys()]) {
-      if (!keep.includes(anchor)) {
-        this.unlinkAnchorDescription(anchor);
-      }
-    }
-    if (this.describedAnchors.size) {
-      return;
-    }
-    if (this.generatedId && this.hostElement.id === this.generatedId) {
-      this.hostElement.removeAttribute('id');
-    }
-    this.generatedId = undefined;
-  }
-
-  private unlinkAnchorDescription(anchor: Element) {
-    const linked = this.describedAnchors.get(anchor);
-    this.describedAnchors.delete(anchor);
-    if (!linked) {
-      return;
-    }
-    const { target, id } = linked;
-
-    const attribute = target.getAttribute('aria-describedby');
-    if (attribute !== null) {
-      const ids = attribute
-        .split(/\s+/)
-        .filter((value) => value && value !== id);
-      if (ids.length) {
-        target.setAttribute('aria-describedby', ids.join(' '));
-      } else {
-        target.removeAttribute('aria-describedby');
-      }
-    }
-
-    const anchorWithElements = target as AnchorWithDescribedByElements;
-    const elements = anchorWithElements.ariaDescribedByElements;
-    if (elements?.includes(this.hostElement)) {
-      const remaining = elements.filter((el) => el !== this.hostElement);
-      anchorWithElements.ariaDescribedByElements = remaining.length
-        ? remaining
-        : null;
-    }
-  }
-
-  // A label requires a role, so keep it (e.g. ix-badge)
-  private updateOwnAccessibleName() {
-    const host = this.hostElement;
-    const root = host.getRootNode() as Document | ShadowRoot;
-    const labelledBy = (host.getAttribute('aria-labelledby') ?? '')
-      .split(/\s+/)
-      .filter(Boolean);
-    this.hasOwnAccessibleName =
-      (host.getAttribute('aria-label') ?? '').trim() !== '' ||
-      labelledBy.some((id) => {
-        const label = root.getElementById?.(id);
-        return (
-          !!label &&
-          (
-            (label.getAttribute('aria-label') ?? '') +
-            (label.getAttribute('alt') ?? '') +
-            label.textContent
-          ).trim() !== ''
-        );
-      });
-  }
-
-  private observeOwnAccessibleName() {
-    this.disposeNameObserver?.();
-    this.updateOwnAccessibleName();
-    const observer = new MutationObserver(() => this.updateOwnAccessibleName());
-    observer.observe(this.hostElement, {
-      attributes: true,
-      attributeFilter: ['aria-label', 'aria-labelledby'],
-    });
-    this.disposeNameObserver = () => observer.disconnect();
   }
 
   private computeArrowPosition({
@@ -570,15 +413,20 @@ export class Tooltip {
 
   private async registerTriggerListener() {
     this.disposeTriggerListener?.();
+    const registerRun = ++this.registerRun;
 
     const triggerElementList = await this.queryAnchorElements();
-    if (!this.hostElement.isConnected) {
+
+    if (registerRun !== this.registerRun) {
       return;
     }
 
     if (!triggerElementList) {
+      this.syncAnchorDescriptions([]);
       return;
     }
+
+    this.syncAnchorDescriptions(triggerElementList);
 
     const listeners: {
       element: Element | Window | Document;
@@ -607,10 +455,6 @@ export class Tooltip {
             element: element,
             eventType: 'focusin',
             callback: () => {
-              // Screen readers read the description when focus lands, so
-              // link it immediately instead of waiting for the show delay
-              this.focusedAnchor = element;
-              this.linkAnchorDescription(element);
               this.showTooltip(element);
             },
           },
@@ -618,12 +462,6 @@ export class Tooltip {
             element: element,
             eventType: 'focusout',
             callback: () => {
-              if (this.focusedAnchor === element) {
-                this.focusedAnchor = undefined;
-              }
-              if (this.visibleFor !== element) {
-                this.unlinkAnchorDescription(element);
-              }
               this.hideTooltip();
             },
           },
@@ -632,6 +470,120 @@ export class Tooltip {
     });
 
     this.disposeTriggerListener = addDisposableEventListenerAsArray(listeners);
+  }
+
+  // Links stay in place while the tooltip is closed: the inert host keeps it
+  // out of the accessibility tree, but its text still describes the anchor
+  private async syncAnchorDescriptions(anchors: Element[]) {
+    const run = ++this.syncRun;
+
+    for (const anchor of [...this.describedAnchors.keys()]) {
+      if (!anchors.includes(anchor)) {
+        this.unlinkAnchorDescription(anchor);
+      }
+    }
+
+    const targets = await Promise.all(
+      anchors.map((anchor) => this.getDescribeTarget(anchor))
+    );
+    if (run !== this.syncRun || !this.hostElement.isConnected) {
+      return;
+    }
+
+    anchors.forEach((anchor, index) =>
+      this.linkAnchorDescription(anchor, targets[index])
+    );
+  }
+
+  private async getDescribeTarget(anchor: Element): Promise<Element> {
+    if (!ARIA_FORWARDING_ANCHORS.includes(anchor.localName)) {
+      return anchor;
+    }
+    await waitForComponentReady(anchor as HTMLElement);
+    return anchor.shadowRoot?.querySelector('button, a') ?? anchor;
+  }
+
+  // References only work within one tree or into a shadow tree of it
+  private canReference(target: Element) {
+    const hostRoot = this.hostElement.getRootNode();
+    let root = target.getRootNode();
+    while (root !== hostRoot) {
+      if (!(root instanceof ShadowRoot)) {
+        return false;
+      }
+      root = root.host.getRootNode();
+    }
+    return true;
+  }
+
+  private linkAnchorDescription(anchor: Element, target: Element) {
+    if (this.describedAnchors.get(anchor) === target) {
+      return;
+    }
+    this.unlinkAnchorDescription(anchor);
+    if (!this.canReference(target)) {
+      return;
+    }
+
+    const id = this.getHostElementId();
+    const withElements = target as AnchorWithDescribedByElements;
+    const ids = (target.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    const sameTree = target.getRootNode() === this.hostElement.getRootNode();
+
+    // Setting ariaDescribedByElements empties the attribute
+    const hasElementReferences =
+      ids.length === 0 &&
+      (withElements.ariaDescribedByElements?.length ?? 0) > 0;
+
+    if (sameTree && !hasElementReferences) {
+      if (!ids.includes(id)) {
+        target.setAttribute('aria-describedby', [...ids, id].join(' '));
+        this.describedAnchors.set(anchor, target);
+      }
+      return;
+    }
+
+    // Id references do not cross shadow boundaries
+    if (!('ariaDescribedByElements' in withElements)) {
+      return;
+    }
+    const elements = withElements.ariaDescribedByElements ?? [];
+    if (!elements.includes(this.hostElement)) {
+      withElements.ariaDescribedByElements = [...elements, this.hostElement];
+      this.describedAnchors.set(anchor, target);
+    }
+  }
+
+  private unlinkAnchorDescription(anchor: Element) {
+    const target = this.describedAnchors.get(anchor);
+    this.describedAnchors.delete(anchor);
+    if (!target) {
+      return;
+    }
+
+    const id = this.getHostElementId();
+    const attribute = target.getAttribute('aria-describedby');
+    if (attribute !== null) {
+      const ids = attribute
+        .split(/\s+/)
+        .filter((value) => value && value !== id);
+      if (ids.length) {
+        target.setAttribute('aria-describedby', ids.join(' '));
+      } else {
+        target.removeAttribute('aria-describedby');
+      }
+    }
+
+    const withElements = target as AnchorWithDescribedByElements;
+    const elements = withElements.ariaDescribedByElements;
+    if (elements?.includes(this.hostElement)) {
+      const remaining = elements.filter((el) => el !== this.hostElement);
+      withElements.ariaDescribedByElements = remaining.length
+        ? remaining
+        : null;
+    }
   }
 
   private registerTooltipListener(dialog: HTMLDialogElement) {
@@ -723,37 +675,34 @@ export class Tooltip {
     this.clearShowTimeout();
   }
 
-  componentWillLoad() {
-    this.observeOwnAccessibleName();
+  override componentWillLoad() {
     this.registerTriggerListener();
   }
 
-  componentDidLoad() {
+  override componentDidLoad() {
     this.registerDomChangeListener();
   }
 
-  connectedCallback() {
+  override connectedCallback() {
     if (this.hasDisconnected) {
-      this.observeOwnAccessibleName();
       this.registerTriggerListener();
       this.registerDomChangeListener();
     }
   }
 
-  disconnectedCallback() {
+  override disconnectedCallback() {
     this.hasDisconnected = true;
+    this.syncRun++;
+    for (const anchor of [...this.describedAnchors.keys()]) {
+      this.unlinkAnchorDescription(anchor);
+    }
     this.clearTimeouts();
-    this.unlinkAllAnchorDescriptions();
-    this.visibleFor = undefined;
-    this.visible = false;
 
     this.disposeAutoUpdate?.();
     this.disposeTriggerListener?.();
     this.disposeTooltipListener?.();
     this.disposeDomChangeListener?.();
-    this.disposeNameObserver?.();
   }
-
   private handleTitleIconSlotChange(e: Event) {
     const slot = e.target as HTMLSlotElement;
     const elements = getSlottedElements<HTMLElement>(slot);
@@ -765,10 +714,12 @@ export class Tooltip {
     }
   }
 
-  render() {
+  override render() {
     return (
       <Host
-        role={this.visible || this.hasOwnAccessibleName ? 'tooltip' : undefined}
+        role={this.visible ? 'tooltip' : undefined}
+        id={this.getHostElementId()}
+        inert={!this.visible}
         class={{ visible: this.visible }}
       >
         <dialog
@@ -776,7 +727,6 @@ export class Tooltip {
           id={'tooltip-' + this.instance}
           class="dialog"
           popover="manual"
-          inert={!this.visible}
         >
           <div class="tooltip-container">
             <div class="content-wrapper">
