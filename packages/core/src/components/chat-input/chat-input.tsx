@@ -66,7 +66,7 @@ export class ChatInput extends Mixin(...DefaultMixins, ComponentIdMixin) {
    * If true, the stop button is enabled while `state` is `processing` and emits `promptInterrupt` when activated.
    * If false, the stop button is shown disabled while processing.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop() interruptible: boolean = false;
 
@@ -133,7 +133,7 @@ export class ChatInput extends Mixin(...DefaultMixins, ComponentIdMixin) {
   /**
    * i18n accessible label for the stop button shown while processing or interrupting.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   // eslint-disable-next-line @stencil-community/decorators-style
   @Prop({ attribute: 'i18n-stop-generating' })
@@ -189,7 +189,7 @@ export class ChatInput extends Mixin(...DefaultMixins, ComponentIdMixin) {
    * Event emitted when the user activates the stop button while `interruptible` is set and `state` is `processing`.
    * Use it to cancel the running request and set `state` to `interrupting` until the Interrupt is confirmed.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Event() promptInterrupt!: EventEmitter<void>;
 

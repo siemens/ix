@@ -233,6 +233,27 @@ regressionTest(
 );
 
 regressionTest(
+  'remounts components without update when the block changes',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(mount, page);
+    await set(
+      markdown,
+      `el.options = { components: { widget: (c) => {
+         const { element, destroy } = w.factory(c);
+         return { element, destroy };
+       } } };
+       el.streaming = true;
+       el.markdown = '::widget[One]';`
+    );
+    await expect(page.getByTestId('custom')).toHaveText('One');
+
+    await set(markdown, `el.markdown = '::widget[Two]';`);
+    await expect(page.getByTestId('custom')).toHaveText('Two');
+    expect(await log(page)).toEqual(['mount', 'mount', 'destroy']);
+  }
+);
+
+regressionTest(
   'disconnecting the view destroys components',
   async ({ mount, page }) => {
     const markdown = await mountMarkdown(mount, page);

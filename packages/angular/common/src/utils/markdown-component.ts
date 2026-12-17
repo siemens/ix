@@ -11,6 +11,7 @@ import {
   createComponent,
   EnvironmentInjector,
   inject,
+  Injector,
   reflectComponentType,
   Type,
 } from '@angular/core';
@@ -32,12 +33,16 @@ export function createMarkdownComponent<T>(
 ): MarkdownComponentFactory {
   const appRef = inject(ApplicationRef);
   const environmentInjector = inject(EnvironmentInjector);
+  const elementInjector = inject(Injector);
   const inputs = new Set(
     reflectComponentType(component)?.inputs.map((i) => i.templateName)
   );
 
   return (ctx) => {
-    const componentRef = createComponent(component, { environmentInjector });
+    const componentRef = createComponent(component, {
+      environmentInjector,
+      elementInjector,
+    });
     const setInputs = (context: MarkdownComponentContext) => {
       for (const [key, value] of Object.entries(context)) {
         if (inputs.has(key)) {
@@ -48,7 +53,12 @@ export function createMarkdownComponent<T>(
     };
 
     appRef.attachView(componentRef.hostView);
-    setInputs(ctx);
+    try {
+      setInputs(ctx);
+    } catch (error) {
+      componentRef.destroy();
+      throw error;
+    }
 
     return {
       element: componentRef.location.nativeElement,

@@ -28,7 +28,7 @@ import type { ChatSource, ChatSourceWithLinks } from './chat-source-chip.types';
  * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
  * (e.g. `text[^1][^2]`) as inline source chips.
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 @Component({
   tag: 'ix-chat-source-chip',

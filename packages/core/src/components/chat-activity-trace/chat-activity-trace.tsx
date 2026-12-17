@@ -48,7 +48,7 @@ import {
  * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
  * detail of an `ix-chat-trace-item`.
  *
- * @since 6.1.0
+ * @since 6.2.0
  * @slot - Trace items (`ix-chat-trace-item`)
  * @slot label - Custom label content, e.g. text with metadata such as the duration or number of steps.
  * Replaces the `label` property. The content is part of the toggle button, so do not place interactive elements in it.

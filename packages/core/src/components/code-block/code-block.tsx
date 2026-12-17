@@ -43,7 +43,7 @@ function countLines(code: string) {
  * button. Consumers are responsible for handling overflow of many actions.
  *
  * @internal
- * @since 6.1.0
+ * @since 6.2.0
  */
 @Component({
   tag: 'ix-code-block',

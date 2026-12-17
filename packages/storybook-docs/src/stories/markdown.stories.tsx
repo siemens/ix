@@ -106,9 +106,8 @@ const highlightOptions: MarkdownOptions = { highlight };
 function renderMarkdown(args: Partial<Element>) {
   return (
     <ix-markdown
-      markdown={args.markdown}
+      {...args}
       options={args.options ?? highlightOptions}
-      sources={args.sources}
     ></ix-markdown>
   );
 }

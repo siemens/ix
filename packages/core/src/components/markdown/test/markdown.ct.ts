@@ -284,7 +284,7 @@ regressionTest(
         '[Reference][ref]',
         '',
         '[ref]: https://example.com/reference',
-      ].join(' ')
+      ].join('\n')
     );
 
     const expected = [

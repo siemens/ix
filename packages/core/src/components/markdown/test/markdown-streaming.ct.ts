@@ -321,3 +321,29 @@ regressionTest(
     );
   }
 );
+
+regressionTest(
+  'keeps directive-like text inside inline code while streaming',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(mount, page);
+    await update(markdown, 'Use `:button[Retry]{` and more', true);
+    await expect(markdown.locator('p')).toHaveText(
+      'Use :button[Retry]{ and more'
+    );
+  }
+);
+
+regressionTest(
+  'keeps a reused code block that moved into a new block',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(
+      mount,
+      page,
+      '```js\nconst a = 1;\n```'
+    );
+    await expect(markdown.locator('ix-code-block')).toHaveCount(1);
+
+    await update(markdown, '> ```js\n> const a = 1;\n> ```', false);
+    await expect(markdown.locator('blockquote ix-code-block')).toHaveCount(1);
+  }
+);

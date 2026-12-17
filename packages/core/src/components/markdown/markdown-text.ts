@@ -13,7 +13,7 @@ export const textOf = (node: Nodes): string => {
   if ('children' in node) {
     return (node.children as Nodes[]).map(textOf).join('');
   }
-  if (node.type === 'image') {
+  if (node.type === 'image' || node.type === 'imageReference') {
     return node.alt ?? '';
   }
   return 'value' in node && typeof node.value === 'string' ? node.value : '';

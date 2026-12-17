@@ -9,10 +9,10 @@
 
 import { expect, Locator, Page } from '@playwright/test';
 import { iconInfo, iconRocket, iconStar } from '@siemens/ix-icons/icons';
-import { regressionTest } from '@utils/test';
+import { Mount, regressionTest } from '@utils/test';
 
 const mountMarkdown = async (
-  mount: (html: string) => Promise<unknown>,
+  mount: Mount,
   page: Page,
   markdown = '',
   streaming = false
@@ -91,6 +91,32 @@ regressionTest(
         action: 'retry',
       },
     });
+  }
+);
+
+regressionTest(
+  'button emits the updated action when only the action changed',
+  async ({ mount, page }) => {
+    const markdown = await mountMarkdown(
+      mount,
+      page,
+      ':button[Run]{action=first}'
+    );
+    await expect(markdown.getByRole('button', { name: 'Run' })).toBeVisible();
+    await markdown.evaluate((el) => {
+      (window as any).__actions = [];
+      el.addEventListener('actionClick', (e) =>
+        (window as any).__actions.push((e as CustomEvent).detail.name)
+      );
+    });
+    await update(markdown, ':button[Run]{action=second}', false);
+
+    await expect
+      .poll(async () => {
+        await markdown.getByRole('button', { name: 'Run' }).click();
+        return page.evaluate(() => (window as any).__actions.at(-1));
+      })
+      .toBe('second');
   }
 );
 

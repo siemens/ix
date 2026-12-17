@@ -9,7 +9,7 @@
 
 /* eslint-disable vue/one-component-per-file */
 import { cleanup, render } from '@testing-library/vue';
-import { defineComponent, h, inject, nextTick } from 'vue';
+import { defineComponent, h, inject, nextTick, provide } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IxMarkdown, createMarkdownComponent } from '../index';
 
@@ -57,6 +57,38 @@ describe('createMarkdownComponent', () => {
   it('mounts the Vue component with the app context', async () => {
     setup('# Title');
     await vi.waitFor(() => expect(customText()).toBe('Title|hello'));
+  });
+
+  it('resolves values provided by ancestor components', async () => {
+    const Heading = defineComponent({
+      props: { text: { type: String, default: '' } },
+      setup(props) {
+        const greeting = inject<string>(GREETING, 'none');
+        return () =>
+          h('span', { 'data-testid': 'custom' }, [`${props.text}|${greeting}`]);
+      },
+    });
+    const Host = defineComponent({
+      setup() {
+        const factory = createMarkdownComponent(Heading);
+        return () =>
+          h(IxMarkdown, {
+            markdown: '# Title',
+            options: { components: { heading: factory } },
+          });
+      },
+    });
+    const Ancestor = defineComponent({
+      setup() {
+        provide(GREETING, 'local');
+        return () => h(Host);
+      },
+    });
+
+    render(Ancestor, {
+      global: { plugins: [(app) => app.provide(GREETING, 'hello')] },
+    });
+    await vi.waitFor(() => expect(customText()).toBe('Title|local'));
   });
 
   it('updates props in place', async () => {

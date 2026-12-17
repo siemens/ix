@@ -527,8 +527,12 @@ export class MarkdownRenderer {
 
     const ctx = this.createContext(found.name, node);
     const taken = this.previous[this.mounted.length];
-    if (taken && taken.name === found.name && taken.mapping === found.mapping) {
-      taken.instance.update?.(ctx);
+    if (
+      taken?.instance.update &&
+      taken.name === found.name &&
+      taken.mapping === found.mapping
+    ) {
+      taken.instance.update(ctx);
       this.mounted.push(taken);
       return taken.instance.element;
     }

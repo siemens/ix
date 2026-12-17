@@ -716,7 +716,7 @@ export declare interface IxChatInput extends Components.IxChatInput {
   promptSubmit: EventEmitter<IxChatInputCustomEvent<string>>;
   /**
    * Event emitted when the user activates the stop button while `interruptible` is set and `state` is `processing`.
-Use it to cancel the running request and set `state` to `interrupting` until the Interrupt is confirmed. @since 6.1.0
+Use it to cancel the running request and set `state` to `interrupting` until the Interrupt is confirmed. @since 6.2.0
    */
   promptInterrupt: EventEmitter<IxChatInputCustomEvent<void>>;
 }
@@ -2188,7 +2188,7 @@ import type { MarkdownAction as IIxMarkdownMarkdownAction } from '@siemens/ix/co
 
 export declare interface IxMarkdown extends Components.IxMarkdown {
   /**
-   * Emitted when a button Directive with an `action` attribute is clicked or a Custom component calls `emitAction`.
+   * Emitted when a button Directive with an `action` attribute is clicked or a Custom component calls `emitAction`. @since 6.2.0
    */
   actionClick: EventEmitter<IxMarkdownCustomEvent<IIxMarkdownMarkdownAction>>;
 }

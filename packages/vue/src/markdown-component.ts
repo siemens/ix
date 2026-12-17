@@ -14,10 +14,27 @@ import type {
 import {
   type AppContext,
   type Component,
+  type ComponentInternalInstance,
   getCurrentInstance,
   h,
   render,
 } from 'vue';
+
+/**
+ * Uses the providers of the calling component, so values provided by its
+ * ancestors are injectable, without changing the shared app context.
+ */
+const withProvides = (
+  appContext: AppContext | null,
+  instance: ComponentInternalInstance | null
+): AppContext | null => {
+  const provides = (instance as { provides?: AppContext['provides'] } | null)
+    ?.provides;
+  if (!appContext || !provides || instance?.appContext !== appContext) {
+    return appContext;
+  }
+  return { ...appContext, provides };
+};
 
 /**
  * Turns a Vue component into a Markdown Custom component factory.
@@ -29,11 +46,14 @@ export function createMarkdownComponent(
   component: Component,
   appContext: AppContext | null = getCurrentInstance()?.appContext ?? null
 ): MarkdownComponentFactory {
+  const instance = getCurrentInstance();
   return (ctx) => {
     const element = document.createElement('div');
+    element.style.display = 'contents';
+    const context = withProvides(appContext, instance);
     const mount = (next: MarkdownComponentContext) => {
       const vnode = h(component, { ...next });
-      vnode.appContext = appContext;
+      vnode.appContext = context;
       render(vnode, element);
     };
     mount(ctx);

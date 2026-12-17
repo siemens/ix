@@ -48,7 +48,7 @@ import {
  * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
  * explanatory label such as "Stopped".
  *
- * @since 6.1.0
+ * @since 6.2.0
  * @slot - Detail of the step, e.g. the input, the output or key findings,
  * or a nested `ix-chat-activity-trace` for sub-steps.
  */

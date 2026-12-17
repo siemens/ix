@@ -10,6 +10,7 @@
 import type { Nodes, Root } from 'mdast';
 /*! remend (https://github.com/vercel/streamdown/tree/main/packages/remend), Apache-2.0. Licensed under the Apache License, Version 2.0; http://www.apache.org/licenses/LICENSE-2.0 */
 import remend from 'remend';
+import { directiveActions } from './markdown-directives';
 import {
   destroyComponents,
   MarkdownRenderer,
@@ -89,8 +90,19 @@ const isHeldBack = (source: string, node: BlockNode) => {
   );
 };
 
+const inlineCodeRanges = (node: Nodes): Offsets[] => {
+  if (node.type === 'inlineCode') {
+    const offsets = offsetsOf(node);
+    return offsets ? [offsets] : [];
+  }
+  return 'children' in node
+    ? (node.children as Nodes[]).flatMap(inlineCodeRanges)
+    : [];
+};
+
 /**
  * Cuts a trailing unfinished text directive from the open paragraph.
+ * Directive-like text inside inline code is literal and kept.
  */
 const hideUnfinishedTextDirective = (
   source: string,
@@ -99,15 +111,30 @@ const hideUnfinishedTextDirective = (
 ) => {
   const last = root.children.at(-1);
   const offsets = last?.type === 'paragraph' ? offsetsOf(last) : undefined;
-  if (!offsets) {
+  if (!last || !offsets) {
     return { source, root };
   }
   const { start } = offsets;
-  const match = UNFINISHED_TEXT_DIRECTIVE.exec(source.slice(start));
-  if (!match) {
+  const code = inlineCodeRanges(last);
+  const inCode = (index: number) =>
+    code.some((range) => index >= range.start && index < range.end);
+  let from = start;
+  let index: number | undefined;
+  while (from < source.length) {
+    const match = UNFINISHED_TEXT_DIRECTIVE.exec(source.slice(from));
+    if (!match) {
+      break;
+    }
+    if (!inCode(from + match.index)) {
+      index = from + match.index;
+      break;
+    }
+    from += match.index + 1;
+  }
+  if (index === undefined) {
     return { source, root };
   }
-  const trimmed = source.slice(0, start + match.index).trimEnd();
+  const trimmed = source.slice(0, index).trimEnd();
   return { source: trimmed, root: parse(trimmed) };
 };
 
@@ -242,7 +269,11 @@ export class MarkdownStreamReconciler {
       if (!old || old === block || reused.has(old)) {
         return;
       }
-      if (!streaming && sameNodes(old.nodes, block.nodes)) {
+      if (
+        !streaming &&
+        sameNodes(old.nodes, block.nodes) &&
+        sameComponents(old.components, block.components)
+      ) {
         next[index] = old;
         reused.add(old);
       }
@@ -251,8 +282,9 @@ export class MarkdownStreamReconciler {
     const keep = new Set(next.flatMap((block) => block.nodes));
     for (const block of this.blocks) {
       for (const node of block.nodes) {
-        if (!keep.has(node)) {
-          node.parentNode?.removeChild(node);
+        // Reused code blocks may have moved into a new block.
+        if (!keep.has(node) && node.parentNode === this.host) {
+          this.host.removeChild(node);
         }
       }
     }
@@ -298,6 +330,9 @@ const sameNode = (a: Node, b: Node): boolean => {
     return false;
   }
   if (a instanceof Element && b instanceof Element) {
+    if (directiveActions.get(a) !== directiveActions.get(b)) {
+      return false;
+    }
     if (
       a.localName === 'ix-chat-source-chip' &&
       !sameSourceChip(
@@ -322,6 +357,9 @@ const sameNode = (a: Node, b: Node): boolean => {
 
 const sameNodes = (a: Node[], b: Node[]) =>
   a.length === b.length && a.every((node, i) => sameNode(node, b[i]));
+
+const sameComponents = (a: MountedComponent[], b: MountedComponent[]) =>
+  a.length === b.length && a.every((component, i) => component === b[i]);
 
 const collectCodeBlocks = (nodes: Node[]) =>
   nodes.flatMap((node) =>

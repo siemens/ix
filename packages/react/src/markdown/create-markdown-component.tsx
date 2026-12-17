@@ -35,6 +35,7 @@ export function createMarkdownComponent(
 ): MarkdownComponentFactory {
   return (ctx) => {
     const element = document.createElement('div');
+    element.style.display = 'contents';
     const root = createRoot(element);
     const render = (next: MarkdownComponentContext) =>
       flushSync(() => root.render(createElement(Component, { ctx: next })));

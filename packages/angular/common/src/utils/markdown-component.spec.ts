@@ -49,7 +49,7 @@ const ctx = (text: string, tone = 'warm') =>
     markdown: text,
     node: { type: 'text', value: text },
     emitAction: () => {},
-  }) as any;
+  } as any);
 
 const setup = () => {
   const injector = TestBed.inject(Injector);
@@ -81,6 +81,41 @@ describe('createMarkdownComponent', () => {
     expect(appRef.viewCount).toBe(before + 1);
     instance.destroy!();
     expect(destroyed).toEqual(['hello']);
+    expect(appRef.viewCount).toBe(before);
+  });
+
+  test('resolves providers of the calling component', () => {
+    @Component({
+      selector: 'app-host',
+      standalone: true,
+      template: '',
+      providers: [{ provide: Greeter, useValue: { greeting: 'Hi' } }],
+    })
+    class HostComponent {
+      factory = createMarkdownComponent(HelloComponent);
+    }
+
+    const { factory } =
+      TestBed.createComponent(HostComponent).componentInstance;
+    const instance = factory(ctx('World'));
+    expect(instance.element.textContent).toBe('Hi World (warm)');
+  });
+
+  test('destroys the component when setting initial inputs fails', () => {
+    @Component({ selector: 'app-broken', standalone: true, template: '' })
+    class BrokenComponent {
+      @Input() set text(_: string) {
+        throw new Error('broken');
+      }
+    }
+
+    const injector = TestBed.inject(Injector);
+    const appRef = TestBed.inject(ApplicationRef);
+    const factory = runInInjectionContext(injector, () =>
+      createMarkdownComponent(BrokenComponent)
+    );
+    const before = appRef.viewCount;
+    expect(() => factory(ctx('World'))).toThrow('broken');
     expect(appRef.viewCount).toBe(before);
   });
 });

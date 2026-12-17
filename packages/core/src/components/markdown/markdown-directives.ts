@@ -42,6 +42,12 @@ const CALLOUT_TYPES: Record<string, MessageBarType> = {
 
 const BUTTON_ATTRIBUTES = ['variant', 'icon'];
 
+/**
+ * Action payloads of button Directives. They live in click listeners, not in
+ * the DOM, so DOM comparisons need them to detect changed actions.
+ */
+export const directiveActions = new WeakMap<Element, string>();
+
 const directiveAttributes = (node: DirectiveNode) => {
   const attributes: Record<string, string> = {};
   for (const [key, value] of Object.entries(node.attributes ?? {})) {
@@ -115,6 +121,7 @@ export const renderBuiltInDirective = (
       const action = attributes.action;
       if (action) {
         const payload = pick(attributes, [...BUTTON_ATTRIBUTES, 'action']);
+        directiveActions.set(button, JSON.stringify(payload));
         button.addEventListener('click', () =>
           env.emitAction?.(action, payload)
         );

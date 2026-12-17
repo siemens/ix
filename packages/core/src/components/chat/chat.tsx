@@ -60,14 +60,14 @@ export class Chat {
    * activates the scroll-to-latest button or a new `ix-chat-user-message` is added
    * as the latest message (a direct child of `ix-chat`).
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Prop() suppressAutoScroll: boolean = false;
 
   /**
    * i18n accessible label for the scroll-to-latest button.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   // eslint-disable-next-line @stencil-community/decorators-style
   @Prop({ attribute: 'i18n-scroll-to-latest' })
@@ -96,7 +96,7 @@ export class Chat {
    * Scrolls to the latest content and resumes Auto-scroll.
    * Scrolling is animated unless the user prefers reduced motion.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Method()
   async scrollToBottom(): Promise<void> {
@@ -108,7 +108,7 @@ export class Chat {
    * Scrolls to the first message. Auto-scroll stops until the user returns to the bottom.
    * Scrolling is animated unless the user prefers reduced motion.
    *
-   * @since 6.1.0
+   * @since 6.2.0
    */
   @Method()
   async scrollToTop(): Promise<void> {

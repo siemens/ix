@@ -864,23 +864,23 @@ export namespace Components {
     interface IxChat {
         /**
           * i18n accessible label for the scroll-to-latest button.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'Scroll to latest'
          */
         "i18nScrollToLatest": string;
         /**
           * Scrolls to the latest content and resumes Auto-scroll. Scrolling is animated unless the user prefers reduced motion.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "scrollToBottom": () => Promise<void>;
         /**
           * Scrolls to the first message. Auto-scroll stops until the user returns to the bottom. Scrolling is animated unless the user prefers reduced motion.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "scrollToTop": () => Promise<void>;
         /**
           * If true, the chat does not keep the latest content in view (Auto-scroll) and does not show the scroll-to-latest button. Use `scrollToBottom()` and `scrollToTop()` to scroll programmatically.  By default, the chat follows added messages and growing message content while the user is at the bottom. Auto-scroll stops when the user scrolls away from the bottom and resumes when the user returns to the bottom, activates the scroll-to-latest button or a new `ix-chat-user-message` is added as the latest message (a direct child of `ix-chat`).
-          * @since 6.1.0
+          * @since 6.2.0
           * @default false
          */
         "suppressAutoScroll": boolean;
@@ -903,7 +903,7 @@ export namespace Components {
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
      * detail of an `ix-chat-trace-item`.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxChatActivityTrace {
         /**
@@ -1009,7 +1009,7 @@ export namespace Components {
         "i18nCharacterLimitWarning": string;
         /**
           * i18n accessible label for the stop button shown while processing or interrupting.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'Stop generating'
          */
         "i18nStopGenerating": string;
@@ -1020,7 +1020,7 @@ export namespace Components {
         "insertLineBreakOnEnter": boolean;
         /**
           * If true, the stop button is enabled while `state` is `processing` and emits `promptInterrupt` when activated. If false, the stop button is shown disabled while processing.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default false
          */
         "interruptible": boolean;
@@ -1072,7 +1072,7 @@ export namespace Components {
      * Chip that shows the sources of an AI response. Clicking the chip opens a popover that lists the sources.
      * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
      * (e.g. `text[^1][^2]`) as inline source chips.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxChatSourceChip {
         /**
@@ -1108,7 +1108,7 @@ export namespace Components {
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
      * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
      * explanatory label such as "Stopped".
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxChatTraceItem {
         /**
@@ -1317,7 +1317,7 @@ export namespace Components {
     /**
      * Displays code with line numbers and a header showing the filename, the
      * language and a copy button. Used by `ix-markdown` to render fenced code.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxCodeBlock {
         /**
@@ -3620,39 +3620,46 @@ export namespace Components {
      * Renders Markdown with iX look and feel. Raw HTML is shown as text,
      * only `<br>` becomes a line break. Links are limited to http(s), mailto and
      * relative URLs, images to http(s) URLs.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxMarkdown {
         /**
           * Accessible name of the button that copies a table as CSV.
+          * @since 6.2.0
           * @default 'Copy table as CSV'
          */
         "i18nCopyTable": string;
         /**
           * Accessible name of the button that downloads a table as CSV file.
+          * @since 6.2.0
           * @default 'Download table as CSV'
          */
         "i18nDownloadTable": string;
         /**
           * Label of a footnote source chip whose first source has no title, e.g. for numeric footnotes like `[^1]`.
+          * @since 6.2.0
           * @default 'Source'
          */
         "i18nSource": string;
         /**
           * Markdown source to render.
+          * @since 6.2.0
           * @default ''
          */
         "markdown": string;
         /**
           * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions` and a `highlight` hook for fenced code. A plain object that can be shared between views. Replace the object to apply changes.
+          * @since 6.2.0
          */
         "options"?: MarkdownOptions;
         /**
           * Sources of footnote references, matched by `id` to the footnote label (case-insensitive), e.g. `id: 'manual'` for `[^manual]`. A provided source replaces the footnote definition, references without definition are resolved as well.
+          * @since 6.2.0
          */
         "sources"?: MarkdownSource[];
         /**
           * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. The unfinished last block is repaired for display, completed blocks keep their DOM. When it turns `false`, the final result is reconciled.
+          * @since 6.2.0
           * @default false
          */
         "streaming": boolean;
@@ -6874,7 +6881,7 @@ declare global {
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
      * detail of an `ix-chat-trace-item`.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface HTMLIxChatActivityTraceElement extends Components.IxChatActivityTrace, HTMLStencilElement {
         addEventListener<K extends keyof HTMLIxChatActivityTraceElementEventMap>(type: K, listener: (this: HTMLIxChatActivityTraceElement, ev: IxChatActivityTraceCustomEvent<HTMLIxChatActivityTraceElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -6958,7 +6965,7 @@ declare global {
      * Chip that shows the sources of an AI response. Clicking the chip opens a popover that lists the sources.
      * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
      * (e.g. `text[^1][^2]`) as inline source chips.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface HTMLIxChatSourceChipElement extends Components.IxChatSourceChip, HTMLStencilElement {
         addEventListener<K extends keyof HTMLIxChatSourceChipElementEventMap>(type: K, listener: (this: HTMLIxChatSourceChipElement, ev: IxChatSourceChipCustomEvent<HTMLIxChatSourceChipElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -6990,7 +6997,7 @@ declare global {
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
      * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
      * explanatory label such as "Stopped".
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface HTMLIxChatTraceItemElement extends Components.IxChatTraceItem, HTMLStencilElement {
         addEventListener<K extends keyof HTMLIxChatTraceItemElementEventMap>(type: K, listener: (this: HTMLIxChatTraceItemElement, ev: IxChatTraceItemCustomEvent<HTMLIxChatTraceItemElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -7089,7 +7096,7 @@ declare global {
     /**
      * Displays code with line numbers and a header showing the filename, the
      * language and a copy button. Used by `ix-markdown` to render fenced code.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface HTMLIxCodeBlockElement extends Components.IxCodeBlock, HTMLStencilElement {
     }
@@ -7828,7 +7835,7 @@ declare global {
      * Renders Markdown with iX look and feel. Raw HTML is shown as text,
      * only `<br>` becomes a line break. Links are limited to http(s), mailto and
      * relative URLs, images to http(s) URLs.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface HTMLIxMarkdownElement extends Components.IxMarkdown, HTMLStencilElement {
         addEventListener<K extends keyof HTMLIxMarkdownElementEventMap>(type: K, listener: (this: HTMLIxMarkdownElement, ev: IxMarkdownCustomEvent<HTMLIxMarkdownElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -9824,13 +9831,13 @@ declare namespace LocalJSX {
     interface IxChat {
         /**
           * i18n accessible label for the scroll-to-latest button.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'Scroll to latest'
          */
         "i18nScrollToLatest"?: string;
         /**
           * If true, the chat does not keep the latest content in view (Auto-scroll) and does not show the scroll-to-latest button. Use `scrollToBottom()` and `scrollToTop()` to scroll programmatically.  By default, the chat follows added messages and growing message content while the user is at the bottom. Auto-scroll stops when the user scrolls away from the bottom and resumes when the user returns to the bottom, activates the scroll-to-latest button or a new `ix-chat-user-message` is added as the latest message (a direct child of `ix-chat`).
-          * @since 6.1.0
+          * @since 6.2.0
           * @default false
          */
         "suppressAutoScroll"?: boolean;
@@ -9853,7 +9860,7 @@ declare namespace LocalJSX {
      * and `loading` maps to `state="running"`.
      * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
      * detail of an `ix-chat-trace-item`.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxChatActivityTrace {
         /**
@@ -9964,7 +9971,7 @@ declare namespace LocalJSX {
         "i18nCharacterLimitWarning"?: string;
         /**
           * i18n accessible label for the stop button shown while processing or interrupting.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default 'Stop generating'
          */
         "i18nStopGenerating"?: string;
@@ -9975,7 +9982,7 @@ declare namespace LocalJSX {
         "insertLineBreakOnEnter"?: boolean;
         /**
           * If true, the stop button is enabled while `state` is `processing` and emits `promptInterrupt` when activated. If false, the stop button is shown disabled while processing.
-          * @since 6.1.0
+          * @since 6.2.0
           * @default false
          */
         "interruptible"?: boolean;
@@ -10007,7 +10014,7 @@ declare namespace LocalJSX {
         "onIxChange"?: (event: IxChatInputCustomEvent<string>) => void;
         /**
           * Event emitted when the user activates the stop button while `interruptible` is set and `state` is `processing`. Use it to cancel the running request and set `state` to `interrupting` until the Interrupt is confirmed.
-          * @since 6.1.0
+          * @since 6.2.0
          */
         "onPromptInterrupt"?: (event: IxChatInputCustomEvent<void>) => void;
         /**
@@ -10048,7 +10055,7 @@ declare namespace LocalJSX {
      * Chip that shows the sources of an AI response. Clicking the chip opens a popover that lists the sources.
      * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
      * (e.g. `text[^1][^2]`) as inline source chips.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxChatSourceChip {
         /**
@@ -10088,7 +10095,7 @@ declare namespace LocalJSX {
      * While the AI works and nothing specific is running, show a single running Trace item with a generic
      * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
      * explanatory label such as "Stopped".
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxChatTraceItem {
         /**
@@ -10316,7 +10323,7 @@ declare namespace LocalJSX {
     /**
      * Displays code with line numbers and a header showing the filename, the
      * language and a copy button. Used by `ix-markdown` to render fenced code.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxCodeBlock {
         /**
@@ -12701,43 +12708,51 @@ declare namespace LocalJSX {
      * Renders Markdown with iX look and feel. Raw HTML is shown as text,
      * only `<br>` becomes a line break. Links are limited to http(s), mailto and
      * relative URLs, images to http(s) URLs.
-     * @since 6.1.0
+     * @since 6.2.0
      */
     interface IxMarkdown {
         /**
           * Accessible name of the button that copies a table as CSV.
+          * @since 6.2.0
           * @default 'Copy table as CSV'
          */
         "i18nCopyTable"?: string;
         /**
           * Accessible name of the button that downloads a table as CSV file.
+          * @since 6.2.0
           * @default 'Download table as CSV'
          */
         "i18nDownloadTable"?: string;
         /**
           * Label of a footnote source chip whose first source has no title, e.g. for numeric footnotes like `[^1]`.
+          * @since 6.2.0
           * @default 'Source'
          */
         "i18nSource"?: string;
         /**
           * Markdown source to render.
+          * @since 6.2.0
           * @default ''
          */
         "markdown"?: string;
         /**
           * Emitted when a button Directive with an `action` attribute is clicked or a Custom component calls `emitAction`.
+          * @since 6.2.0
          */
         "onActionClick"?: (event: IxMarkdownCustomEvent<MarkdownAction>) => void;
         /**
           * Options for rendering: remark `plugins`, `components` that map node types or Directive names to Custom components, `extensions` and a `highlight` hook for fenced code. A plain object that can be shared between views. Replace the object to apply changes.
+          * @since 6.2.0
          */
         "options"?: MarkdownOptions;
         /**
           * Sources of footnote references, matched by `id` to the footnote label (case-insensitive), e.g. `id: 'manual'` for `[^manual]`. A provided source replaces the footnote definition, references without definition are resolved as well.
+          * @since 6.2.0
          */
         "sources"?: MarkdownSource[];
         /**
           * Set while the Markdown source is still growing, e.g. while an LLM answer is streamed. The unfinished last block is repaired for display, completed blocks keep their DOM. When it turns `false`, the final result is reconciled.
+          * @since 6.2.0
           * @default false
          */
         "streaming"?: boolean;
@@ -16993,7 +17008,7 @@ declare module "@stencil/core" {
              * and `loading` maps to `state="running"`.
              * For nested steps (execution trace), place an `ix-chat-activity-trace` without label in the
              * detail of an `ix-chat-trace-item`.
-             * @since 6.1.0
+             * @since 6.2.0
              */
             "ix-chat-activity-trace": LocalJSX.IntrinsicElements["ix-chat-activity-trace"] & JSXBase.HTMLAttributes<HTMLIxChatActivityTraceElement>;
             /**
@@ -17019,7 +17034,7 @@ declare module "@stencil/core" {
              * Chip that shows the sources of an AI response. Clicking the chip opens a popover that lists the sources.
              * Place it in the `sources` slot of `ix-chat-ai-message`. `ix-markdown` renders footnote references
              * (e.g. `text[^1][^2]`) as inline source chips.
-             * @since 6.1.0
+             * @since 6.2.0
              */
             "ix-chat-source-chip": LocalJSX.IntrinsicElements["ix-chat-source-chip"] & JSXBase.HTMLAttributes<HTMLIxChatSourceChipElement>;
             /**
@@ -17035,7 +17050,7 @@ declare module "@stencil/core" {
              * While the AI works and nothing specific is running, show a single running Trace item with a generic
              * label such as "Thinking…" instead of a loading indicator. Show interrupted steps as `completed` with an
              * explanatory label such as "Stopped".
-             * @since 6.1.0
+             * @since 6.2.0
              */
             "ix-chat-trace-item": LocalJSX.IntrinsicElements["ix-chat-trace-item"] & JSXBase.HTMLAttributes<HTMLIxChatTraceItemElement>;
             /**
@@ -17072,7 +17087,7 @@ declare module "@stencil/core" {
             /**
              * Displays code with line numbers and a header showing the filename, the
              * language and a copy button. Used by `ix-markdown` to render fenced code.
-             * @since 6.1.0
+             * @since 6.2.0
              */
             "ix-code-block": LocalJSX.IntrinsicElements["ix-code-block"] & JSXBase.HTMLAttributes<HTMLIxCodeBlockElement>;
             /**
@@ -17336,7 +17351,7 @@ declare module "@stencil/core" {
              * Renders Markdown with iX look and feel. Raw HTML is shown as text,
              * only `<br>` becomes a line break. Links are limited to http(s), mailto and
              * relative URLs, images to http(s) URLs.
-             * @since 6.1.0
+             * @since 6.2.0
              */
             "ix-markdown": LocalJSX.IntrinsicElements["ix-markdown"] & JSXBase.HTMLAttributes<HTMLIxMarkdownElement>;
             /**

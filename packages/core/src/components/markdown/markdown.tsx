@@ -41,7 +41,7 @@ const SCOPE_CLASS = 'sc-ix-markdown';
  * only `<br>` becomes a line break. Links are limited to http(s), mailto and
  * relative URLs, images to http(s) URLs.
  *
- * @since 6.1.0
+ * @since 6.2.0
  */
 @Component({
   tag: 'ix-markdown',
@@ -53,6 +53,8 @@ export class Markdown {
 
   /**
    * Markdown source to render.
+   *
+   * @since 6.2.0
    */
   @Prop() markdown: string = '';
 
@@ -61,6 +63,8 @@ export class Markdown {
    * types or Directive names to Custom components, `extensions` and a
    * `highlight` hook for fenced code. A plain object that can be shared
    * between views. Replace the object to apply changes.
+   *
+   * @since 6.2.0
    */
   @Prop() options?: MarkdownOptions;
 
@@ -69,21 +73,29 @@ export class Markdown {
    * answer is streamed. The unfinished last block is repaired for display,
    * completed blocks keep their DOM. When it turns `false`, the final
    * result is reconciled.
+   *
+   * @since 6.2.0
    */
   @Prop() streaming: boolean = false;
 
   /**
    * Emitted when a button Directive with an `action` attribute is clicked or a Custom component calls `emitAction`.
+   *
+   * @since 6.2.0
    */
   @Event() actionClick!: EventEmitter<MarkdownAction>;
 
   /**
    * Accessible name of the button that copies a table as CSV.
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-copy-table' }) i18nCopyTable = 'Copy table as CSV';
 
   /**
    * Accessible name of the button that downloads a table as CSV file.
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-download-table' }) i18nDownloadTable =
     'Download table as CSV';
@@ -93,12 +105,16 @@ export class Markdown {
    * (case-insensitive), e.g. `id: 'manual'` for `[^manual]`. A provided
    * source replaces the footnote definition, references without definition
    * are resolved as well.
+   *
+   * @since 6.2.0
    */
   @Prop() sources?: MarkdownSource[];
 
   /**
    * Label of a footnote source chip whose first source has no title, e.g.
    * for numeric footnotes like `[^1]`.
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-source' }) i18nSource = 'Source';
 
@@ -190,17 +206,20 @@ export class Markdown {
         renderer
       );
     }
+    const markdown = this.markdown;
+    const options = this.options;
+    const streaming = this.streaming;
+    const labels = this.labelsKey();
     this.reconciler.setRenderer(renderer);
     this.reconciler.update(
-      this.markdown ?? '',
-      this.streaming,
-      this.renderedOptions !== this.options ||
-        this.renderedLabels !== this.labelsKey()
+      markdown ?? '',
+      streaming,
+      this.renderedOptions !== options || this.renderedLabels !== labels
     );
-    this.renderedMarkdown = this.markdown;
-    this.renderedOptions = this.options;
-    this.renderedStreaming = this.streaming;
-    this.renderedLabels = this.labelsKey();
+    this.renderedMarkdown = markdown;
+    this.renderedOptions = options;
+    this.renderedStreaming = streaming;
+    this.renderedLabels = labels;
   }
 
   render() {
