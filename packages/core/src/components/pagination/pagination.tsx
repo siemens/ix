@@ -62,6 +62,12 @@ export class Pagination {
    */
   @Prop() itemCount = 15;
 
+  @Watch('itemCount')
+  onItemCountChange(itemCount: number) {
+    this.committedItemCount = itemCount;
+    this.itemCountInputValue = '';
+  }
+
   /**
    * Hide item count in advanced mode
    */
@@ -152,6 +158,10 @@ export class Pagination {
    * Item count change event
    */
   @Event() itemCountChanged!: EventEmitter<number>;
+
+  @State() private committedItemCount?: number;
+
+  private itemCountInputValue = '';
 
   private selectPage(index: number) {
     const oldIndex = this.selectedPage;
@@ -309,10 +319,6 @@ export class Pagination {
     }
   }
 
-  private itemCountInputValue = '';
-
-  @State() private committedItemCount?: number;
-
   private parseItemCount(inputValue: string): number | undefined {
     const value = inputValue.trim();
     if (!/^\d+$/.test(value)) {
@@ -332,12 +338,6 @@ export class Pagination {
     this.committedItemCount = count;
     this.itemCountInputValue = '';
     this.itemCountChanged.emit(count);
-  }
-
-  @Watch('itemCount')
-  onItemCountChange(itemCount: number) {
-    this.committedItemCount = itemCount;
-    this.itemCountInputValue = '';
   }
 
   render() {
