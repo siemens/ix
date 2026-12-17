@@ -6,7 +6,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-/* Generated with @siemens-ix/design-tokens@0.15.0. */
+/* Generated with @siemens-ix/design-tokens@1.0.0. */
 export const aggridIxThemeParams = {
   'accentColor': `var(--si-sys-color-effects-focus)`,
   'advancedFilterBuilderButtonBarBorder': `var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3)`,
@@ -82,7 +82,7 @@ export const aggridIxThemeParams = {
   'invalidColor': `var(--si-sys-color-text-danger)`,
   'menuBackgroundColor': `var(--si-sys-color-background-1)`,
   'menuBorder': `false`,
-  'menuShadow': `var(--si-sys-color-effects-shadow-40)`,
+  'menuShadow': `var(--si-sys-color-effects-shadow-30)`,
   'oddRowBackgroundColor': `var(--si-sys-color-background-2)`,
   'panelTitleBarBorder': `false`,
   'pickerButtonBackgroundColor': `var(--si-sys-color-background-2)`,
