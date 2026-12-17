@@ -69,11 +69,24 @@
     flex-shrink: 0;
   }
 
-  // The banner is the topmost element, so it takes the top safe area.
+  // The banner takes the top safe area. Passed as inherited vars, so a wrapper
+  // stays unpadded and collapses when its banner closes.
   ::slotted([slot='banner']) {
-    padding-top: cv.get-var('application-banner--padding-top');
-    padding-right: cv.get-var('application-banner--padding-right');
-    padding-left: cv.get-var('application-banner--padding-left');
+    @include cv.set-var(
+      'system-banner--padding-top',
+      cv.get-var('application-banner--padding-top'),
+      $external: true
+    );
+    @include cv.set-var(
+      'system-banner--padding-right',
+      cv.get-var('application-banner--padding-right'),
+      $external: true
+    );
+    @include cv.set-var(
+      'system-banner--padding-left',
+      cv.get-var('application-banner--padding-left'),
+      $external: true
+    );
   }
 
   .logo-wrapper {

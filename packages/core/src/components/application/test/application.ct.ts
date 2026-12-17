@@ -618,4 +618,44 @@ regressionTest.describe('banner slot', () => {
       await expect(header).toHaveCSS('padding-top', '20px');
     }
   );
+
+  regressionTest(
+    'restores the header safe area when a wrapped banner closes',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem; --ix-safe-area-inset-top: 20px">
+          <div slot="banner">
+            <ix-system-banner message="Banner" dismissible></ix-system-banner>
+          </div>
+          <ix-application-header name="My application"></ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
+      const application = page.locator('ix-application');
+      const wrapper = page.locator('div[slot="banner"]');
+      const banner = page.locator('ix-system-banner');
+      const header = page.locator('ix-application-header');
+      await expect(application).toHaveClass(/banner-visible/);
+
+      // The banner pads itself, so the inset gets the banner color.
+      await expect(banner).toHaveCSS('padding-top', '20px');
+      await expect(wrapper).toHaveCSS('padding-top', '0px');
+      await expect(header).toHaveCSS('padding-top', '0px');
+
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(application).not.toHaveClass(/banner-visible/);
+      await expect(header).toHaveCSS('padding-top', '20px');
+      const rect = (locator: Locator) =>
+        locator.evaluate((el) => el.getBoundingClientRect().toJSON());
+      const applicationTop = (await rect(application)).top;
+      await expect
+        .poll(async () => (await rect(header)).top)
+        .toBe(applicationTop);
+    }
+  );
 });

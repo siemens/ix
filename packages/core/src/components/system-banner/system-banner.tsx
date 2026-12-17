@@ -178,6 +178,10 @@ export class SystemBanner {
       characterData: true,
       subtree: true,
     });
+    // Text edits while detached weren't observed; the ref exists after the first render.
+    if (this.messageSlot) {
+      this.updateHasSlottedMessage();
+    }
   }
 
   disconnectedCallback() {

@@ -15,6 +15,11 @@
 @use 'tokens/system' as sys;
 @use 'mixins/component-vars' as cv;
 
+// Safe-area padding, set (and inherited) from ix-application's banner slot.
+@include cv.declare-var('system-banner--padding-top');
+@include cv.declare-var('system-banner--padding-right');
+@include cv.declare-var('system-banner--padding-left');
+
 // Token names differ per status (`error` reuses danger), so map explicitly.
 $system-banner-variant-values: (
   information: (

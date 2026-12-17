@@ -226,6 +226,31 @@ regressionTest.describe('ix-system-banner', () => {
     }
   );
 
+  regressionTest(
+    'updates the message fallback when text changes while detached',
+    async ({ mount, page }) => {
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Fallback"> </ix-system-banner>`
+      );
+      const banner = page.locator('ix-system-banner');
+      await expect(banner.getByText('Fallback')).toBeVisible();
+
+      // Same text node, so reconnecting fires no slotchange.
+      await banner.evaluate((el) => {
+        const parent = el.parentElement;
+        if (!parent) throw new Error('Banner has no parent');
+        el.remove();
+        (el.firstChild as Text).data = 'Live';
+        parent.append(el);
+      });
+
+      await expect(banner.getByText('Live')).toBeVisible();
+      await expect(banner.getByText('Fallback')).toBeHidden();
+    }
+  );
+
   regressionTest('skips an action without a label', async ({ mount, page }) => {
     const warnings = recordWarnings(page);
     await mountBanner(

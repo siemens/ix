@@ -16,8 +16,11 @@
 
 :host {
   display: block;
-  // On the host, so padding added by ix-application gets the banner color.
+  // On the host, so the safe-area padding gets the banner color.
   background-color: cv.get-var('system-banner--background');
+  padding-top: cv.get-var('system-banner--padding-top', 0px);
+  padding-right: cv.get-var('system-banner--padding-right', 0px);
+  padding-left: cv.get-var('system-banner--padding-left', 0px);
   color: cv.get-var('system-banner--color');
 
   @include component.ix-component;

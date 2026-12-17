@@ -37,7 +37,7 @@ const DEFAULT_SKIP_LINK_FOOTER_TARGET_ID = 'ix-application-footer';
  *
  * @documentation https://ix.siemens.io/docs/components/application/guide.md
  *
- * @slot banner - System banner shown above the application header, typically an `ix-system-banner`. Available since 6.2.0.
+ * @slot banner - System banner shown above the application header, typically an `ix-system-banner`, which also takes the safe-area insets. Available since 6.2.0.
  * @slot application-header - Application header, typically an `ix-application-header`.
  * @slot menu - Application menu, typically an `ix-menu`.
  * @slot application-sidebar - Application sidebar content.
