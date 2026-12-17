@@ -247,7 +247,9 @@ regressionTest.describe('Close behavior', () => {
       await triggerButton.click();
       await expect(dropdownLevel1).toBeVisible();
 
-      await page.locator('#disabled-button').click({ force: true });
+      const disabledButton = page.locator('#disabled-button');
+      await expect(disabledButton).toHaveAttribute('hydrated');
+      await disabledButton.click({ force: true });
       await expect(dropdownLevel1).not.toBeVisible();
     }
   );

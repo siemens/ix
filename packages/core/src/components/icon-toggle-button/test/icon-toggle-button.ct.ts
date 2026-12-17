@@ -10,6 +10,25 @@ import { expect } from '@playwright/test';
 import { iconRocket } from '@siemens/ix-icons/icons';
 import { regressionTest } from '@utils/test';
 
+regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+  await mount(
+    `
+    <ix-icon-toggle-button icon="rocket" aria-label="Enabled"></ix-icon-toggle-button>
+    <ix-icon-toggle-button icon="rocket" aria-label="Disabled" disabled></ix-icon-toggle-button>
+  `,
+    { icons: { iconRocket } }
+  );
+
+  const buttons = page.locator('ix-icon-toggle-button');
+  await expect(buttons).toHaveCount(2);
+  for (const button of await buttons.all()) {
+    await expect(button).toHaveAttribute('hydrated');
+  }
+
+  const { violations } = await makeAxeBuilder().analyze();
+  expect(violations).toEqual([]);
+});
+
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`<ix-icon-toggle-button icon="rocket"></ix-icon-toggle-button>`, {
     icons: { iconRocket },

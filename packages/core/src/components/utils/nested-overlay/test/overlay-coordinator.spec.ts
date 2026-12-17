@@ -71,21 +71,31 @@ describe('OverlayCoordinator', () => {
     coordinator.connect(entry);
     coordinator.disconnect(entry.key);
 
-    expect(addListener).toHaveBeenCalledWith(
-      'click',
-      expect.any(Function),
-      true
-    );
+    expect(addListener).toHaveBeenCalledWith('click', expect.any(Function));
     expect(addListener).toHaveBeenCalledWith('keydown', expect.any(Function));
-    expect(removeListener).toHaveBeenCalledWith(
-      'click',
-      expect.any(Function),
-      true
-    );
+    expect(removeListener).toHaveBeenCalledWith('click', expect.any(Function));
     expect(removeListener).toHaveBeenCalledWith(
       'keydown',
       expect.any(Function)
     );
+  });
+
+  it('dismisses outside overlays for a suppressed click', () => {
+    const coordinator = createCoordinator();
+    const { dismiss, entry } = createOverlay('popover:one');
+    document.body.append(entry.hostElement);
+    coordinator.connect(entry);
+    coordinator.presented(entry.key);
+
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.addEventListener('click', (event) => {
+      event.stopPropagation();
+      coordinator.dismissOutsideForSuppressedClick(event);
+    });
+    outside.click();
+
+    expect(dismiss).toHaveBeenCalledWith('outside');
   });
 
   it('dismisses the most recently presented overlay on Escape', () => {

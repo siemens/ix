@@ -380,6 +380,11 @@ export class OverlayCoordinator {
     return undefined;
   }
 
+  /** Dismisses overlays for a click whose propagation was stopped, e.g. on a disabled button */
+  dismissOutsideForSuppressedClick(event: Event) {
+    this.dismissOutside(event.composedPath());
+  }
+
   private dismissOutside(path: EventTarget[]) {
     const entries = this.getPresentedEntries().reverse();
 
@@ -400,8 +405,7 @@ export class OverlayCoordinator {
     }
     this.isListening = true;
 
-    // Capture phase so clicks with stopped propagation (e.g. disabled buttons) still dismiss overlays
-    window.addEventListener('click', this.onWindowClick, true);
+    window.addEventListener('click', this.onWindowClick);
     window.addEventListener('keydown', this.onWindowKeydown);
   }
 
@@ -411,7 +415,7 @@ export class OverlayCoordinator {
     }
     this.isListening = false;
 
-    window.removeEventListener('click', this.onWindowClick, true);
+    window.removeEventListener('click', this.onWindowClick);
     window.removeEventListener('keydown', this.onWindowKeydown);
   }
 }
