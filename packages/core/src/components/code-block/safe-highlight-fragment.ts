@@ -46,11 +46,11 @@ function copySafeNodes(source: Node, target: Node) {
  * classes (e.g. `function_`) on them. Everything else is reduced to text.
  */
 export function toSafeHighlightFragment(html: string): DocumentFragment {
-  const parsed = new DOMParser().parseFromString(
-    `<!DOCTYPE html><body>${html}`,
-    'text/html'
-  );
+  // Parsing into the body of a document without a browsing context runs no
+  // scripts, loads no resources and keeps leading whitespace of the code.
+  const inert = document.implementation.createHTMLDocument('');
+  inert.body.innerHTML = html;
   const fragment = document.createDocumentFragment();
-  copySafeNodes(parsed.body, fragment);
+  copySafeNodes(inert.body, fragment);
   return fragment;
 }

@@ -46,4 +46,12 @@ describe('toSafeHighlightFragment', () => {
     expect(fragment.textContent).toBe('<img src=x onerror="alert(1)">');
     expect(toHtml(fragment)).not.toContain('<img');
   });
+
+  it('keeps leading whitespace of the code', () => {
+    const fragment = toSafeHighlightFragment(
+      '\n  <span class="hljs-keyword">return</span>'
+    );
+
+    expect(fragment.textContent).toBe('\n  return');
+  });
 });
