@@ -1532,6 +1532,9 @@ export class Select
                 <div class="trigger">
                   <input
                     {...this.inheritAriaAttributes}
+                    aria-label={
+                      this.inheritAriaAttributes['aria-label'] ?? this.label
+                    }
                     id={`${this.hostId}-input`}
                     role="combobox"
                     aria-controls={`${this.hostId}-proxy-listbox`}

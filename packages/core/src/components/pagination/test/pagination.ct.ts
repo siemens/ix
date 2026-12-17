@@ -34,11 +34,26 @@ regressionTest(
   }
 );
 
+regressionTest('renders', async ({ mount, page }) => {
+  await mount(`
+    <ix-pagination>
+    </ix-pagination>
+  `);
+  const element = page.locator('ix-pagination');
+
+  await expect(element).toHaveAttribute('hydrated');
+  await expect(
+    page.getByRole('navigation', { name: 'Pagination' })
+  ).toBeVisible();
+});
+
 regressionTest(
   'names the item count select in advanced mode',
   async ({ mount, page }) => {
     await mount('<ix-pagination advanced count="10"></ix-pagination>');
     const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+    await expect(page.locator('ix-select')).toHaveAttribute('hydrated');
 
     await expect(page.getByRole('combobox', { name: 'Items' })).toBeVisible();
 
@@ -57,19 +72,6 @@ regressionTest(
     ).toBeVisible();
   }
 );
-
-regressionTest('renders', async ({ mount, page }) => {
-  await mount(`
-    <ix-pagination>
-    </ix-pagination>
-  `);
-  const element = page.locator('ix-pagination');
-
-  await expect(element).toHaveAttribute('hydrated');
-  await expect(
-    page.getByRole('navigation', { name: 'Pagination' })
-  ).toBeVisible();
-});
 
 regressionTest('localizes the navigation landmark', async ({ mount, page }) => {
   await mount(

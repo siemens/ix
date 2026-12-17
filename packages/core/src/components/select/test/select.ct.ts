@@ -77,6 +77,33 @@ test('forwards aria-label to the combobox input', async ({ mount, page }) => {
   await expect(page.getByRole('combobox', { name: 'Vegetable' })).toBeVisible();
 });
 
+test('prefers aria-label over label for the combobox input', async ({
+  mount,
+  page,
+}) => {
+  await mount(`
+        <ix-select label="Fruit">
+          <ix-select-item value="1" label="Item 1"></ix-select-item>
+        </ix-select>
+    `);
+  const select = page.locator('ix-select');
+  await expect(select).toHaveAttribute('hydrated');
+  await expect(page.getByRole('combobox', { name: 'Fruit' })).toBeVisible();
+
+  await select.evaluate((element) =>
+    element.setAttribute('aria-label', 'Vegetable')
+  );
+  await expect(page.getByRole('combobox', { name: 'Vegetable' })).toBeVisible();
+
+  await select.evaluate((element: HTMLIxSelectElement) => {
+    element.label = 'Citrus';
+  });
+  await expect(page.getByRole('combobox', { name: 'Vegetable' })).toBeVisible();
+
+  await select.evaluate((element) => element.removeAttribute('aria-label'));
+  await expect(page.getByRole('combobox', { name: 'Citrus' })).toBeVisible();
+});
+
 test('does not show a scrollbar caused by the focus proxy', async ({
   mount,
   page,
