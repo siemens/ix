@@ -207,7 +207,9 @@
     "@floating-ui/dom": "^1.7.6",
     "@siemens/ix-icons": "^4.0.0",
     "@stencil/core": "^4.43.5",
-    "luxon": "^3.4.4"
+    "@types/mdast": "^4.0.0",
+    "luxon": "^3.4.4",
+    "unified": "^11.0.0"
   },
   "peerDependenciesMeta": {
     "@floating-ui/dom": {
@@ -216,7 +218,13 @@
     "@stencil/core": {
       "optional": true
     },
+    "@types/mdast": {
+      "optional": true
+    },
     "luxon": {
+      "optional": true
+    },
+    "unified": {
       "optional": true
     }
   }
