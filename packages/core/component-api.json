@@ -4586,6 +4586,16 @@
           "deprecated": false
         },
         {
+          "name": "href",
+          "attribute": "href",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "icon",
           "attribute": "icon",
           "type": "string | undefined",
@@ -4612,6 +4622,26 @@
           "type": "string | undefined",
           "mutable": false,
           "reflectToAttribute": true,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "rel",
+          "attribute": "rel",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "target",
+          "attribute": "target",
+          "type": "\"_blank\" | \"_parent\" | \"_self\" | \"_top\" | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
           "optional": true,
           "required": false,
           "deprecated": false
