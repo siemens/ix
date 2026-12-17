@@ -33,7 +33,9 @@ const highlight = createHighlightJs();
 const meta = {
   title: 'Example/Code Block',
   tags: [],
-  render: stencil((args) => <ix-code-block {...args}></ix-code-block>),
+  render: stencil((args) => (
+    <ix-code-block highlight={highlight} {...args}></ix-code-block>
+  )),
   argTypes: {
     code: { control: 'text' },
     language: { control: 'text' },
@@ -103,10 +105,12 @@ export const Localized: Story = {
   },
 };
 
-export const Highlighted: Story = {
-  render: stencil((args) => (
-    <ix-code-block {...args} highlight={highlight}></ix-code-block>
-  )),
+/**
+ * Without a `highlight` function the code is shown without syntax highlighting,
+ * even when `language` is set. The language is only used for the label.
+ */
+export const WithoutHighlight: Story = {
+  render: stencil((args) => <ix-code-block {...args}></ix-code-block>),
   args: {
     filename: 'greeting.tsx',
   },

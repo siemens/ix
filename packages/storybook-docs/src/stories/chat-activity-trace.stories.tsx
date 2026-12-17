@@ -19,10 +19,16 @@ import { stencil } from '@utils/stencil-render';
 import { makeArgTypes } from './utils/generic-render';
 
 type Element = Components.IxChatActivityTrace;
+type TraceItemElement = Components.IxChatTraceItem;
 
-function createDetailedItem() {
+function createDetailedItem(
+  args: Partial<TraceItemElement> = {
+    label: 'Searched maintenance logs',
+    icon: iconSearch,
+  }
+) {
   return (
-    <ix-chat-trace-item label="Searched maintenance logs" icon={iconSearch}>
+    <ix-chat-trace-item {...args}>
       <div>
         <ix-typography format="h6">Asset</ix-typography>
         <ix-pill variant="neutral" outline>
@@ -198,5 +204,33 @@ export const Nested: Story = {
         state="completed"
       ></ix-chat-trace-item>,
     ])
+  ),
+};
+
+/**
+ * The controls of this story apply to the first Trace item
+ * (`ix-chat-trace-item`), the rest of the Activity trace stays fixed.
+ */
+export const TraceItem: StoryObj<TraceItemElement> = {
+  args: {
+    label: 'Searched maintenance logs',
+    icon: 'search',
+    state: 'completed',
+    expanded: true,
+  },
+  argTypes:
+    makeArgTypes<Partial<ArgTypes<TraceItemElement>>>('ix-chat-trace-item'),
+  render: stencil((args) =>
+    renderInMessage(
+      { label: 'Analyzed compressor data', expanded: true },
+      [
+        createDetailedItem(args),
+        <ix-chat-trace-item
+          label="Read vibration-trend.csv"
+          icon={iconDocument}
+        ></ix-chat-trace-item>,
+      ],
+      answer
+    )
   ),
 };
