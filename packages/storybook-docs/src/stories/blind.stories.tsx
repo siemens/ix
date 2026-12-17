@@ -39,3 +39,48 @@ export const Default: Story = {
     sublabel: getLoremIpsum(),
   },
 };
+
+export const WithoutLabel: Story = {
+  render: stencil((args) => (
+    <ix-blind {...args} aria-label="Order details">
+      <div>{getLoremIpsum()}</div>
+    </ix-blind>
+  )),
+  args: {
+    collapsed: false,
+  },
+  parameters: {
+    a11y: {
+      test: 'error',
+    },
+    docs: {
+      description: {
+        story:
+          'Without `label`, set `aria-label` on `ix-blind` to name the header button and the content region. Only `aria-label` is forwarded; `aria-labelledby` on the host is not supported.',
+      },
+    },
+  },
+};
+
+export const CustomHeader: Story = {
+  render: stencil((args) => (
+    <ix-blind {...args}>
+      <span slot="custom-header">Order details</span>
+      <div>{getLoremIpsum()}</div>
+    </ix-blind>
+  )),
+  args: {
+    collapsed: false,
+  },
+  parameters: {
+    a11y: {
+      test: 'error',
+    },
+    docs: {
+      description: {
+        story:
+          'Without `label`, `custom-header` content names the header button and the content region.',
+      },
+    },
+  },
+};
