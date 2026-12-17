@@ -638,6 +638,39 @@ regressionTest('emits one event on close', async ({ mount, page }) => {
 });
 
 regressionTest.describe('initial focus', () => {
+  for (const input of ['pointer', 'keyboard']) {
+    regressionTest(
+      `uses the native focus indicator when opened by ${input}`,
+      async ({ mount, page }) => {
+        await mount(`
+          <button>Open report</button>
+          <ix-modal disable-animation>
+            <ix-modal-header>Report</ix-modal-header>
+          </ix-modal>
+        `);
+        const trigger = page.getByRole('button', { name: 'Open report' });
+        await expect(page.locator('ix-modal')).toHaveAttribute('hydrated');
+        await trigger.evaluate((button) => {
+          button.addEventListener('click', () => {
+            document.querySelector('ix-modal')?.showModal();
+          });
+        });
+
+        if (input === 'keyboard') {
+          await trigger.press('Enter');
+        } else {
+          await trigger.click();
+        }
+
+        const close = page.getByRole('button', { name: 'Close modal' });
+        await expect(close).toBeFocused();
+        expect(await close.evaluate((el) => el.matches(':focus-visible'))).toBe(
+          input === 'keyboard'
+        );
+      }
+    );
+  }
+
   for (const disabled of [true, false]) {
     regressionTest(
       `focuses the header close button when the footer action is ${

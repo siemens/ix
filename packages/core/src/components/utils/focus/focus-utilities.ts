@@ -156,7 +156,7 @@ function focusFirstInComposedTree(root: Element, checkedOnly = false): boolean {
       (!checkedOnly || child.hasAttribute('checked')) &&
       (child.tabIndex >= 0 || child.matches(focusableQueryString))
     ) {
-      tryFocusElement(child, { focusVisible: true });
+      tryFocusElement(child);
       if (child.matches(':focus-within')) {
         return true;
       }
