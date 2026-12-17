@@ -246,7 +246,11 @@ regressionTest(
   'final reconcile produces the exact result and keeps unchanged blocks',
   async ({ mount, page }) => {
     const markdown = await mountMarkdown(mount, page);
-    await update(markdown, 'First\n\nSee [the docs](https://exam', true);
+    await update(markdown, 'First\n\nSee [the docs](./gui', true);
+    await expect(markdown.locator('p')).toHaveText([
+      'First',
+      'See [the docs](./gui',
+    ]);
     await expect(markdown.locator('a')).toHaveCount(0);
 
     await markdown
