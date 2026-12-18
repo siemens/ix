@@ -23,7 +23,7 @@ reviews:
         - If no changeset is included, require the author to explicitly justify why the change is internal-only.
         - Ensure changeset package scope is relevant to the actual change.
         - For major changes, require migration guidance in the changeset summary.
-        - If an issue is meant to close on release, require "Fixes #<issue-number>" in the changeset summary.
+        - If the PR resolves a GitHub issue, require "Closes", "Fixes" or "Resolves #<issue-number>" in the PR description (not in the changeset summary) or the issue linked in the Development section of the PR sidebar.
 
         Requirement linking:
         - Require GitHub issue or internal reference (EIX-<number>) in PR description or commit message when work is tied to a tracked requirement.
