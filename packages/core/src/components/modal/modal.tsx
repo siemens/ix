@@ -20,7 +20,10 @@ import {
 import { animate, Easing } from '../utils/animate';
 import { A11yAttributes, a11yBoolean, a11yHostAttributes } from '../utils/a11y';
 import Animation from '../utils/animation';
-import { focusElementInContext } from '../utils/focus/focus-utilities';
+import {
+  focusElementInContext,
+  focusFirstDescendant,
+} from '../utils/focus/focus-utilities';
 import { IX_MODAL_AUTOFOCUS_SELECTOR } from '../utils/modal/modal';
 import { waitForElement } from '../utils/waitForElement';
 import { IxModalSize } from './modal.types';
@@ -215,24 +218,33 @@ export class Modal {
     }
   }
 
-  private async scheduleInitialAutofocus() {
+  private async scheduleInitialFocus(dialog: HTMLDialogElement) {
     await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          const direct = this.hostElement.querySelector<HTMLElement>(
-            IX_MODAL_AUTOFOCUS_SELECTOR
-          );
-          if (direct) {
-            focusElementInContext(direct, direct, { focusVisible: true });
-          }
-          resolve();
-        });
-      });
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     });
+
+    // The dialog may have closed while we waited for the modal to render.
+    if (!dialog.open) {
+      return;
+    }
+
+    const autofocusTarget = this.hostElement.querySelector<HTMLElement>(
+      IX_MODAL_AUTOFOCUS_SELECTOR
+    );
+    if (autofocusTarget) {
+      focusElementInContext(autofocusTarget, autofocusTarget, {
+        focusVisible: true,
+      });
+    }
+
+    if (!dialog.matches(':focus-within')) {
+      focusFirstDescendant(dialog, undefined, { useComposedTree: true });
+    }
   }
 
   /**
-   * Show the dialog
+   * Show the dialog and focus the element marked with `autofocus` or `auto-focus`.
+   * If no target receives focus, focus the first available control or the dialog itself.
    */
   @Method()
   async showModal() {
@@ -251,7 +263,7 @@ export class Modal {
 
       this.slideInModal();
 
-      await this.scheduleInitialAutofocus();
+      await this.scheduleInitialFocus(dialog);
     } catch (error) {
       console.error('Failed to show modal dialog', error);
     }
