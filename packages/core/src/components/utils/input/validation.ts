@@ -204,11 +204,7 @@ async function getFieldWrapperMessageElements(host: HTMLElement) {
     return undefined;
   }
 
-  const [errorMessageElement, helperMessageElement] = await Promise.all([
-    fieldWrapper.getAriaErrorMessageElement(),
-    fieldWrapper.getAriaHelperMessageElement(),
-  ]);
-  return { errorMessageElement, helperMessageElement };
+  return fieldWrapper.linkAriaMessageElements();
 }
 
 /** Only touches the field-wrapper message IDs; other references stay untouched */
@@ -234,7 +230,7 @@ function syncAriaMessageReferences(
       validationElement,
       'aria-describedby',
       errorMessageElement.id,
-      linkError
+      false
     );
   }
 
