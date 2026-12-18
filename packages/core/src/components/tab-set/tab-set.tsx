@@ -46,16 +46,25 @@ export class TabSet {
     ) as HTMLIxTabItemElement[];
   }
 
+  // The tabs watcher may reject a requested key (e.g. disabled), so rely on the applied selection.
+  private get selectedTabKey() {
+    return this.tabListItems.find((tab) => tab.selected)?.tabKey;
+  }
+
   private panelsObserver?: MutationObserver;
 
   componentWillLoad() {
-    this.panelsObserver = new MutationObserver(() =>
-      this.onPanelComponentsChange()
-    );
+    this.panelsObserver = new MutationObserver((records) => {
+      if (records.some((record) => record.type === 'attributes')) {
+        this.checkPanelsVisibility();
+      }
+      this.onPanelComponentsChange();
+    });
 
     this.panelsObserver.observe(this.hostElement, {
       childList: true,
       subtree: true,
+      attributeFilter: ['active-tab-key'],
     });
 
     this.onPanelComponentsChange();
@@ -78,7 +87,7 @@ export class TabSet {
       return;
     }
 
-    const activeTabKey = tabs.activeTabKey;
+    const activeTabKey = this.selectedTabKey;
     if (!activeTabKey) {
       return;
     }
@@ -111,8 +120,10 @@ export class TabSet {
       return;
     }
 
+    const selectedTabKey = this.selectedTabKey;
     panels.forEach((panel) => {
-      panel.hidden = panel.tabKey === this.tabList?.activeTabKey ? false : true;
+      panel.hidden =
+        selectedTabKey === undefined || panel.tabKey !== selectedTabKey;
     });
   }
 

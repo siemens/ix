@@ -5035,6 +5035,10 @@ export namespace Components {
          */
         "disabled": boolean;
         /**
+          * @default false
+         */
+        "fallbackTabStop": boolean;
+        /**
           * Set icon of the tab
           * @since 5.0.0
          */
@@ -13815,6 +13819,10 @@ declare namespace LocalJSX {
          */
         "disabled"?: boolean;
         /**
+          * @default false
+         */
+        "fallbackTabStop"?: boolean;
+        /**
           * Set icon of the tab
           * @since 5.0.0
          */
@@ -15846,6 +15854,7 @@ declare namespace LocalJSX {
         "small": boolean;
         "layout": 'auto' | 'stretched';
         "iconOnly": boolean;
+        "fallbackTabStop": boolean;
     }
     interface IxTabPanelAttributes {
         "tabKey": string;

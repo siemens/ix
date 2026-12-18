@@ -104,6 +104,9 @@ export class TabItem
   /** @internal */
   @Prop() iconOnly = false;
 
+  /** @internal Keeps the tab group reachable via Tab when no tab is selected. */
+  @Prop() fallbackTabStop = false;
+
   /**
    * Emitted when the tab is clicked.
    */
@@ -151,7 +154,9 @@ export class TabItem
         id={this.getHostElementId()}
         role="tab"
         aria-selected={a11yBoolean(this.selected)}
-        tabIndex={this.selected && !this.disabled ? 0 : -1}
+        tabIndex={
+          (this.selected || this.fallbackTabStop) && !this.disabled ? 0 : -1
+        }
         class={{
           selected: this.selected,
           disabled: this.disabled,

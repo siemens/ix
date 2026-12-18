@@ -25,7 +25,6 @@ import { A11yAttributeName } from '../utils/a11y';
 import { makeRef } from '../utils/make-ref';
 import { TabClickDetail } from '../tab-item/tab-item.types';
 import { emitEvent } from '../utils/event';
-import { hasKeyboardMode } from '../utils/internal/mixins/setup.mixin';
 import { DefaultMixins } from '../utils/internal/component';
 import { InheritAriaAttributesMixin } from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
 import { requestAnimationFrameNoNgZone } from '../utils/requestAnimationFrame';
@@ -130,10 +129,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
   override componentDidLoad() {
     this.itemsObserver = new MutationObserver(() => {
       if (this.activeTabKey !== undefined) {
-        this.onActiveTabChange(
-          this.activeTabKey,
-          this.tabs.find((tab) => tab.selected)?.tabKey
-        );
+        this.onActiveTabChange(this.activeTabKey);
       }
 
       this.onComponentChildrenChange();
@@ -174,7 +170,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
   }
 
   @Watch('activeTabKey')
-  onActiveTabChange(tabKey: string | undefined, oldTabKey: string | undefined) {
+  onActiveTabChange(tabKey: string | undefined) {
     const tabs = this.tabs;
     const activeTab = tabs.find((tab) => tab.selected);
 
@@ -189,7 +185,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
       return;
     }
 
-    this.emitTabChangeEvent(tabKey, oldTabKey);
+    this.setTabActive(tabKey);
   }
 
   private setTabActive(tabKey: string | undefined) {
@@ -228,6 +224,12 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
 
   private onComponentChildrenChange() {
     const tabItems = this.tabs;
+    const hasSelectedTab = tabItems.some(
+      (tab) => tab.selected && !tab.disabled
+    );
+    const fallbackTab = hasSelectedTab
+      ? undefined
+      : tabItems.find((tab) => !tab.disabled);
 
     tabItems.forEach((tab) => {
       const propertiesToInherit = {
@@ -236,6 +238,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
         rounded: this.rounded,
         placement: this.placement,
         iconOnly: tabItems.every((t) => !t.label && !!t.icon),
+        fallbackTabStop: tab === fallbackTab,
       };
 
       Object.assign(tab, propertiesToInherit);
@@ -247,12 +250,6 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
       icon: item.icon,
       disabled: item.disabled,
     }));
-
-    const isTabSelected = tabItems.some((tab) => tab.selected);
-    if (!isTabSelected && tabItems.length > 0 && hasKeyboardMode()) {
-      tabItems[0].focus();
-      this.emitTabChangeEvent(tabItems[0].tabKey);
-    }
   }
 
   private onComponentResize() {
@@ -311,7 +308,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
     const tabs = this.tabs.filter((tab) => !tab.disabled);
     let currentIndex = tabs.findIndex((tab) => tab.selected);
 
-    if (this.keyboardNavigation === 'manual') {
+    if (this.keyboardNavigation === 'manual' || currentIndex === -1) {
       currentIndex = tabs.findIndex((tab) => tab === document.activeElement);
     }
 
@@ -402,7 +399,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
                   icon={item.icon}
                   label={item.label}
                   disabled={item.disabled}
-                  onClick={() => (this.activeTabKey = item.tabKey)}
+                  onClick={() => this.emitTabChangeEvent(item.tabKey)}
                 ></ix-dropdown-item>
               ))}
             </ix-dropdown-button>

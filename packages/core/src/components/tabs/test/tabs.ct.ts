@@ -377,15 +377,11 @@ regressionTest(
   }
 );
 
-for (const { keyFirst, preventChange } of [
-  { keyFirst: true, preventChange: false },
-  { keyFirst: false, preventChange: false },
-  { keyFirst: true, preventChange: true },
-]) {
+for (const keyFirst of [true, false]) {
   regressionTest(
     `dynamic tabs - restores active tab when ${
       keyFirst ? 'key' : 'item'
-    } changes first${preventChange ? ' with cancellation' : ''}`,
+    } changes first`,
     async ({ mount, page }) => {
       await mount(`
         <ix-tabs active-tab-key="tab-1">
@@ -410,19 +406,16 @@ for (const { keyFirst, preventChange } of [
         'true'
       );
 
-      const changes = await tabs.evaluateHandle((element, preventChange) => {
+      const changes = await tabs.evaluateHandle((element) => {
         const details: (string | undefined)[] = [];
         element.addEventListener(
           'tabChange',
           (event: CustomEvent<string | undefined>) => {
             details.push(event.detail);
-            if (preventChange) {
-              event.preventDefault();
-            }
           }
         );
         return details;
-      }, preventChange);
+      });
 
       await tabs.evaluate((element: HTMLIxTabsElement, keyFirst) => {
         if (keyFirst) {
@@ -439,17 +432,14 @@ for (const { keyFirst, preventChange } of [
 
       await expect(tabs.getByRole('tab', { name: 'Item 1' })).toHaveAttribute(
         'aria-selected',
-        preventChange ? 'false' : 'true'
+        'true'
       );
       await expect(tabs.getByRole('tab', { name: 'Item 2' })).toHaveAttribute(
         'aria-selected',
-        preventChange ? 'true' : 'false'
+        'false'
       );
-      await expect(tabs).toHaveJSProperty(
-        'activeTabKey',
-        preventChange ? 'tab-2' : 'tab-1'
-      );
-      expect(await changes.jsonValue()).toEqual(['tab-1']);
+      await expect(tabs).toHaveJSProperty('activeTabKey', 'tab-1');
+      expect(await changes.jsonValue()).toEqual([]);
     }
   );
 }
@@ -695,6 +685,120 @@ regressionTest(
     await expect(page.locator('ix-tab-item').nth(0)).not.toHaveClass(
       /\bselected\b/
     );
+  }
+);
+
+regressionTest(
+  'should not emit tabChange when activeTabKey changes programmatically',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-tabs active-tab-key="tab-1">
+        <ix-tab-item tab-key="tab-1" label="Tab 1"></ix-tab-item>
+        <ix-tab-item tab-key="tab-2" label="Tab 2"></ix-tab-item>
+      </ix-tabs>
+    `);
+
+    const tabs = page.locator('ix-tabs');
+    await expect(tabs).toHaveAttribute('hydrated', '');
+
+    const changes = await tabs.evaluateHandle((element) => {
+      const details: (string | undefined)[] = [];
+      element.addEventListener('tabChange', (event: CustomEvent) =>
+        details.push(event.detail)
+      );
+      return details;
+    });
+
+    await tabs.evaluate((element: HTMLIxTabsElement) => {
+      element.activeTabKey = 'tab-2';
+    });
+
+    await expect(page.locator('ix-tab-item').nth(1)).toHaveClass(
+      /\bselected\b/
+    );
+
+    await page.locator('ix-tab-item').nth(0).click();
+    await expect(page.locator('ix-tab-item').nth(0)).toHaveClass(
+      /\bselected\b/
+    );
+
+    expect(await changes.jsonValue()).toEqual(['tab-1']);
+  }
+);
+
+regressionTest(
+  'should not select or emit on render after keyboard interaction',
+  async ({ mount, page }) => {
+    await mount(
+      `<button id="render">Render tabs</button><div id="host"></div>`
+    );
+
+    const changes = await page.evaluateHandle(() => {
+      const details: (string | undefined)[] = [];
+      document.querySelector('#render')?.addEventListener('click', () => {
+        const host = document.querySelector('#host');
+        if (!host) {
+          return;
+        }
+        host.innerHTML = `
+          <ix-tabs id="tabs">
+            <ix-tab-item tab-key="a">Tab A</ix-tab-item>
+            <ix-tab-item tab-key="b">Tab B</ix-tab-item>
+          </ix-tabs>`;
+        document
+          .querySelector('#tabs')
+          ?.addEventListener('tabChange', (event: Event) =>
+            details.push((event as CustomEvent).detail)
+          );
+      });
+      return details;
+    });
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#render')).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    const tabs = page.locator('ix-tabs');
+    await expect(tabs).toHaveAttribute('hydrated', '');
+    await expect(page.locator('ix-tab-item').nth(0)).toHaveAttribute(
+      'hydrated',
+      ''
+    );
+    await expect(page.locator('ix-tab-item').nth(0)).not.toHaveClass(
+      /\bselected\b/
+    );
+    await expect(page.locator('ix-tab-item').nth(1)).not.toHaveClass(
+      /\bselected\b/
+    );
+    expect(await changes.jsonValue()).toEqual([]);
+  }
+);
+
+regressionTest(
+  'should keep unselected tabs reachable by keyboard',
+  async ({ mount, page }) => {
+    await mount(`
+      <button>Before</button>
+      <ix-tabs>
+        <ix-tab-item tab-key="a" disabled>Tab A</ix-tab-item>
+        <ix-tab-item tab-key="b">Tab B</ix-tab-item>
+        <ix-tab-item tab-key="c">Tab C</ix-tab-item>
+      </ix-tabs>
+    `);
+
+    const tabB = page.getByRole('tab', { name: 'Tab B' });
+    const tabC = page.getByRole('tab', { name: 'Tab C' });
+    await expect(tabB).toHaveAttribute('hydrated', '');
+
+    await page.getByRole('button', { name: 'Before' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(tabB).toBeFocused();
+    await expect(tabB).toHaveAttribute('aria-selected', 'false');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(tabC).toBeFocused();
+    await expect(tabC).toHaveAttribute('aria-selected', 'true');
+    await expect(tabB).toHaveAttribute('tabindex', '-1');
   }
 );
 
