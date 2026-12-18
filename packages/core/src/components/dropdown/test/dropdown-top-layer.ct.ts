@@ -9,10 +9,8 @@
 import { expect } from '@playwright/test';
 import { regressionTest } from '@utils/test';
 
-regressionTest(
-  'accessibility',
-  async ({ mount, page, makeAxeBuilder }) => {
-    await mount(`
+regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+  await mount(`
       <ix-button id="trigger">Open</ix-button>
       <ix-dropdown
         id="dropdown"
@@ -25,14 +23,13 @@ regressionTest(
       </ix-dropdown>
     `);
 
-    await page.getByRole('button', { name: 'Open' }).click();
-    await expect(page.locator('#dropdown')).toHaveAttribute('hydrated');
-    await expect(page.locator('#dropdown')).toHaveClass(/\bshow\b/);
+  await page.getByRole('button', { name: 'Open' }).click();
+  await expect(page.locator('#dropdown')).toHaveAttribute('hydrated');
+  await expect(page.locator('#dropdown')).toHaveClass(/\bshow\b/);
 
-    const accessibilityScanResults = await makeAxeBuilder().analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-  }
-);
+  const accessibilityScanResults = await makeAxeBuilder().analyze();
+  expect(accessibilityScanResults.violations).toEqual([]);
+});
 
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`

@@ -893,7 +893,7 @@ export class Dropdown
       popover = await this.dialogRef.waitForCurrent();
     }
 
-    if (!popover.isConnected) {
+    if (popover && !popover.isConnected) {
       await new Promise<void>((resolve) =>
         requestAnimationFrameNoNgZone(resolve)
       );
