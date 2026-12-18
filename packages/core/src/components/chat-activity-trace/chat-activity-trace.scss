@@ -1,0 +1,74 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@use 'mixins/shadow-dom/component';
+@use 'mixins/hover';
+@use './chat-activity-trace.vars';
+@use 'mixins/component-vars' as cv;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: cv.get-var('chat-activity-trace--gap');
+  width: 100%;
+  min-width: 0;
+
+  @include component.ix-component;
+
+  .header[hidden],
+  .items[hidden] {
+    display: none;
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: cv.get-var('chat-activity-trace-header--gap');
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: cv.get-var('chat-activity-trace-header--padding-block') 0;
+    border: none;
+    border-radius: cv.get-var('chat-activity-trace-header--border-radius');
+    background: transparent;
+    color: cv.get-var('chat-activity-trace-header--color');
+    font: cv.get-var('chat-activity-trace-header--font');
+    text-align: start;
+    cursor: pointer;
+
+    @include hover.focus-visible {
+      outline: cv.get-var('chat-activity-trace--outline-width--focus') solid
+        cv.get-var('chat-activity-trace--outline-color--focus');
+      outline-offset: cv.get-var('chat-activity-trace--outline-offset--focus');
+    }
+  }
+
+  .label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chevron {
+    flex: 0 0 auto;
+    transition: transform var(--theme-default-time) ease-in-out;
+  }
+
+  .chevron.expanded {
+    transform: rotate(90deg);
+  }
+
+  .items {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+}

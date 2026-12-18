@@ -48,8 +48,9 @@ LICENSE file in the root directory of this source tree.
       size="24"
       variant="subtle-tertiary"
     ></ix-icon-button>
-    <ix-chip slot="sources" icon="globe" outline variant="neutral">
-      Sources
-    </ix-chip>
+    <ix-chat-source-chip
+      slot="sources"
+      [sources]="sources"
+    ></ix-chat-source-chip>
   </ix-chat-ai-message>
 </ix-chat>

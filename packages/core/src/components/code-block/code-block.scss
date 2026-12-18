@@ -1,0 +1,211 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@use 'mixins/shadow-dom/component';
+@use './code-block.vars';
+@use 'mixins/component-vars' as cv;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: cv.get-var('code-block--border-width') solid
+    cv.get-var('code-block--border-color');
+  border-radius: cv.get-var('code-block--border-radius');
+  color: cv.get-var('code-block--color');
+
+  @include component.ix-component;
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: cv.get-var('code-block-header--gap');
+    padding: cv.get-var('code-block-header--padding-y')
+      cv.get-var('code-block-header--padding-x');
+    border-bottom: cv.get-var('code-block--border-width') solid
+      cv.get-var('code-block--border-color');
+  }
+
+  .label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: cv.get-var('code-block-label--gap');
+    min-width: 0;
+    font: cv.get-var('code-block-header--font');
+    white-space: nowrap;
+  }
+
+  .filename,
+  .language {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .filename {
+    color: cv.get-var('code-block-filename--color');
+  }
+
+  .language {
+    min-width: cv.get-var('code-block-language--min-width');
+    color: cv.get-var('code-block-language--color');
+  }
+
+  .actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: cv.get-var('code-block-actions--gap');
+  }
+
+  .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .content {
+    display: flex;
+    gap: cv.get-var('code-block-content--gap');
+    padding: cv.get-var('code-block-content--padding-y')
+      cv.get-var('code-block-content--padding-x');
+    font: cv.get-var('code-block-content--font');
+  }
+
+  .line-numbers {
+    flex-shrink: 0;
+    color: cv.get-var('code-block-line-numbers--color');
+    text-align: end;
+    white-space: pre;
+    user-select: none;
+  }
+
+  .body {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: pre;
+  }
+
+  .body:focus-visible {
+    outline: cv.get-var('code-block-body--outline-width--focus') solid
+      cv.get-var('code-block-body--outline-color--focus');
+    outline-offset: cv.get-var('code-block-body--outline-offset--focus');
+  }
+
+  pre,
+  code {
+    margin: 0;
+    font: inherit;
+  }
+
+  // highlight.js token colors
+  .highlighted,
+  .hljs-code,
+  .hljs-formula,
+  .hljs-section {
+    color: cv.get-var('code-block-token--color--base');
+  }
+
+  .hljs-keyword,
+  .hljs-literal,
+  .hljs-operator,
+  .hljs-symbol,
+  .hljs-bullet {
+    color: cv.get-var('code-block-token--color--keyword');
+  }
+
+  .hljs-variable.constant_,
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-selector-attr {
+    color: cv.get-var('code-block-token--color--constant');
+  }
+
+  .hljs-variable,
+  .hljs-variable.language_,
+  .hljs-params,
+  .hljs-property {
+    color: cv.get-var('code-block-token--color--variable');
+  }
+
+  .hljs-title,
+  .hljs-title.function_,
+  .hljs-title.function_.invoke__,
+  .hljs-built_in {
+    color: cv.get-var('code-block-token--color--function');
+  }
+
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-char.escape_,
+  .hljs-subst,
+  .hljs-doctag {
+    color: cv.get-var('code-block-token--color--string');
+  }
+
+  .hljs-number {
+    color: cv.get-var('code-block-token--color--number');
+  }
+
+  .hljs-comment,
+  .hljs-quote {
+    color: cv.get-var('code-block-token--color--comment');
+  }
+
+  .hljs-punctuation {
+    color: cv.get-var('code-block-token--color--punctuation');
+  }
+
+  .hljs-tag,
+  .hljs-name,
+  .hljs-selector-tag,
+  .hljs-selector-id,
+  .hljs-selector-class,
+  .hljs-selector-pseudo,
+  .hljs-meta,
+  .hljs-meta .hljs-keyword,
+  .hljs-template-tag,
+  .hljs-template-variable {
+    color: cv.get-var('code-block-token--color--tag');
+  }
+
+  .hljs-type,
+  .hljs-title.class_,
+  .hljs-title.class_.inherited__,
+  .hljs-deletion {
+    color: cv.get-var('code-block-token--color--type');
+  }
+
+  .hljs-addition {
+    color: cv.get-var('code-block-token--color--addition');
+  }
+
+  .hljs-section,
+  .hljs-strong {
+    font-weight: cv.get-var('code-block-token--font-weight--strong');
+  }
+
+  .hljs-emphasis {
+    font-style: italic;
+  }
+
+  .hljs-link {
+    color: cv.get-var('code-block-token--color--link');
+    text-decoration: underline;
+  }
+}

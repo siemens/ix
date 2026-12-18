@@ -1,0 +1,32 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+<ix-chat class="chat-example__chat" style="height: 30rem">
+  <div slot="welcome-header" class="welcome-header">
+    <h2>How can I help you today?</h2>
+    <p>Choose a suggested prompt below or type your own to begin.</p>
+  </div>
+  <div slot="welcome-content" class="welcome-prompts">
+    @for (prompt of prompts; track prompt) {
+    <ix-button
+      variant="secondary"
+      alignment="start"
+      (click)="messages.push(prompt)"
+    >
+      {{ prompt }}
+    </ix-button>
+    }
+  </div>
+  <ix-button slot="welcome-action" variant="tertiary" [icon]="iconRefresh">
+    Refresh prompts
+  </ix-button>
+  @for (message of messages; track $index) {
+  <ix-chat-user-message [message]="message"></ix-chat-user-message>
+  }
+  <ix-chat-input slot="prompt"></ix-chat-input>
+</ix-chat>

@@ -8,19 +8,19 @@
  */
 
 import { Component } from '@angular/core';
+import type { ChatSource } from '@siemens/ix';
 import {
   IxChat,
   IxChatAiMessage,
+  IxChatSourceChip,
   IxChatInput,
   IxChatAttachment,
   IxChatUserMessage,
-  IxChip,
   IxIconButton,
 } from '@siemens/ix-angular/standalone';
 import { addIcons } from '@siemens/ix-icons';
 import {
   iconCopy,
-  iconGlobe,
   iconMoreMenu,
   iconPdfDocument,
   iconPen,
@@ -36,18 +36,29 @@ import {
   imports: [
     IxChat,
     IxChatAiMessage,
+    IxChatSourceChip,
     IxChatInput,
     IxChatAttachment,
     IxChatUserMessage,
-    IxChip,
     IxIconButton,
   ],
 })
 export default class Chat {
+  sources: ChatSource[] = [
+    {
+      title: 'Compressor manual',
+      description: 'Section 4.2 – Vibration limits',
+      url: 'https://www.siemens.com',
+    },
+    {
+      title: 'Shift report',
+      description: 'Acknowledged alarms from the last shift',
+    },
+  ];
+
   constructor() {
     addIcons({
       iconCopy,
-      iconGlobe,
       iconMoreMenu,
       iconPdfDocument,
       iconPen,
