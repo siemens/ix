@@ -1,5 +1,12 @@
 # @siemens/ix-vue
 
+## 6.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`49d6855`](https://github.com/siemens/ix/commit/49d6855b15e6a771831f514591bb01398f37a1e9), [`f9a1d0c`](https://github.com/siemens/ix/commit/f9a1d0cffb1f8635d7b49afc5cf1f65f61b10e1f), [`45d328c`](https://github.com/siemens/ix/commit/45d328c248557da18ed5e9e2bcd9bdf6c200ff7e), [`91f7131`](https://github.com/siemens/ix/commit/91f71314f1589af6e0d340dcb3f635f52f04b187), [`ef083d5`](https://github.com/siemens/ix/commit/ef083d5bd5382a323ed02c971a6f75e38640a24d), [`7ba5bd7`](https://github.com/siemens/ix/commit/7ba5bd7233c4f3db7e213dccd7e35eb18316403c)]:
+  - @siemens/ix@6.1.1
+
 ## 6.1.0
 
 ### Patch Changes
