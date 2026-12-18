@@ -49,6 +49,43 @@ regressionTest('renders', async ({ mount, page }) => {
 
 regressionTest.describe('enableTopLayer feature', () => {
   regressionTest.describe('Popover API mode (enableTopLayer=true)', () => {
+    regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
+      await mount(`
+          <ix-button id="trigger">Open</ix-button>
+          <ix-dropdown trigger="trigger" enable-top-layer="true" header="Menu">
+            <div role="menu" aria-label="Menu">
+              <ix-dropdown-item label="Item 1"></ix-dropdown-item>
+              <ix-dropdown-item label="Item 2"></ix-dropdown-item>
+            </div>
+          </ix-dropdown>
+        `);
+
+      await page.getByRole('button', { name: 'Open' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+
+      const results = await makeAxeBuilder().analyze();
+      expect(results.violations).toEqual([]);
+    });
+
+    regressionTest('renders', async ({ mount, page }) => {
+      await mount(`
+        <ix-button id="trigger">Open</ix-button>
+        <ix-dropdown trigger="trigger" enable-top-layer="true" header="Menu">
+          <ix-dropdown-item label="Item 1"></ix-dropdown-item>
+          <ix-dropdown-item label="Item 2"></ix-dropdown-item>
+        </ix-dropdown>
+      `);
+
+      const trigger = page.locator('ix-button#trigger');
+      const dropdown = page.locator('ix-dropdown');
+      await expect(trigger).toHaveAttribute('hydrated', '');
+      await expect(dropdown).toHaveAttribute('hydrated', '');
+      await expect(page.getByRole('button', { name: 'Open' })).toBeVisible();
+
+      await page.getByRole('button', { name: 'Open' }).click();
+      await expect(dropdown.getByRole('dialog')).toBeVisible();
+    });
+
     regressionTest(
       'renders with dialog popover structure',
       async ({ mount, page }) => {
