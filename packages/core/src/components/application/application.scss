@@ -104,7 +104,7 @@
     outline: cv.get-var('application-skip-link--outline-width--focus') solid
       cv.get-var('application-skip-link--outline-color--focus');
     outline-offset: calc(
-      -2 * #{cv.get-var('application-skip-link--outline-offset--focus')}
+      -1 * #{cv.get-var('application-skip-link--outline-width--focus')}
     );
   }
 
