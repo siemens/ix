@@ -7,8 +7,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { describe, expect, it } from 'vitest';
-import { getFallbackLabelFromIconName } from '../a11y';
+import { afterEach, describe, expect, it } from 'vitest';
+import { getAccessibleText, getFallbackLabelFromIconName } from '../a11y';
 
 const svgDataUrl = (body: string) =>
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
@@ -50,5 +50,78 @@ describe('getFallbackLabelFromIconName', () => {
     const start = performance.now();
     expect(getFallbackLabelFromIconName(malicious)).toBe('Unknown');
     expect(performance.now() - start).toBeLessThan(100);
+  });
+});
+
+describe('getAccessibleText', () => {
+  const element = (html: string) => {
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    return container.firstElementChild as HTMLElement;
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('returns the text content', () => {
+    expect(getAccessibleText([element('<h2>Delete item</h2>')])).toBe(
+      'Delete item'
+    );
+  });
+
+  it('prefers aria-label of the element over its content', () => {
+    expect(
+      getAccessibleText([element('<h2 aria-label="Label">Text</h2>')])
+    ).toBe('Label');
+  });
+
+  it('uses aria-label and alt of nested elements', () => {
+    expect(
+      getAccessibleText([
+        element('<h2><span aria-label="Delete">x</span> <img alt="item"></h2>'),
+      ])
+    ).toBe('Delete item');
+  });
+
+  it('joins multiple elements with a space and skips empty ones', () => {
+    expect(
+      getAccessibleText([
+        element('<h2>One</h2>'),
+        element('<p>  </p>'),
+        element('<p>Two</p>'),
+      ])
+    ).toBe('One Two');
+  });
+
+  it('does not add spaces between inline elements', () => {
+    expect(
+      getAccessibleText([element('<h2>Del<span>ete</span><b>!</b></h2>')])
+    ).toBe('Delete!');
+  });
+
+  it('adds a word boundary between block elements', () => {
+    expect(
+      getAccessibleText([element('<h2><div>A</div><div>B</div></h2>')])
+    ).toBe('A B');
+  });
+
+  it('skips hidden descendants', () => {
+    expect(
+      getAccessibleText([
+        element(
+          '<h2>A<span hidden>1</span><span aria-hidden="true">2</span><span style="display: none">3</span><span style="visibility: hidden">4</span></h2>'
+        ),
+      ])
+    ).toBe('A');
+  });
+
+  it('uses a hidden referenced root', () => {
+    expect(getAccessibleText([element('<h2 hidden>Title</h2>')])).toBe('Title');
+  });
+
+  it('returns an empty string without elements', () => {
+    expect(getAccessibleText([])).toBe('');
   });
 });
