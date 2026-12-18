@@ -150,6 +150,7 @@ export const testIds = [
   "generic-list-users",
   "generic-list-notification-icon",
   "generic-list-draggable",
+  "generic-list-drag-between-lists",
   "generic-list-custom-content",
   "generic-list-basic",
   "generic-list-additional-options",

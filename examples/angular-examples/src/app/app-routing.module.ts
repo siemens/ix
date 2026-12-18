@@ -145,6 +145,7 @@ import GenericListAdditionalOptions from '../preview-examples/generic-list-addit
 import GenericListBasic from '../preview-examples/generic-list-basic';
 import GenericListCustomContent from '../preview-examples/generic-list-custom-content';
 import GenericListDraggable from '../preview-examples/generic-list-draggable';
+import GenericListDragBetweenLists from '../preview-examples/generic-list-drag-between-lists';
 import GenericListNotificationIcon from '../preview-examples/generic-list-notification-icon';
 import GenericListUsers from '../preview-examples/generic-list-users';
 import GenericListVariants from '../preview-examples/generic-list-variants';
@@ -792,6 +793,10 @@ const routes: Routes = [
       {
         path: 'generic-list-draggable',
         component: GenericListDraggable,
+      },
+      {
+        path: 'generic-list-drag-between-lists',
+        component: GenericListDragBetweenLists,
       },
       {
         path: 'generic-list-notification-icon',
