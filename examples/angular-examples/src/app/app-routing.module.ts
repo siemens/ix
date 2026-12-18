@@ -125,6 +125,12 @@ import EmptyStateCompact from '../preview-examples/empty-state-compact';
 import EmptyStateCompactBreak from '../preview-examples/empty-state-compact-break';
 import InfoPage from '../preview-examples/info-page';
 import InfoPageIllustration from '../preview-examples/info-page-illustration';
+import InlineNotification from '../preview-examples/inline-notification';
+import InlineNotificationVariants from '../preview-examples/inline-notification-variants';
+import InlineNotificationSizes from '../preview-examples/inline-notification-sizes';
+import InlineNotificationActions from '../preview-examples/inline-notification-actions';
+import InlineNotificationDismissible from '../preview-examples/inline-notification-dismissible';
+import InlineNotificationCustomMessage from '../preview-examples/inline-notification-custom-message';
 import EventList from '../preview-examples/event-list';
 import EventListCompact from '../preview-examples/event-list-compact';
 import EventListCustomItemHeight from '../preview-examples/event-list-custom-item-height';
@@ -744,6 +750,30 @@ const routes: Routes = [
       {
         path: 'info-page-illustration',
         component: InfoPageIllustration,
+      },
+      {
+        path: 'inline-notification',
+        component: InlineNotification,
+      },
+      {
+        path: 'inline-notification-variants',
+        component: InlineNotificationVariants,
+      },
+      {
+        path: 'inline-notification-sizes',
+        component: InlineNotificationSizes,
+      },
+      {
+        path: 'inline-notification-actions',
+        component: InlineNotificationActions,
+      },
+      {
+        path: 'inline-notification-dismissible',
+        component: InlineNotificationDismissible,
+      },
+      {
+        path: 'inline-notification-custom-message',
+        component: InlineNotificationCustomMessage,
       },
       {
         path: 'event-list',
