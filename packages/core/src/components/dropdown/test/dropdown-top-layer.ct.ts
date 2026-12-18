@@ -9,6 +9,44 @@
 import { expect } from '@playwright/test';
 import { regressionTest } from '@utils/test';
 
+regressionTest(
+  'accessibility',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`
+      <ix-button id="trigger">Open</ix-button>
+      <ix-dropdown
+        id="dropdown"
+        trigger="trigger"
+        enable-top-layer="true"
+        host-role="menu"
+        aria-label="Menu"
+      >
+        <ix-dropdown-item label="Item 1"></ix-dropdown-item>
+      </ix-dropdown>
+    `);
+
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect(page.locator('#dropdown')).toHaveAttribute('hydrated');
+    await expect(page.locator('#dropdown')).toHaveClass(/\bshow\b/);
+
+    const accessibilityScanResults = await makeAxeBuilder().analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
+  }
+);
+
+regressionTest('renders', async ({ mount, page }) => {
+  await mount(`
+    <ix-button id="trigger">Open</ix-button>
+    <ix-dropdown id="dropdown" trigger="trigger" enable-top-layer="true">
+      <ix-dropdown-item label="Item 1"></ix-dropdown-item>
+    </ix-dropdown>
+  `);
+
+  await expect(page.locator('#trigger')).toHaveAttribute('hydrated');
+  await expect(page.locator('#dropdown')).toHaveAttribute('hydrated');
+  await expect(page.locator('#dropdown dialog')).toBeAttached();
+});
+
 regressionTest.describe('enableTopLayer feature', () => {
   regressionTest.describe('Popover API mode (enableTopLayer=true)', () => {
     regressionTest(
@@ -213,6 +251,7 @@ regressionTest.describe('enableTopLayer feature', () => {
             trigger="trigger"
             enable-top-layer="true"
             aria-label="Menu"
+            style="min-width: 15rem"
           >
             <ix-dropdown-item label="Item 1"></ix-dropdown-item>
             <ix-dropdown-item label="Item 2"></ix-dropdown-item>
@@ -222,18 +261,78 @@ regressionTest.describe('enableTopLayer feature', () => {
 
         const trigger = page.locator('#trigger');
         const dropdown = page.locator('#dropdown');
+        const label = page.getByText('Label');
         await expect(trigger).toHaveAttribute('hydrated');
         await expect(dropdown).toHaveAttribute('hydrated');
 
-        const before = await trigger.boundingBox();
+        const triggerBefore = await trigger.boundingBox();
+        const labelBefore = await label.boundingBox();
 
         await trigger.click();
 
-        await expect(dropdown.getByRole('dialog')).toBeVisible();
-        const after = await trigger.boundingBox();
-        expect(before).not.toBeNull();
-        expect(after).not.toBeNull();
-        expect(after?.x).toBe(before?.x);
+        const dialog = dropdown.getByRole('dialog');
+        await expect(dialog).toBeVisible();
+        await expect(dropdown).toHaveAttribute('aria-modal', 'true');
+        await expect(dropdown).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+        await expect(dropdown).toHaveCSS('border-radius', '0px');
+        await expect(dropdown).toHaveCSS('box-shadow', 'none');
+        await expect(dropdown).toHaveCSS('padding-top', '0px');
+        expect((await dropdown.boundingBox())?.height).toBe(0);
+
+        const triggerAfterOpen = await trigger.boundingBox();
+        const labelAfterOpen = await label.boundingBox();
+        expect(triggerBefore).not.toBeNull();
+        expect(labelBefore).not.toBeNull();
+        expect(triggerAfterOpen?.x).toBe(triggerBefore?.x);
+        expect(triggerAfterOpen?.y).toBe(triggerBefore?.y);
+        expect(labelAfterOpen?.x).toBe(labelBefore?.x);
+        expect(labelAfterOpen?.y).toBe(labelBefore?.y);
+
+        await page.mouse.click(400, 200);
+        await expect(dialog).not.toBeVisible();
+        const triggerAfterClose = await trigger.boundingBox();
+        const labelAfterClose = await label.boundingBox();
+        expect(triggerAfterClose?.x).toBe(triggerBefore?.x);
+        expect(triggerAfterClose?.y).toBe(triggerBefore?.y);
+        expect(labelAfterClose?.x).toBe(labelBefore?.x);
+        expect(labelAfterClose?.y).toBe(labelBefore?.y);
+      }
+    );
+
+    regressionTest(
+      'supports changing enableTopLayer while the dropdown is open',
+      async ({ mount, page }) => {
+        await mount(`
+        <ix-button id="trigger">Open</ix-button>
+        <ix-dropdown id="dropdown" trigger="trigger">
+          <ix-dropdown-item label="Item 1"></ix-dropdown-item>
+        </ix-dropdown>
+      `);
+
+        const trigger = page.getByRole('button', { name: 'Open' });
+        const dropdown = page.locator('#dropdown');
+
+        await trigger.click();
+        await expect(dropdown).toHaveClass(/\bshow\b/);
+
+        await dropdown.evaluate((element) => {
+          (element as HTMLIxDropdownElement).enableTopLayer = true;
+        });
+
+        const dialog = dropdown.getByRole('dialog');
+        await expect(dialog).toBeVisible();
+        await expect(dropdown).toHaveClass(/\btop-layer\b/);
+
+        await dropdown.evaluate((element) => {
+          (element as HTMLIxDropdownElement).enableTopLayer = false;
+        });
+
+        await expect(dialog).toHaveCount(0);
+        await expect(dropdown).not.toHaveClass(/\btop-layer\b/);
+        await expect(dropdown.locator('ix-dropdown-item')).toBeVisible();
       }
     );
 

@@ -45,7 +45,12 @@ $dropdown-offset: cv.get-var('dropdown--offset');
 }
 
 :host(.top-layer) {
+  // The dialog owns the visible menu; keep the host out of layout and unpainted.
   position: absolute;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
 }
 
 // Set while keyboard navigation waits for more items to render
