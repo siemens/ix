@@ -1,5 +1,29 @@
 # @siemens/ix
 
+## 6.1.1
+
+### Patch Changes
+
+- [#3096](https://github.com/siemens/ix/pull/3096) [`49d6855`](https://github.com/siemens/ix/commit/49d6855b15e6a771831f514591bb01398f37a1e9) Thanks [@Mittalnew](https://github.com/Mittalnew)! - Restore the hover and active colors of `ix-dropdown-button` for all variants, including the icon-only trigger. They were lost in v6 when the nested button became inert.
+
+  Fixes [#3090](https://github.com/siemens/ix/issues/3090)
+
+- [#3060](https://github.com/siemens/ix/pull/3060) [`f9a1d0c`](https://github.com/siemens/ix/commit/f9a1d0cffb1f8635d7b49afc5cf1f65f61b10e1f) Thanks [@chintankavathia](https://github.com/chintankavathia)! - Scope foundation `--theme-z-index-*`, `--ix-safe-area-inset-*`, scrollbar, and reset smooth-scrolling styles to `:host` alongside `:root` / `body` so they apply inside Shadow DOM micro-frontends without global `:root` styles.
+
+  Fixes [#3054](https://github.com/siemens/ix/issues/3054)
+
+- [#3030](https://github.com/siemens/ix/pull/3030) [`45d328c`](https://github.com/siemens/ix/commit/45d328c248557da18ed5e9e2bcd9bdf6c200ff7e) Thanks [@lzeiml](https://github.com/lzeiml)! - Fix invalid `aria-controls` and `aria-labelledby` references between tabs and tab panels. Every tab is now linked to its panel, not only the initially active one, and no empty references are written. In `ix-menu-settings` and `ix-menu-about`, the generated tabs live in a different DOM tree than their panels, so these cross-tree references are no longer set because they could not resolve (axe `aria-valid-attr-value`).
+
+- [#3101](https://github.com/siemens/ix/pull/3101) [`91f7131`](https://github.com/siemens/ix/commit/91f71314f1589af6e0d340dcb3f635f52f04b187) Thanks [@benjgil](https://github.com/benjgil)! - **ix-tabs**: Show the overflow button only when the tabs do not fit. Tabs sized to their content no longer include 44px of trailing space.
+
+  Fixes [#3043](https://github.com/siemens/ix/issues/3043)
+
+- [#3068](https://github.com/siemens/ix/pull/3068) [`ef083d5`](https://github.com/siemens/ix/commit/ef083d5bd5382a323ed02c971a6f75e38640a24d) Thanks [@alexkaduk](https://github.com/alexkaduk)! - **ix-toggle**: Document that calling `preventDefault()` on `checkedChange` reverts `checked` and `indeterminate` to their previous values, including changes made inside the handler. To apply a different value instead, set `checked` after the event has been dispatched.
+
+  Fixes [#3048](https://github.com/siemens/ix/issues/3048)
+
+- [#3071](https://github.com/siemens/ix/pull/3071) [`7ba5bd7`](https://github.com/siemens/ix/commit/7ba5bd7233c4f3db7e213dccd7e35eb18316403c) Thanks [@benjgil](https://github.com/benjgil)! - Remove `position: relative` from the `ix-typography` and `ix-card-title` hosts so their text no longer blocks a stretched link's overlay from receiving clicks, for example in a card. Fixes [#3047](https://github.com/siemens/ix/issues/3047).
+
 ## 6.1.0
 
 ### Minor Changes
