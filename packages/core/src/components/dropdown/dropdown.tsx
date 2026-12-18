@@ -858,16 +858,7 @@ export class Dropdown
     }
 
     if (this.enableTopLayer) {
-      const popover = await this.dialogRef.waitForCurrent();
-      if (!popover) {
-        return;
-      }
-
-      // showPopover() moves the focus into a dialog unless it is inert, which
-      // takes it from the trigger (e.g. the input of ix-select) while typing
-      popover.inert = true;
-      popover.showPopover();
-      popover.inert = false;
+      await this.showDialog();
     }
 
     this.addObserverForTriggerVisibility();
@@ -876,6 +867,53 @@ export class Dropdown
     if (this.movesFocusOnOpen()) {
       this.focusFirstItemOnOpen();
     }
+  }
+
+  @Watch('enableTopLayer')
+  async changedEnableTopLayer(newValue: boolean, oldValue: boolean) {
+    if (newValue === oldValue || !this.show) {
+      return;
+    }
+
+    if (newValue) {
+      await this.showDialog();
+    } else {
+      await this.hideDialog();
+    }
+
+    if (this.show && this.enableTopLayer === newValue) {
+      await this.applyDropdownPosition();
+    }
+  }
+
+  private async showDialog() {
+    let popover = this.dialogRef.current;
+
+    if (!popover) {
+      popover = await this.dialogRef.waitForCurrent();
+    }
+
+    if (popover && !popover.isConnected) {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrameNoNgZone(resolve)
+      );
+      popover = this.dialogRef.current;
+    }
+
+    if (
+      !popover?.isConnected ||
+      !this.show ||
+      !this.enableTopLayer ||
+      popover.matches(':popover-open')
+    ) {
+      return;
+    }
+
+    // showPopover() moves the focus into a dialog unless it is inert, which
+    // takes it from the trigger (e.g. the input of ix-select) while typing
+    popover.inert = true;
+    popover.showPopover();
+    popover.inert = false;
   }
 
   /**
@@ -1723,6 +1761,7 @@ export class Dropdown
         data-ix-focus-trap
         class={{
           'dropdown-menu': true,
+          'top-layer': this.enableTopLayer,
           show: this.show,
           // overflow handling not needed when using top-layer
           overflow: !this.suppressOverflowBehavior && !this.enableTopLayer,
