@@ -71,6 +71,22 @@ describe('parseClosingIssues', () => {
       []
     );
   });
+
+  it('ignores closing keywords in HTML comments and code', () => {
+    const body = [
+      '<!-- Keep "Closes #1" for every issue -->',
+      'Closes #2, see `Fixes #3`.',
+      '```md',
+      'Fixes #4',
+      '```',
+      '~~~',
+      'Resolves #5',
+      '~~~',
+      'Fixes #6',
+      '<!-- unterminated Closes #7',
+    ].join('\n');
+    assert.deepEqual(parseClosingIssues(body, repoFullName), [2, 6]);
+  });
 });
 
 describe('parseMarker', () => {
@@ -365,6 +381,9 @@ describe('planIssue', () => {
       branch: 'main',
       prs: [101],
     });
+    // The visible text drops the shipped PR and its outdated prediction.
+    assert.match(partlyReleased.ops[1].body, /change from #101 is merged/);
+    assert.doesNotMatch(partlyReleased.ops[1].body, /#100|predicted/);
     assert.deepEqual(partlyReleased.tracked, [101]);
   });
 
@@ -1020,6 +1039,30 @@ describe('run', () => {
     assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
   });
 
+  it('waits for the GitHub release of every package of a fixed group', async () => {
+    write(
+      '.changeset/config.json',
+      JSON.stringify({ fixed: [['@siemens/ix', '@siemens/ix-react']] })
+    );
+    setVersion('6.0.0', '@siemens/ix-react');
+    commit('react');
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    openVersionPr(fake, {
+      '@siemens/ix': '6.0.1',
+      '@siemens/ix-react': '6.0.1',
+    });
+    await runOnce(fake);
+    // Both tags exist, only the wrapper's GitHub release is missing.
+    mergeVersionPr(fake, { unreleased: ['@siemens/ix-react'] });
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+
+    fake.state.releases.add('@siemens/ix-react@6.0.1');
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['superseded', 'released']);
+  });
+
   it('waits for the GitHub release of every tag', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1]);
@@ -1182,6 +1225,47 @@ describe('run', () => {
     assert.equal(fake.issue(1).labels.size, 0);
   });
 
+  it('withdraws a change that another changelog entry only links to', async () => {
+    write(
+      `${PACKAGE_DIRS['@siemens/ix']}/CHANGELOG.md`,
+      [
+        '# @siemens/ix',
+        '',
+        '## 6.0.0',
+        '',
+        '- [#90](https://github.com/siemens/ix/pull/90) Thanks! - Prepares [#101](https://github.com/siemens/ix/pull/101)',
+      ].join('\n')
+    );
+    commit('changelog');
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    rmSync(join(directory, '.changeset/fix-101.md'));
+    commit('revert (#102)');
+    mergeFix(fake, 103, []);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    assert.deepEqual(commentStates(fake, 1), ['withdrawn']);
+  });
+
+  it('does not withdraw a change while a changelog cannot be read', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    const versionPr = openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    await runOnce(fake);
+    git('checkout', '-q', 'changeset-release/main');
+    const path = `${PACKAGE_DIRS['@siemens/ix']}/CHANGELOG.md`;
+    write(path, read(path).replace('## 6.0.1', '## 6.0.1 (unexpected)'));
+    const sha = commit('unexpected changelog');
+    git('checkout', '-q', 'main');
+    fake.state.versionPrs.find((pr) => pr.number === versionPr).head.sha = sha;
+    fake.state.writes = [];
+    await runOnce(fake);
+    assert.deepEqual(fake.state.writes, []);
+    assert.deepEqual(commentStates(fake, 1), ['pending']);
+  });
+
   it('keeps tracking while the next release is unknown', async () => {
     const fake = fakeGithub();
     mergeFix(fake, 101, [1]);
@@ -1241,6 +1325,17 @@ describe('run', () => {
     const notices = await runOnce(fake, { operationsPerRun: 12 });
     assert.equal(fake.state.requests, 12);
     assert.match(notices.join(), /limit of 12 API requests/);
+  });
+
+  it('announces a release next to an open Version Packages PR with the minimum budget', async () => {
+    const fake = fakeGithub();
+    mergeFix(fake, 101, [1]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.1' });
+    mergeVersionPr(fake);
+    mergeFix(fake, 102, [2]);
+    openVersionPr(fake, { '@siemens/ix': '6.0.2' });
+    await runOnce(fake, { operationsPerRun: 12 });
+    assert.deepEqual(commentStates(fake, 1), ['released']);
   });
 
   it('rejects budgets that cannot update a single issue', async () => {

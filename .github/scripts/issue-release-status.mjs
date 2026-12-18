@@ -82,10 +82,23 @@ export function assertBranch(branch) {
 const isIssueNumber = (value) => Number.isSafeInteger(value) && value > 0;
 const byNumber = (a, b) => a - b;
 
-/** Same-repository issue numbers referenced with a GitHub closing keyword. */
+/** Markdown without HTML comments and code, where closing keywords are only examples. */
+function withoutCommentsAndCode(text) {
+  return text
+    .replace(/<!--[\s\S]*?(?:-->|(?![\s\S]))/g, ' ')
+    .replace(
+      /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n[ \t]*\1[`~]*[ \t]*(?=\n|(?![\s\S]))|(?![\s\S]))/gm,
+      ' '
+    )
+    .replace(/(`+)[^\n]*?\1/g, ' ');
+}
+
+/** Same-repository issue numbers referenced with a GitHub closing keyword outside comments and code. */
 export function parseClosingIssues(text, repoFullName) {
   const numbers = new Set();
-  for (const match of (text ?? '').matchAll(CLOSING_KEYWORD_PATTERN)) {
+  for (const match of withoutCommentsAndCode(text ?? '').matchAll(
+    CLOSING_KEYWORD_PATTERN
+  )) {
     const number = Number(match[2]);
     if (
       isIssueNumber(number) &&
@@ -179,15 +192,6 @@ export function parseMarker(body) {
   } catch {
     return null;
   }
-}
-
-/** Replaces the hidden marker of a bot comment and keeps its text. */
-function replaceMarker(body, data) {
-  const start = body.indexOf(MARKER_PREFIX);
-  const end = body.indexOf(MARKER_SUFFIX, start + MARKER_PREFIX.length);
-  return `${body.slice(0, start)}${renderMarker(data)}${body.slice(
-    end + MARKER_SUFFIX.length
-  )}`;
 }
 
 /**
@@ -403,14 +407,13 @@ export function planIssue({
       ops.push({ type: 'update', id: pendingEntry.comment.id, body });
     }
   } else if (pendingEntry && tracked.length) {
+    // Rewritten only when the tracked PRs change, e.g. some of them shipped: without an open
+    // Version Packages PR there is no current prediction, so none is shown.
     if (JSON.stringify(pendingEntry.marker.prs) !== JSON.stringify(tracked)) {
       ops.push({
         type: 'update',
         id: pendingEntry.comment.id,
-        body: replaceMarker(pendingEntry.comment.body, {
-          ...pendingEntry.marker,
-          prs: tracked,
-        }),
+        body: renderPendingComment({ branch, prs: tracked, predicted: [] }),
       });
     }
   } else if (pendingEntry) {
@@ -484,7 +487,7 @@ function useBudget(github, budget) {
 
 /**
  * Reads the Actions cache file. The content is validated strictly and anything unexpected is
- * dropped, the cache only saves requests and is never trusted for more than that.
+ * dropped. See the workflow for what the cache skips.
  */
 export function parseCache(text) {
   const cache = { v: 1, branches: {} };
@@ -660,11 +663,13 @@ function hasChangesets(ref) {
 /**
  * What a Version Packages change from `from` to `to` releases: the published packages whose
  * version changes, and for each pull request the packages whose changelog gets a new entry for it.
- * @returns {{packages: Record<string, string>, prs: Map<number, Record<string, string>>}}
+ * `failed` if a changelog could not be read, so its pull requests may be missing.
+ * @returns {{packages: Record<string, string>, prs: Map<number, Record<string, string>>, failed: boolean}}
  */
 function readRelease(from, to, repoFullName) {
   const packages = bumpedVersions(from, to);
   const prs = new Map();
+  let failed = false;
   const paths = (
     gitOrNull(['diff', '--name-only', from, to, '--', CHANGELOG_PATHSPEC]) ?? ''
   )
@@ -693,11 +698,16 @@ function readRelease(from, to, repoFullName) {
     if (read(from)) {
       continue; // Not a new section.
     }
-    for (const pr of read(to) ?? []) {
+    const entries = read(to);
+    if (!entries) {
+      failed = true;
+      continue;
+    }
+    for (const pr of entries) {
       prs.set(pr, { ...prs.get(pr), [name]: version });
     }
   }
-  return { packages, prs };
+  return { packages, prs, failed };
 }
 
 /** Tags of the origin repository, read without API requests. */
@@ -894,6 +904,7 @@ async function updateBranch({
           number: open[0].number,
           ...readRelease(from, sha, repoFullName),
         };
+        complete &&= !next.failed;
       } else {
         // Pushed after the checkout fetched it: the next run reads it.
         core.info(`${branch}: Version Packages PR #${open[0].number} changed.`);
@@ -919,11 +930,9 @@ async function updateBranch({
         complete = false;
         continue;
       }
-      releases.push({
-        number: pr.number,
-        mergedAt,
-        ...readRelease(`${sha}^1`, sha, repoFullName),
-      });
+      const release = readRelease(`${sha}^1`, sha, repoFullName);
+      complete &&= !release.failed;
+      releases.push({ number: pr.number, mergedAt, ...release });
     }
     releases.sort((a, b) => a.mergedAt - b.mergedAt);
     const releaseByNumber = new Map(
@@ -1013,7 +1022,7 @@ async function updateBranch({
      * for issues; the remaining PRs are resolved next run.
      */
     async function resolve(prs) {
-      const missing = prs.filter((pr) => !linked.has(pr));
+      const missing = [...new Set(prs)].filter((pr) => !linked.has(pr));
       for (let start = 0; start < missing.length; start += RESOLVE_BATCH) {
         if (!budget.has(RESOLVE_COST + ISSUE_COST)) {
           incomplete = true;
@@ -1076,19 +1085,20 @@ async function updateBranch({
       entry(number).releases.set(release, prs);
     };
 
-    // Pending: PRs of the open Version Packages PR.
+    // Pending: PRs of the open Version Packages PR. Released: PRs of the releases to announce.
+    // Resolved together, so small releases share one batch.
     const pendingPrs = [...(next?.prs.keys() ?? [])];
-    await resolve(pendingPrs);
+    await resolve([
+      ...pendingPrs,
+      ...active.flatMap((item) => [...item.prs.keys()]),
+    ]);
     for (const pr of pendingPrs) {
       for (const number of linked.get(pr) ?? []) {
         (entry(number).pending ??= new Set()).add(pr);
       }
     }
-    // Released: PRs of the releases to announce.
     for (const item of active) {
-      const prs = [...item.prs.keys()];
-      await resolve(prs);
-      for (const pr of prs) {
+      for (const pr of item.prs.keys()) {
         for (const number of linked.get(pr) ?? []) {
           addToRelease(number, item.number, pr);
         }
@@ -1155,8 +1165,9 @@ async function updateBranch({
       }
     }
     /**
-     * Whether a changelog of the branch names the PR, i.e. it was released in a Version Packages PR
-     * older than the searched ones. Its issue then keeps its state instead of being withdrawn.
+     * Whether a changelog entry of the branch is for the PR, i.e. it was released in a Version
+     * Packages PR older than the searched ones. Its issue then keeps its state instead of being
+     * withdrawn. Links to the PR in the summary of another entry do not count.
      */
     function inChangelog(pr) {
       return (
@@ -1164,8 +1175,10 @@ async function updateBranch({
           'grep',
           '-q',
           '-i',
-          '-F',
-          `github.com/${repoFullName}/pull/${pr})`,
+          '-E',
+          `^- \\[#${pr}\\]\\(https://github\\.com/${escapeRegExp(
+            repoFullName
+          )}/pull/${pr}\\)`,
           baseRef,
           '--',
           CHANGELOG_PATHSPEC,

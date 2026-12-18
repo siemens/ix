@@ -5,8 +5,11 @@ name: Issue release status
 # Logic and rationale: .github/scripts/issue-release-status.mjs
 #
 # API usage follows actions/stale (see stale.yml): at most `operations_per_run` requests per run,
-# the hourly run continues where the previous one stopped. The Actions cache only saves requests,
-# its content is validated and never trusted for more than that.
+# the hourly run continues where the previous one stopped. The Actions cache saves requests: its
+# content is validated, and an issue whose release state is unchanged since its last update is not
+# read again. A bot comment or label removed by hand is therefore only restored once the release
+# state of the issue changes. Losing the cache is safe, except that an older release still waiting
+# for a locked issue is skipped, because without the cache only the latest release is announced.
 #
 # Runs from main for main and every LTS branch with a commit in the last 30 days, one branch after
 # the other. LTS branches need no copy of the workflow or the script.
