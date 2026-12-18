@@ -15,6 +15,8 @@ import {
   h,
   Host,
   Prop,
+  State,
+  Watch,
 } from '@stencil/core';
 import { BaseButton, BaseButtonProps } from '../button/base-button';
 import {
@@ -59,6 +61,12 @@ export class Pagination {
    * Can only be changed in advanced mode.
    */
   @Prop() itemCount = 15;
+
+  @Watch('itemCount')
+  onItemCountChange(itemCount: number) {
+    this.committedItemCount = itemCount;
+    this.itemCountInputValue = '';
+  }
 
   /**
    * Hide item count in advanced mode
@@ -150,6 +158,10 @@ export class Pagination {
    * Item count change event
    */
   @Event() itemCountChanged!: EventEmitter<number>;
+
+  @State() private committedItemCount?: number;
+
+  private itemCountInputValue = '';
 
   private selectPage(index: number) {
     const oldIndex = this.selectedPage;
@@ -307,6 +319,27 @@ export class Pagination {
     }
   }
 
+  private parseItemCount(inputValue: string): number | undefined {
+    const value = inputValue.trim();
+    if (!/^\d+$/.test(value)) {
+      return;
+    }
+
+    const count = Number(value);
+    return Number.isSafeInteger(count) && count > 0 ? count : undefined;
+  }
+
+  private handleItemCountInput(inputValue: string) {
+    const count = this.parseItemCount(inputValue);
+    if (count === undefined) {
+      return;
+    }
+
+    this.committedItemCount = count;
+    this.itemCountInputValue = '';
+    this.itemCountChanged.emit(count);
+  }
+
   render() {
     return (
       <Host role="navigation" aria-label={this.i18nPagination}>
@@ -375,16 +408,40 @@ export class Pagination {
               hideListHeader
               i18nPlaceholder=""
               i18nSelectListHeader=""
-              value={`${this.itemCount}`}
+              value={`${this.committedItemCount ?? this.itemCount}`}
+              onInputChange={(event) => {
+                this.itemCountInputValue = event.detail;
+              }}
+              onKeyDown={(event: KeyboardEvent) => {
+                if (event.key === 'Enter' && !event.isComposing) {
+                  this.handleItemCountInput(this.itemCountInputValue);
+                }
+              }}
+              onIxBlur={() => {
+                this.handleItemCountInput(this.itemCountInputValue);
+              }}
               onValueChange={(e) => {
-                const count = Number.parseInt(
+                const count = this.parseItemCount(
                   Array.isArray(e.detail) ? e.detail[0] : e.detail
                 );
+                if (count === undefined) {
+                  return;
+                }
 
+                this.itemCountInputValue = '';
+                this.committedItemCount = count;
                 this.itemCountChanged.emit(count);
               }}
             >
-              {this.itemCountOptions.map((option) => (
+              {(this.itemCountOptions.includes(
+                this.committedItemCount ?? this.itemCount
+              )
+                ? this.itemCountOptions
+                : [
+                    ...this.itemCountOptions,
+                    this.committedItemCount ?? this.itemCount,
+                  ]
+              ).map((option) => (
                 <ix-select-item
                   label={`${option}`}
                   value={`${option}`}
