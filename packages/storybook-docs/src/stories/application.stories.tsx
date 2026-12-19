@@ -57,12 +57,12 @@ export const ScrollingContent: Story = {
     docs: {
       description: {
         story:
-          'Collapsed menu with one item, as in an application shell. The page scrolls inside ix-content. The scrollbar sits on the right edge of the window, and the header action lines up with the right-aligned page action.',
+          'Collapsed menu with one item, as in an application shell. The page scrolls inside ix-content. The scrollbar sits on the right edge of the window. The header action lines up with the right-aligned page action when the reserved gutter is 8px.',
       },
     },
   },
-  render: stencil(() => (
-    <ix-application style={{ height: '32rem' }}>
+  render: stencil((args) => (
+    <ix-application {...args} style={{ height: '32rem' }}>
       <ix-application-header
         name="Industrial Experience"
         slot="application-header"
