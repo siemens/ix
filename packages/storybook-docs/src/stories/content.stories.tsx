@@ -6,7 +6,6 @@
 import type { Components } from '@siemens/ix/components';
 import { h } from '@stencil/core';
 import type { ArgTypes, Meta, StoryObj } from '@storybook/web-components-vite';
-import { html } from 'lit';
 import { stencil } from '@utils/stencil-render';
 import { makeArgTypes } from './utils/generic-render';
 
@@ -31,28 +30,3 @@ export default meta;
 type Story = StoryObj<Element>;
 
 export const Default: Story = {};
-
-export const Scrollbar: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'The scrollbar sits on the edge of the content area. The header action and the right-aligned action share that edge, including when the page is long enough to scroll. Where the scrollbar takes no space, an 8px strip stays reserved.',
-      },
-    },
-  },
-  render: () => html`
-    <div style="height: 420px">
-      <ix-content>
-        <ix-content-header slot="header" header-title="Asset overview">
-          <ix-button variant="primary">Header action</ix-button>
-        </ix-content-header>
-        <div style="display: flex; justify-content: flex-end">
-          <ix-button>Right-aligned action</ix-button>
-        </div>
-        <p>Page content</p>
-        <div style="height: 800px"></div>
-      </ix-content>
-    </div>
-  `,
-};
