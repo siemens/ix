@@ -29,9 +29,13 @@ function readLayout(page: Page) {
     const host = document.querySelector('ix-content') as HTMLElement;
     const scroll = host.shadowRoot!.querySelector('.content') as HTMLElement;
     const hostBox = host.getBoundingClientRect();
-    const fromEnd = (id: string) =>
-      hostBox.right -
-      document.getElementById(id)!.getBoundingClientRect().right;
+    const fromEnd = (id: string) => {
+      const element = document.getElementById(id);
+      if (!element) {
+        throw new Error(`Missing #${id}`);
+      }
+      return hostBox.right - element.getBoundingClientRect().right;
+    };
 
     return {
       hostPaddingInlineEnd: getComputedStyle(host).paddingInlineEnd,
