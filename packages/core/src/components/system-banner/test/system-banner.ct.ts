@@ -354,6 +354,29 @@ regressionTest.describe('ix-system-banner', () => {
   );
 
   regressionTest(
+    'does not set rel on href actions with target _self',
+    async ({ mount, page }) => {
+      await mountBanner(
+        mount,
+        page,
+        `<ix-system-banner message="Message"></ix-system-banner>`
+      );
+      await setAction(page, {
+        id: 'docs',
+        label: 'Docs',
+        href: '#docs',
+        target: '_self',
+      });
+      const link = page.locator('ix-system-banner').getByRole('link', {
+        name: 'Docs',
+      });
+
+      await expect(link).toHaveAttribute('target', '_self');
+      await expect(link).not.toHaveAttribute('rel', /.*/);
+    }
+  );
+
+  regressionTest(
     'closes after closeClick and hides when the animation completes',
     async ({ mount, page }) => {
       await mountBanner(

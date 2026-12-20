@@ -18,7 +18,7 @@ export type SystemBannerAction = {
   id: string;
   /** Visible action text. */
   label: string;
-  /** Renders the action as a link to this URL. */
+  /** Renders the action as a link to this URL. Not sanitized, e.g. `javascript:` URLs. */
   href?: string;
   /** Link target, only used together with `href`. */
   target?: '_self' | '_blank' | '_parent' | '_top';
