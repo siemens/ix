@@ -50,3 +50,11 @@ export const Default: Story = {
     vertical: false,
   },
 };
+
+export const NotClickable: Story = {
+  args: {
+    clickable: false,
+    selectedIndex: 0,
+    vertical: false,
+  },
+};

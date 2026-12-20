@@ -67,6 +67,7 @@ import { TreeContext, TreeItemContext, TreeModel, UpdateCallback } from "./compo
 import { RefreshTreeOptions } from "./components/tree/tree.types";
 import { TextDecoration, TypographyColors, TypographyFormat } from "./components/typography/typography.types";
 import { UploadFileState } from "./components/upload/upload-file-state";
+import { WorkflowStepI18n } from "./components/workflow-step/workflow-step.types";
 export { StatusVariant } from "./components/utils/status.types";
 export { ThemeVariant } from "./components/utils/theme-switcher";
 export { Breakpoint } from "./components/utils/breakpoints";
@@ -129,6 +130,7 @@ export { TreeContext, TreeItemContext, TreeModel, UpdateCallback } from "./compo
 export { RefreshTreeOptions } from "./components/tree/tree.types";
 export { TextDecoration, TypographyColors, TypographyFormat } from "./components/typography/typography.types";
 export { UploadFileState } from "./components/upload/upload-file-state";
+export { WorkflowStepI18n } from "./components/workflow-step/workflow-step.types";
 export namespace Components {
     /**
      * Card that represents a selectable action or option to start a task or workflow.
@@ -5996,6 +5998,10 @@ export namespace Components {
          */
         "disabled": boolean;
         /**
+          * Translated screen reader labels, set by `ix-workflow-steps`.
+         */
+        "i18n"?: WorkflowStepI18n;
+        /**
           * Activate navigation click
           * @default 'undefined'
          */
@@ -6010,6 +6016,14 @@ export namespace Components {
           * @default 'open'
          */
         "status": 'open' | 'success' | 'done' | 'warning' | 'error';
+        /**
+          * Total number of steps, set by `ix-workflow-steps`.
+         */
+        "stepCount"?: number;
+        /**
+          * 1-based position within the parent, set by `ix-workflow-steps`.
+         */
+        "stepNumber"?: number;
         /**
           * Select orientation
           * @default false
@@ -6026,6 +6040,41 @@ export namespace Components {
           * @default false
          */
         "clickable": boolean;
+        /**
+          * i18n label for 'of' in the screen reader label, e.g. "Step 1 of 6"
+          * @default 'of'
+         */
+        "i18nOf": string;
+        /**
+          * i18n label for the status `done`
+          * @default 'Done'
+         */
+        "i18nStatusDone": string;
+        /**
+          * i18n label for the status `error`
+          * @default 'Error'
+         */
+        "i18nStatusError": string;
+        /**
+          * i18n label for the status `open`
+          * @default 'Open'
+         */
+        "i18nStatusOpen": string;
+        /**
+          * i18n label for the status `success`
+          * @default 'Success'
+         */
+        "i18nStatusSuccess": string;
+        /**
+          * i18n label for the status `warning`
+          * @default 'Warning'
+         */
+        "i18nStatusWarning": string;
+        /**
+          * i18n label for 'Step' in the screen reader label, e.g. "Step 1 of 6"
+          * @default 'Step'
+         */
+        "i18nStep": string;
         /**
           * Activate navigation click
           * @default 0
@@ -14805,6 +14854,10 @@ declare namespace LocalJSX {
           * @default false
          */
         "disabled"?: boolean;
+        /**
+          * Translated screen reader labels, set by `ix-workflow-steps`.
+         */
+        "i18n"?: WorkflowStepI18n;
         "onSelectedChanged"?: (event: IxWorkflowStepCustomEvent<HTMLIxWorkflowStepElement>) => void;
         /**
           * Activate navigation click
@@ -14822,6 +14875,14 @@ declare namespace LocalJSX {
          */
         "status"?: 'open' | 'success' | 'done' | 'warning' | 'error';
         /**
+          * Total number of steps, set by `ix-workflow-steps`.
+         */
+        "stepCount"?: number;
+        /**
+          * 1-based position within the parent, set by `ix-workflow-steps`.
+         */
+        "stepNumber"?: number;
+        /**
           * Select orientation
           * @default false
          */
@@ -14837,6 +14898,41 @@ declare namespace LocalJSX {
           * @default false
          */
         "clickable"?: boolean;
+        /**
+          * i18n label for 'of' in the screen reader label, e.g. "Step 1 of 6"
+          * @default 'of'
+         */
+        "i18nOf"?: string;
+        /**
+          * i18n label for the status `done`
+          * @default 'Done'
+         */
+        "i18nStatusDone"?: string;
+        /**
+          * i18n label for the status `error`
+          * @default 'Error'
+         */
+        "i18nStatusError"?: string;
+        /**
+          * i18n label for the status `open`
+          * @default 'Open'
+         */
+        "i18nStatusOpen"?: string;
+        /**
+          * i18n label for the status `success`
+          * @default 'Success'
+         */
+        "i18nStatusSuccess"?: string;
+        /**
+          * i18n label for the status `warning`
+          * @default 'Warning'
+         */
+        "i18nStatusWarning"?: string;
+        /**
+          * i18n label for 'Step' in the screen reader label, e.g. "Step 1 of 6"
+          * @default 'Step'
+         */
+        "i18nStep"?: string;
         /**
           * On step selected event
          */
@@ -16027,11 +16123,20 @@ declare namespace LocalJSX {
         "clickable": boolean;
         "selected": boolean;
         "position": 'first' | 'last' | 'single' | 'undefined';
+        "stepNumber": number;
+        "stepCount": number;
     }
     interface IxWorkflowStepsAttributes {
         "vertical": boolean;
         "clickable": boolean;
         "selectedIndex": number;
+        "i18nStep": string;
+        "i18nOf": string;
+        "i18nStatusOpen": string;
+        "i18nStatusDone": string;
+        "i18nStatusSuccess": string;
+        "i18nStatusWarning": string;
+        "i18nStatusError": string;
     }
 
     interface IntrinsicElements {
