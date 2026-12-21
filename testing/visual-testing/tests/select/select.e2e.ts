@@ -36,7 +36,7 @@ regressionTest.describe('select', () => {
   regressionTest('mode-multiple - normal', async ({ page }) => {
     await page.goto('select/mode-multiple');
     await page
-      .getByLabel('normal-select')
+      .locator('#normal-select')
       .getByLabel('Open select dropdown')
       .click();
     await page.waitForSelector('.dropdown-menu.show');
@@ -46,7 +46,7 @@ regressionTest.describe('select', () => {
   regressionTest('mode-multiple - all chip', async ({ page }) => {
     await page.goto('select/mode-multiple');
     await page
-      .getByLabel('all-chip-select')
+      .locator('#all-chip-select')
       .getByLabel('Open select dropdown')
       .click();
     await page.waitForSelector('.dropdown-menu.show');

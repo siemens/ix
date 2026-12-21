@@ -118,6 +118,7 @@ export class FieldWrapper
 
   private readonly slotRef = makeRef<HTMLDivElement>();
   private hasExplicitAriaLabel = false;
+  private syncedAriaLabel: string | null = null;
   private errorMessageElement?: HTMLElement;
   private helperMessageElement?: HTMLElement;
 
@@ -141,6 +142,14 @@ export class FieldWrapper
         return;
       }
 
+      if (
+        !initialSync &&
+        el.getAttribute('aria-label') !== this.syncedAriaLabel
+      ) {
+        return;
+      }
+
+      this.syncedAriaLabel = this.label || null;
       if (this.label) {
         el.setAttribute('aria-label', this.label);
       } else {
