@@ -191,7 +191,7 @@ regressionTest(
 
     const select = pagination.locator('ix-select');
     const input = select.getByRole('combobox');
-    await input.fill('25');
+    await input.fill('20');
     await input.evaluate((element) => {
       element.dispatchEvent(
         new KeyboardEvent('keydown', {
@@ -205,10 +205,40 @@ regressionTest(
     expect(await itemCounts.evaluate((values) => values)).toEqual([]);
     await input.press('Enter');
 
-    expect(await itemCounts.evaluate((values) => values)).toEqual([25]);
-    await expect(select.locator('ix-select-item[value="25"]')).toHaveCount(1);
+    expect(await itemCounts.evaluate((values) => values)).toEqual([20]);
+    await expect(select.locator('ix-select-item[value="25"]')).toHaveCount(0);
     await expect(select.locator('ix-select-item[value="40"]')).toHaveCount(1);
-    await expect(input).toHaveValue('25');
+    await expect(input).toHaveValue('20');
+  }
+);
+
+regressionTest(
+  'should discard typed items count after pressing Escape',
+  async ({ mount, page }) => {
+    await mount(
+      '<div><ix-pagination advanced count="10" item-count="15"></ix-pagination><button>Next element</button></div>'
+    );
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const input = pagination.locator('ix-select').getByRole('combobox');
+    await input.fill('25');
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+    await input.press('Escape');
+    await expect(input).toHaveValue('15');
+    await input.press('Tab');
+
+    await expect(input).not.toBeFocused();
+    await expect(input).toHaveValue('15');
+    expect(await itemCounts.evaluate((values) => values)).toEqual([]);
   }
 );
 
@@ -259,9 +289,9 @@ regressionTest(
     }
     expect(await itemCounts.evaluate((values) => values)).toEqual([]);
 
-    await input.fill('25');
+    await input.fill('20');
     await input.press('Enter');
-    expect(await itemCounts.evaluate((values) => values)).toEqual([25]);
+    expect(await itemCounts.evaluate((values) => values)).toEqual([20]);
   }
 );
 
@@ -284,12 +314,64 @@ regressionTest(
     });
 
     const input = pagination.locator('ix-select').getByRole('combobox');
-    await input.fill('25');
+    await input.fill('20');
     await input.blur();
 
-    expect(await itemChanged).toBe(25);
+    expect(await itemChanged).toBe(20);
   }
 );
+
+for (const focusChange of ['Enter', 'Tab', 'click'] as const) {
+  regressionTest(
+    `should discard unlisted items count on ${focusChange}`,
+    async ({ mount, page }) => {
+      await mount(
+        '<ix-pagination advanced count="10" item-count="15"></ix-pagination>'
+      );
+      const pagination = page.locator('ix-pagination');
+      await expect(pagination).toHaveAttribute('hydrated');
+
+      const itemCounts = await pagination.evaluateHandle((elm) => {
+        const values: number[] = [];
+        elm.addEventListener('itemCountChanged', (event) => {
+          values.push((event as CustomEvent<number>).detail);
+        });
+        return values;
+      });
+
+      const select = pagination.locator('ix-select');
+      const input = select.getByRole('combobox');
+      await input.fill('40');
+      await expect(input).toHaveAttribute('aria-expanded', 'true');
+      await input.press('Enter');
+      await expect(input).toHaveValue('40');
+      await pagination.getByLabel('Page selection input').click();
+      await expect(input).toHaveAttribute('aria-expanded', 'false');
+
+      for (const invalidValue of ['25', '25.5', '1e2', '0', 'abc', '', '020']) {
+        await input.focus();
+        await input.fill(invalidValue);
+        await expect(input).toHaveAttribute('aria-expanded', 'true');
+        if (focusChange !== 'click') {
+          await input.press(focusChange);
+        } else {
+          await pagination.getByLabel('Page selection input').click();
+        }
+
+        if (focusChange !== 'Enter') {
+          await expect(input).not.toBeFocused();
+          await expect(input).toHaveAttribute('aria-expanded', 'false');
+        }
+        await expect(input).toHaveValue('40');
+        await expect(select.locator('ix-select-item[value="25"]')).toHaveCount(
+          0
+        );
+        await expect(select.locator('ix-select-item')).toHaveCount(5);
+        expect(await itemCounts.evaluate((values) => values)).toEqual([40]);
+      }
+    }
+  );
+}
 
 regressionTest(
   'should discard stale item count input after an external update',
@@ -314,9 +396,9 @@ regressionTest(
     await input.blur();
     expect(await itemCounts.evaluate((values) => values)).toEqual([]);
 
-    await input.fill('25');
+    await input.fill('20');
     await input.press('Enter');
-    expect(await itemCounts.evaluate((values) => values)).toEqual([25]);
+    expect(await itemCounts.evaluate((values) => values)).toEqual([20]);
   }
 );
 

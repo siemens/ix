@@ -14,6 +14,7 @@ import {
   EventEmitter,
   h,
   Host,
+  Listen,
   Prop,
   State,
   Watch,
@@ -319,25 +320,42 @@ export class Pagination {
     }
   }
 
-  private parseItemCount(inputValue: string): number | undefined {
-    const value = inputValue.trim();
-    if (!/^\d+$/.test(value)) {
-      return;
-    }
-
-    const count = Number(value);
-    return Number.isSafeInteger(count) && count > 0 ? count : undefined;
+  private get itemCountSelectOptions() {
+    const currentCount = this.committedItemCount ?? this.itemCount;
+    return this.itemCountOptions.includes(currentCount)
+      ? this.itemCountOptions
+      : [...this.itemCountOptions, currentCount];
   }
 
-  private handleItemCountInput(inputValue: string) {
-    const count = this.parseItemCount(inputValue);
+  private async handleItemCountInput(
+    inputValue: string,
+    select: HTMLIxSelectElement
+  ) {
+    const count = this.itemCountSelectOptions.find(
+      (option) => `${option}` === inputValue
+    );
+    this.itemCountInputValue = '';
     if (count === undefined) {
+      const input = await select.getNativeInputElement();
+      input.value = `${this.committedItemCount ?? this.itemCount}`;
       return;
     }
 
     this.committedItemCount = count;
-    this.itemCountInputValue = '';
     this.itemCountChanged.emit(count);
+  }
+
+  @Listen('keydown', { capture: true })
+  handleSelectKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Escape') {
+      return;
+    }
+
+    const itemCountSelect =
+      this.hostElement.shadowRoot?.querySelector('ix-select');
+    if (itemCountSelect && event.composedPath().includes(itemCountSelect)) {
+      this.itemCountInputValue = '';
+    }
   }
 
   render() {
@@ -414,34 +432,26 @@ export class Pagination {
               }}
               onKeyDown={(event: KeyboardEvent) => {
                 if (event.key === 'Enter' && !event.isComposing) {
-                  this.handleItemCountInput(this.itemCountInputValue);
+                  void this.handleItemCountInput(
+                    this.itemCountInputValue,
+                    event.currentTarget as HTMLIxSelectElement
+                  );
                 }
               }}
-              onIxBlur={() => {
-                this.handleItemCountInput(this.itemCountInputValue);
+              onIxBlur={(event) => {
+                void this.handleItemCountInput(
+                  this.itemCountInputValue,
+                  event.target as HTMLIxSelectElement
+                );
               }}
               onValueChange={(e) => {
-                const count = this.parseItemCount(
-                  Array.isArray(e.detail) ? e.detail[0] : e.detail
+                void this.handleItemCountInput(
+                  Array.isArray(e.detail) ? e.detail[0] : e.detail,
+                  e.target as HTMLIxSelectElement
                 );
-                if (count === undefined) {
-                  return;
-                }
-
-                this.itemCountInputValue = '';
-                this.committedItemCount = count;
-                this.itemCountChanged.emit(count);
               }}
             >
-              {(this.itemCountOptions.includes(
-                this.committedItemCount ?? this.itemCount
-              )
-                ? this.itemCountOptions
-                : [
-                    ...this.itemCountOptions,
-                    this.committedItemCount ?? this.itemCount,
-                  ]
-              ).map((option) => (
+              {this.itemCountSelectOptions.map((option) => (
                 <ix-select-item
                   label={`${option}`}
                   value={`${option}`}
