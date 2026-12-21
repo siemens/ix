@@ -85,13 +85,19 @@ regressionTest('should show hidden items', async ({ mount, page }) => {
 
   await showHiddenButton.click();
 
-  await expect(showHiddenButton.locator('ix-dropdown')).toHaveClass(/show/);
+  // The menu items are slotted into the dropdown button host, not the trigger
+  const previousDropdownButton = breadcrumb.locator(
+    'ix-dropdown-button.previous-button'
+  );
+  await expect(previousDropdownButton.locator('ix-dropdown')).toHaveClass(
+    /show/
+  );
 
   const dropdownElement = breadcrumb.locator('ix-dropdown').nth(0);
-  const dropdownItem1 = showHiddenButton.getByRole('menuitem', {
+  const dropdownItem1 = previousDropdownButton.getByRole('menuitem', {
     name: /Item 1/,
   });
-  const dropdownItem2 = showHiddenButton.getByRole('menuitem', {
+  const dropdownItem2 = previousDropdownButton.getByRole('menuitem', {
     name: /Item 2/,
   });
   await expect(dropdownElement).toBeVisible();
@@ -189,11 +195,16 @@ regressionTest.describe('keyboard navigation', () => {
 
     await page.keyboard.press('ArrowDown');
 
-    const previousDropdown = previousButton.locator('ix-dropdown');
+    const previousDropdownButton = breadcrumb.locator(
+      'ix-dropdown-button.previous-button'
+    );
+    const previousDropdown = previousDropdownButton.locator('ix-dropdown');
     await expect(previousDropdown).toBeVisible();
     await expect(previousDropdown).toHaveClass(/show/);
 
-    const item1 = previousButton.getByRole('menuitem', { name: 'Item 1' });
+    const item1 = previousDropdownButton.getByRole('menuitem', {
+      name: 'Item 1',
+    });
     await expect(item1).toBeVisible();
     await expect(item1).toHaveVisibleFocus();
   });

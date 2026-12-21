@@ -280,10 +280,10 @@ regressionTest.describe('locale support', () => {
       );
       await page.waitForSelector('ix-date-time-card');
 
-      const monthButton = page
-        .locator('ix-date-picker')
-        .getByRole('button', { name: 'Select month' });
-      await expect(monthButton).toHaveText(/März/);
+      const monthLabel = page
+        .locator('ix-date-picker .month-selector')
+        .locator('[slot="button-label"]');
+      await expect(monthLabel).toHaveText(/März/);
     }
   );
 });

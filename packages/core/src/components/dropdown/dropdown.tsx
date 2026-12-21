@@ -278,6 +278,14 @@ export class Dropdown
   /** @internal */
   @Prop() ignoreRelatedSubmenu = false;
 
+  /**
+   * Element that contains both the trigger and the dropdown (e.g. the
+   * ix-dropdown-button host). Clicks inside it are handled like trigger clicks.
+   *
+   * @internal
+   */
+  @Prop() triggerHost?: HTMLElement;
+
   /** @internal */
   @Prop() suppressOverflowBehavior = false;
 
@@ -1569,6 +1577,17 @@ export class Dropdown
         }
         return;
       }
+    } else if (
+      this.triggerHost &&
+      event.composedPath().includes(this.triggerHost)
+    ) {
+      // Same as when the host was the trigger and toggled on bubbling clicks
+      if (this.closeBehavior === 'outside') {
+        event.preventDefault();
+      } else if (!event.defaultPrevented) {
+        this.toggleController();
+      }
+      return;
     }
 
     if (

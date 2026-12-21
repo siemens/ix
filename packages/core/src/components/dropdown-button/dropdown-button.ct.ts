@@ -6,9 +6,12 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect } from '@playwright/test';
+import { expect, Locator } from '@playwright/test';
 import { iconCheckboxes, iconRocket } from '@siemens/ix-icons/icons';
-import { regressionTest } from '@utils/test';
+import { expectActiveDescendant, regressionTest } from '@utils/test';
+
+// The visual button is inert, so the only exposed button is the trigger
+const trigger = (host: Locator) => host.getByRole('button');
 
 regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
   await mount(`
@@ -23,6 +26,71 @@ regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
   const accessibilityScanResults = await makeAxeBuilder().analyze();
   expect(accessibilityScanResults.violations).toEqual([]);
 });
+
+regressionTest(
+  'does not nest focusable menu content in the button',
+  async ({ mount, makeAxeBuilder, page }) => {
+    await mount(`
+      <ix-dropdown-button label="Actions">
+        <a href="#docs" role="menuitem">Documentation</a>
+        <ix-dropdown-item label="Edit"></ix-dropdown-item>
+      </ix-dropdown-button>
+    `);
+
+    const host = page.locator('ix-dropdown-button');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(host).not.toHaveAttribute('role');
+    await expect(host).not.toHaveAttribute('tabindex');
+
+    await trigger(host).click();
+    await expect(page.getByRole('menu', { name: 'Actions' })).toBeVisible();
+
+    const accessibilityScanResults = await makeAxeBuilder().analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
+  }
+);
+
+regressionTest(
+  'moves host ARIA attributes to the trigger',
+  async ({ mount, page }) => {
+    await mount(`
+      <span id="hint">Opens the action list</span>
+      <ix-dropdown-button
+        label="Actions"
+        aria-label="Host actions"
+        aria-describedby="hint"
+        aria-current="page"
+      >
+        <ix-dropdown-item label="Edit"></ix-dropdown-item>
+      </ix-dropdown-button>
+    `);
+
+    const host = page.locator('ix-dropdown-button');
+    await expect(host).toHaveAttribute('hydrated');
+
+    const button = page.getByRole('button', { name: 'Host actions' });
+    await expect(button).toHaveAttribute('aria-current', 'page');
+    // Playwright resolves descriptions by ID only, not by element reference
+    await expect
+      .poll(() =>
+        button.evaluate((element) =>
+          (
+            element as HTMLElement & { ariaDescribedByElements: Element[] }
+          ).ariaDescribedByElements.map(({ id }) => id)
+        )
+      )
+      .toEqual(['hint']);
+    await expect(host).not.toHaveAttribute('aria-label');
+    await expect(host).not.toHaveAttribute('aria-describedby');
+    await expect(host).not.toHaveAttribute('aria-current');
+
+    await host.evaluate((element) =>
+      element.setAttribute('aria-label', 'Updated actions')
+    );
+    await expect(trigger(host)).toHaveAccessibleName('Updated actions');
+    await expect(host).not.toHaveAttribute('aria-label');
+  }
+);
 
 regressionTest(
   'renders labeled and icon-only variants',
@@ -48,14 +116,14 @@ regressionTest(
 
     await expect(labeledButton).toHaveAttribute('hydrated');
     await expect(labeledButton).toBeVisible();
-    await expect(labeledButton).toHaveAccessibleName('Actions');
+    await expect(trigger(labeledButton)).toHaveAccessibleName('Actions');
     await expect(labeledButton.locator('ix-button')).toHaveAttribute(
       'hydrated'
     );
 
     await expect(iconButton).toHaveAttribute('hydrated');
     await expect(iconButton).toBeVisible();
-    await expect(iconButton).toHaveAccessibleName('Launch actions');
+    await expect(trigger(iconButton)).toHaveAccessibleName('Launch actions');
     await expect(iconButton.locator('ix-icon-button')).toHaveAttribute(
       'hydrated'
     );
@@ -100,25 +168,25 @@ regressionTest(
     </ix-dropdown-button>
   `);
 
-    await expect(page.locator('#host-label')).toHaveAccessibleName(
+    await expect(trigger(page.locator('#host-label'))).toHaveAccessibleName(
       'Host label'
     );
-    await expect(page.locator('#dropdown-button-label')).toHaveAccessibleName(
-      'Dropdown button label'
-    );
-    await expect(page.locator('#visible-label')).toHaveAccessibleName(
-      'Visible label'
-    );
-    await expect(page.locator('#empty-host-label')).toHaveAccessibleName(
+    await expect(
+      trigger(page.locator('#dropdown-button-label'))
+    ).toHaveAccessibleName('Dropdown button label');
+    await expect(trigger(page.locator('#visible-label'))).toHaveAccessibleName(
       'Visible label'
     );
     await expect(
-      page.locator('#empty-dropdown-button-label')
+      trigger(page.locator('#empty-host-label'))
+    ).toHaveAccessibleName('Visible label');
+    await expect(
+      trigger(page.locator('#empty-dropdown-button-label'))
     ).toHaveAccessibleName('Visible label');
   }
 );
 
-regressionTest('keeps focus on the host button', async ({ mount, page }) => {
+regressionTest('keeps focus on the trigger button', async ({ mount, page }) => {
   await mount(`
     <button>Before</button>
     <ix-dropdown-button label="Actions">
@@ -133,8 +201,7 @@ regressionTest('keeps focus on the host button', async ({ mount, page }) => {
   await page.getByRole('button', { name: 'Before' }).focus();
   await page.keyboard.press('Tab');
 
-  await expect(dropdownButton).toHaveAttribute('tabindex', '0');
-  await expect(dropdownButton).toBeFocused();
+  await expect(trigger(dropdownButton)).toBeFocused();
 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'After' })).toBeFocused();
@@ -290,12 +357,10 @@ regressionTest(
       </ix-dropdown-button>
     `);
 
-    const button = page.locator('ix-dropdown-button');
-    await expect(button).toHaveAttribute('aria-label', 'Open dropdown');
+    const button = trigger(page.locator('ix-dropdown-button'));
     await expect(button).toHaveAccessibleName('Open dropdown');
 
     await button.click();
-    await expect(button).toHaveAttribute('aria-label', 'Close dropdown');
     await expect(button).toHaveAccessibleName('Close dropdown');
   }
 );
@@ -353,7 +418,10 @@ for (const key of ['Enter', 'Space']) {
       await page.keyboard.press(key);
 
       await expect(dropdownButton.locator('ix-dropdown')).toBeVisible();
-      await expect(dropdownButton).toHaveAttribute('aria-expanded', 'true');
+      await expect(trigger(dropdownButton)).toHaveAttribute(
+        'aria-expanded',
+        'true'
+      );
     }
   );
 }
@@ -379,7 +447,6 @@ regressionTest(
       (element: HTMLIxDropdownButtonElement) =>
         (element.ariaLabelDropdownButton = 'Actions')
     );
-    await expect(dropdownButton).toHaveAccessibleName('Actions');
     await expect(page.getByRole('button', { name: 'Actions' })).toHaveCount(1);
     await expect(
       dropdownButton.locator('ix-icon-button').locator('button')
@@ -402,15 +469,12 @@ regressionTest(
       </ix-dropdown-button>
     `);
 
-    const dropdownButton = page.locator('ix-dropdown-button');
-    await expect(dropdownButton).toHaveAttribute('aria-label', 'Open dropdown');
+    const button = trigger(page.locator('ix-dropdown-button'));
+    await expect(button).toHaveAccessibleName('Open dropdown');
 
-    await dropdownButton.click();
+    await button.click();
 
-    await expect(dropdownButton).toHaveAttribute(
-      'aria-label',
-      'Close dropdown'
-    );
+    await expect(button).toHaveAccessibleName('Close dropdown');
   }
 );
 
@@ -424,14 +488,14 @@ regressionTest(
     `);
 
     const dropdownButton = page.locator('ix-dropdown-button');
-    await expect(dropdownButton).toHaveAttribute('aria-label', 'Open dropdown');
+    await expect(trigger(dropdownButton)).toHaveAccessibleName('Open dropdown');
 
     await dropdownButton.evaluate((element) => {
       element.setAttribute('aria-label', 'Open dropdown');
     });
     await dropdownButton.click();
 
-    await expect(dropdownButton).toHaveAttribute('aria-label', 'Open dropdown');
+    await expect(trigger(dropdownButton)).toHaveAccessibleName('Open dropdown');
   }
 );
 
@@ -447,7 +511,7 @@ regressionTest(
     `);
 
     const dropdownButton = page.locator('ix-dropdown-button');
-    await expect(dropdownButton).toHaveAttribute('aria-label', 'Open dropdown');
+    await expect(trigger(dropdownButton)).toHaveAccessibleName('Open dropdown');
     await dropdownButton.evaluate((element) => {
       const parent = element.parentElement;
       element.remove();
@@ -455,8 +519,7 @@ regressionTest(
     });
     await dropdownButton.click();
 
-    await expect(dropdownButton).toHaveAttribute(
-      'aria-label',
+    await expect(trigger(dropdownButton)).toHaveAccessibleName(
       'Close dropdown'
     );
   }
@@ -472,24 +535,21 @@ regressionTest(
     `);
 
     const dropdownButton = page.locator('ix-dropdown-button');
+    const button = trigger(dropdownButton);
     await expect(dropdownButton).toHaveAttribute('hydrated');
-    await expect(dropdownButton).toHaveAttribute('aria-label', 'Open dropdown');
+    await expect(button).toHaveAccessibleName('Open dropdown');
 
-    for (const ariaLabel of ['', '   ']) {
+    for (const ariaLabel of ['Custom', '', '   ']) {
       await dropdownButton.evaluate((element, value) => {
         element.setAttribute('aria-label', value);
       }, ariaLabel);
-      await expect(dropdownButton).toHaveAttribute(
-        'aria-label',
-        'Open dropdown'
+      await expect(button).toHaveAccessibleName(
+        ariaLabel.trim() || 'Open dropdown'
       );
     }
 
     await dropdownButton.click();
-    await expect(dropdownButton).toHaveAttribute(
-      'aria-label',
-      'Close dropdown'
-    );
+    await expect(button).toHaveAccessibleName('Close dropdown');
   }
 );
 
@@ -509,13 +569,13 @@ regressionTest(
       (element: HTMLIxDropdownButtonElement) => (element.label = null)
     );
 
-    await expect(dropdownButton).toHaveAccessibleName('Select month');
+    await expect(trigger(dropdownButton)).toHaveAccessibleName('Select month');
     await dropdownButton
       .locator('[slot="button-label"]')
       .evaluate((element) => {
         element.textContent = 'Select year';
       });
-    await expect(dropdownButton).toHaveAccessibleName('Select year');
+    await expect(trigger(dropdownButton)).toHaveAccessibleName('Select year');
   }
 );
 
@@ -535,7 +595,7 @@ regressionTest(
       (element: HTMLIxDropdownButtonElement) => (element.label = null)
     );
 
-    await expect(dropdownButton).toHaveAccessibleName('Open dropdown');
+    await expect(trigger(dropdownButton)).toHaveAccessibleName('Open dropdown');
   }
 );
 
@@ -554,7 +614,7 @@ regressionTest(
         (element.ariaLabelDropdownButton = '   ')
     );
 
-    await expect(dropdownButton).toHaveAccessibleName('Open dropdown');
+    await expect(trigger(dropdownButton)).toHaveAccessibleName('Open dropdown');
   }
 );
 
@@ -570,7 +630,7 @@ regressionTest(
     const dropdownButton = page.locator('ix-dropdown-button');
     await expect(dropdownButton).toHaveClass(/\bicon-only\b/);
     await expect(dropdownButton.locator('ix-icon-button')).toHaveCount(1);
-    await expect(dropdownButton).toHaveAccessibleName('Open dropdown');
+    await expect(trigger(dropdownButton)).toHaveAccessibleName('Open dropdown');
   }
 );
 
@@ -691,7 +751,7 @@ regressionTest('submenu', async ({ mount, page }) => {
 });
 
 regressionTest(
-  'should reflect aria-disabled on disabled dropdown button',
+  'should disable the trigger of a disabled dropdown button',
   async ({ page, mount }) => {
     await mount(`
     <ix-dropdown-button id="disabled-button" label="Disabled" disabled>
@@ -705,8 +765,8 @@ regressionTest(
     const disabledButton = page.locator('#disabled-button');
     const enabledButton = page.locator('#enabled-button');
 
-    await expect(disabledButton).toHaveAttribute('aria-disabled', 'true');
-    await expect(enabledButton).toHaveAttribute('aria-disabled', 'false');
+    await expect(trigger(disabledButton)).toBeDisabled();
+    await expect(trigger(enabledButton)).toBeEnabled();
   }
 );
 
@@ -749,18 +809,18 @@ regressionTest(
     await expect(button).toHaveAttribute('hydrated');
 
     await page.keyboard.press('Tab');
-    await expect(button).toBeFocused();
+    await expect(trigger(button)).toBeFocused();
 
-    await expect(button).not.toHaveCSS('outline-style', 'none');
+    await expect(trigger(button)).not.toHaveCSS('outline-style', 'none');
 
     await page.keyboard.press('Enter');
 
     const dropdown = button.locator('ix-dropdown');
     await expect(dropdown).toBeVisible();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(trigger(button)).toHaveAttribute('aria-expanded', 'true');
     await expect(button.locator('ix-button')).toHaveClass(/\bactive\b/);
 
-    await expect(button).toHaveCSS('outline-style', 'none');
+    await expect(trigger(button)).toHaveCSS('outline-style', 'none');
   }
 );
 
@@ -792,10 +852,10 @@ regressionTest(
     const dropdown = button.locator('ix-dropdown');
     await expect(dropdown).toBeVisible();
 
-    await expect(button).toHaveAttribute('aria-activedescendant', 'acc-1');
+    await expectActiveDescendant(trigger(button), 'acc-1');
 
     await page.keyboard.press('ArrowDown');
-    await expect(button).toHaveAttribute('aria-activedescendant', 'acc-2');
+    await expectActiveDescendant(trigger(button), 'acc-2');
 
     await page.keyboard.press('Enter');
 
@@ -835,11 +895,9 @@ regressionTest(
 
     await expect(item1).toBeFocused();
     await expect(item1).toHaveAttribute('tabindex', '0');
-    await expect(button).not.toHaveAttribute('aria-activedescendant');
+    await expectActiveDescendant(trigger(button), null);
 
-    const accessibilityScanResults = await makeAxeBuilder()
-      .include('ix-dropdown-item')
-      .analyze();
+    const accessibilityScanResults = await makeAxeBuilder().analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
     await page.keyboard.press('ArrowDown');
@@ -875,9 +933,7 @@ regressionTest(
     await page.keyboard.press('ArrowDown');
     await expect(item1).toBeFocused();
 
-    const accessibilityScanResults = await makeAxeBuilder()
-      .include('ix-dropdown-item')
-      .analyze();
+    const accessibilityScanResults = await makeAxeBuilder().analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
     await page.keyboard.press('Tab');
@@ -902,7 +958,7 @@ regressionTest(
     await expect(button).toHaveAttribute('hydrated');
     await button.focus();
     await page.keyboard.press('ArrowDown');
-    await expect(button).toHaveAttribute('aria-activedescendant', 'dynamic-1');
+    await expectActiveDescendant(trigger(button), 'dynamic-1');
 
     await button.evaluate(
       (element: HTMLIxDropdownButtonElement) =>
@@ -910,14 +966,14 @@ regressionTest(
     );
 
     await expect(item1).toBeFocused();
-    await expect(button).not.toHaveAttribute('aria-activedescendant');
+    await expectActiveDescendant(trigger(button), null);
 
     await button.evaluate(
       (element: HTMLIxDropdownButtonElement) =>
         (element.navigationMode = 'active-descendant')
     );
 
-    await expect(button).toBeFocused();
-    await expect(button).toHaveAttribute('aria-activedescendant', 'dynamic-1');
+    await expect(trigger(button)).toBeFocused();
+    await expectActiveDescendant(trigger(button), 'dynamic-1');
   }
 );

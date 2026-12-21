@@ -149,8 +149,10 @@ export class SplitButton
     | Promise<HTMLElement>
     | HTMLElement
     | null {
-    return this.hostElement.shadowRoot!.querySelector<HTMLElement>(
-      `.right-button`
+    return (
+      this.hostElement
+        .shadowRoot!.querySelector<HTMLIxDropdownButtonElement>('.right-button')
+        ?.getTriggerElement() ?? null
     );
   }
 

@@ -2236,6 +2236,10 @@ export namespace Components {
          */
         "trigger"?: ElementReference;
         /**
+          * Element that contains both the trigger and the dropdown (e.g. the ix-dropdown-button host). Clicks inside it are handled like trigger clicks.
+         */
+        "triggerHost"?: HTMLElement;
+        /**
           * Update position of dropdown
          */
         "updatePosition": () => Promise<void>;
@@ -2247,7 +2251,7 @@ export namespace Components {
      */
     interface IxDropdownButton {
         /**
-          * ARIA label for the dropdown button. Set as `aria-label` on the host, which is the interactive control. The nested button is inert and is not exposed to assistive technology.
+          * ARIA label for the dropdown button. A non-empty `aria-label` on the host takes precedence. Both are applied to the internal trigger button, which is the interactive control.
          */
         "ariaLabelDropdownButton"?: string;
         /**
@@ -2272,6 +2276,10 @@ export namespace Components {
          */
         "focusCheckedItem": boolean;
         "getDropdownReference": () => Promise<HTMLIxDropdownElement>;
+        /**
+          * Interactive trigger button that holds focus and the ARIA state.
+         */
+        "getTriggerElement": () => Promise<HTMLButtonElement>;
         /**
           * Button icon
          */
@@ -10860,6 +10868,10 @@ declare namespace LocalJSX {
           * Define an element that triggers the dropdown. A trigger can either be a string that will be interpreted as id attribute or a DOM element.  String values are inserted into an ID selector (`#<value>`) without escaping. Use application-controlled IDs starting with an ASCII letter or `_`, followed by ASCII letters, digits, `-` or `_`. Do not derive IDs from untrusted input. For other IDs, pass the DOM element reference instead. If no element with the ID exists, the dropdown observes the document until it appears; make sure the trigger element exists.
          */
         "trigger"?: ElementReference;
+        /**
+          * Element that contains both the trigger and the dropdown (e.g. the ix-dropdown-button host). Clicks inside it are handled like trigger clicks.
+         */
+        "triggerHost"?: HTMLElement;
     }
     /**
      * Button that opens an attached dropdown menu.
@@ -10868,7 +10880,7 @@ declare namespace LocalJSX {
      */
     interface IxDropdownButton {
         /**
-          * ARIA label for the dropdown button. Set as `aria-label` on the host, which is the interactive control. The nested button is inert and is not exposed to assistive technology.
+          * ARIA label for the dropdown button. A non-empty `aria-label` on the host takes precedence. Both are applied to the internal trigger button, which is the interactive control.
          */
         "ariaLabelDropdownButton"?: string;
         /**

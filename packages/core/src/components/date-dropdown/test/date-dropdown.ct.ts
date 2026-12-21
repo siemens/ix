@@ -279,7 +279,10 @@ regressionTest('select different year', async ({ mount, page }) => {
 
   await expect(yearContainer).toHaveAttribute('aria-expanded', 'true');
 
-  const year2020 = yearContainer.getByRole('menuitem', { name: '2020' });
+  // Menu items are slotted into the dropdown button host, not the trigger
+  const year2020 = datepicker
+    .locator('.year-selector')
+    .getByRole('menuitem', { name: '2020' });
   await year2020.click();
 
   const monthContainer = datepicker.getByRole('button', {
@@ -288,14 +291,20 @@ regressionTest('select different year', async ({ mount, page }) => {
   await monthContainer.click();
   await expect(monthContainer).toHaveAttribute('aria-expanded', 'true');
 
-  const monthMarch = monthContainer.getByRole('menuitem', {
-    name: 'March',
-  });
+  const monthMarch = datepicker
+    .locator('.month-selector')
+    .getByRole('menuitem', {
+      name: 'March',
+    });
 
   await monthMarch.click();
 
-  await expect(yearContainer).toHaveText(/2020/);
-  await expect(monthContainer).toHaveText(/March/);
+  await expect(
+    datepicker.locator('.year-selector [slot="button-label"]')
+  ).toHaveText(/2020/);
+  await expect(
+    datepicker.locator('.month-selector [slot="button-label"]')
+  ).toHaveText(/March/);
 });
 
 regressionTest(
@@ -344,10 +353,13 @@ regressionTest(
       name: 'Select year',
     });
     await yearContainer.click();
-    await yearContainer
+    const yearSelector = datepicker.locator('.year-selector');
+    await yearSelector
       .getByRole('menuitem', { name: '2020', exact: true })
       .click();
-    await expect(yearContainer).toHaveText(/2020/);
+    await expect(yearSelector.locator('[slot="button-label"]')).toHaveText(
+      /2020/
+    );
 
     // Re-selecting the already selected range only moves the calendar back.
     await dateDropdown.getByRole('button', { name: /Fixed range/ }).click();
@@ -357,9 +369,13 @@ regressionTest(
     });
     await monthContainer.click();
 
-    await expect(yearContainer).toHaveText(/2024/);
+    await expect(yearSelector.locator('[slot="button-label"]')).toHaveText(
+      /2024/
+    );
     await expect(
-      monthContainer.getByRole('menuitem', { name: 'February' })
+      datepicker
+        .locator('.month-selector')
+        .getByRole('menuitem', { name: 'February' })
     ).toHaveAttribute('checked', '');
   }
 );
