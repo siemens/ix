@@ -1796,7 +1796,6 @@ export class Dropdown
               overflow: !this.suppressOverflowBehavior,
             }}
             popover="manual"
-            tabindex={-1}
             onClick={(event: PointerEvent) => this.onDropdownClick(event)}
           >
             <div class="dropdown-container">
