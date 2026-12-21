@@ -893,7 +893,8 @@ export class Dropdown
       popover = await this.dialogRef.waitForCurrent();
     }
 
-    if (popover && !popover.isConnected) {
+    // The dialog is mounted by the next render, so wait for it to appear
+    for (let i = 0; i < 3 && !popover?.isConnected; i++) {
       await new Promise<void>((resolve) =>
         requestAnimationFrameNoNgZone(resolve)
       );
@@ -1208,6 +1209,12 @@ export class Dropdown
 
   private async hideDialog() {
     const popover = await this.dialogRef.waitForCurrent();
+
+    // Top layer may have been re-enabled while waiting for the dialog
+    if (this.show && this.enableTopLayer) {
+      return;
+    }
+
     if (popover?.matches(':popover-open')) {
       popover.hidePopover();
     }
