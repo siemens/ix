@@ -177,7 +177,7 @@ function syncAriaInvalid(
 
 function setAriaReference(
   element: HTMLElement,
-  attribute: 'aria-describedby' | 'aria-errormessage',
+  attribute: 'aria-describedby',
   id: string,
   present: boolean
 ) {
@@ -204,7 +204,11 @@ async function getFieldWrapperMessageElements(host: HTMLElement) {
     return undefined;
   }
 
-  return fieldWrapper.linkAriaMessageElements();
+  const [errorMessageElement, helperMessageElement] = await Promise.all([
+    fieldWrapper.getAriaErrorMessageElement(),
+    fieldWrapper.getAriaHelperMessageElement(),
+  ]);
+  return { errorMessageElement, helperMessageElement };
 }
 
 /** Only touches the field-wrapper message IDs; other references stay untouched */
@@ -219,18 +223,16 @@ function syncAriaMessageReferences(
   const { errorMessageElement, helperMessageElement } = messageElements;
   const linkError = showError && !!errorMessageElement;
 
+  // The error is exposed through `aria-describedby` only. `aria-errormessage`
+  // is not set: it must not reference the hidden message element (axe
+  // `aria-valid-attr-value`), is ignored by VoiceOver, and made NVDA read the
+  // error twice next to `aria-describedby`.
   if (errorMessageElement) {
-    setAriaReference(
-      validationElement,
-      'aria-errormessage',
-      errorMessageElement.id,
-      linkError
-    );
     setAriaReference(
       validationElement,
       'aria-describedby',
       errorMessageElement.id,
-      false
+      linkError
     );
   }
 

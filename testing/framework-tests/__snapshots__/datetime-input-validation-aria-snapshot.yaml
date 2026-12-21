@@ -8,6 +8,7 @@
   - textbox "Valid": /\d+\/\d+\/\d+ \d+:\d+:\d+/
   - button "Toggle calendar"
   - text: Valid text
-  - textbox "Invalid": /\d+\/\d+\/\d+ \d+:\d+:\d+/
-  - button "Toggle calendar"
-  - text: Invalid text
+  - alert:
+    - textbox "Invalid": /\d+\/\d+\/\d+ \d+:\d+:\d+/
+    - button "Toggle calendar"
+    - text: Invalid text

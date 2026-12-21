@@ -74,14 +74,12 @@ const createAccessor = async (dateTimeInput: Locator) => {
     },
     expectToHaveErrorMessage: async (message: string) => {
       const input = dateTimeInput.getByRole('textbox');
-      const errorMessageId = await input.evaluate((el) =>
-        el.getAttribute('aria-errormessage')
-      );
 
-      expect(errorMessageId).toMatch(/ix-component-ix-field-wrapper-.*/g);
-      await expect(dateTimeInput.locator(`#${errorMessageId}`)).toHaveText(
-        message
+      await expect(input).toHaveAttribute(
+        'aria-describedby',
+        /ix-component-ix-field-wrapper-.*/
       );
+      await expect(input).toHaveAccessibleDescription(message);
     },
   };
   return accessor;

@@ -46,77 +46,6 @@ test.describe('validation', () => {
     });
   });
 
-  test.describe('error message exposure for linked controls', () => {
-    [
-      'ix-input',
-      'ix-textarea',
-      'ix-number-input',
-      'ix-date-input',
-      'ix-time-input',
-      'ix-datetime-input',
-    ].forEach((selector) => {
-      test(`${selector} - should reference a rendered error element and expose the error text once`, async ({
-        mount,
-        page,
-        makeAxeBuilder,
-      }) => {
-        await mount(
-          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
-        );
-        const component = page.locator(selector);
-        await expect(component).toHaveAttribute('hydrated');
-        const native = component.locator('input, textarea');
-        const fieldWrapper = component.locator('ix-field-wrapper');
-        const errorMessage = fieldWrapper.locator('.error-message-container');
-
-        await expect(native).toHaveAttribute(
-          'aria-errormessage',
-          /-errormessage$/
-        );
-        await expect(errorMessage).toHaveText('Unknown city');
-        await expect(errorMessage).not.toHaveAttribute('hidden');
-        await expect(errorMessage).toHaveAttribute('aria-live', 'polite');
-        await expect(
-          fieldWrapper.locator('ix-typography.bottom-text')
-        ).toHaveAttribute('aria-hidden', 'true');
-        await expect(fieldWrapper).not.toHaveAttribute('role', 'alert');
-
-        await expect
-          .poll(async () => {
-            const snapshot = await component.ariaSnapshot();
-            return snapshot.split('Unknown city').length - 1;
-          })
-          .toBe(1);
-
-        const results = await makeAxeBuilder().analyze();
-        expect(results.violations).toEqual([]);
-      });
-    });
-
-    test('ix-select - should keep the visible error text as the only exposed copy', async ({
-      mount,
-      page,
-    }) => {
-      await mount(
-        `<ix-select label="City" invalid-text="Unknown city" class="ix-invalid"></ix-select>`
-      );
-      const component = page.locator('ix-select');
-      await expect(component).toHaveAttribute('hydrated');
-      const fieldWrapper = component.locator('ix-field-wrapper');
-
-      await expect(fieldWrapper).toHaveAttribute('role', 'alert');
-      await expect(
-        fieldWrapper.locator('.error-message-container')
-      ).toBeHidden();
-      await expect(
-        fieldWrapper.locator('ix-typography.bottom-text')
-      ).not.toHaveAttribute('aria-hidden');
-      await expect(component.locator('input')).not.toHaveAttribute(
-        'aria-errormessage'
-      );
-    });
-  });
-
   test.describe('custom validation with ix-invalid class', () => {
     ['ix-input', 'ix-textarea'].forEach((selector) => {
       test(`${selector} - should expose the invalid state to assistive technology`, async ({
@@ -131,13 +60,8 @@ test.describe('validation', () => {
 
         const expectInvalidAria = async () => {
           await expect(control).toHaveAttribute('aria-invalid', 'true');
-          await expect(control).toHaveAttribute(
-            'aria-errormessage',
-            /^ix-component-ix-field-wrapper-.*/
-          );
-          const errorMessageId =
-            await control.getAttribute('aria-errormessage');
-          await expect(component.locator(`#${errorMessageId}`)).toHaveText(
+          await expect(control).not.toHaveAttribute('aria-errormessage');
+          await expect(control).toHaveAccessibleDescription(
             'Enter a valid phone number.'
           );
         };
@@ -148,115 +72,6 @@ test.describe('validation', () => {
         await control.blur();
 
         await expectInvalidAria();
-      });
-
-      test(`${selector} - should reference a rendered error message element without axe violations`, async ({
-        mount,
-        page,
-        makeAxeBuilder,
-      }) => {
-        await mount(
-          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
-        );
-        const component = page.locator(selector);
-        await expect(component).toHaveAttribute('hydrated');
-        const control = component.getByRole('textbox', { name: 'City' });
-
-        await expect(control).toHaveAttribute('aria-invalid', 'true');
-        await expect(control).toHaveAttribute(
-          'aria-errormessage',
-          /^ix-component-ix-field-wrapper-.*/
-        );
-        const errorMessageId = await control.getAttribute('aria-errormessage');
-
-        const errorMessage = component.locator(`#${errorMessageId}`);
-        await expect(errorMessage).toHaveText('Unknown city');
-        await expect(errorMessage).not.toHaveCSS('display', 'none');
-
-        const results = await makeAxeBuilder().analyze();
-        expect(results.violations).toEqual([]);
-      });
-
-      test(`${selector} - should expose the error text to assistive technology only once`, async ({
-        mount,
-        page,
-      }) => {
-        await mount(
-          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
-        );
-        const component = page.locator(selector);
-        await expect(component).toHaveAttribute('hydrated');
-        const control = component.getByRole('textbox', { name: 'City' });
-        const fieldWrapper = component.locator('ix-field-wrapper');
-
-        await expect(control).toHaveAccessibleErrorMessage('Unknown city');
-        await expect(control).not.toHaveAccessibleDescription(/Unknown city/);
-        await expect(
-          fieldWrapper.locator('.error-message-container')
-        ).toHaveAttribute('aria-live', 'polite');
-        await expect(
-          fieldWrapper.locator('ix-typography.bottom-text')
-        ).toHaveAttribute('aria-hidden', 'true');
-        await expect(fieldWrapper).not.toHaveAttribute('role', 'alert');
-        await expect(fieldWrapper).not.toHaveAttribute('aria-live');
-
-        // The error text must appear exactly once in the accessibility tree.
-        await expect
-          .poll(async () => {
-            const snapshot = await component.ariaSnapshot();
-            return snapshot.split('Unknown city').length - 1;
-          })
-          .toBe(1);
-      });
-
-      test(`${selector} - should render the error message as an empty live region before the field becomes invalid`, async ({
-        mount,
-        page,
-      }) => {
-        await mount(
-          `<${selector} label="City" invalid-text="Unknown city"></${selector}>`
-        );
-        const component = page.locator(selector);
-        await expect(component).toHaveAttribute('hydrated');
-        const errorMessage = component.locator(
-          'ix-field-wrapper .error-message-container'
-        );
-
-        // A live region only announces changes, so it has to exist (and be
-        // empty) before the error text is added.
-        await expect(errorMessage).toHaveAttribute('aria-live', 'polite');
-        await expect(errorMessage).toBeAttached();
-        await expect(errorMessage).not.toHaveAttribute('hidden');
-        await expect(errorMessage).toHaveText('');
-
-        await component.evaluate((element) =>
-          element.classList.add('ix-invalid')
-        );
-
-        await expect(errorMessage).toHaveText('Unknown city');
-        await expect(
-          component.getByRole('textbox', { name: 'City' })
-        ).toHaveAccessibleErrorMessage('Unknown city');
-      });
-
-      test(`${selector} - should not keep stale error text rendered after the invalid state is removed`, async ({
-        mount,
-        page,
-      }) => {
-        await mount(
-          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
-        );
-        const component = page.locator(selector);
-        const errorMessage = component.locator(
-          'ix-field-wrapper .error-message-container'
-        );
-        await expect(errorMessage).toHaveText('Unknown city');
-
-        await component.evaluate((element) =>
-          element.classList.remove('ix-invalid')
-        );
-
-        await expect(errorMessage).toHaveText('');
       });
 
       test(`${selector} - should update the invalid state when ix-invalid is toggled without interaction`, async ({
@@ -277,15 +92,17 @@ test.describe('validation', () => {
         );
 
         await expect(control).toHaveAttribute('aria-invalid', 'true');
+        await expect(control).not.toHaveAttribute('aria-errormessage');
+        const errorMessageId = await component
+          .locator('ix-field-wrapper .error-message-container')
+          .getAttribute('id');
+        expect(errorMessageId).toMatch(/^ix-component-ix-field-wrapper-.*/);
         await expect(control).toHaveAttribute(
-          'aria-errormessage',
-          /^ix-component-ix-field-wrapper-.*/
-        );
-        const errorMessageId = await control.getAttribute('aria-errormessage');
-        expect(errorMessageId).toBeTruthy();
-        await expect(control).not.toHaveAttribute(
           'aria-describedby',
-          new RegExp(`(^|\\s)${errorMessageId}(\\s|$)`)
+          `${errorMessageId}`
+        );
+        await expect(control).toHaveAccessibleDescription(
+          'Enter a valid phone number.'
         );
 
         await component.evaluate((element) =>
@@ -319,16 +136,45 @@ test.describe('validation', () => {
           const control = component.getByRole('textbox', { name });
 
           await expect(control).toHaveAttribute('aria-invalid', 'true');
-          await expect(control).toHaveAttribute(
-            'aria-errormessage',
-            /^ix-component-ix-field-wrapper-.*/
-          );
-          const errorMessageId =
-            await control.getAttribute('aria-errormessage');
-          await expect(component.locator(`#${errorMessageId}`)).toHaveText(
-            invalidText
-          );
+          await expect(control).not.toHaveAttribute('aria-errormessage');
+          await expect(control).toHaveAccessibleDescription(invalidText);
         }
+      });
+    });
+
+    [
+      'ix-input',
+      'ix-textarea',
+      'ix-number-input',
+      'ix-date-input',
+      'ix-time-input',
+      'ix-datetime-input',
+    ].forEach((selector) => {
+      test(`${selector} - should expose the error text as description without axe violations`, async ({
+        mount,
+        page,
+        makeAxeBuilder,
+      }) => {
+        await mount(
+          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
+        );
+        const component = page.locator(selector);
+        await expect(component).toHaveAttribute('hydrated');
+        const native = component.locator('input, textarea');
+        const errorMessageId = await component
+          .locator('ix-field-wrapper .error-message-container')
+          .getAttribute('id');
+
+        await expect(native).toHaveAttribute('aria-invalid', 'true');
+        await expect(native).toHaveAttribute(
+          'aria-describedby',
+          `${errorMessageId}`
+        );
+        await expect(native).toHaveAccessibleDescription('Unknown city');
+        await expect(native).not.toHaveAttribute('aria-errormessage');
+
+        const results = await makeAxeBuilder().analyze();
+        expect(results.violations).toEqual([]);
       });
     });
   });
@@ -828,11 +674,8 @@ test.describe('novalidate form', () => {
 
       await expect(host).toHaveClass(/ix-invalid/);
       await expect(nativeInput).toHaveAttribute('aria-invalid', 'true');
-      await expect(nativeInput).not.toHaveAttribute('aria-describedby');
-      await expect(nativeInput).toHaveAttribute(
-        'aria-errormessage',
-        new RegExp(`(^|\\s)${errorId}(\\s|$)`)
-      );
+      await expect(nativeInput).toHaveAttribute('aria-describedby', errorId);
+      await expect(nativeInput).not.toHaveAttribute('aria-errormessage');
     });
   });
 });
@@ -849,10 +692,13 @@ test.describe('aria message references', () => {
 
     await nativeInput.focus();
     await nativeInput.blur();
-    await expect(nativeInput).toHaveAttribute('aria-errormessage', errorId);
-    await expect(nativeInput).not.toHaveAttribute('aria-describedby');
+    await expect(nativeInput).toHaveAttribute('aria-describedby', errorId);
+    await expect(nativeInput).not.toHaveAttribute('aria-errormessage');
     await nativeInput.evaluate((el) =>
-      el.setAttribute('aria-describedby', 'consumer-description')
+      el.setAttribute(
+        'aria-describedby',
+        `${el.getAttribute('aria-describedby')} consumer-description`
+      )
     );
 
     await nativeInput.fill('valid');
@@ -867,10 +713,10 @@ test.describe('aria message references', () => {
     await nativeInput.fill('');
     await nativeInput.blur();
 
-    await expect(nativeInput).toHaveAttribute('aria-errormessage', errorId);
+    await expect(nativeInput).not.toHaveAttribute('aria-errormessage');
     await expect(nativeInput).toHaveAttribute(
       'aria-describedby',
-      'consumer-description'
+      `consumer-description ${errorId}`
     );
   });
 
@@ -888,8 +734,7 @@ test.describe('aria message references', () => {
 
     await nativeInput.focus();
     await nativeInput.blur();
-    await expect(nativeInput).toHaveAttribute('aria-errormessage', errorId);
-    await expect(nativeInput).not.toHaveAttribute('aria-describedby');
+    await expect(nativeInput).toHaveAttribute('aria-describedby', errorId);
 
     await page
       .locator('form')
@@ -1595,11 +1440,8 @@ test.describe('prevent initial require validation', async () => {
     const { errorId } = await getMessageIds(inputComponent);
 
     await expect(input).toHaveAttribute('aria-invalid', 'true');
-    await expect(input).toHaveAttribute(
-      'aria-errormessage',
-      new RegExp(String.raw`(^|\s)${errorId}(\s|$)`)
-    );
-    await expect(input).not.toHaveAttribute('aria-describedby');
+    await expect(input).not.toHaveAttribute('aria-errormessage');
+    await expect(input).toHaveAttribute('aria-describedby', errorId);
   });
 
   test('ix-input - should mark the native control invalid once touched', async ({
@@ -1617,9 +1459,10 @@ test.describe('prevent initial require validation', async () => {
 
     await expect(input).toHaveAttribute('aria-invalid', 'true');
     await expect(input).toHaveAttribute(
-      'aria-errormessage',
+      'aria-describedby',
       /^ix-component-ix-field-wrapper-.*/
     );
+    await expect(input).not.toHaveAttribute('aria-errormessage');
   });
 
   test('ix-date-input - should mark unparsable text invalid before it is touched', async ({

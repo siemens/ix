@@ -9,26 +9,25 @@
 import {
   Component,
   Element,
-  h,
   Host,
   Method,
   Mixin,
   Prop,
-  State,
   Watch,
+  h,
 } from '@stencil/core';
 import { FieldWrapperInterface } from '../utils/input';
-import { DefaultMixins } from '../utils/internal/component';
-import {
-  ComponentIdMixin,
-  ComponentIdMixinContract,
-} from '../utils/internal/mixins/id.mixin';
 import { MakeRef, makeRef } from '../utils/make-ref';
 import {
   hasAnyText,
   HelperText,
   resolveTextFromValidationState,
 } from './helper-text-util';
+import { DefaultMixins } from '../utils/internal/component';
+import {
+  ComponentIdMixin,
+  ComponentIdMixinContract,
+} from '../utils/internal/mixins/id.mixin';
 
 /**
  * Layout wrapper that adds label, helper text, and validation messages around a form field.
@@ -117,12 +116,6 @@ export class FieldWrapper
     | MakeRef<HTMLInputElement>
     | MakeRef<HTMLTextAreaElement>;
 
-  /**
-   * Set once the slotted control references the message containers via
-   * `aria-errormessage` / `aria-describedby`.
-   */
-  @State() private ariaMessagesLinked = false;
-
   private readonly slotRef = makeRef<HTMLDivElement>();
   private hasExplicitAriaLabel = false;
   private errorMessageElement?: HTMLElement;
@@ -192,58 +185,25 @@ export class FieldWrapper
     return container;
   }
 
-  /**
-   * Assigning `textContent` replaces the text node, which would count as a
-   * change inside a live region even if the text is identical.
-   */
-  private setMessageText(element: HTMLElement, text: string) {
-    if (element.textContent !== text) {
-      element.textContent = text;
-    }
-  }
-
-  private syncErrorMessageElement() {
-    const { errorMessageElement } = this;
-
-    if (!errorMessageElement) {
-      return;
-    }
-
-    this.setMessageText(
-      errorMessageElement,
-      this.isInvalid && this.invalidText ? this.invalidText : ''
-    );
-
-    // `aria-errormessage` must not reference a hidden element, and a live
-    // region only announces changes if it is rendered before its text changes.
-    errorMessageElement.hidden = !this.ariaMessagesLinked;
-    if (this.ariaMessagesLinked) {
-      errorMessageElement.setAttribute('aria-live', 'polite');
-    } else {
-      errorMessageElement.removeAttribute('aria-live');
-    }
-  }
-
   override componentWillRender() {
-    const { helperMessageElement } = this;
+    const { errorMessageElement, helperMessageElement } = this;
 
-    this.syncErrorMessageElement();
+    if (this.isInvalid && this.invalidText && errorMessageElement) {
+      errorMessageElement.textContent = this.invalidText;
+    }
 
     if (helperMessageElement) {
-      this.setMessageText(
-        helperMessageElement,
-        resolveTextFromValidationState({
-          isInvalid: this.isInvalid,
-          invalidText: this.invalidText,
-          isWarning: this.isWarning,
-          warningText: this.warningText,
-          isInfo: this.isInfo,
-          infoText: this.infoText,
-          isValid: this.isValid,
-          validText: this.validText,
-          helperText: this.helperText,
-        })
-      );
+      helperMessageElement.textContent = resolveTextFromValidationState({
+        isInvalid: this.isInvalid,
+        invalidText: this.invalidText,
+        isWarning: this.isWarning,
+        warningText: this.warningText,
+        isInfo: this.isInfo,
+        infoText: this.infoText,
+        isValid: this.isValid,
+        validText: this.validText,
+        helperText: this.helperText,
+      });
     }
   }
 
@@ -257,29 +217,6 @@ export class FieldWrapper
   @Method()
   getAriaHelperMessageElement(): Promise<HTMLElement | null> {
     return Promise.resolve(this.helperMessageElement ?? null);
-  }
-
-  /**
-   * Returns the message containers for the slotted control to reference.
-   * From then on the error container is the only error text exposed to
-   * assistive technology.
-   *
-   * @internal
-   */
-  @Method()
-  linkAriaMessageElements(): Promise<{
-    errorMessageElement: HTMLElement | null;
-    helperMessageElement: HTMLElement | null;
-  }> {
-    this.ariaMessagesLinked = true;
-    // The caller sets `aria-errormessage` as soon as this resolves. Render the
-    // element now instead of waiting for the next render, so the reference never
-    // points at a hidden element.
-    this.syncErrorMessageElement();
-    return Promise.resolve({
-      errorMessageElement: this.errorMessageElement ?? null,
-      helperMessageElement: this.helperMessageElement ?? null,
-    });
   }
 
   override render() {
@@ -296,7 +233,7 @@ export class FieldWrapper
     };
 
     let additionalAriaAttributes = {};
-    if (this.isInvalid && this.invalidText && !this.ariaMessagesLinked) {
+    if (this.isInvalid && this.invalidText) {
       additionalAriaAttributes = {
         role: 'alert',
         'aria-live': 'polite',
@@ -325,12 +262,7 @@ export class FieldWrapper
           <slot></slot>
         </div>
         <div class={'field-bottom'}>
-          {!this.showTextAsTooltip && (
-            <HelperText
-              {...textOptions}
-              hideInvalidTextFromAccessibilityTree={this.ariaMessagesLinked}
-            />
-          )}
+          {!this.showTextAsTooltip && <HelperText {...textOptions} />}
           <div class="bottom-right">
             <slot name="bottom-right"></slot>
           </div>
