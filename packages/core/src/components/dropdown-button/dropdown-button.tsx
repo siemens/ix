@@ -60,12 +60,18 @@ const ID_REFERENCE_PROPERTIES = {
 
 type IdReferenceAttribute = keyof typeof ID_REFERENCE_PROPERTIES;
 
-// Managed by the component or not applicable to the trigger
+// Managed by the component, or apply to the whole widget and stay on the host
 const IGNORED_FORWARDED_ATTRIBUTES: A11yAttributeName[] = [
+  'role',
   'aria-activedescendant',
+  'aria-atomic',
+  'aria-busy',
   'aria-disabled',
   'aria-expanded',
   'aria-haspopup',
+  'aria-hidden',
+  'aria-live',
+  'aria-relevant',
 ];
 
 const isIdReferenceAttribute = (
@@ -245,7 +251,7 @@ export class DropdownButton
       super.connectedCallback();
     }
 
-    this.moveHostAriaAttributes();
+    this.readHostAriaAttributes();
     this.buttonLabelSlotText = this.getButtonLabelSlotText();
 
     if (typeof MutationObserver === 'undefined') {
@@ -253,7 +259,7 @@ export class DropdownButton
     }
 
     this.hostAriaObserver ??= new MutationObserver(() =>
-      this.moveHostAriaAttributes()
+      this.readHostAriaAttributes()
     );
     this.hostAriaObserver.observe(this.hostElement, {
       attributes: true,
@@ -279,54 +285,64 @@ export class DropdownButton
   }
 
   /**
-   * The host is not the interactive control, so ARIA attributes set on it
-   * are moved to the trigger button.
+   * The host is not the interactive control, so its ARIA attributes are
+   * mirrored to the trigger. They stay on the host so removals are observable.
    */
-  private moveHostAriaAttributes() {
-    const attributes: A11yAttributes = a11yHostAttributes(this.hostElement, [
-      'role',
-    ]);
+  private readHostAriaAttributes() {
+    const attributes: A11yAttributes = a11yHostAttributes(
+      this.hostElement,
+      IGNORED_FORWARDED_ATTRIBUTES,
+      false
+    );
     const ariaLabel = attributes['aria-label'];
     delete attributes['aria-label'];
 
-    if (ariaLabel !== undefined) {
-      this.hostAriaLabel = ariaLabel.trim() ? ariaLabel : undefined;
-    }
+    this.hostAriaLabel = ariaLabel?.trim() ? ariaLabel : undefined;
+    this.inheritAriaAttributes = attributes;
+  }
 
-    IGNORED_FORWARDED_ATTRIBUTES.forEach(
-      (attribute) => delete attributes[attribute]
-    );
-    if (Object.keys(attributes).length > 0) {
-      this.inheritAriaAttributes = {
-        ...this.inheritAriaAttributes,
-        ...attributes,
-      };
-    }
+  private readonly appliedIdReferences = new Set<IdReferenceAttribute>();
+
+  private getTriggerReferences() {
+    return this.triggerRef.current as unknown as Record<
+      string,
+      Element[] | null
+    > | null;
+  }
+
+  // Runs before render, so a default attribute rendered afterwards is kept
+  private clearRemovedIdReferences() {
+    const trigger = this.getTriggerReferences();
+    this.appliedIdReferences.forEach((attribute) => {
+      if (!this.inheritAriaAttributes[attribute] && trigger) {
+        trigger[ID_REFERENCE_PROPERTIES[attribute]] = null;
+        this.appliedIdReferences.delete(attribute);
+      }
+    });
   }
 
   private applyIdReferences() {
-    const trigger = this.triggerRef.current;
+    const trigger = this.getTriggerReferences();
     if (!trigger) {
       return;
     }
 
     const root = this.hostElement.getRootNode() as Document | ShadowRoot;
-    Object.entries(this.inheritAriaAttributes).forEach(([attribute, ids]) => {
-      if (!isIdReferenceAttribute(attribute) || !ids) {
-        return;
-      }
+    (Object.keys(ID_REFERENCE_PROPERTIES) as IdReferenceAttribute[]).forEach(
+      (attribute) => {
+        const property = ID_REFERENCE_PROPERTIES[attribute];
+        const ids = this.inheritAriaAttributes[attribute];
+        if (!ids || !(property in HTMLElement.prototype)) {
+          return;
+        }
 
-      const property = ID_REFERENCE_PROPERTIES[attribute];
-      if (!(property in HTMLElement.prototype)) {
-        return;
+        trigger[property] = ids
+          .split(/\s+/)
+          .map((id) => root.getElementById(id))
+          .filter((element): element is HTMLElement => element !== null);
+        this.appliedIdReferences.add(attribute);
       }
-
-      const elements = ids
-        .split(/\s+/)
-        .map((id) => root.getElementById(id))
-        .filter((element): element is HTMLElement => element !== null);
-      (trigger as unknown as Record<string, Element[]>)[property] = elements;
-    });
+    );
   }
 
   private getLabelAriaLabel() {
@@ -363,6 +379,7 @@ export class DropdownButton
   }
 
   override componentWillRender(): Promise<void> | void {
+    this.clearRemovedIdReferences();
     this.hostContext = {
       breadcrumb: !!closestPassShadow(this.hostElement, 'ix-breadcrumb'),
       datePicker: !!closestPassShadow(this.hostElement, 'ix-date-picker'),
@@ -503,6 +520,8 @@ export class DropdownButton
             class="trigger"
             ref={this.triggerRef}
             disabled={this.disabled}
+            // Referenced elements may render after this component
+            onFocus={() => this.applyIdReferences()}
             {...ariaAttributes}
           ></button>
         </div>

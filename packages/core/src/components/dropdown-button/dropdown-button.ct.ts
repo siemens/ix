@@ -51,7 +51,7 @@ regressionTest(
 );
 
 regressionTest(
-  'moves host ARIA attributes to the trigger',
+  'mirrors host ARIA attributes to the trigger',
   async ({ mount, page }) => {
     await mount(`
       <span id="hint">Opens the action list</span>
@@ -68,27 +68,88 @@ regressionTest(
     const host = page.locator('ix-dropdown-button');
     await expect(host).toHaveAttribute('hydrated');
 
-    const button = page.getByRole('button', { name: 'Host actions' });
+    const button = trigger(host);
+    const describedByIds = () =>
+      button.evaluate(
+        (element) =>
+          (
+            element as HTMLElement & {
+              ariaDescribedByElements: Element[] | null;
+            }
+          ).ariaDescribedByElements?.map(({ id }) => id) ?? []
+      );
+
+    await expect(button).toHaveAccessibleName('Host actions');
     await expect(button).toHaveAttribute('aria-current', 'page');
     // Playwright resolves descriptions by ID only, not by element reference
-    await expect
-      .poll(() =>
-        button.evaluate((element) =>
-          (
-            element as HTMLElement & { ariaDescribedByElements: Element[] }
-          ).ariaDescribedByElements.map(({ id }) => id)
-        )
-      )
-      .toEqual(['hint']);
-    await expect(host).not.toHaveAttribute('aria-label');
-    await expect(host).not.toHaveAttribute('aria-describedby');
-    await expect(host).not.toHaveAttribute('aria-current');
+    await expect.poll(describedByIds).toEqual(['hint']);
 
     await host.evaluate((element) =>
       element.setAttribute('aria-label', 'Updated actions')
     );
-    await expect(trigger(host)).toHaveAccessibleName('Updated actions');
-    await expect(host).not.toHaveAttribute('aria-label');
+    await expect(button).toHaveAccessibleName('Updated actions');
+
+    await host.evaluate((element) => {
+      element.removeAttribute('aria-label');
+      element.removeAttribute('aria-current');
+      element.removeAttribute('aria-describedby');
+    });
+    await expect(button).toHaveAccessibleName('Actions');
+    await expect(button).not.toHaveAttribute('aria-current');
+    await expect.poll(describedByIds).toEqual([]);
+    await expect(button).toHaveAttribute(
+      'aria-controls',
+      /^dropdown-button-menu-/
+    );
+  }
+);
+
+regressionTest(
+  'keeps aria-hidden on the host instead of the trigger',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-dropdown-button label="Actions" aria-hidden="true">
+        <ix-dropdown-item label="Edit"></ix-dropdown-item>
+      </ix-dropdown-button>
+    `);
+
+    const host = page.locator('ix-dropdown-button');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(host).toHaveAttribute('aria-hidden', 'true');
+    await expect(host.locator('.trigger')).not.toHaveAttribute('aria-hidden');
+  }
+);
+
+regressionTest(
+  'resolves ID references rendered after the dropdown button',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-dropdown-button label="Actions" aria-describedby="late-hint">
+        <ix-dropdown-item label="Edit"></ix-dropdown-item>
+      </ix-dropdown-button>
+    `);
+
+    const host = page.locator('ix-dropdown-button');
+    await expect(host).toHaveAttribute('hydrated');
+    await page.evaluate(() => {
+      const hint = document.createElement('span');
+      hint.id = 'late-hint';
+      hint.textContent = 'Opens the action list';
+      document.body.append(hint);
+    });
+
+    await trigger(host).focus();
+    await expect
+      .poll(() =>
+        trigger(host).evaluate((element) =>
+          (
+            element as HTMLElement & {
+              ariaDescribedByElements: Element[] | null;
+            }
+          ).ariaDescribedByElements?.map(({ id }) => id)
+        )
+      )
+      .toEqual(['late-hint']);
   }
 );
 
@@ -715,6 +776,35 @@ regressionTest(
     expect(indicatorBox.y).toBeGreaterThan(buttonBox.y + buttonBox.height / 2);
   }
 );
+
+for (const key of ['Enter', 'Space']) {
+  regressionTest(
+    `opens a submenu with ${key} without closing the menu`,
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-dropdown-button label="Open">
+          <ix-dropdown-item label="More" id="submenu-trigger"></ix-dropdown-item>
+        </ix-dropdown-button>
+        <ix-dropdown trigger="submenu-trigger">
+          <ix-dropdown-item label="Subitem"></ix-dropdown-item>
+        </ix-dropdown>
+      `);
+
+      const host = page.locator('ix-dropdown-button');
+      await expect(host).toHaveAttribute('hydrated');
+      await trigger(host).focus();
+      await page.keyboard.press('ArrowDown');
+      await expectActiveDescendant(trigger(host), 'submenu-trigger');
+
+      await page.keyboard.press(key);
+
+      await expect(
+        page.getByRole('menuitem', { name: 'Subitem' })
+      ).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'More' })).toBeVisible();
+    }
+  );
+}
 
 regressionTest('close behavior - outside', async ({ mount, page }) => {
   await mount(`

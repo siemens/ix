@@ -95,22 +95,20 @@ export const AriaActiveDescendantMixin = <
         const proxyId = this.getAriaActiveDescendantProxyItemId();
         if (typeof proxyId === 'string' && proxyId) {
           const proxyItemId = item.id + '-' + proxyId;
-          const proxyItem =
-            this.hostElement?.shadowRoot?.getElementById(proxyItemId);
-          if (
-            supportsElementReference &&
-            proxyItem &&
-            proxyItem.getRootNode() !== controllingElement.getRootNode()
-          ) {
-            // Controlling element sits in a nested shadow root (e.g. the
-            // ix-dropdown-button trigger), where the ID cannot resolve
-            //@ts-ignore
-            controllingElement.ariaActiveDescendantElement = proxyItem;
-          } else {
+          const proxyRoot = this.hostElement?.shadowRoot;
+          if (controllingElement.getRootNode() === proxyRoot) {
             controllingElement.setAttribute(
               'aria-activedescendant',
               proxyItemId
             );
+          } else {
+            // Controlling element sits in a nested shadow root (e.g. the
+            // ix-dropdown-button trigger), where the ID cannot resolve
+            const proxyItem = proxyRoot?.getElementById(proxyItemId);
+            if (supportsElementReference && proxyItem) {
+              //@ts-ignore
+              controllingElement.ariaActiveDescendantElement = proxyItem;
+            }
           }
         } else if (
           !supportsElementReference ||
