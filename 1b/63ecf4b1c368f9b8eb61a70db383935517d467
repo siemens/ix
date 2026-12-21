@@ -1,0 +1,26 @@
+.changeset/field-wrapper-errormessage-visible.md
+  h_c5a773bf2fda8b 5
+packages/core/src/components/datetime-input/test/datetime-input.ct.ts
+  h_c5a773bf2fda8b 78-80,82
+packages/core/src/components/field-wrapper/field-wrapper.tsx
+  h_c5a773bf2fda8b 17,26-30,189,191-193,196-206,236,265
+packages/core/src/components/input/input.util.ts
+  h_c5a773bf2fda8b 181
+packages/core/src/components/input/tests/validation.ct.ts
+  h_c5a773bf2fda8b 63-64,95-99,102-105,139-140,144-179,677-678,695-696,698-701,716,719,737,1443-1444,1462,1465
+packages/core/src/components/utils/input/validation.ts
+  h_c5a773bf2fda8b 180,207-211,226-229,235
+testing/framework-tests/__snapshots__/datetime-input-validation-aria-snapshot.yaml
+  h_c5a773bf2fda8b 11-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1b63ecf4b1c368f9b8eb61a70db383935517d467",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
