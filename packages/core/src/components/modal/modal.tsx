@@ -237,7 +237,7 @@ export class Modal {
       });
     }
 
-    if (!dialog.matches(':focus-within')) {
+    if (dialog.matches(':focus') || !dialog.matches(':focus-within')) {
       focusFirstDescendant(dialog, undefined, { useComposedTree: true });
     }
   }

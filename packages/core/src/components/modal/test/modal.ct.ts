@@ -785,6 +785,45 @@ regressionTest.describe('initial focus', () => {
   });
 
   regressionTest(
+    'focuses a control added while the dialog itself has focus during opening',
+    async ({ mount, page }) => {
+      await mount('<ix-modal disable-animation>Loading...</ix-modal>');
+      const modal = page.locator('ix-modal');
+      await expect(modal).toHaveAttribute('hydrated');
+      const hadDialogFocus = await modal.evaluate(
+        async (host: HTMLIxModalElement) => {
+          const dialog = host.shadowRoot?.querySelector('dialog');
+          if (!dialog) {
+            throw new Error('Missing native dialog');
+          }
+
+          let focused = false;
+          dialog.addEventListener(
+            'beforetoggle',
+            () => {
+              requestAnimationFrame(() => {
+                dialog.focus();
+                focused = dialog.matches(':focus');
+                const button = document.createElement('button');
+                button.textContent = 'Continue';
+                host.append(button);
+              });
+            },
+            { once: true }
+          );
+          await host.showModal();
+          return focused;
+        }
+      );
+
+      expect(hadDialogFocus).toBe(true);
+      await expect(
+        page.getByRole('button', { name: 'Continue' })
+      ).toBeFocused();
+    }
+  );
+
+  regressionTest(
     'preserves focus inside an already open dialog',
     async ({ mount, page }) => {
       await mount(`
