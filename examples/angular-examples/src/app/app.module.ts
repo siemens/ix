@@ -227,6 +227,7 @@ import Pagination from '../preview-examples/pagination';
 import PaginationAdvanced from '../preview-examples/pagination-advanced';
 import Pane from '../preview-examples/pane';
 import PaneLayout from '../preview-examples/pane-layout';
+import PaneLayoutResizable from '../preview-examples/pane-layout-resizable';
 import Pill from '../preview-examples/pill';
 import PillVariants from '../preview-examples/pill-variants';
 import Popover from '../preview-examples/popover';
@@ -259,6 +260,8 @@ import SliderValidation from '../preview-examples/slider-validation';
 import Spinner from '../preview-examples/spinner';
 import SpinnerLarge from '../preview-examples/spinner-large';
 import SplitButton from '../preview-examples/split-button';
+import SplitLayout from '../preview-examples/split-layout';
+import SplitLayoutPanes from '../preview-examples/split-layout-panes';
 import SplitButtonIcons from '../preview-examples/split-button-icons';
 import Tabs from '../preview-examples/tabs';
 import TabsOverflow from '../preview-examples/tabs-overflow';
@@ -497,6 +500,7 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     Pagination,
     Pane,
     PaneLayout,
+    PaneLayoutResizable,
     Pill,
     PillVariants,
     Popover,
@@ -524,6 +528,8 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     Spinner,
     SplitButtonIcons,
     SplitButton,
+    SplitLayout,
+    SplitLayoutPanes,
     TabsRounded,
     Tabs,
     TabsOverflow,

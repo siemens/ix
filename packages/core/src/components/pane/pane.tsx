@@ -148,6 +148,22 @@ export class Pane {
   @Prop({ mutable: true }) isMobile: boolean = false;
 
   /**
+   * Allows resizing the expanded pane by dragging its inner edge
+   * or by using the arrow keys while the resizer is focused.
+   * Not available on mobile.
+   *
+   * @since 6.2.0
+   */
+  @Prop() resizable: boolean = false;
+
+  /**
+   * ARIA label of the resizer
+   *
+   * @since 6.2.0
+   */
+  @Prop() ariaLabelResizer: string = 'Resize pane';
+
+  /**
    * This event is triggered when the pane either expands or contracts
    */
   @Event() expandedChanged!: EventEmitter<ExpandedChangedEvent>;
@@ -178,6 +194,14 @@ export class Pane {
   @State() private floating = false;
   @State() private parentWidthPx = 0;
   @State() private parentHeightPx = 0;
+  @State() private resizedSizePx?: number;
+  @State() private isResizing = false;
+
+  private static readonly minResizeSizePx = 120;
+  private static readonly resizeKeyboardStepPx = 16;
+
+  /** Value of `size` when the pane was resized, a later `size` change discards the resized size */
+  private resizedFromSize?: Pane['size'];
 
   private static readonly validPositions = ['top', 'left', 'bottom', 'right'];
   private static readonly collapsedPane = 'var(--ix-pane--size--collapsed)';
@@ -344,6 +368,10 @@ export class Pane {
   }
 
   private getExpandPaneSize() {
+    if (this.hasResizedSize && this.resizedSizePx !== undefined) {
+      return `${this.clampResizeSize(this.resizedSizePx)}px`;
+    }
+
     let expandPaneSize: string;
 
     if (this.isBottomTopPane) {
@@ -383,6 +411,125 @@ export class Pane {
     }
 
     return expandPaneSize;
+  }
+
+  private get hasResizedSize() {
+    return (
+      this.resizable &&
+      this.resizedSizePx !== undefined &&
+      this.resizedFromSize === this.size
+    );
+  }
+
+  private get parentSizePx() {
+    return this.isBottomTopPane ? this.parentHeightPx : this.parentWidthPx;
+  }
+
+  private get maxResizeSizePx() {
+    const parentSize = this.parentSizePx;
+    return parentSize
+      ? Math.max(Pane.minResizeSizePx, parentSize - Pane.minResizeSizePx)
+      : Number.POSITIVE_INFINITY;
+  }
+
+  private clampResizeSize(sizePx: number) {
+    return Math.round(
+      Math.min(Math.max(sizePx, Pane.minResizeSizePx), this.maxResizeSizePx)
+    );
+  }
+
+  private getCurrentSizePx() {
+    const rect = this.hostElement.getBoundingClientRect();
+    return this.isBottomTopPane ? rect.height : rect.width;
+  }
+
+  private applyResizedSize(sizePx: number) {
+    const size = this.clampResizeSize(sizePx);
+    this.resizedSizePx = size;
+    this.resizedFromSize = this.size;
+
+    if (this.isBottomTopPane) {
+      this.hostElement.style.height = `${size}px`;
+    } else {
+      this.hostElement.style.width = `${size}px`;
+    }
+  }
+
+  private onResizerPointerDown(event: PointerEvent) {
+    if (event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    this.clearAnimations();
+
+    const resizer = event.currentTarget as HTMLElement;
+    resizer.setPointerCapture(event.pointerId);
+
+    const vertical = this.isBottomTopPane;
+    const startPos = vertical ? event.clientY : event.clientX;
+    const startSize = this.getCurrentSizePx();
+    const direction =
+      this.composition === 'left' || this.composition === 'top' ? 1 : -1;
+
+    this.isResizing = true;
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const pos = vertical ? moveEvent.clientY : moveEvent.clientX;
+      this.applyResizedSize(startSize + (pos - startPos) * direction);
+    };
+
+    const onUp = (upEvent: PointerEvent) => {
+      resizer.releasePointerCapture(upEvent.pointerId);
+      resizer.removeEventListener('pointermove', onMove);
+      resizer.removeEventListener('pointerup', onUp);
+      resizer.removeEventListener('pointercancel', onUp);
+      this.isResizing = false;
+    };
+
+    resizer.addEventListener('pointermove', onMove);
+    resizer.addEventListener('pointerup', onUp);
+    resizer.addEventListener('pointercancel', onUp);
+  }
+
+  private onResizerKeyDown(event: KeyboardEvent) {
+    const growKeys: Record<Composition, string> = {
+      left: 'ArrowRight',
+      right: 'ArrowLeft',
+      top: 'ArrowDown',
+      bottom: 'ArrowUp',
+    };
+    const shrinkKeys: Record<Composition, string> = {
+      left: 'ArrowLeft',
+      right: 'ArrowRight',
+      top: 'ArrowUp',
+      bottom: 'ArrowDown',
+    };
+
+    let step = 0;
+    if (event.key === growKeys[this.composition]) {
+      step = Pane.resizeKeyboardStepPx;
+    } else if (event.key === shrinkKeys[this.composition]) {
+      step = -Pane.resizeKeyboardStepPx;
+    }
+
+    if (!step) {
+      return;
+    }
+
+    event.preventDefault();
+    this.clearAnimations();
+    this.applyResizedSize(this.getCurrentSizePx() + step);
+  }
+
+  private getResizerValueNow() {
+    const parentSize = this.parentSizePx;
+    if (!parentSize) {
+      return undefined;
+    }
+
+    const size = this.resizedSizePx ?? this.getCurrentSizePx();
+    return Math.round((size / parentSize) * 100);
   }
 
   private setIcons() {
@@ -799,6 +946,7 @@ export class Pane {
             !this.expanded &&
             !this.floating,
           'not-visible': this.hideOnCollapse && !this.expanded,
+          resizing: this.isResizing,
         }}
       >
         <aside
@@ -875,6 +1023,24 @@ export class Pane {
             <slot></slot>
           </div>
         </aside>
+        {this.resizable && this.expanded && !this.isMobile && (
+          <div
+            class={{
+              resizer: true,
+              [`resizer-${this.composition}`]: true,
+            }}
+            role="separator"
+            tabIndex={0}
+            aria-orientation={this.isBottomTopPane ? 'horizontal' : 'vertical'}
+            aria-label={this.ariaLabelResizer}
+            aria-controls={`pane-${this.composition}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={this.getResizerValueNow()}
+            onPointerDown={(event) => this.onResizerPointerDown(event)}
+            onKeyDown={(event) => this.onResizerKeyDown(event)}
+          ></div>
+        )}
       </Host>
     );
   }

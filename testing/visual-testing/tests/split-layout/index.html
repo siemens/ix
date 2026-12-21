@@ -1,0 +1,77 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
+      name="viewport"
+    />
+    <title>Stencil Component Starter</title>
+    <style>
+      .layouts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        padding: 1rem;
+      }
+
+      ix-split-layout {
+        height: 12rem;
+        border: 1px solid var(--theme-color-soft-bdr);
+      }
+
+      ix-split-layout > div {
+        padding: 0.5rem;
+      }
+
+      .panes {
+        padding: 1rem;
+      }
+
+      ix-split-layout-pane {
+        padding: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layouts">
+      <ix-split-layout id="thumb-horizontal">
+        <div>Section 1</div>
+        <div>Section 2</div>
+      </ix-split-layout>
+      <ix-split-layout id="line-horizontal" variant="line">
+        <div>Section 1</div>
+        <div>Section 2</div>
+      </ix-split-layout>
+      <ix-split-layout id="thumb-vertical" orientation="vertical">
+        <div>Section 1</div>
+        <div>Section 2</div>
+      </ix-split-layout>
+      <ix-split-layout id="line-vertical" orientation="vertical" variant="line">
+        <div>Section 1</div>
+        <div>Section 2</div>
+      </ix-split-layout>
+    </div>
+
+    <div class="panes">
+      <ix-split-layout id="panes">
+        <ix-split-layout-pane collapsible collapsed
+          >Collapsed</ix-split-layout-pane
+        >
+        <ix-split-layout-pane size="30%">Sized</ix-split-layout-pane>
+        <ix-split-layout-pane>Flexible</ix-split-layout-pane>
+        <ix-split-layout-pane size="8rem" disable-resizing
+          >Fixed</ix-split-layout-pane
+        >
+      </ix-split-layout>
+    </div>
+
+    <script src="./../utils/test/runtime/main.ts" type="module"></script>
+  </body>
+</html>
