@@ -27,6 +27,66 @@ regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
 });
 
 regressionTest.describe('embedded into header', () => {
+  regressionTest('accessibility', async ({ page, mount, makeAxeBuilder }) => {
+    await page.setViewportSize(viewPorts.lg);
+    await mount(
+      `
+      <ix-application-header name="Test">
+        <ix-avatar username="John Doe" aria-label="Account menu">
+          <ix-dropdown-item label="Action 1"></ix-dropdown-item>
+        </ix-avatar>
+      </ix-application-header>
+    `
+    );
+
+    await expect(page.locator('ix-avatar')).toHaveAttribute('hydrated');
+
+    const accessibilityScanResults = await makeAxeBuilder().analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
+  });
+
+  regressionTest(
+    'trigger is a menu button named by aria-label',
+    async ({ page, mount }) => {
+      await page.setViewportSize(viewPorts.lg);
+      await mount(
+        `
+      <ix-application-header name="Test">
+        <ix-avatar username="John Doe" aria-label="Account menu">
+          <ix-dropdown-item label="Action 1"></ix-dropdown-item>
+        </ix-avatar>
+      </ix-application-header>
+    `
+      );
+
+      const trigger = page.getByRole('button', { name: 'Account menu' });
+      await expect(trigger).toBeVisible();
+      await expect(trigger).not.toHaveAttribute('role');
+      await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    }
+  );
+
+  regressionTest(
+    'trigger falls back to username as accessible name',
+    async ({ page, mount }) => {
+      await page.setViewportSize(viewPorts.lg);
+      await mount(
+        `
+      <ix-application-header name="Test">
+        <ix-avatar username="John Doe">
+          <ix-dropdown-item label="Action 1"></ix-dropdown-item>
+        </ix-avatar>
+      </ix-application-header>
+    `
+      );
+
+      await expect(
+        page.getByRole('button', { name: 'John Doe', exact: true })
+      ).toBeVisible();
+    }
+  );
+
   regressionTest('show avatar as clickable', async ({ page, mount }) => {
     await page.setViewportSize(viewPorts.lg);
     await mount(

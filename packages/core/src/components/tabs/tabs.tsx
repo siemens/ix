@@ -256,14 +256,18 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
   }
 
   private onComponentResize() {
-    const tabContainer = this.tabsRef.current;
-    if (!tabContainer) {
+    const tabs = this.tabsRef.current;
+    const tabsContainer = this.tabsContainerRef.current;
+    if (!tabs || !tabsContainer) {
       return;
     }
 
     readTask(() => {
-      const isOverflowing = tabContainer.scrollWidth > tabContainer.clientWidth;
-      this.isTabsOverflow = isOverflowing;
+      // Exclude the reserved end padding; compare against the container so showing the button doesn't flip the result
+      const paddingRight = parseFloat(getComputedStyle(tabs).paddingRight) || 0;
+      const contentWidth = tabs.scrollWidth - paddingRight;
+      // 1px tolerance: scrollWidth is rounded while tab widths are fractional
+      this.isTabsOverflow = contentWidth > tabsContainer.clientWidth + 1;
     });
   }
 

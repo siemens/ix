@@ -219,8 +219,11 @@ export class Badge
 
   private hasDisconnected = false;
 
+  override shouldRemoveAriaAttributesFromHost(): boolean {
+    return this.detectHasAnchor();
+  }
+
   override componentWillLoad() {
-    // Mixin strips host ARIA into `inheritAriaAttributes` and removes them from the host.
     super.componentWillLoad();
     this.descriptionId = `${this.getHostElementId()}-description`;
     const hasAnchor = this.detectHasAnchor();
@@ -234,7 +237,7 @@ export class Badge
     }
 
     this.hasAnchor = false;
-    // Standalone: keep mixin-captured ARIA and re-apply on `<Host>` in `render()`.
+    // Standalone: the host owns the author-provided ARIA semantics.
   }
 
   override componentDidLoad() {
