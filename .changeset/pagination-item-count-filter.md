@@ -2,6 +2,6 @@
 '@siemens/ix': patch
 ---
 
-**ix-pagination**: Typing in the item count select of an `advanced` pagination now filters the options. `ix-select-item` hides itself when filtered out, also when it is rendered inside another component's shadow root, where the global `[hidden]` style does not apply.
+**ix-select**: Filtering now hides non-matching options when the select is rendered inside a shadow root, e.g. the item count select of an `advanced` `ix-pagination`.
 
 Fixes #3095
