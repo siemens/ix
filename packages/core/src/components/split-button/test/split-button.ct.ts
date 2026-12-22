@@ -169,3 +169,51 @@ regressionTest(
     expect(accessibilityScanResults.violations).toEqual([]);
   }
 );
+
+regressionTest(
+  'keeps aria-activedescendant valid when items are added while open',
+  async ({ mount, page }) => {
+    await mount(getSplitButtonExample({}));
+
+    const splitButton = page.locator('ix-split-button');
+    const dropdownButton = splitButton.locator('ix-dropdown-button');
+    const trigger = dropdownButton.getByRole('button');
+    await expect(dropdownButton).toHaveAttribute('hydrated');
+
+    await dropdownButton.focus();
+    await dropdownButton.press('Enter');
+    const item1 = splitButton.getByRole('menuitem', { name: 'Item 1' });
+    await expectActiveDescendant(
+      trigger,
+      await item1.evaluate((element) => element.id)
+    );
+
+    await dropdownButton.press('ArrowDown');
+    const item2 = splitButton.getByRole('menuitem', { name: 'Item 2' });
+    const item2Id = await item2.evaluate((element) => element.id);
+    await expectActiveDescendant(trigger, item2Id);
+
+    await splitButton.evaluate((element) => {
+      const item = document.createElement('ix-dropdown-item');
+      item.label = 'Item 3';
+      element.appendChild(item);
+    });
+    await expect(
+      splitButton.getByRole('menuitem', { name: 'Item 3' })
+    ).toBeAttached();
+
+    await expect
+      .poll(() =>
+        trigger.evaluate(
+          (element) =>
+            (
+              element as unknown as {
+                ariaActiveDescendantElement: Element | null;
+              }
+            ).ariaActiveDescendantElement?.isConnected ?? false
+        )
+      )
+      .toBe(true);
+    await expectActiveDescendant(trigger, item2Id);
+  }
+);

@@ -8,7 +8,11 @@
  */
 import { expect, Locator } from '@playwright/test';
 import { iconCheckboxes, iconRocket } from '@siemens/ix-icons/icons';
-import { expectActiveDescendant, regressionTest } from '@utils/test';
+import {
+  expectActiveDescendant,
+  regressionTest,
+  waitForRender,
+} from '@utils/test';
 
 // The visual button is inert, so the only exposed button is the trigger
 const trigger = (host: Locator) => host.getByRole('button');
@@ -911,6 +915,30 @@ regressionTest(
     await expect(button.locator('ix-button')).toHaveClass(/\bactive\b/);
 
     await expect(trigger(button)).toHaveCSS('outline-style', 'none');
+  }
+);
+
+regressionTest(
+  'closes the top-layer menu on item click',
+  async ({ page, mount }) => {
+    await mount(`
+    <ix-dropdown-button label="Open" enable-top-layer>
+      <ix-dropdown-item label="Item"></ix-dropdown-item>
+    </ix-dropdown-button>
+  `);
+
+    const button = page.locator('ix-dropdown-button');
+    await expect(button).toHaveAttribute('hydrated');
+
+    await trigger(button).click();
+    const item = page.getByRole('menuitem', { name: 'Item' });
+    await expect(item).toBeVisible();
+
+    await item.click();
+    // Wait out a possible reopen by a second click handler
+    await waitForRender(page);
+    await expect(item).not.toBeVisible();
+    await expect(trigger(button)).toHaveAttribute('aria-expanded', 'false');
   }
 );
 

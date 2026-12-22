@@ -26,6 +26,7 @@ import {
   PROXY_LISTITEM_ID_SUFFIX,
   updateFocusProxyList,
 } from '../utils/focus/focus-proxy';
+import { IX_FOCUS_VISIBLE_ACTIVE } from '../utils/focus/focus-utilities';
 import { DefaultMixins } from '../utils/internal/component';
 import type { SplitButtonVariant } from './split-button.types';
 import {
@@ -165,7 +166,6 @@ export class SplitButton
   }
 
   private updateProxyList() {
-    const items = this.hostElement.querySelectorAll('ix-dropdown-item');
     const proxyList = this.hostElement.shadowRoot!.querySelector(
       '.proxy-list'
     ) as HTMLUListElement | null;
@@ -176,12 +176,38 @@ export class SplitButton
       return;
     }
 
+    this.rebuildProxyItems(proxyList);
+
+    if (this.showDropdown) {
+      this.rebindActiveDescendant(proxyList);
+    }
+  }
+
+  private rebuildProxyItems(proxyList: HTMLUListElement) {
+    const items = this.hostElement.querySelectorAll('ix-dropdown-item');
     updateFocusProxyList(proxyList, Array.from(items), (item, proxyElement) => {
       proxyElement.role = 'menuitem';
       proxyElement.innerText = item.label ?? item.textContent ?? '';
       proxyElement.ariaLabel =
         item.ariaLabel ?? item.label ?? item.textContent ?? '';
     });
+  }
+
+  // rebuildProxyItems replaces the proxy the trigger references
+  private async rebindActiveDescendant(proxyList: HTMLUListElement) {
+    const focusedItem = this.hostElement.querySelector(
+      `ix-dropdown-item.${IX_FOCUS_VISIBLE_ACTIVE}`
+    );
+    const trigger = (await this.getControllingAriaElement()) as
+      | (HTMLElement & { ariaActiveDescendantElement?: Element | null })
+      | null;
+    if (!focusedItem?.id || !trigger) {
+      return;
+    }
+
+    trigger.ariaActiveDescendantElement = proxyList.querySelector(
+      `#${CSS.escape(`${focusedItem.id}-${PROXY_LISTITEM_ID_SUFFIX}`)}`
+    );
   }
 
   override render() {

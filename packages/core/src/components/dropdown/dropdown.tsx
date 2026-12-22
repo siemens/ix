@@ -460,6 +460,7 @@ export class Dropdown
   }
 
   private disposeClickListener?: DisposableEventListener;
+  private readonly handledClicks = new WeakSet<Event>();
   private disposeKeyListener?: DisposableEventListener;
 
   private toggleController() {
@@ -1550,6 +1551,12 @@ export class Dropdown
   }
 
   private onDropdownClick(event: PointerEvent) {
+    // Dialog and host both listen when the top layer is enabled
+    if (this.handledClicks.has(event)) {
+      return;
+    }
+    this.handledClicks.add(event);
+
     if (
       dropdownController.pathIncludesChildOverlay(this, event.composedPath())
     ) {

@@ -443,6 +443,10 @@ regressionTest.describe('Nested dropdowns 1/3', () => {
       `);
 
       const outer = page.locator('#outer');
+      await expect(outer).toHaveAttribute('hydrated');
+      await expect(page.locator('ix-dropdown-button')).toHaveAttribute(
+        'hydrated'
+      );
       await page.locator('#outer-trigger').click();
       await expect(outer).toBeVisible();
 
