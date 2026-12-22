@@ -597,7 +597,7 @@ regressionTest.describe('ix-inline-notification', () => {
       await expect(notification.getByText('Saved')).toBeVisible();
       // No accessible role; hidden so it adds no flex gap.
       await expect(notification.locator('.message')).toBeHidden();
-      await expect(notification.getByRole('status')).toHaveText('Saved');
+      await expect(notification.locator('.separator')).toHaveCount(0);
     }
   );
 

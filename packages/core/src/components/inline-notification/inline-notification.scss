@@ -117,6 +117,7 @@ $icon-padding-small: cv.get-var(
   @include fonts.typography-body-sbold;
 }
 
+// Out of flex flow, so it adds no gap.
 .separator {
   position: absolute;
   width: 1px;
