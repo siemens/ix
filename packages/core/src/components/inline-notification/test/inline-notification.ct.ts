@@ -98,8 +98,10 @@ regressionTest.describe('ix-inline-notification', () => {
     await expect(notification).toHaveAttribute('hydrated');
     await expect(notification).toHaveAttribute('variant', 'information');
     await expect(notification).toHaveAttribute('size', 'small');
-    await expect(notification.getByRole('status')).toContainText('Title');
-    await expect(notification.getByRole('status')).toContainText('Message');
+    // Hidden separator keeps heading and message apart for screen readers.
+    await expect(notification.getByRole('status')).toContainText(
+      'Title. Message'
+    );
     await expect(
       notification.getByRole('button', { name: 'Close notification' })
     ).toHaveCount(0);
@@ -595,6 +597,7 @@ regressionTest.describe('ix-inline-notification', () => {
       await expect(notification.getByText('Saved')).toBeVisible();
       // No accessible role; hidden so it adds no flex gap.
       await expect(notification.locator('.message')).toBeHidden();
+      await expect(notification.getByRole('status')).toHaveText('Saved');
     }
   );
 

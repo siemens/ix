@@ -340,7 +340,13 @@ export class InlineNotification {
               aria-label={statusLabel}
             ></ix-badge>
             <div class="text">
-              {this.heading && <span class="heading">{this.heading}</span>}
+              {this.heading && (
+                <span class="heading">
+                  {this.heading}
+                  {/* Screen readers otherwise run heading and message together. */}
+                  {hasMessage && <span class="separator">. </span>}
+                </span>
+              )}
               {/* Hidden, not removed: the slot must stay to detect content. */}
               <span class="message" hidden={!hasMessage}>
                 {/* Not slot fallback: whitespace-only light DOM would hide it. */}

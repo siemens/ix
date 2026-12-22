@@ -117,6 +117,18 @@ $icon-padding-small: cv.get-var(
   @include fonts.typography-body-sbold;
 }
 
+.separator {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: pre;
+  border: 0;
+}
+
 .message {
   // Content-width basis: the message moves below the title as a whole when both don't fit on one line.
   flex: 1 1 auto;

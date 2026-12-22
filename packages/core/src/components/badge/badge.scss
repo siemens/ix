@@ -217,8 +217,10 @@ $status-icon-variants: danger, critical, warning, caution, information, success;
 }
 
 // Keeps the plate edge under the glyph to avoid a fringe; must stay >= 0.625 to fill the glyph holes.
+$status-icon-plate-scale: 0.8;
+
 :host([type='status-icon']:not(.outline)) .status-icon-plate {
-  transform: scale(0.8);
+  transform: scale($status-icon-plate-scale);
 }
 
 @each $variant in $status-icon-variants {
