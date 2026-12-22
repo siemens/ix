@@ -1,0 +1,48 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@use 'mixins/shadow-dom/component';
+@use './chat-welcome.vars';
+@use 'mixins/component-vars' as cv;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: cv.get-var('chat-welcome--gap');
+  width: 100%;
+  min-width: 0;
+  padding: cv.get-var('chat-welcome--padding');
+  box-sizing: border-box;
+  color: cv.get-var('chat-welcome--color');
+
+  @include component.ix-component;
+
+  .header,
+  .body,
+  .content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .body {
+    gap: cv.get-var('chat-welcome-body--gap');
+  }
+
+  .action {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: cv.get-var('chat-welcome-action--gap');
+  }
+
+  [hidden] {
+    display: none;
+  }
+}

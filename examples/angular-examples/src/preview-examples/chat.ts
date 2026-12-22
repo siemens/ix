@@ -8,10 +8,10 @@
  */
 
 import { Component } from '@angular/core';
+import type { ChatSource } from '@siemens/ix';
 import { addIcons } from '@siemens/ix-icons';
 import {
   iconCopy,
-  iconGlobe,
   iconMoreMenu,
   iconPdfDocument,
   iconPen,
@@ -27,10 +27,21 @@ import {
   templateUrl: './chat.html',
 })
 export default class Chat {
+  sources: ChatSource[] = [
+    {
+      title: 'Compressor manual',
+      description: 'Section 4.2 – Vibration limits',
+      url: 'https://www.siemens.com',
+    },
+    {
+      title: 'Shift report',
+      description: 'Acknowledged alarms from the last shift',
+    },
+  ];
+
   constructor() {
     addIcons({
       iconCopy,
-      iconGlobe,
       iconMoreMenu,
       iconPdfDocument,
       iconPen,

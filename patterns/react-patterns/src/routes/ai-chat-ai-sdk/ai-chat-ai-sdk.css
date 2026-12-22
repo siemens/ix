@@ -1,0 +1,26 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+.chat-welcome__greeting {
+  margin: 0 0 var(--si-sys-sizing-spacing-y-40);
+  font: var(--si-sys-typography-h1);
+}
+
+.trace-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-40);
+  margin: 0;
+  color: var(--si-sys-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.trace-detail p {
+  margin: 0;
+}

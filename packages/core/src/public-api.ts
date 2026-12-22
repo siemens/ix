@@ -43,3 +43,19 @@ export { NotificationColor } from './components/utils/notification-color';
 export { convertToAbbreviationString } from './components/utils/rwd.util';
 export * from './components/utils/theme-switcher';
 export type { ChatAttachmentStatus } from './components/chat-attachment/chat-attachment.types';
+export type { ChatTraceItemState } from './components/chat-trace-item/chat-trace-item.types';
+export type { ChatSource } from './components/chat-source-chip/chat-source-chip.types';
+export type { CodeBlockHighlight } from './components/code-block/code-block.types';
+export { toSafeHighlightFragment } from './components/code-block/safe-highlight-fragment';
+export type {
+  MarkdownComponentContext,
+  MarkdownComponentFactory,
+  MarkdownComponentInstance,
+  MarkdownComponentMapping,
+  MarkdownComponents,
+  MarkdownExtension,
+  MarkdownPlugin,
+  MarkdownRepair,
+  MarkdownSource,
+  MdastNode,
+} from './components/markdown/markdown.types';

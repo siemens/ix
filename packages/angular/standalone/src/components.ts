@@ -22,9 +22,12 @@ import { defineCustomElement as defineIxCardList } from '@siemens/ix/components/
 import { defineCustomElement as defineIxCardTitle } from '@siemens/ix/components/ix-card-title.js';
 import { defineCustomElement as defineIxCategoryFilter } from '@siemens/ix/components/ix-category-filter.js';
 import { defineCustomElement as defineIxChat } from '@siemens/ix/components/ix-chat.js';
+import { defineCustomElement as defineIxChatActivityTrace } from '@siemens/ix/components/ix-chat-activity-trace.js';
 import { defineCustomElement as defineIxChatAiMessage } from '@siemens/ix/components/ix-chat-ai-message.js';
 import { defineCustomElement as defineIxChatAttachment } from '@siemens/ix/components/ix-chat-attachment.js';
 import { defineCustomElement as defineIxChatInput } from '@siemens/ix/components/ix-chat-input.js';
+import { defineCustomElement as defineIxChatSourceChip } from '@siemens/ix/components/ix-chat-source-chip.js';
+import { defineCustomElement as defineIxChatTraceItem } from '@siemens/ix/components/ix-chat-trace-item.js';
 import { defineCustomElement as defineIxChatUserMessage } from '@siemens/ix/components/ix-chat-user-message.js';
 import { defineCustomElement as defineIxCheckbox } from '@siemens/ix/components/ix-checkbox.js';
 import { defineCustomElement as defineIxCheckboxGroup } from '@siemens/ix/components/ix-checkbox-group.js';
@@ -69,6 +72,7 @@ import { defineCustomElement as defineIxLinkButton } from '@siemens/ix/component
 import { defineCustomElement as defineIxList } from '@siemens/ix/components/ix-list.js';
 import { defineCustomElement as defineIxListItem } from '@siemens/ix/components/ix-list-item.js';
 import { defineCustomElement as defineIxListItemSeparator } from '@siemens/ix/components/ix-list-item-separator.js';
+import { defineCustomElement as defineIxMarkdown } from '@siemens/ix/components/ix-markdown.js';
 import { defineCustomElement as defineIxMenu } from '@siemens/ix/components/ix-menu.js';
 import { defineCustomElement as defineIxMenuAbout } from '@siemens/ix/components/ix-menu-about.js';
 import { defineCustomElement as defineIxMenuAboutItem } from '@siemens/ix/components/ix-menu-about-item.js';
@@ -548,14 +552,16 @@ export declare interface IxCategoryFilter extends Components.IxCategoryFilter {
 
 
 @ProxyCmp({
-  defineCustomElementFn: defineIxChat
+  defineCustomElementFn: defineIxChat,
+  inputs: ['i18nScrollToLatest', 'suppressAutoScroll'],
+  methods: ['scrollToBottom', 'scrollToTop']
 })
 @Component({
   selector: 'ix-chat',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: [],
+  inputs: ['i18nScrollToLatest', 'suppressAutoScroll'],
 })
 export class IxChat {
   protected el: HTMLIxChatElement;
@@ -567,6 +573,40 @@ export class IxChat {
 
 
 export declare interface IxChat extends Components.IxChat {}
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxChatActivityTrace,
+  inputs: ['expanded', 'label']
+})
+@Component({
+  selector: 'ix-chat-activity-trace',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['expanded', 'label'],
+  outputs: ['expandedChange'],
+})
+export class IxChatActivityTrace {
+  protected el: HTMLIxChatActivityTraceElement;
+  @Output() expandedChange = new EventEmitter<IxChatActivityTraceCustomEvent<boolean>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxChatActivityTraceCustomEvent } from '@siemens/ix/components';
+
+export declare interface IxChatActivityTrace extends Components.IxChatActivityTrace {
+  /**
+   * Emitted when the user toggles the label, with the requested `expanded` value.
+Call `preventDefault()` to keep the current state.
+The event does not bubble.
+   */
+  expandedChange: EventEmitter<IxChatActivityTraceCustomEvent<boolean>>;
+}
 
 
 @ProxyCmp({
@@ -630,7 +670,7 @@ export declare interface IxChatAttachment extends Components.IxChatAttachment {
 
 @ProxyCmp({
   defineCustomElementFn: defineIxChatInput,
-  inputs: ['characterLimit', 'characterLimitWarningThreshold', 'disabled', 'disclaimer', 'i18nCharacterLimitReached', 'i18nCharacterLimitWarning', 'insertLineBreakOnEnter', 'maxLength', 'maxRows', 'minRows', 'name', 'placeholder', 'readonly', 'state', 'textareaLabel', 'value'],
+  inputs: ['characterLimit', 'characterLimitWarningThreshold', 'disabled', 'disclaimer', 'i18nCharacterLimitReached', 'i18nCharacterLimitWarning', 'i18nStopGenerating', 'insertLineBreakOnEnter', 'interruptible', 'maxLength', 'maxRows', 'minRows', 'name', 'placeholder', 'readonly', 'state', 'textareaLabel', 'value'],
   methods: ['getNativeInputElement', 'focusInput']
 })
 @Component({
@@ -638,8 +678,8 @@ export declare interface IxChatAttachment extends Components.IxChatAttachment {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['characterLimit', 'characterLimitWarningThreshold', 'disabled', 'disclaimer', 'i18nCharacterLimitReached', 'i18nCharacterLimitWarning', 'insertLineBreakOnEnter', 'maxLength', 'maxRows', 'minRows', 'name', 'placeholder', 'readonly', 'state', 'textareaLabel', 'value'],
-  outputs: ['valueChange', 'ixBlur', 'ixChange', 'promptSubmit'],
+  inputs: ['characterLimit', 'characterLimitWarningThreshold', 'disabled', 'disclaimer', 'i18nCharacterLimitReached', 'i18nCharacterLimitWarning', 'i18nStopGenerating', 'insertLineBreakOnEnter', 'interruptible', 'maxLength', 'maxRows', 'minRows', 'name', 'placeholder', 'readonly', 'state', 'textareaLabel', 'value'],
+  outputs: ['valueChange', 'ixBlur', 'ixChange', 'promptSubmit', 'promptInterrupt'],
 })
 export class IxChatInput {
   protected el: HTMLIxChatInputElement;
@@ -647,6 +687,7 @@ export class IxChatInput {
   @Output() ixBlur = new EventEmitter<IxChatInputCustomEvent<void>>();
   @Output() ixChange = new EventEmitter<IxChatInputCustomEvent<string>>();
   @Output() promptSubmit = new EventEmitter<IxChatInputCustomEvent<string>>();
+  @Output() promptInterrupt = new EventEmitter<IxChatInputCustomEvent<void>>();
   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
     c.detach();
     this.el = r.nativeElement;
@@ -673,6 +714,79 @@ export declare interface IxChatInput extends Components.IxChatInput {
    * Event emitted when the prompt is submitted by the send button or Enter key.
    */
   promptSubmit: EventEmitter<IxChatInputCustomEvent<string>>;
+  /**
+   * Event emitted when the user activates the stop button while `interruptible` is set and `state` is `processing`.
+Use it to cancel the running request and set `state` to `interrupting` until the Interrupt is confirmed. @since 6.2.0
+   */
+  promptInterrupt: EventEmitter<IxChatInputCustomEvent<void>>;
+}
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxChatSourceChip,
+  inputs: ['i18nSource', 'inline', 'label', 'sources']
+})
+@Component({
+  selector: 'ix-chat-source-chip',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['i18nSource', 'inline', 'label', 'sources'],
+  outputs: ['sourceClick'],
+})
+export class IxChatSourceChip {
+  protected el: HTMLIxChatSourceChipElement;
+  @Output() sourceClick = new EventEmitter<IxChatSourceChipCustomEvent<IIxChatSourceChipChatSource>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxChatSourceChipCustomEvent } from '@siemens/ix/components';
+import type { ChatSource as IIxChatSourceChipChatSource } from '@siemens/ix/components';
+
+export declare interface IxChatSourceChip extends Components.IxChatSourceChip {
+  /**
+   * Emitted when the user clicks a source link in the popover, including links in the description of footnote sources of `ix-markdown` (`url` is then the clicked link). Links open in a new tab. Sources without a `url` are shown as plain text.
+Call `preventDefault()` to handle the click yourself, e.g. to show the source in a side panel.
+   */
+  sourceClick: EventEmitter<IxChatSourceChipCustomEvent<IIxChatSourceChipChatSource>>;
+}
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxChatTraceItem,
+  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'icon', 'label', 'state']
+})
+@Component({
+  selector: 'ix-chat-trace-item',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['expanded', 'i18nStateCompleted', 'i18nStateError', 'i18nStateRunning', 'icon', 'label', 'state'],
+  outputs: ['expandedChange'],
+})
+export class IxChatTraceItem {
+  protected el: HTMLIxChatTraceItemElement;
+  @Output() expandedChange = new EventEmitter<IxChatTraceItemCustomEvent<boolean>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxChatTraceItemCustomEvent } from '@siemens/ix/components';
+
+export declare interface IxChatTraceItem extends Components.IxChatTraceItem {
+  /**
+   * Emitted when the user toggles the detail, with the requested `expanded` value.
+Call `preventDefault()` to keep the current state.
+The event does not bubble.
+   */
+  expandedChange: EventEmitter<IxChatTraceItemCustomEvent<boolean>>;
 }
 
 
@@ -2045,6 +2159,39 @@ export class IxListItemSeparator {
 
 
 export declare interface IxListItemSeparator extends Components.IxListItemSeparator {}
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxMarkdown,
+  inputs: ['i18nCopyTable', 'i18nDownloadTable', 'i18nSource', 'markdown', 'options', 'sources', 'streaming']
+})
+@Component({
+  selector: 'ix-markdown',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['i18nCopyTable', 'i18nDownloadTable', 'i18nSource', 'markdown', 'options', 'sources', 'streaming'],
+  outputs: ['actionClick'],
+})
+export class IxMarkdown {
+  protected el: HTMLIxMarkdownElement;
+  @Output() actionClick = new EventEmitter<IxMarkdownCustomEvent<IIxMarkdownMarkdownAction>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxMarkdownCustomEvent } from '@siemens/ix/components';
+import type { MarkdownAction as IIxMarkdownMarkdownAction } from '@siemens/ix/components';
+
+export declare interface IxMarkdown extends Components.IxMarkdown {
+  /**
+   * Emitted when a button Directive with an `action` attribute is clicked or a Custom component calls `emitAction`. @since 6.2.0
+   */
+  actionClick: EventEmitter<IxMarkdownCustomEvent<IIxMarkdownMarkdownAction>>;
+}
 
 
 @ProxyCmp({

@@ -1,0 +1,11 @@
+- main:
+    - heading "How can I help you today?" [level=2]
+    - paragraph: Choose a suggested prompt below or type your own to begin.
+    - button "Summarize the open alarms"
+    - button "Which assets need maintenance first?"
+    - button "Draft a status update for the plant manager"
+    - button "Refresh prompts"
+    - textbox "Chat input":
+        - /placeholder: Enter a command, question or topic...
+    - button "Submit prompt" [disabled]
+    - text: This content is AI-generated. Always verify the information for accuracy.

@@ -5,11 +5,8 @@ import '@siemens/ix/dist/siemens-ix/siemens-ix.css';
 import { corporateThemeAvailable } from './generated/corporate-theme-availability';
 
 import Index from './routes/index';
-import LoginOverlay from './routes/login-overlay/login-overlay';
-import ChangePassword from './routes/change-password/change-password';
-import PasswordCriteria from './routes/password-criteria/password-criteria';
-import Upload from './routes/upload/upload';
-import ErrorPage from './routes/error-page/error-page';
+import AiChat from './routes/ai-chat/ai-chat';
+import AiChatAiSdk from './routes/ai-chat-ai-sdk/ai-chat-ai-sdk';
 
 const getQueryParamsFromHash = () => {
   const [, queryString] = window.location.hash.split('?');
@@ -29,15 +26,10 @@ const applyThemeFromQueryParams = () => {
 
   document.documentElement.setAttribute('data-ix-theme', resolvedTheme);
 
-  if (rawColorSchema) {
-    document.documentElement.setAttribute(
-      'data-ix-color-schema',
-      rawColorSchema
-    );
-    return;
-  }
-
-  document.documentElement.removeAttribute('data-ix-color-schema');
+  document.documentElement.setAttribute(
+    'data-ix-color-schema',
+    rawColorSchema ?? 'system'
+  );
 };
 
 const ensureCorporateThemeLoaded = () => {
@@ -89,11 +81,8 @@ createRoot(document.getElementById('root')!).render(
     <HashRouter>
       <Routes>
         <Route path="/" element={<Index />} />
-        <Route path="/login-overlay" element={<LoginOverlay />} />
-        <Route path="/change-password" element={<ChangePassword />} />
-        <Route path="/password-criteria" element={<PasswordCriteria />} />
-        <Route path="/upload" element={<Upload />} />
-        <Route path="/error-page" element={<ErrorPage />} />
+        <Route path="/ai-chat" element={<AiChat />} />
+        <Route path="/ai-chat-ai-sdk" element={<AiChatAiSdk />} />
       </Routes>
     </HashRouter>
   </StrictMode>
