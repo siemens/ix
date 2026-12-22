@@ -14,4 +14,4 @@ Add `ix-system-banner` for application-wide messages, for example "Connection lo
 - With `dismissible`, a close button emits `closeClick`, which can be canceled with `preventDefault()`, followed by `closeAnimationCompleted`.
 - `ix-application` has a new `banner` slot that places the banner above the application header. While the banner is visible, it takes the top safe-area inset from the header and respects the left and right insets. When the banner closes with focus on its close button, focus moves to the main content.
 
-`ix-message-bar` is deprecated. Use `ix-system-banner` for application-wide messages or `ix-inline-notification` for contextual messages. `ix-inline-notification` is added in a separate change.
+`ix-message-bar` is deprecated. Use `ix-system-banner` for application-wide messages or `ix-inline-notification` for contextual messages.

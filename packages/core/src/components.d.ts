@@ -5014,6 +5014,8 @@ export namespace Components {
     /**
      * Application-wide message shown above the application header, for example
      * "Connection lost" or "Maintenance scheduled".
+     * Screen readers announce banners that are added or changed after the page
+     * has loaded. A banner present on page load is read in document order.
      * @figma-main-component-id 150068:305719
      * @since 6.2.0
      */
@@ -8206,6 +8208,8 @@ declare global {
     /**
      * Application-wide message shown above the application header, for example
      * "Connection lost" or "Maintenance scheduled".
+     * Screen readers announce banners that are added or changed after the page
+     * has loaded. A banner present on page load is read in document order.
      * @figma-main-component-id 150068:305719
      * @since 6.2.0
      */
@@ -13876,6 +13880,8 @@ declare namespace LocalJSX {
     /**
      * Application-wide message shown above the application header, for example
      * "Connection lost" or "Maintenance scheduled".
+     * Screen readers announce banners that are added or changed after the page
+     * has loaded. A banner present on page load is read in document order.
      * @figma-main-component-id 150068:305719
      * @since 6.2.0
      */
@@ -16959,6 +16965,8 @@ declare module "@stencil/core" {
             /**
              * Application-wide message shown above the application header, for example
              * "Connection lost" or "Maintenance scheduled".
+             * Screen readers announce banners that are added or changed after the page
+             * has loaded. A banner present on page load is read in document order.
              * @figma-main-component-id 150068:305719
              * @since 6.2.0
              */

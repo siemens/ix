@@ -479,8 +479,8 @@ regressionTest.describe('ix-system-banner', () => {
       });
 
       expect(cancelled).toBeGreaterThan(0);
-      await expect.poll(completed).toHaveLength(1);
       await expect(banner).toBeHidden();
+      expect(await completed()).toHaveLength(1);
     }
   );
 

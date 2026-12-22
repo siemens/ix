@@ -528,6 +528,26 @@ regressionTest.describe('banner slot', () => {
   );
 
   regressionTest(
+    'moves focus to the main content when the banner closes with focus on its action',
+    async ({ mount, page }) => {
+      await mountApp(mount, page, app());
+      const banner = page.locator('ix-system-banner');
+      await banner.evaluate((el: HTMLIxSystemBannerElement) => {
+        el.action = { id: 'details', label: 'Details' };
+      });
+      await banner.getByRole('button', { name: 'Details' }).focus();
+
+      // Script click keeps focus on the action, like a mouse click in Safari.
+      await banner
+        .getByRole('button', { name: 'Close banner' })
+        .evaluate((button: HTMLButtonElement) => button.click());
+
+      await expect(banner).toBeHidden();
+      await expect(page.locator('ix-application main')).toBeFocused();
+    }
+  );
+
+  regressionTest(
     'moves focus to the main content when a wrapped banner closes',
     async ({ mount, page }) => {
       await mountApp(

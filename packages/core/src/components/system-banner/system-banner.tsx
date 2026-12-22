@@ -35,6 +35,9 @@ type Variant = SystemBanner['variant'];
  * Application-wide message shown above the application header, for example
  * "Connection lost" or "Maintenance scheduled".
  *
+ * Screen readers announce banners that are added or changed after the page
+ * has loaded. A banner present on page load is read in document order.
+ *
  * @figma-main-component-id 150068:305719
  * @since 6.2.0
  *
@@ -236,6 +239,10 @@ export class SystemBanner {
 
     this.closing = true;
     const finishClose = () => {
+      // Guarantees a single closeAnimationCompleted however the fade ends.
+      if (this.closed) {
+        return;
+      }
       this.closed = true;
       this.closeAnimationCompleted.emit();
     };
