@@ -1,0 +1,49 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inline notification dismissible</title>
+    <link rel="stylesheet" href="./inline-notification-dismissible.css" />
+  </head>
+
+  <body>
+    <div class="inline-notifications" id="container">
+      <ix-button id="show-button" hidden>Show notification</ix-button>
+    </div>
+
+    <script>
+      const container = document.getElementById('container');
+      const showButton = document.getElementById('show-button');
+
+      function showNotification() {
+        const notification = document.createElement('ix-inline-notification');
+        notification.variant = 'success';
+        notification.message = 'Configuration saved.';
+        notification.dismissible = true;
+        notification.addEventListener('closeAnimationCompleted', () => {
+          notification.remove();
+          showButton.hidden = false;
+          // The close button is gone, so focus a nearby element.
+          showButton.focus();
+        });
+
+        container.prepend(notification);
+        showButton.hidden = true;
+      }
+
+      showButton.addEventListener('click', showNotification);
+      showNotification();
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>
