@@ -1,4 +1,4 @@
-[Siemens iX html examples]|288 examples|format: name|title|used ix tags|files
+[Siemens iX html examples]|289 examples|format: name|title|used ix tags|files
 |files are relative to ../../examples/html/ (registry version root: examples/html/). A file starting with "." is {name}{file}, e.g. name "button" with ".ts" -> examples/html/button.ts
 |Used tags are iX components found in the html source. Open one file at a time.
 about-and-legal|About and legal|ix-application,ix-application-header,ix-menu,ix-menu-about,ix-tab-item,ix-tabs|.html
@@ -268,6 +268,7 @@ timepicker-min-max-time|Timepicker min max time|ix-time-picker|.html
 toast|Toast|ix-button,ix-toast-container|.html
 toast-custom|Toast custom|ix-button,ix-toast-container|.html
 toast-position|Toast position|ix-button,ix-toast-container|.html
+toast-update|Toast update|ix-button|.html
 toggle|Toggle|ix-toggle|.html
 toggle-button-primary|Toggle button primary|ix-toggle-button|.css,.html
 toggle-button-secondary|Toggle button secondary|ix-toggle-button|.css,.html

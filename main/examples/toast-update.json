@@ -1,0 +1,1 @@
+{"$schema":"../schemas/example.schema.json","name":"toast-update","variants":{"html":{"files":[{"path":"html/toast-update.html"}]},"react":{"files":[{"path":"react/toast-update.tsx"}]},"angular":{"files":[{"path":"angular/toast-update.ts"}]},"angular-standalone":{"files":[{"path":"angular-standalone/toast-update.ts"}]},"vue":{"files":[{"path":"vue/toast-update.vue"}]}}}

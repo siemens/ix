@@ -1,4 +1,4 @@
-[Siemens iX vue examples]|289 examples|format: name|title|used ix tags|files
+[Siemens iX vue examples]|290 examples|format: name|title|used ix tags|files
 |files are relative to ../../examples/vue/ (registry version root: examples/vue/). A file starting with "." is {name}{file}, e.g. name "button" with ".ts" -> examples/vue/button.ts
 |Used tags are iX components found in the vue source. Open one file at a time.
 about-and-legal|About and legal|ix-application,ix-application-header,ix-menu,ix-menu-about,ix-tab-item,ix-tabs|.vue
@@ -268,6 +268,7 @@ timepicker-min-max-time|Timepicker min max time|ix-time-picker|.vue
 toast|Toast|ix-button|.vue
 toast-custom|Toast custom|ix-button|.vue
 toast-position|Toast position|ix-button|.vue
+toast-update|Toast update|ix-button|.vue
 toggle|Toggle|ix-toggle|.vue
 toggle-button-primary|Toggle button primary|ix-toggle-button|.css,.vue
 toggle-button-secondary|Toggle button secondary|ix-toggle-button|.css,.vue

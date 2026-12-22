@@ -1130,6 +1130,10 @@
           "path": "main/examples/toast-position.json"
         },
         {
+          "name": "toast-update",
+          "path": "main/examples/toast-update.json"
+        },
+        {
           "name": "toggle",
           "path": "main/examples/toggle.json"
         },

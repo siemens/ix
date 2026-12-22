@@ -100,6 +100,7 @@ Examples that use this component, with available frameworks. Look up source file
 - toast (angular, angular-standalone, html, react, vue)
 - toast-custom (angular, angular-standalone, html, react, vue)
 - toast-position (angular, angular-standalone, html, react, vue)
+- toast-update (angular, angular-standalone, html, react, vue)
 - tooltip (angular, angular-standalone, html, react, vue)
 - tooltip-with-icon (angular, angular-standalone, html, react, vue)
 - tree-custom (angular, angular-standalone, html, react, vue)

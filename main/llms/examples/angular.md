@@ -1,4 +1,4 @@
-[Siemens iX angular examples]|296 examples|format: name|title|used ix tags|files
+[Siemens iX angular examples]|297 examples|format: name|title|used ix tags|files
 |files are relative to ../../examples/angular/ (registry version root: examples/angular/). A file starting with "." is {name}{file}, e.g. name "button" with ".ts" -> examples/angular/button.ts
 |Used tags are iX components found in the angular source. Open one file at a time.
 about-and-legal|About and legal|ix-application,ix-application-header,ix-menu,ix-menu-about,ix-tab-item,ix-tabs|.html,.ts
@@ -274,6 +274,7 @@ timepicker-min-max-time|Timepicker min max time|ix-time-picker|.html,.ts
 toast|Toast|ix-button|.ts
 toast-custom|Toast custom|ix-button|.ts
 toast-position|Toast position|ix-button|.ts
+toast-update|Toast update|ix-button|.ts
 toggle|Toggle|ix-toggle|.ts
 toggle-button-primary|Toggle button primary|ix-toggle-button|.css,.ts
 toggle-button-secondary|Toggle button secondary|ix-toggle-button|.css,.ts

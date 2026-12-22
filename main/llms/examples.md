@@ -8526,6 +8526,35 @@ Files:
 Files:
   - `vue/toast-position.vue`: [file](../examples/vue/toast-position.vue)
 
+## toast-update
+
+- Used iX components: [`ix-button`](components/ix-button.md)
+
+### angular
+
+Files:
+  - `angular/toast-update.ts`: [file](../examples/angular/toast-update.ts)
+
+### angular-standalone
+
+Files:
+  - `angular-standalone/toast-update.ts`: [file](../examples/angular-standalone/toast-update.ts)
+
+### html
+
+Files:
+  - `html/toast-update.html`: [file](../examples/html/toast-update.html)
+
+### react
+
+Files:
+  - `react/toast-update.tsx`: [file](../examples/react/toast-update.tsx)
+
+### vue
+
+Files:
+  - `vue/toast-update.vue`: [file](../examples/vue/toast-update.vue)
+
 ## toggle
 
 - Used iX components: [`ix-toggle`](components/ix-toggle.md)

@@ -1,4 +1,4 @@
-[Siemens iX react examples]|291 examples|format: name|title|used ix tags|files
+[Siemens iX react examples]|292 examples|format: name|title|used ix tags|files
 |files are relative to ../../examples/react/ (registry version root: examples/react/). A file starting with "." is {name}{file}, e.g. name "button" with ".ts" -> examples/react/button.ts
 |Used tags are iX components found in the react source. Open one file at a time.
 about-and-legal|About and legal|ix-application,ix-application-header,ix-menu,ix-menu-about,ix-tab-item,ix-tabs|.tsx
@@ -270,6 +270,7 @@ timepicker-min-max-time|Timepicker min max time|ix-time-picker|.tsx
 toast|Toast|ix-button|.tsx
 toast-custom|Toast custom|ix-button|.tsx
 toast-position|Toast position|ix-button|.tsx
+toast-update|Toast update|ix-button|.tsx
 toggle|Toggle|ix-toggle|.tsx
 toggle-button-primary|Toggle button primary|ix-toggle-button|.scoped.css,.tsx
 toggle-button-secondary|Toggle button secondary|ix-toggle-button|.scoped.css,.tsx
