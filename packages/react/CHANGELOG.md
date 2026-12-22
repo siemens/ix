@@ -1,5 +1,24 @@
 # @siemens/ix-react
 
+## 6.2.0
+
+### Minor Changes
+
+- [#3105](https://github.com/siemens/ix/pull/3105) [`f6417ae`](https://github.com/siemens/ix/commit/f6417ae6e2205a718a91325d4caa3c86fa812aa8) Thanks [@dmytro-halimov](https://github.com/dmytro-halimov)! - Add `update()` to the result of `toast()`, `showToast()` and `ToastService.show()`. It changes the title, message, type, icon or auto-close behavior of an open toast in place, so progress and state changes no longer need to close the toast and show a new one. The toast keeps its position and screen readers hear the change once instead of a new alert.
+
+  Only the settings that are passed change; passing a setting as `undefined` resets it to its default. Passing `autoClose` or `autoCloseDelay` restarts the auto-close countdown (`autoClose: false` stops it), while content-only updates leave the countdown untouched. React accepts React nodes and Angular accepts a `TemplateRef` as the updated message.
+
+  Changing `autoCloseDelay` on an `ix-toast` while it counts down now restarts the countdown with the new delay instead of closing the toast early. Closing a toast while it fades out after auto-close no longer fires `onClose` twice.
+
+  If you create your own objects typed as `ShowToastResult` (for example test mocks), add an `update` method to them.
+
+  Fixes [#3045](https://github.com/siemens/ix/issues/3045)
+
+### Patch Changes
+
+- Updated dependencies [[`7bfdf31`](https://github.com/siemens/ix/commit/7bfdf31464db4592232aec201eeeaf8846c6ba1f), [`49d6855`](https://github.com/siemens/ix/commit/49d6855b15e6a771831f514591bb01398f37a1e9), [`5a27d8a`](https://github.com/siemens/ix/commit/5a27d8a086b972392a835494b90c4a65287c20f6), [`b7be4d8`](https://github.com/siemens/ix/commit/b7be4d8be883e39f5a750df759bc8689e9352c31), [`f9a1d0c`](https://github.com/siemens/ix/commit/f9a1d0cffb1f8635d7b49afc5cf1f65f61b10e1f), [`45d328c`](https://github.com/siemens/ix/commit/45d328c248557da18ed5e9e2bcd9bdf6c200ff7e), [`91f7131`](https://github.com/siemens/ix/commit/91f71314f1589af6e0d340dcb3f635f52f04b187), [`d45585e`](https://github.com/siemens/ix/commit/d45585ec2d0cd065af85c4e5ecc6186384d3db54), [`f6417ae`](https://github.com/siemens/ix/commit/f6417ae6e2205a718a91325d4caa3c86fa812aa8), [`ef083d5`](https://github.com/siemens/ix/commit/ef083d5bd5382a323ed02c971a6f75e38640a24d), [`7ba5bd7`](https://github.com/siemens/ix/commit/7ba5bd7233c4f3db7e213dccd7e35eb18316403c)]:
+  - @siemens/ix@6.2.0
+
 ## 6.1.0
 
 ### Patch Changes
