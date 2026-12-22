@@ -109,3 +109,44 @@ export const Critical: Story = {
     type: 'critical',
   },
 };
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Shows the progress of a task in one toast, then replaces it with the final
+ * state. The controls set the final state.
+ */
+export const Update: Story = {
+  args: {
+    title: 'Package installed',
+    message: 'The package is ready to use.',
+    type: 'success',
+    autoClose: true,
+    autoCloseDelay: 3000,
+  },
+  render: (args) => {
+    async function showProgressToast() {
+      const steps = 3;
+      const installToast = await toast({
+        title: 'Installing package',
+        message: `Step 1 of ${steps}`,
+        autoClose: false,
+      });
+
+      for (let step = 2; step <= steps; step++) {
+        await wait(1000);
+        await installToast.update({ message: `Step ${step} of ${steps}` });
+      }
+
+      await wait(1000);
+      await installToast.update(args);
+    }
+
+    const triggerToast = document.createElement('ix-button');
+    triggerToast.innerText = 'Install package';
+    triggerToast.addEventListener('click', showProgressToast);
+
+    setTimeout(showProgressToast, 500);
+    return triggerToast;
+  },
+};

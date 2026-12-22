@@ -17,6 +17,7 @@ import {
   Method,
   Prop,
   State,
+  Watch,
 } from '@stencil/core';
 import type { ToastType } from './toast.types';
 import { hasSlottedContent } from '../utils/shadow-dom';
@@ -97,6 +98,12 @@ export class Toast {
   @State() touched = false;
   @State() paused = false;
   @State() private hasAction = false;
+
+  /**
+   * Changing this value re-creates the progress bar, which restarts the
+   * auto-close countdown.
+   */
+  @State() private autoCloseCycle = 0;
 
   @Element() hostElement!: HTMLIxToastElement;
 
@@ -181,6 +188,29 @@ export class Toast {
     }
 
     return animationDuration.trim().endsWith('ms') ? value : value * 1000;
+  }
+
+  @Watch('autoCloseDelay')
+  onAutoCloseDelayChange() {
+    this.restartAutoCloseCountdown();
+  }
+
+  private restartAutoCloseCountdown() {
+    if (this.isClosing) {
+      return;
+    }
+    this.autoCloseCycle++;
+  }
+
+  /**
+   * Restart the auto-close countdown with the full delay. Has no effect once
+   * the toast has started closing.
+   *
+   * @internal
+   */
+  @Method()
+  async restartAutoClose() {
+    this.restartAutoCloseCountdown();
   }
 
   /**
@@ -273,6 +303,7 @@ export class Toast {
         </div>
         {!this.preventAutoClose && (
           <div
+            key={this.autoCloseCycle}
             class={progressBarClass.join(' ')}
             style={progressBarStyle}
             onAnimationEnd={() => {

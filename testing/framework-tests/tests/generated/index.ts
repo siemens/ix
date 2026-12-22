@@ -503,6 +503,8 @@ import './toast-custom-axe.spec.ts';
 import './toast-custom.spec.ts';
 import './toast-position-axe.spec.ts';
 import './toast-position.spec.ts';
+import './toast-update-axe.spec.ts';
+import './toast-update.spec.ts';
 import './toast.spec.ts';
 import './toggle-axe.spec.ts';
 import './toggle-button-primary-axe.spec.ts';

@@ -74,3 +74,32 @@ regressionTest(
     ).toMatchSnapshot();
   }
 );
+
+// End padding must let the last tab scroll clear of the fade mask
+regressionTest(
+  'should show last tab fully when scrolled to the end',
+  async ({ mount, page }) => {
+    const container = await mount(
+      `<div style="padding: 0.5rem; width: fit-content">
+      <ix-tabs style="width: 15rem" active-tab-key="tab-1"><ix-tab-item tab-key="tab-1">Tab 1</ix-tab-item><ix-tab-item tab-key="tab-2">Tab 2</ix-tab-item><ix-tab-item tab-key="tab-3">Tab 3</ix-tab-item><ix-tab-item tab-key="tab-4">Tab 4</ix-tab-item><ix-tab-item tab-key="tab-5">Tab 5</ix-tab-item><ix-tab-item tab-key="tab-6">Tab 6</ix-tab-item><ix-tab-item tab-key="tab-7">Tab 7</ix-tab-item><ix-tab-item tab-key="tab-8">Tab 8</ix-tab-item></ix-tabs>
+    </div>`
+    );
+
+    await page.locator('ix-tabs .tabs-context-menu').waitFor();
+    await page.getByRole('tab', { name: 'Tab 8' }).click();
+
+    // Wait for the smooth scroll to settle at the end
+    const tabList = page.locator('ix-tabs .tabs');
+    await expect
+      .poll(() =>
+        tabList.evaluate(
+          (el) => el.scrollWidth - el.clientWidth - el.scrollLeft
+        )
+      )
+      .toBeLessThanOrEqual(1);
+
+    expect(
+      await container.screenshot({ animations: 'disabled' })
+    ).toMatchSnapshot();
+  }
+);
