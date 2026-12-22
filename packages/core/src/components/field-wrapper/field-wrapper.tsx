@@ -118,6 +118,7 @@ export class FieldWrapper
 
   private readonly slotRef = makeRef<HTMLDivElement>();
   private hasExplicitAriaLabel = false;
+  private appliedAriaLabel: string | null = null;
   private errorMessageElement?: HTMLElement;
   private helperMessageElement?: HTMLElement;
 
@@ -141,10 +142,22 @@ export class FieldWrapper
         return;
       }
 
+      // An aria-label that another owner set after load (e.g. one forwarded
+      // from the host of the control) is not replaced by the label
+      const currentAriaLabel = el.getAttribute('aria-label');
+      if (
+        currentAriaLabel !== null &&
+        currentAriaLabel !== this.appliedAriaLabel
+      ) {
+        return;
+      }
+
       if (this.label) {
         el.setAttribute('aria-label', this.label);
+        this.appliedAriaLabel = this.label;
       } else {
         el.removeAttribute('aria-label');
+        this.appliedAriaLabel = null;
       }
     });
   }
