@@ -24,8 +24,11 @@ regressionTest.describe('breadcrumb', () => {
       name: 'Show next breadcrumb items',
     });
     await nextButton.click();
+    // Menu items are slotted into the dropdown button host, not the trigger
     await expect(
-      nextButton.getByRole('menuitem', { name: 'Next Item 1' })
+      page
+        .locator('ix-dropdown-button.next-button')
+        .getByRole('menuitem', { name: 'Next Item 1' })
     ).toBeVisible();
 
     expect(await page.screenshot({ fullPage: true })).toMatchSnapshot();
