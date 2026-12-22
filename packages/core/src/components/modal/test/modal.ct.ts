@@ -1005,7 +1005,6 @@ regressionTest.describe('accessible name', () => {
     await expect(
       page.getByRole('dialog', { name: 'Save changes' })
     ).toBeVisible();
-    await expect(page.locator('ix-modal')).not.toHaveAttribute('aria-label');
   });
 
   regressionTest(
@@ -1195,6 +1194,45 @@ regressionTest.describe('accessible name', () => {
       });
       await expect(
         page.getByRole('dialog', { name: 'Title', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'falls back to the header when the host aria-label is removed',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal aria-label="Label"><ix-modal-header>Header</ix-modal-header><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+      await expect(
+        page.getByRole('dialog', { name: 'Label', exact: true })
+      ).toBeVisible();
+
+      await page.evaluate(() => {
+        document.querySelector('ix-modal')!.removeAttribute('aria-label');
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Header', exact: true })
+      ).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'follows a header inserted into a wrapper while open',
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-modal><div id="wrapper"></div><ix-modal-content>Body</ix-modal-content></ix-modal>`
+      );
+      await open(page);
+
+      await page.evaluate(() => {
+        const header = document.createElement('ix-modal-header');
+        header.textContent = 'Late header';
+        document.querySelector('#wrapper')!.appendChild(header);
+      });
+      await expect(
+        page.getByRole('dialog', { name: 'Late header', exact: true })
       ).toBeVisible();
     }
   );

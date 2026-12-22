@@ -170,7 +170,7 @@ export class Modal {
   }
 
   private getReferencedElements() {
-    const ids = (this.ariaAttributes['aria-labelledby'] ?? '')
+    const ids = (this.hostElement.getAttribute('aria-labelledby') ?? '')
       .split(/\s+/)
       .filter(Boolean);
     const root = this.hostElement.getRootNode() as Document | ShadowRoot;
@@ -180,37 +180,44 @@ export class Modal {
       .filter((element): element is HTMLElement => element !== null);
   }
 
-  // Host aria attributes are moved into ariaAttributes; capture later updates.
-  // Known limitation: clearing the attribute (removeAttribute) cannot be
-  // detected, because it was already removed from the host. Set an empty
-  // string instead to clear the name and fall back to the header.
-  private syncNamingAttributes() {
-    (['aria-label', 'aria-labelledby'] as const).forEach((attr) => {
-      if (this.hostElement.hasAttribute(attr)) {
-        this.ariaAttributes[attr] = this.hostElement.getAttribute(attr) ?? '';
-        this.hostElement.removeAttribute(attr);
-      }
-    });
-  }
-
   /**
    * The dialog lives in the shadow root, so IDREFs of the host cannot be
    * resolved there. Resolve the name in the host scope instead.
    */
   private updateAccessibleName() {
-    this.syncNamingAttributes();
     const header = this.hostElement.querySelector('ix-modal-header');
 
     this.accessibleName =
       getAccessibleText(this.getReferencedElements()) ||
-      this.ariaAttributes['aria-label']?.trim() ||
+      this.hostElement.getAttribute('aria-label')?.trim() ||
       getAccessibleText(header ? [header] : []) ||
       undefined;
   }
 
   private observeAccessibleName() {
     this.nameObserver?.disconnect();
-    const observer = new MutationObserver(() => {
+    const isHeader = (node: Node) =>
+      node.nodeType === Node.ELEMENT_NODE &&
+      ((node as Element).localName === 'ix-modal-header' ||
+        !!(node as Element).querySelector('ix-modal-header'));
+
+    const observer = new MutationObserver((records) => {
+      // Ignore unrelated content changes (e.g. a grid inside the modal)
+      const relevant = records.some(
+        (record) =>
+          record.target === this.hostElement ||
+          this.observedSources.some((source) =>
+            source.contains(record.target)
+          ) ||
+          [
+            ...Array.from(record.addedNodes),
+            ...Array.from(record.removedNodes),
+          ].some(isHeader)
+      );
+      if (!relevant) {
+        return;
+      }
+
       this.updateAccessibleName();
 
       // The header or the referenced labels may have changed
@@ -224,9 +231,11 @@ export class Modal {
     });
     this.nameObserver = observer;
 
-    // Only the host's own naming attributes and direct children
+    // Naming attributes stay on the host so their removal is observable.
+    // The subtree catches a header inserted later, also inside a wrapper.
     observer.observe(this.hostElement, {
       childList: true,
+      subtree: true,
       attributes: true,
       attributeFilter: ['aria-label', 'aria-labelledby'],
     });
@@ -401,7 +410,10 @@ export class Modal {
   }
 
   componentWillLoad() {
-    this.ariaAttributes = a11yHostAttributes(this.hostElement);
+    this.ariaAttributes = a11yHostAttributes(this.hostElement, [
+      'aria-label',
+      'aria-labelledby',
+    ]);
   }
 
   connectedCallback() {

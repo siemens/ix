@@ -51,6 +51,11 @@ const getTextAlternative = (node: Node, isRoot: boolean): string => {
     .map((child) => getTextAlternative(child, false))
     .join('');
 
+  // Tooltip attribute is the last fallback, e.g. for images without alt
+  if (!text.trim()) {
+    return element.getAttribute('title')?.trim() ?? '';
+  }
+
   // Only non-inline elements introduce a word boundary
   return !isRoot && getComputedStyle(element).display !== 'inline'
     ? ` ${text} `
@@ -59,8 +64,8 @@ const getTextAlternative = (node: Node, isRoot: boolean): string => {
 
 /**
  * Simplified text alternative of the given elements, joined by a space.
- * Considers `aria-label`, `alt` and visible text; it does not implement the
- * complete accname algorithm (e.g. `title`, nested `aria-labelledby`).
+ * Considers `aria-label`, `alt`, `title` and visible text; it does not implement
+ * the complete accname algorithm (e.g. nested `aria-labelledby`).
  */
 export const getAccessibleText = (elements: Element[]) =>
   elements

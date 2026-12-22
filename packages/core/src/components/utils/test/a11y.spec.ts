@@ -121,6 +121,15 @@ describe('getAccessibleText', () => {
     expect(getAccessibleText([element('<h2 hidden>Title</h2>')])).toBe('Title');
   });
 
+  it('falls back to title, e.g. for images without alt', () => {
+    expect(
+      getAccessibleText([element('<h2><img title="Pump status"></h2>')])
+    ).toBe('Pump status');
+    expect(getAccessibleText([element('<h2 title="Tip">Text</h2>')])).toBe(
+      'Text'
+    );
+  });
+
   it('returns an empty string without elements', () => {
     expect(getAccessibleText([])).toBe('');
   });
