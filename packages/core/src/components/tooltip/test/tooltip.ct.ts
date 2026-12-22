@@ -565,3 +565,63 @@ regressionTest.describe('popover guards', () => {
     }
   );
 });
+
+regressionTest.describe('touch triggers', () => {
+  regressionTest.use({ hasTouch: true });
+
+  regressionTest.beforeEach(async ({ page, mount }) => {
+    await page.clock.install({ time: CLOCK_START });
+    await mount(`
+      <button class="tap" onclick="this.dataset.clicked = 'yes'">Action</button>
+      <button><span>1.5 MB</span></button>
+      <ix-tooltip for=".tap">Action</ix-tooltip>
+      <ix-tooltip for="button span">Size</ix-tooltip>
+    `);
+    await expect(page.locator('ix-tooltip[hydrated]')).toHaveCount(2);
+    await page.clock.pauseAt(CLOCK_PAUSE);
+  });
+
+  regressionTest(
+    'a tap activates the button without a tooltip',
+    async ({ page }) => {
+      await page.locator('.tap').tap();
+      await page.clock.runFor(600);
+      await expect(page.locator('.tap')).toHaveAttribute('data-clicked', 'yes');
+      await expect(page.locator('ix-tooltip').first()).not.toHaveClass(
+        /visible/
+      );
+    }
+  );
+
+  regressionTest('holding text only opens the tooltip', async ({ page }) => {
+    const text = page.locator('span');
+    await text.dispatchEvent('touchstart');
+    const canceled = await text.evaluate((el) =>
+      ['selectstart', 'contextmenu'].map((name) => {
+        const event = new Event(name, { bubbles: true, cancelable: true });
+        return !el.dispatchEvent(event);
+      })
+    );
+    expect(canceled).toEqual([true, true]);
+    await page.clock.runFor(550);
+    await expect(page.locator('ix-tooltip').last()).toHaveClass(/visible/);
+    expect(
+      await text.evaluate((el) =>
+        el.dispatchEvent(
+          new TouchEvent('touchend', { bubbles: true, cancelable: true })
+        )
+      )
+    ).toBe(false);
+    await page.clock.runFor(1600);
+    await expect(page.locator('ix-tooltip').last()).not.toHaveClass(/visible/);
+  });
+
+  regressionTest('scrolling cancels a pending hold', async ({ page }) => {
+    const text = page.locator('span');
+    await text.dispatchEvent('touchstart');
+    await text.dispatchEvent('touchmove');
+    await text.dispatchEvent('touchend');
+    await page.clock.runFor(600);
+    await expect(page.locator('ix-tooltip').last()).not.toHaveClass(/visible/);
+  });
+});

@@ -5766,6 +5766,7 @@ export namespace Components {
     }
     /**
      * Small overlay that shows contextual information when hovering or focusing an element.
+     * On touch screens, tap to activate the trigger or hold to show its tooltip.
      * @documentation https://ix.siemens.io/docs/components/tooltip/guide.md
      * @figma-main-component-id 160982:16759
      */
@@ -8377,6 +8378,7 @@ declare global {
     };
     /**
      * Small overlay that shows contextual information when hovering or focusing an element.
+     * On touch screens, tap to activate the trigger or hold to show its tooltip.
      * @documentation https://ix.siemens.io/docs/components/tooltip/guide.md
      * @figma-main-component-id 160982:16759
      */
@@ -14563,6 +14565,7 @@ declare namespace LocalJSX {
     }
     /**
      * Small overlay that shows contextual information when hovering or focusing an element.
+     * On touch screens, tap to activate the trigger or hold to show its tooltip.
      * @documentation https://ix.siemens.io/docs/components/tooltip/guide.md
      * @figma-main-component-id 160982:16759
      */
@@ -16871,6 +16874,7 @@ declare module "@stencil/core" {
             "ix-toggle-button": LocalJSX.IntrinsicElements["ix-toggle-button"] & JSXBase.HTMLAttributes<HTMLIxToggleButtonElement>;
             /**
              * Small overlay that shows contextual information when hovering or focusing an element.
+             * On touch screens, tap to activate the trigger or hold to show its tooltip.
              * @documentation https://ix.siemens.io/docs/components/tooltip/guide.md
              * @figma-main-component-id 160982:16759
              */
