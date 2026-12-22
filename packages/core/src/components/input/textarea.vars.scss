@@ -18,8 +18,10 @@
   @include cv.define-vars(
     (
       'textarea--background--invalid': sys.$si-sys-color-background-1,
+      'textarea--background--invalid--focus': sys.$si-sys-color-background-4,
       'textarea--background--invalid--hover': sys.$si-sys-color-background-4,
       'textarea--background--warning': sys.$si-sys-color-background-1,
+      'textarea--background--warning--focus': sys.$si-sys-color-background-4,
       'textarea--background--warning--hover': sys.$si-sys-color-background-4,
       'textarea--border-color--info': sys.$si-sys-color-border-information,
       'textarea--border-color--info--active':

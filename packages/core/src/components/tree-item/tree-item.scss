@@ -7,7 +7,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+@use 'tokens/system' as sys;
 @use 'mixins/text-truncation';
+@use 'mixins/fonts';
 @use 'mixins/shadow-dom/component';
 
 @use './tree-item.vars' as *;
@@ -43,6 +45,7 @@
 
     .tree-node-text {
       @include text-truncation.ellipsis;
+      @include fonts.typography-body-paragraph;
     }
   }
 
@@ -56,6 +59,11 @@
 
     .icon-toggle {
       display: flex;
+      align-items: center;
+      justify-content: center;
+      // Keeps the 24px click target with the 20px chevron.
+      min-width: #{sys.$si-sys-sizing-icon-lg};
+      min-height: #{sys.$si-sys-sizing-icon-lg};
       outline: none;
 
       &:focus-visible {
@@ -103,7 +111,7 @@
 }
 
 :host(.disabled) {
-  opacity: cv.get-var('tree-item--opacity');
+  color: cv.get-var('tree-item--color--disabled');
   pointer-events: none;
 }
 

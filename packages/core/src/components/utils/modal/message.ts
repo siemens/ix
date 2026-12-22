@@ -168,7 +168,7 @@ export function createShowMessage(
       button.innerText = text;
       footer.appendChild(button);
 
-      if (type === 'okay') {
+      if (['okay', 'button-primary'].includes(type)) {
         button.variant = 'primary';
         button.addEventListener('click', () =>
           dialog.closeModal({
@@ -177,7 +177,7 @@ export function createShowMessage(
           })
         );
         return;
-      } else if (type === 'cancel') {
+      } else if (['cancel', 'button-secondary'].includes(type)) {
         button.variant = 'secondary';
         button.addEventListener('click', () =>
           dialog.dismissModal({
