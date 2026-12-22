@@ -95,6 +95,52 @@ describe('OverlayCoordinator', () => {
     expect(second.dismiss).toHaveBeenCalledWith('escape');
   });
 
+  it('does not cancel Escape originating outside of open overlays', () => {
+    const coordinator = createCoordinator();
+    const overlay = createOverlay('popover:one');
+    const outside = document.createElement('button');
+    document.body.append(overlay.entry.hostElement, outside);
+    coordinator.connect(overlay.entry);
+    coordinator.presented(overlay.entry.key);
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    outside.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(overlay.dismiss).toHaveBeenCalledWith('escape');
+  });
+
+  it('handles Escape at the overlay host before it reaches ancestors', () => {
+    const coordinator = createCoordinator();
+    const container = document.createElement('div');
+    const overlay = createOverlay('popover:one');
+    const item = document.createElement('button');
+    overlay.entry.hostElement.append(item);
+    container.append(overlay.entry.hostElement);
+    document.body.append(container);
+    coordinator.connect(overlay.entry);
+    coordinator.presented(overlay.entry.key);
+
+    const containerListener = vi.fn((event: Event) => event.defaultPrevented);
+    container.addEventListener('keydown', containerListener);
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    item.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(containerListener).toHaveReturnedWith(true);
+    expect(overlay.dismiss).toHaveBeenCalledTimes(1);
+    expect(overlay.dismiss).toHaveBeenCalledWith('escape');
+  });
+
   it('defers a parent focus trap only when the topmost overlay owns focus', () => {
     const coordinator = createCoordinator();
     const parentHost = document.createElement('div');
