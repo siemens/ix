@@ -432,6 +432,32 @@ regressionTest(
   }
 );
 
+regressionTest(
+  'filters the item count options while typing',
+  async ({ mount, page }) => {
+    await mount(`
+    <ix-pagination advanced>
+    </ix-pagination>
+  `);
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    await pagination.locator('[data-select-dropdown]').click();
+    await expect(pagination.locator('ix-dropdown')).toHaveClass(/show/);
+
+    await pagination.locator('ix-select input').fill('4');
+
+    await expect(
+      pagination.locator('ix-select-item[value="40"]')
+    ).toBeVisible();
+    for (const option of ['10', '15', '20', '100']) {
+      await expect(
+        pagination.locator(`ix-select-item[value="${option}"]`)
+      ).toBeHidden();
+    }
+  }
+);
+
 regressionTest('should not change page', async ({ mount, page }) => {
   await mount(`
     <ix-pagination count="10">
