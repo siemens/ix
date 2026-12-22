@@ -22,11 +22,7 @@ regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
   await page.locator('#aboutAndLegal').click();
   await expect(page.getByRole('tab', { name: 'Tab 1' })).toBeVisible();
 
-  // Known issue: the tab panel is rendered in the shadow root of
-  // ix-menu-about-item, so the tab's aria-controls id cannot resolve.
-  const results = await makeAxeBuilder()
-    .disableRules(['aria-valid-attr-value'])
-    .analyze();
+  const results = await makeAxeBuilder().analyze();
   expect(results.violations).toEqual([]);
 });
 

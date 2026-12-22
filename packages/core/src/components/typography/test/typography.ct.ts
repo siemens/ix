@@ -16,6 +16,25 @@ regressionTest('renders', async ({ mount, page }) => {
   await expect(el).toBeVisible();
 });
 
+regressionTest(
+  'does not block a stretched link overlay',
+  async ({ mount, page }) => {
+    await mount(`
+    <style>
+      .stretched::after { content: ''; position: absolute; inset: 0; }
+    </style>
+    <div style="position: relative; width: 320px; padding: 16px;">
+      <a href="#opened" class="stretched">Open details</a>
+      <ix-typography format="body">Description text</ix-typography>
+    </div>
+  `);
+
+    // force: the overlay is meant to intercept the click on the text
+    await page.getByText('Description text').click({ force: true });
+    await expect(page).toHaveURL(/#opened$/);
+  }
+);
+
 regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   await mount(`
     <div>

@@ -52,7 +52,6 @@ Looking for a deeper technical overview? See the [Architecture & Tooling Overvie
 ## 🤝 Contributing
 
 Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
 Checkout our [contribution guidelines](/CONTRIBUTING.md)
 
 ## 👨‍💻 Maintainers
