@@ -858,7 +858,7 @@ export class Dropdown
     }
 
     if (this.enableTopLayer) {
-      await this.showDialog();
+      this.showDialog();
     }
 
     this.addObserverForTriggerVisibility();
@@ -875,31 +875,14 @@ export class Dropdown
       return;
     }
 
-    if (newValue) {
-      await this.showDialog();
-    } else {
+    // Enabling is handled by componentDidRender once the dialog is mounted
+    if (!newValue) {
       await this.hideDialog();
-    }
-
-    if (this.show && this.enableTopLayer === newValue) {
-      await this.applyDropdownPosition();
     }
   }
 
-  private async showDialog() {
-    let popover = this.dialogRef.current;
-
-    if (!popover) {
-      popover = await this.dialogRef.waitForCurrent();
-    }
-
-    // The dialog is mounted by the next render, so wait for it to appear
-    for (let i = 0; i < 3 && !popover?.isConnected; i++) {
-      await new Promise<void>((resolve) =>
-        requestAnimationFrameNoNgZone(resolve)
-      );
-      popover = this.dialogRef.current;
-    }
+  private showDialog() {
+    const popover = this.dialogRef.current;
 
     if (
       !popover?.isConnected ||
@@ -1560,6 +1543,10 @@ export class Dropdown
       if (this.show) {
         this.focusHostAndFirstItem();
       }
+    }
+
+    if (this.enableTopLayer) {
+      this.showDialog();
     }
 
     await this.applyDropdownPosition();
