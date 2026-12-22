@@ -8557,7 +8557,7 @@
         },
         {
           "name": "variantChanged",
-          "detail": "{ slot: string; variant: \"floating\" | \"inline\"; }",
+          "detail": "{ slot: string; variant: \"inline\" | \"floating\"; }",
           "bubbles": true,
           "cancelable": true,
           "composed": true,
