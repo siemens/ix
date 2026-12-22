@@ -9,7 +9,7 @@ catalog:
   '@axe-core/playwright': ^4.11.0
   '@esbuild/linux-arm64': 0.28.1
   '@playwright/test': ^1.64.1
-  '@siemens/ix-icons': ^4.0.0
+  '@siemens/ix-icons': ^4.0.1
   '@types/node': ^24.19.2
   eslint: ^9.39.3
   glob: ^14.0.2
@@ -41,7 +41,7 @@ overrides:
   # Security: @stencil-community/postcss pins postcss ~8.4.27
   'postcss@>=8.0.0 <8.5.23': ^8.5.23
   # Cross-major: glob 9-13 consumers only use the glob()/globSync() API, unchanged in glob 14.
-  'glob@>=9.0.0 <14.0.2': ^14.0.2
+  'glob@>=9.0.0 <14.0.2': ^14.0.6
 
 auditConfig:
   ignoreGhsas:

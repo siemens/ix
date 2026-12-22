@@ -85,7 +85,7 @@ async function focusCategoryParent(page: Page) {
 
   // ix-menu sets the item position while initializing its roving tabindex;
   // focusing before that can be dropped.
-  await expect(category).toHaveAttribute('aria-posinset', '1');
+  await expect(categoryHeader).toHaveAttribute('aria-posinset', '1');
   await categoryHeader.focus();
   await expect(categoryHeader).toBeFocused();
   // ix-menu moves the roving tabindex to the focused category header
