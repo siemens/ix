@@ -273,6 +273,7 @@ import TimepickerIntervals from './preview-examples/timepicker-intervals.vue';
 import TimepickerMinMaxTime from './preview-examples/timepicker-min-max-time.vue';
 import ToastCustom from './preview-examples/toast-custom.vue';
 import ToastPosition from './preview-examples/toast-position.vue';
+import ToastUpdate from './preview-examples/toast-update.vue';
 import Toast from './preview-examples/toast.vue';
 import ToggleButtonTertiary from './preview-examples/toggle-button-tertiary.vue';
 import ToggleButtonSubtleTertiary from './preview-examples/toggle-button-subtle-tertiary.vue';
@@ -504,6 +505,7 @@ const routes: IxPreviewRoutes = {
   '/preview/toast': Toast,
   '/preview/toast-custom': ToastCustom,
   '/preview/toast-position': ToastPosition,
+  '/preview/toast-update': ToastUpdate,
   '/preview/toggle': Toggle,
   '/preview/toggle-disabled': ToggleDisabled,
   '/preview/toggle-custom-toggle': ToggleCustomLabel,

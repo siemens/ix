@@ -251,6 +251,7 @@ import './timepicker-min-max-time-axe.spec.ts';
 import './toast-axe.spec.ts';
 import './toast-custom-axe.spec.ts';
 import './toast-position-axe.spec.ts';
+import './toast-update-axe.spec.ts';
 import './toggle-axe.spec.ts';
 import './toggle-button-primary-axe.spec.ts';
 import './toggle-button-secondary-axe.spec.ts';

@@ -283,6 +283,7 @@ import timepickerMinMaxTime from './preview-examples/timepicker-min-max-time.tsx
 import Toast from './preview-examples/toast';
 import ToastCustom from './preview-examples/toast-custom';
 import ToastPosition from './preview-examples/toast-position';
+import ToastUpdate from './preview-examples/toast-update';
 import Toggle from './preview-examples/toggle';
 import toggleButtonPrimary from './preview-examples/toggle-button-primary.tsx';
 import ToggleButtonSecondary from './preview-examples/toggle-button-secondary';
@@ -533,6 +534,7 @@ const routes: IxPreviewRoutes = {
   '/preview/timepicker': Timepicker,
   '/preview/toast-custom': ToastCustom,
   '/preview/toast-position': ToastPosition,
+  '/preview/toast-update': ToastUpdate,
   '/preview/toast': Toast,
   '/preview/toggle-button-secondary': ToggleButtonSecondary,
   '/preview/toggle-button-subtle-primary': ToggleButtonSubtlePrimary,
