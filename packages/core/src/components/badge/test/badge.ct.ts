@@ -514,6 +514,30 @@ regressionTest.describe('ix-badge', () => {
     );
 
     regressionTest(
+      'restores anchor description when a framework re-render removes it',
+      async ({ mount, page }) => {
+        await mount(html`
+          <ix-badge label="3">
+            <button>Messages</button>
+          </ix-badge>
+        `);
+
+        const badge = new BadgePage(page);
+        const button = badge.getButton('Messages');
+        await badge.expectAttachedTextLabelA11y('Messages', '3');
+        const describedBy =
+          (await button.getAttribute('aria-describedby')) ?? '';
+        expect(describedBy).not.toBe('');
+
+        // Frameworks drop unknown light DOM children on re-render
+        await badge.description.evaluate((el) => el.remove());
+
+        await expect(button).toHaveAccessibleDescription('3');
+        await expect(button).toHaveAttribute('aria-describedby', describedBy);
+      }
+    );
+
+    regressionTest(
       'removes accessible description from anchor on disconnect',
       async ({ mount, page }) => {
         await mount(html`
