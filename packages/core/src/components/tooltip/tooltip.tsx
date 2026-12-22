@@ -169,7 +169,7 @@ export class Tooltip {
 
     const dialog = await this.dialogRef.waitForCurrent();
 
-    this.showTooltipTimeout = setTimeout(() => {
+    const show = () => {
       if (!this.isDialogUsable(dialog)) {
         return;
       }
@@ -180,7 +180,15 @@ export class Tooltip {
       }
       this.applyTooltipPosition(anchorElement, dialog);
       this.registerTooltipListener(dialog);
-    }, this.showDelay);
+    };
+
+    // The long press has already supplied the delay. Releasing it must
+    // not cancel a second pending show while also consuming the click.
+    if (this.holding && this.touchTarget === anchorElement) {
+      show();
+    } else {
+      this.showTooltipTimeout = setTimeout(show, this.showDelay);
+    }
   }
 
   /** @internal */
@@ -440,6 +448,9 @@ export class Tooltip {
     const triggerElementList = await this.queryAnchorElements();
 
     if (this.touchTarget && !triggerElementList?.includes(this.touchTarget)) {
+      if (this.holding) {
+        this.hideTooltip(0);
+      }
       this.cancelHold();
     }
 

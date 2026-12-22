@@ -573,9 +573,9 @@ regressionTest.describe('touch triggers', () => {
     await page.clock.install({ time: CLOCK_START });
     await mount(`
       <button class="tap" onclick="this.dataset.clicked = 'yes'">Action</button>
-      <button><span>1.5 MB</span></button>
+      <button><span data-ix-tooltip>1.5 MB</span></button>
       <ix-tooltip for=".tap">Action</ix-tooltip>
-      <ix-tooltip for="button span">Size</ix-tooltip>
+      <ix-tooltip for="span[data-ix-tooltip]">Size</ix-tooltip>
     `);
     await expect(page.locator('ix-tooltip[hydrated]')).toHaveCount(2);
     await page.clock.pauseAt(CLOCK_PAUSE);
@@ -620,8 +620,38 @@ regressionTest.describe('touch triggers', () => {
     const text = page.locator('span');
     await text.dispatchEvent('touchstart');
     await text.dispatchEvent('touchmove');
-    await text.dispatchEvent('touchend');
     await page.clock.runFor(600);
     await expect(page.locator('ix-tooltip').last()).not.toHaveClass(/visible/);
+    await text.dispatchEvent('touchend');
   });
+
+  regressionTest(
+    'a completed hold does not wait for a second delay',
+    async ({ page }) => {
+      const tooltip = page.locator('ix-tooltip').last();
+      const text = page.locator('span');
+      await tooltip.evaluate((el) => el.setAttribute('show-delay', '1000'));
+      await text.dispatchEvent('touchstart');
+      await page.clock.runFor(600);
+      await text.dispatchEvent('touchend');
+      await page.clock.runFor(50);
+      await expect(tooltip).toHaveClass(/visible/);
+      await page.clock.runFor(1500);
+      await expect(tooltip).not.toHaveClass(/visible/);
+    }
+  );
+
+  regressionTest(
+    'dropping the touch trigger ends its hold',
+    async ({ page }) => {
+      const text = page.locator('span');
+      const tooltip = page.locator('ix-tooltip').last();
+      await text.dispatchEvent('touchstart');
+      await page.clock.runFor(600);
+      await expect(tooltip).toHaveClass(/visible/);
+      await text.evaluate((el) => el.removeAttribute('data-ix-tooltip'));
+      await page.clock.runFor(100);
+      await expect(tooltip).not.toHaveClass(/visible/);
+    }
+  );
 });
