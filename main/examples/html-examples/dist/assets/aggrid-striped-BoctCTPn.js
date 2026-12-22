@@ -1,11 +1,13 @@
 import "./global-21Pd6H38.js";
-import { M as ModuleRegistry, A as AllCommunityModule, g as getIxTheme, c as createGrid, a as agGridCommunity } from "./main.esm-DYZDl011.js";
+import { M as ModuleRegistry, A as AllCommunityModule, g as getIxTheme, c as createGrid, a as agGridCommunity } from "./main.esm-CVrQhBXD.js";
 import "./init-CAD0zjWb.js";
 import "./index-CgUi6DzV-BTstXKL9.js";
 import "./preload-helper-UZRgTS1n.js";
 import "./index-DCCkv1ZQ-BfReosSr.js";
 ModuleRegistry.registerModules([AllCommunityModule]);
-const ixTheme = getIxTheme(agGridCommunity);
+const ixTheme = getIxTheme(agGridCommunity, {
+  stripedRows: true
+});
 const container = document.querySelector("#grid-container");
 const gridOptions = {
   theme: ixTheme,

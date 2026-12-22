@@ -794,9 +794,6 @@ const iconSortDescending = "data:image/svg+xml;utf8,<?xml version='1.0' encoding
 const additionalThemeParams = {
   fontFamily: "var(--si-ref-typography-font-family-sans, 'SiemensSans Pro VF', 'SiemensSans Pro', sans-serif)"
 };
-const stripedRowThemeParams = {
-  oddRowBackgroundColor: "var(--si-sys-color-background-0)"
-};
 function extractSvgFromDataUri(dataUri) {
   let svgString = dataUri.replace(/^data:image\/svg\+xml;utf8,/, "");
   svgString = decodeURIComponent(svgString);
@@ -810,7 +807,11 @@ function createIxTheme(agModule, options) {
   const themeParams = {
     ...aggridIxThemeParams,
     ...additionalThemeParams,
-    ...options?.stripedRows ? stripedRowThemeParams : {}
+    ...options?.stripedRows ? {
+      oddRowBackgroundColor: "var(--si-sys-color-background-0)"
+    } : {
+      oddRowBackgroundColor: "var(--si-sys-color-background-1)"
+    }
   };
   const base = themeAlpine2.withParams({
     ...themeParams
