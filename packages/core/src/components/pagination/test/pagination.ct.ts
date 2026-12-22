@@ -22,6 +22,16 @@ const createOnPageSelectedListener = (pagination: Locator) =>
       })
   );
 
+regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
+  await mount(
+    '<ix-pagination advanced count="10" hide-item-count></ix-pagination>'
+  );
+  await expect(page.locator('ix-pagination')).toHaveAttribute('hydrated');
+
+  const results = await makeAxeBuilder().analyze();
+  expect(results.violations).toEqual([]);
+});
+
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`
     <ix-pagination>
@@ -161,6 +171,267 @@ regressionTest(
   }
 );
 
+regressionTest(
+  'should dispatch typed items count change on Enter',
+  async ({ mount, page }) => {
+    await mount(`
+    <ix-pagination advanced item-count="15">
+    </ix-pagination>
+  `);
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const select = pagination.locator('ix-select');
+    const input = select.getByRole('combobox');
+    await input.fill('20');
+    await input.evaluate((element) => {
+      element.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          isComposing: true,
+          bubbles: true,
+          composed: true,
+        })
+      );
+    });
+    expect(await itemCounts.evaluate((values) => values)).toEqual([]);
+    await input.press('Enter');
+
+    expect(await itemCounts.evaluate((values) => values)).toEqual([20]);
+    await expect(select.locator('ix-select-item[value="25"]')).toHaveCount(0);
+    await expect(select.locator('ix-select-item[value="40"]')).toHaveCount(1);
+    await expect(input).toHaveValue('20');
+  }
+);
+
+regressionTest(
+  'should discard typed items count after pressing Escape',
+  async ({ mount, page }) => {
+    await mount(
+      '<div><ix-pagination advanced count="10" item-count="15"></ix-pagination><button>Next element</button></div>'
+    );
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const input = pagination.locator('ix-select').getByRole('combobox');
+    await input.fill('25');
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+    await input.press('Escape');
+    await expect(input).toHaveValue('15');
+    await input.press('Tab');
+
+    await expect(input).not.toBeFocused();
+    await expect(input).toHaveValue('15');
+    expect(await itemCounts.evaluate((values) => values)).toEqual([]);
+  }
+);
+
+regressionTest(
+  'should emit and select a typed items count matching the current prop',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced item-count="15"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const select = pagination.locator('ix-select');
+    const input = select.getByRole('combobox');
+    await input.fill('15');
+    await input.press('Enter');
+
+    expect(await itemCounts.evaluate((values) => values)).toEqual([15]);
+    await expect(input).toHaveValue('15');
+  }
+);
+
+regressionTest(
+  'should reject decimal and exponent items-per-page input',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced item-count="15"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const input = pagination.locator('ix-select').getByRole('combobox');
+    for (const invalidValue of ['25.5', '1e2']) {
+      await input.fill(invalidValue);
+      await input.press('Enter');
+    }
+    expect(await itemCounts.evaluate((values) => values)).toEqual([]);
+
+    await input.fill('20');
+    await input.press('Enter');
+    expect(await itemCounts.evaluate((values) => values)).toEqual([20]);
+  }
+);
+
+regressionTest(
+  'should dispatch typed items count change on blur',
+  async ({ mount, page }) => {
+    await mount(`
+    <ix-pagination advanced item-count="15">
+    </ix-pagination>
+  `);
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemChanged = pagination.evaluate((elm) => {
+      return new Promise<number>((resolve) => {
+        elm.addEventListener('itemCountChanged', (event) =>
+          resolve((event as CustomEvent<number>).detail)
+        );
+      });
+    });
+
+    const input = pagination.locator('ix-select').getByRole('combobox');
+    await input.fill('20');
+    await input.blur();
+
+    expect(await itemChanged).toBe(20);
+  }
+);
+
+for (const focusChange of ['Enter', 'Tab', 'click'] as const) {
+  regressionTest(
+    `should discard unlisted items count on ${focusChange}`,
+    async ({ mount, page }) => {
+      await mount(
+        '<ix-pagination advanced count="10" item-count="15"></ix-pagination>'
+      );
+      const pagination = page.locator('ix-pagination');
+      await expect(pagination).toHaveAttribute('hydrated');
+
+      const itemCounts = await pagination.evaluateHandle((elm) => {
+        const values: number[] = [];
+        elm.addEventListener('itemCountChanged', (event) => {
+          values.push((event as CustomEvent<number>).detail);
+        });
+        return values;
+      });
+
+      const select = pagination.locator('ix-select');
+      const input = select.getByRole('combobox');
+      await input.fill('40');
+      await expect(input).toHaveAttribute('aria-expanded', 'true');
+      await input.press('Enter');
+      await expect(input).toHaveValue('40');
+      await pagination.getByLabel('Page selection input').click();
+      await expect(input).toHaveAttribute('aria-expanded', 'false');
+
+      for (const invalidValue of ['25', '25.5', '1e2', '0', 'abc', '', '020']) {
+        await input.focus();
+        await input.fill(invalidValue);
+        await expect(input).toHaveAttribute('aria-expanded', 'true');
+        if (focusChange !== 'click') {
+          await input.press(focusChange);
+        } else {
+          await pagination.getByLabel('Page selection input').click();
+        }
+
+        if (focusChange !== 'Enter') {
+          await expect(input).not.toBeFocused();
+          await expect(input).toHaveAttribute('aria-expanded', 'false');
+        }
+        await expect(input).toHaveValue('40');
+        await expect(select.locator('ix-select-item[value="25"]')).toHaveCount(
+          0
+        );
+        await expect(select.locator('ix-select-item')).toHaveCount(5);
+        expect(await itemCounts.evaluate((values) => values)).toEqual([40]);
+      }
+    }
+  );
+}
+
+regressionTest(
+  'should discard stale item count input after an external update',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced item-count="15"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    const input = pagination.locator('ix-select').getByRole('combobox');
+    await input.fill('25');
+    await pagination.evaluate((elm: HTMLIxPaginationElement) => {
+      elm.itemCount = 40;
+    });
+    await input.blur();
+    expect(await itemCounts.evaluate((values) => values)).toEqual([]);
+
+    await input.fill('20');
+    await input.press('Enter');
+    expect(await itemCounts.evaluate((values) => values)).toEqual([20]);
+  }
+);
+
+regressionTest(
+  'should emit dropdown selections when item count prop is unchanged',
+  async ({ mount, page }) => {
+    await mount('<ix-pagination advanced item-count="15"></ix-pagination>');
+    const pagination = page.locator('ix-pagination');
+    await expect(pagination).toHaveAttribute('hydrated');
+
+    const itemCounts = await pagination.evaluateHandle((elm) => {
+      const values: number[] = [];
+      elm.addEventListener('itemCountChanged', (event) => {
+        values.push((event as CustomEvent<number>).detail);
+      });
+      return values;
+    });
+
+    await pagination.locator('[data-select-dropdown]').click();
+    await pagination
+      .locator('ix-dropdown-item')
+      .filter({ hasText: '40' })
+      .click();
+    await pagination.locator('[data-select-dropdown]').click();
+    await pagination
+      .locator('ix-dropdown-item')
+      .filter({ hasText: '15' })
+      .click();
+
+    expect(await itemCounts.evaluate((values) => values)).toEqual([40, 15]);
+  }
+);
+
 regressionTest('should not change page', async ({ mount, page }) => {
   await mount(`
     <ix-pagination count="10">
@@ -264,7 +535,7 @@ regressionTest(
     await pagination.getByRole('button').nth(-1).click();
 
     const dropdownItems = pagination.locator('ix-select-item');
-    const expectedValues = ['5', '25', '50', '100'];
+    const expectedValues = ['5', '25', '50', '100', '15'];
     await expect(dropdownItems).toHaveCount(expectedValues.length);
 
     for (let index = 0; index < expectedValues.length; index++) {
