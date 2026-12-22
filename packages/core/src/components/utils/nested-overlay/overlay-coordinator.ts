@@ -380,6 +380,11 @@ export class OverlayCoordinator {
     return undefined;
   }
 
+  /** Dismisses overlays for a click whose propagation was stopped, e.g. on a disabled button */
+  dismissOutsideForSuppressedClick(event: Event) {
+    this.dismissOutside(event.composedPath());
+  }
+
   private dismissOutside(path: EventTarget[]) {
     const entries = this.getPresentedEntries().reverse();
 

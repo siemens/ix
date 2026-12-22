@@ -13,6 +13,7 @@ import { ButtonVariant } from './button';
 import { ButtonIconSize, DEFAULT_BUTTON_ICON_SIZE } from './base-button.types';
 import { AnchorInterface } from './button.interface';
 import type { SpinnerSize } from '../spinner/spinner.types';
+import { overlayCoordinator } from '../utils/nested-overlay/overlay-coordinator';
 
 export type ButtonAlignment = 'center' | 'start';
 
@@ -71,10 +72,17 @@ const getSpinnerSize = (btnProps: BaseButtonProps): SpinnerSize => {
   }
 };
 
+export const preventDisabledClick = (event: Event, disabled: boolean) => {
+  if (disabled) {
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    overlayCoordinator.dismissOutsideForSuppressedClick(event);
+  }
+};
+
 const handleOnClick = (e: Event, props: BaseButtonProps) => {
   if (props.disabled || props.loading) {
-    e.preventDefault();
-    e.stopPropagation();
+    preventDisabledClick(e, true);
     return;
   }
   if (props.onClick) {
