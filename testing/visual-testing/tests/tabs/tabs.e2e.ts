@@ -85,7 +85,10 @@ regressionTest(
     </div>`
     );
 
-    await page.locator('ix-tabs .tabs-context-menu').waitFor();
+    // Overflow button resizes on hydration and would shrink the list after the scroll
+    await expect(page.locator('ix-tabs .tabs-context-menu')).toHaveAttribute(
+      'hydrated'
+    );
     await page.getByRole('tab', { name: 'Tab 8' }).click();
 
     // Wait for the smooth scroll to settle at the end
