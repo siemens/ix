@@ -54,6 +54,7 @@ import { ProgressIndicatorSize, ProgressIndicatorStatus } from "./components/pro
 import { SliderMarker } from "./components/slider/slider.types";
 import { SpinnerSize } from "./components/spinner/spinner.types";
 import { SplitButtonVariant } from "./components/split-button/split-button.types";
+import { SystemBannerAction } from "./components/system-banner/system-banner.types";
 import { TabClickDetail } from "./components/tab-item/tab-item.types";
 import { TextareaResizeBehavior } from "./components/input/textarea.types";
 import { TimeInputValidityState } from "./components/time-input/time-input.types";
@@ -116,6 +117,7 @@ export { ProgressIndicatorSize, ProgressIndicatorStatus } from "./components/pro
 export { SliderMarker } from "./components/slider/slider.types";
 export { SpinnerSize } from "./components/spinner/spinner.types";
 export { SplitButtonVariant } from "./components/split-button/split-button.types";
+export { SystemBannerAction } from "./components/system-banner/system-banner.types";
 export { TabClickDetail } from "./components/tab-item/tab-item.types";
 export { TextareaResizeBehavior } from "./components/input/textarea.types";
 export { TimeInputValidityState } from "./components/time-input/time-input.types";
@@ -3832,6 +3834,8 @@ export namespace Components {
      * Inline bar that displays a contextual message or notification.
      * @documentation https://ix.siemens.io/docs/components/messagebar/code.md
      * @figma-main-component-id 103814:17693
+     * @deprecated since 6.2.0. Use `ix-system-banner` for application-wide
+     * messages or `ix-inline-notification` for contextual messages.
      */
     interface IxMessageBar {
         /**
@@ -5006,6 +5010,56 @@ export namespace Components {
           * @default 'primary'
          */
         "variant": SplitButtonVariant;
+    }
+    /**
+     * Application-wide message shown above the application header, for example
+     * "Connection lost" or "Maintenance scheduled".
+     * Screen readers announce banners that are added or changed after the page
+     * has loaded. A banner present on page load is read in document order.
+     * @figma-main-component-id 150068:305719
+     * @since 6.2.0
+     */
+    interface IxSystemBanner {
+        /**
+          * Link-style action shown after the message. Clicking it emits `actionClick` with the action object.
+          * @since 6.2.0
+         */
+        "action"?: SystemBannerAction;
+        /**
+          * Accessible label of the close button.
+          * @since 6.2.0
+          * @default 'Close banner'
+         */
+        "ariaLabelCloseButton": string;
+        /**
+          * Accessible label of the status. Defaults to the variant name, for example "Warning". Announced even when the icon is not shown.
+          * @since 6.2.0
+         */
+        "ariaLabelIcon"?: string;
+        /**
+          * Shows a close button that lets the user dismiss the banner. A dismissed banner stays hidden; render a new banner to show it again.
+          * @since 6.2.0
+          * @default false
+         */
+        "dismissible": boolean;
+        /**
+          * Shows the status icon of the variant.
+          * @since 6.2.0
+          * @default false
+         */
+        "hasIcon": boolean;
+        /**
+          * Message text. Slotted content takes precedence.
+          * @since 6.2.0
+         */
+        "message"?: string;
+        /**
+          * Status variant, determining the status icon and colors. `error` is an additional status that uses the danger colors.
+          * @since 6.2.0
+          * @default 'information'
+         */
+        "variant": | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
+    | 'error';
     }
     /**
      * A single selectable tab within a tab set.
@@ -6257,6 +6311,10 @@ export interface IxSliderCustomEvent<T> extends CustomEvent<T> {
 export interface IxSplitButtonCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxSplitButtonElement;
+}
+export interface IxSystemBannerCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxSystemBannerElement;
 }
 export interface IxTabItemCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -7675,6 +7733,8 @@ declare global {
      * Inline bar that displays a contextual message or notification.
      * @documentation https://ix.siemens.io/docs/components/messagebar/code.md
      * @figma-main-component-id 103814:17693
+     * @deprecated since 6.2.0. Use `ix-system-banner` for application-wide
+     * messages or `ix-inline-notification` for contextual messages.
      */
     interface HTMLIxMessageBarElement extends Components.IxMessageBar, HTMLStencilElement {
         addEventListener<K extends keyof HTMLIxMessageBarElementEventMap>(type: K, listener: (this: HTMLIxMessageBarElement, ev: IxMessageBarCustomEvent<HTMLIxMessageBarElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -8143,6 +8203,33 @@ declare global {
     var HTMLIxSplitButtonElement: {
         prototype: HTMLIxSplitButtonElement;
         new (): HTMLIxSplitButtonElement;
+    };
+    interface HTMLIxSystemBannerElementEventMap {
+        "actionClick": SystemBannerAction;
+        "closeClick": void;
+        "closeAnimationCompleted": void;
+    }
+    /**
+     * Application-wide message shown above the application header, for example
+     * "Connection lost" or "Maintenance scheduled".
+     * Screen readers announce banners that are added or changed after the page
+     * has loaded. A banner present on page load is read in document order.
+     * @figma-main-component-id 150068:305719
+     * @since 6.2.0
+     */
+    interface HTMLIxSystemBannerElement extends Components.IxSystemBanner, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxSystemBannerElementEventMap>(type: K, listener: (this: HTMLIxSystemBannerElement, ev: IxSystemBannerCustomEvent<HTMLIxSystemBannerElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxSystemBannerElementEventMap>(type: K, listener: (this: HTMLIxSystemBannerElement, ev: IxSystemBannerCustomEvent<HTMLIxSystemBannerElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxSystemBannerElement: {
+        prototype: HTMLIxSystemBannerElement;
+        new (): HTMLIxSystemBannerElement;
     };
     interface HTMLIxTabItemElementEventMap {
         "tabClick": TabClickDetail;
@@ -8614,6 +8701,7 @@ declare global {
         "ix-slider": HTMLIxSliderElement;
         "ix-spinner": HTMLIxSpinnerElement;
         "ix-split-button": HTMLIxSplitButtonElement;
+        "ix-system-banner": HTMLIxSystemBannerElement;
         "ix-tab-item": HTMLIxTabItemElement;
         "ix-tab-panel": HTMLIxTabPanelElement;
         "ix-tab-set": HTMLIxTabSetElement;
@@ -12548,6 +12636,8 @@ declare namespace LocalJSX {
      * Inline bar that displays a contextual message or notification.
      * @documentation https://ix.siemens.io/docs/components/messagebar/code.md
      * @figma-main-component-id 103814:17693
+     * @deprecated since 6.2.0. Use `ix-system-banner` for application-wide
+     * messages or `ix-inline-notification` for contextual messages.
      */
     interface IxMessageBar {
         /**
@@ -13790,6 +13880,71 @@ declare namespace LocalJSX {
           * @default 'primary'
          */
         "variant"?: SplitButtonVariant;
+    }
+    /**
+     * Application-wide message shown above the application header, for example
+     * "Connection lost" or "Maintenance scheduled".
+     * Screen readers announce banners that are added or changed after the page
+     * has loaded. A banner present on page load is read in document order.
+     * @figma-main-component-id 150068:305719
+     * @since 6.2.0
+     */
+    interface IxSystemBanner {
+        /**
+          * Link-style action shown after the message. Clicking it emits `actionClick` with the action object.
+          * @since 6.2.0
+         */
+        "action"?: SystemBannerAction;
+        /**
+          * Accessible label of the close button.
+          * @since 6.2.0
+          * @default 'Close banner'
+         */
+        "ariaLabelCloseButton"?: string;
+        /**
+          * Accessible label of the status. Defaults to the variant name, for example "Warning". Announced even when the icon is not shown.
+          * @since 6.2.0
+         */
+        "ariaLabelIcon"?: string;
+        /**
+          * Shows a close button that lets the user dismiss the banner. A dismissed banner stays hidden; render a new banner to show it again.
+          * @since 6.2.0
+          * @default false
+         */
+        "dismissible"?: boolean;
+        /**
+          * Shows the status icon of the variant.
+          * @since 6.2.0
+          * @default false
+         */
+        "hasIcon"?: boolean;
+        /**
+          * Message text. Slotted content takes precedence.
+          * @since 6.2.0
+         */
+        "message"?: string;
+        /**
+          * Emitted when the action is clicked. Call `preventDefault()` on the event to cancel the navigation of an action with `href`.
+          * @since 6.2.0
+         */
+        "onActionClick"?: (event: IxSystemBannerCustomEvent<SystemBannerAction>) => void;
+        /**
+          * Emitted when the close animation has finished, right before the banner is removed from the layout. Remove the banner or move focus in this event. Inside `ix-application`, focus on the close button moves to the main content. Elsewhere, move focus to a suitable element.
+          * @since 6.2.0
+         */
+        "onCloseAnimationCompleted"?: (event: IxSystemBannerCustomEvent<void>) => void;
+        /**
+          * Emitted when the close button is clicked. Call `preventDefault()` on the event to keep the banner open.
+          * @since 6.2.0
+         */
+        "onCloseClick"?: (event: IxSystemBannerCustomEvent<void>) => void;
+        /**
+          * Status variant, determining the status icon and colors. `error` is an additional status that uses the danger colors.
+          * @since 6.2.0
+          * @default 'information'
+         */
+        "variant"?: | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
+    | 'error';
     }
     /**
      * A single selectable tab within a tab set.
@@ -15836,6 +15991,15 @@ declare namespace LocalJSX {
         "disableDropdownButton": boolean;
         "enableTopLayer": boolean;
     }
+    interface IxSystemBannerAttributes {
+        "variant": | Exclude<StatusVariant, 'base' | 'accent' | 'neutral'>
+    | 'error';
+        "message": string;
+        "dismissible": boolean;
+        "hasIcon": boolean;
+        "ariaLabelCloseButton": string;
+        "ariaLabelIcon": string;
+    }
     interface IxTabItemAttributes {
         "tabKey": string;
         "selected": boolean;
@@ -16145,6 +16309,7 @@ declare namespace LocalJSX {
         "ix-slider": Omit<IxSlider, keyof IxSliderAttributes> & { [K in keyof IxSlider & keyof IxSliderAttributes]?: IxSlider[K] } & { [K in keyof IxSlider & keyof IxSliderAttributes as `attr:${K}`]?: IxSliderAttributes[K] } & { [K in keyof IxSlider & keyof IxSliderAttributes as `prop:${K}`]?: IxSlider[K] };
         "ix-spinner": Omit<IxSpinner, keyof IxSpinnerAttributes> & { [K in keyof IxSpinner & keyof IxSpinnerAttributes]?: IxSpinner[K] } & { [K in keyof IxSpinner & keyof IxSpinnerAttributes as `attr:${K}`]?: IxSpinnerAttributes[K] } & { [K in keyof IxSpinner & keyof IxSpinnerAttributes as `prop:${K}`]?: IxSpinner[K] };
         "ix-split-button": Omit<IxSplitButton, keyof IxSplitButtonAttributes> & { [K in keyof IxSplitButton & keyof IxSplitButtonAttributes]?: IxSplitButton[K] } & { [K in keyof IxSplitButton & keyof IxSplitButtonAttributes as `attr:${K}`]?: IxSplitButtonAttributes[K] } & { [K in keyof IxSplitButton & keyof IxSplitButtonAttributes as `prop:${K}`]?: IxSplitButton[K] };
+        "ix-system-banner": Omit<IxSystemBanner, keyof IxSystemBannerAttributes> & { [K in keyof IxSystemBanner & keyof IxSystemBannerAttributes]?: IxSystemBanner[K] } & { [K in keyof IxSystemBanner & keyof IxSystemBannerAttributes as `attr:${K}`]?: IxSystemBannerAttributes[K] } & { [K in keyof IxSystemBanner & keyof IxSystemBannerAttributes as `prop:${K}`]?: IxSystemBanner[K] };
         "ix-tab-item": Omit<IxTabItem, keyof IxTabItemAttributes> & { [K in keyof IxTabItem & keyof IxTabItemAttributes]?: IxTabItem[K] } & { [K in keyof IxTabItem & keyof IxTabItemAttributes as `attr:${K}`]?: IxTabItemAttributes[K] } & { [K in keyof IxTabItem & keyof IxTabItemAttributes as `prop:${K}`]?: IxTabItem[K] } & OneOf<"tabKey", IxTabItem["tabKey"], IxTabItemAttributes["tabKey"]>;
         "ix-tab-panel": Omit<IxTabPanel, keyof IxTabPanelAttributes> & { [K in keyof IxTabPanel & keyof IxTabPanelAttributes]?: IxTabPanel[K] } & { [K in keyof IxTabPanel & keyof IxTabPanelAttributes as `attr:${K}`]?: IxTabPanelAttributes[K] } & { [K in keyof IxTabPanel & keyof IxTabPanelAttributes as `prop:${K}`]?: IxTabPanel[K] } & OneOf<"tabKey", IxTabPanel["tabKey"], IxTabPanelAttributes["tabKey"]>;
         "ix-tab-set": IxTabSet;
@@ -16641,6 +16806,8 @@ declare module "@stencil/core" {
              * Inline bar that displays a contextual message or notification.
              * @documentation https://ix.siemens.io/docs/components/messagebar/code.md
              * @figma-main-component-id 103814:17693
+             * @deprecated since 6.2.0. Use `ix-system-banner` for application-wide
+             * messages or `ix-inline-notification` for contextual messages.
              */
             "ix-message-bar": LocalJSX.IntrinsicElements["ix-message-bar"] & JSXBase.HTMLAttributes<HTMLIxMessageBarElement>;
             /**
@@ -16799,6 +16966,15 @@ declare module "@stencil/core" {
              * @figma-main-component-id 237:4370
              */
             "ix-split-button": LocalJSX.IntrinsicElements["ix-split-button"] & JSXBase.HTMLAttributes<HTMLIxSplitButtonElement>;
+            /**
+             * Application-wide message shown above the application header, for example
+             * "Connection lost" or "Maintenance scheduled".
+             * Screen readers announce banners that are added or changed after the page
+             * has loaded. A banner present on page load is read in document order.
+             * @figma-main-component-id 150068:305719
+             * @since 6.2.0
+             */
+            "ix-system-banner": LocalJSX.IntrinsicElements["ix-system-banner"] & JSXBase.HTMLAttributes<HTMLIxSystemBannerElement>;
             /**
              * A single selectable tab within a tab set.
              * @documentation https://ix.siemens.io/docs/components/tabs/code.md

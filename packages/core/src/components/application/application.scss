@@ -65,6 +65,30 @@
     z-index: calc(#{cv.get-var('application-child-header--z-index')} + 1);
   }
 
+  .banner {
+    flex-shrink: 0;
+  }
+
+  // The banner takes the top safe area. Passed as inherited vars, so a wrapper
+  // stays unpadded and collapses when its banner closes.
+  ::slotted([slot='banner']) {
+    @include cv.set-var(
+      'system-banner--padding-top',
+      cv.get-var('application-banner--padding-top'),
+      $external: true
+    );
+    @include cv.set-var(
+      'system-banner--padding-right',
+      cv.get-var('application-banner--padding-right'),
+      $external: true
+    );
+    @include cv.set-var(
+      'system-banner--padding-left',
+      cv.get-var('application-banner--padding-left'),
+      $external: true
+    );
+  }
+
   .logo-wrapper {
     display: contents;
   }
@@ -117,6 +141,12 @@
       display: none;
     }
   }
+}
+
+// Prevents the header from adding the top safe area a second time.
+// The inset is a global property, so it isn't in a vars file.
+:host(.banner-visible) ::slotted([slot='application-header']) {
+  @include cv.set-var('safe-area-inset-top', 0px, $external: true);
 }
 
 :host(:dir(rtl)) .skip-link {
