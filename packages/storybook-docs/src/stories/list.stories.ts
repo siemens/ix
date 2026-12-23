@@ -7,6 +7,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 import type { Components } from '@siemens/ix/components';
+import type {
+  ListItemOrderChangeEvent,
+  ListItemTransferEvent,
+} from '@siemens/ix';
 import type { ArgTypes, Meta, StoryObj } from '@storybook/web-components-vite';
 import { genericRender, makeArgTypes } from './utils/generic-render';
 
@@ -149,6 +153,75 @@ export const Draggable: Story = {
   args: {
     dragBehavior: 'dynamic',
     draggable: true,
+    itemGap: 'sm',
+  },
+};
+
+export const DragBetweenLists: Story = {
+  render: (args) => {
+    const createGroupList = (
+      label: string,
+      items: HTMLElement[],
+      options: Partial<Components.IxList> = {}
+    ) => {
+      const list = document.createElement('ix-list');
+      Object.assign(list, args, {
+        draggable: true,
+        dragGroup: 'projects',
+        ...options,
+      });
+      list.id = label.toLowerCase().replace(/\W+/g, '-');
+      list.setAttribute('aria-label', label);
+      list.style.flex = '1';
+      list.append(...items);
+      return list;
+    };
+
+    const container = document.createElement('div');
+    container.style.display = 'flex';
+    container.style.gap = '2rem';
+    container.append(
+      createGroupList('Active projects', [
+        createItem('Factory overview', { icon: 'project' }),
+        createItem('Production line 1', { icon: 'project' }),
+        createItem('Production line 2', { icon: 'project' }),
+      ]),
+      createGroupList(
+        'Archived projects',
+        [
+          createItem('Old plant', { icon: 'project' }),
+          createItem('Test line', { icon: 'project' }),
+        ],
+        { dragBehavior: 'separator', variant: 'outline' }
+      ),
+      createGroupList(
+        'Other group (not a drop target)',
+        [createItem('Unrelated item', { icon: 'project' })],
+        { dragGroup: 'other' }
+      )
+    );
+
+    container.addEventListener('itemTransfer', (event) => {
+      const { item, fromList, toList, oldIndex, newIndex } = (
+        event as CustomEvent<ListItemTransferEvent>
+      ).detail;
+      console.log(
+        `itemTransfer: "${item.label}" ${fromList.id}[${oldIndex}] -> ${toList.id}[${newIndex}]`
+      );
+    });
+    container.addEventListener('itemOrderChange', (event) => {
+      const { item, oldIndex, newIndex } = (
+        event as CustomEvent<ListItemOrderChangeEvent>
+      ).detail;
+      console.log(
+        `itemOrderChange: "${item.label}" ${oldIndex} -> ${newIndex}`
+      );
+    });
+
+    return container;
+  },
+  args: {
+    dragBehavior: 'dynamic',
     itemGap: 'sm',
   },
 };

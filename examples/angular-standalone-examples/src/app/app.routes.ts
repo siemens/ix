@@ -330,6 +330,10 @@ export const routePaths: IxPreviewRoutes = {
     ),
   'preview/generic-list-draggable': () =>
     import('../preview-examples/generic-list-draggable').then((m) => m.default),
+  'preview/generic-list-drag-between-lists': () =>
+    import('../preview-examples/generic-list-drag-between-lists').then(
+      (m) => m.default
+    ),
   'preview/generic-list-notification-icon': () =>
     import('../preview-examples/generic-list-notification-icon').then(
       (m) => m.default
