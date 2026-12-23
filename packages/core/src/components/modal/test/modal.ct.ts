@@ -638,6 +638,26 @@ regressionTest('emits one event on close', async ({ mount, page }) => {
 });
 
 regressionTest.describe('initial focus', () => {
+  regressionTest(
+    'focuses the close button when showMessage opens a modal without autofocus',
+    async ({ mount, page }) => {
+      await mount('');
+      await setupModalEnvironment(page);
+
+      await page.evaluate(async () => {
+        await globalThis.showMessage.information(
+          'Report',
+          'Report ready',
+          'OK'
+        );
+      });
+
+      await expect(
+        page.getByRole('button', { name: 'Close modal' })
+      ).toBeFocused();
+    }
+  );
+
   for (const input of ['pointer', 'keyboard']) {
     regressionTest(
       `uses the native focus indicator when opened by ${input}`,
