@@ -42,12 +42,49 @@ const meta = {
     </ix-application>
   )),
   argTypes: makeArgTypes<Partial<ArgTypes<Element>>>('ix-application'),
+  parameters: {
+    layout: 'fullscreen',
+  },
 } satisfies Meta<Element>;
 
 export default meta;
 type Story = StoryObj<Element>;
 
 export const Default: Story = {};
+
+export const ScrollingContent: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Collapsed menu with one item, as in an application shell. The page scrolls inside ix-content. The scrollbar sits on the right edge of the window. The header action lines up with the right-aligned page action when the reserved gutter is 8px.',
+      },
+    },
+  },
+  render: stencil((args) => (
+    <ix-application {...args} style={{ height: '32rem' }}>
+      <ix-application-header
+        name="Industrial Experience"
+        slot="application-header"
+      ></ix-application-header>
+      <ix-menu slot="menu">
+        <ix-menu-item home icon="home" active>
+          Home
+        </ix-menu-item>
+      </ix-menu>
+      <ix-content>
+        <ix-content-header headerTitle="Asset overview" slot="header">
+          <ix-button variant="primary">Header action</ix-button>
+        </ix-content-header>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <ix-button>Right-aligned action</ix-button>
+        </div>
+        <p>Page content</p>
+        <div style={{ height: '48rem' }}></div>
+      </ix-content>
+    </ix-application>
+  )),
+};
 
 export const AppSwitch: Story = {
   args: {

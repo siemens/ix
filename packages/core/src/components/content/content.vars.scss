@@ -17,9 +17,26 @@
 :host {
   @include cv.define-vars(
     (
+      // Matches ::-webkit-scrollbar { width } in mixins/_scrollbar.scss.
+      // The gutter follows that width, not the operating-system scrollbar.
+      'content--scrollbar-size': 8px,
+      // Set --ix-content--scrollbar-gutter: auto on ix-content to reserve
+      // space only while a scrollbar is shown.
+      'content--scrollbar-gutter': stable,
+    )
+  );
+
+  @include cv.define-vars(
+    (
       'content--padding': #{sys.$si-sys-sizing-spacing-y-50} #{sys.$si-sys-sizing-spacing-x-90}
         #{sys.$si-sys-sizing-spacing-y-20} #{sys.$si-sys-sizing-spacing-x-90},
       'content-slotted-header--margin-bottom': sys.$si-sys-sizing-spacing-y-80,
+      'content--padding-inline-end':
+        calc(
+          #{sys.$si-sys-sizing-spacing-x-90} - #{cv.get-var(
+            'content--scrollbar-size'
+          )}
+        ),
     )
   );
 }

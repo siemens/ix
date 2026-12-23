@@ -16,6 +16,8 @@
   flex-direction: column;
   position: relative;
   padding: cv.get-var('content--padding');
+  // End spacing moves into the scroll box so the scrollbar sits on the edge.
+  padding-inline-end: 0;
 
   width: 100%;
   height: 100%;
@@ -28,9 +30,14 @@
     flex-grow: 1;
     overflow: auto;
     position: relative;
+    padding-inline-end: cv.get-var('content--padding-inline-end');
+    scrollbar-gutter: cv.get-var('content--scrollbar-gutter');
   }
 
   .content-header.slotted {
     margin-bottom: cv.get-var('content-slotted-header--margin-bottom');
+    // Full side spacing, so a header action lines up with the page.
+    // Do not set scrollbar-gutter here. Together with overflow: hidden it clips the header.
+    padding-inline-end: sys.$si-sys-sizing-spacing-x-90;
   }
 }
