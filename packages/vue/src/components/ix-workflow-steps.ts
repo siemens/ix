@@ -10,6 +10,13 @@ export const IxWorkflowSteps: StencilVueComponent<JSX.IxWorkflowSteps> = /*@__PU
   'vertical',
   'clickable',
   'selectedIndex',
+  'i18nStep',
+  'i18nOf',
+  'i18nStatusOpen',
+  'i18nStatusDone',
+  'i18nStatusSuccess',
+  'i18nStatusWarning',
+  'i18nStatusError',
   'stepSelected'
 ], [
   'stepSelected'

@@ -28,6 +28,10 @@ import {
   State,
   Watch,
 } from '@stencil/core';
+import {
+  defaultWorkflowStepI18n,
+  type WorkflowStepI18n,
+} from './workflow-step.types';
 
 /**
  * A single step within a workflow step sequence.
@@ -76,6 +80,27 @@ export class WorkflowStep {
    */
   @Prop() position: 'first' | 'last' | 'single' | 'undefined' = 'undefined';
 
+  /**
+   * 1-based position within the parent, set by `ix-workflow-steps`.
+   *
+   * @internal
+   */
+  @Prop({ mutable: true }) stepNumber?: number;
+
+  /**
+   * Total number of steps, set by `ix-workflow-steps`.
+   *
+   * @internal
+   */
+  @Prop({ mutable: true }) stepCount?: number;
+
+  /**
+   * Translated screen reader labels, set by `ix-workflow-steps`.
+   *
+   * @internal
+   */
+  @Prop({ mutable: true }) i18n?: WorkflowStepI18n;
+
   @State() iconName?: string;
 
   /**
@@ -119,6 +144,15 @@ export class WorkflowStep {
     }
   }
 
+  connectedCallback() {
+    // Moved out of a workflow: drop parent-provided position and labels.
+    if (!this.hostElement.closest('ix-workflow-steps')) {
+      this.stepNumber = undefined;
+      this.stepCount = undefined;
+      this.i18n = undefined;
+    }
+  }
+
   componentWillLoad() {
     this.watchPropHandler();
     this.selectedHandler();
@@ -128,8 +162,12 @@ export class WorkflowStep {
     );
   }
 
+  private get isInteractive() {
+    return this.clickable && !this.disabled;
+  }
+
   onStepClick() {
-    if (!this.disabled && this.clickable) {
+    if (this.isInteractive) {
       this.selectedChanged.emit(this.hostElement);
     }
   }
@@ -141,25 +179,26 @@ export class WorkflowStep {
     }
   }
 
-  getIconAriaLabel() {
-    switch (this.iconName) {
-      case iconCircle:
-        return 'Circle';
-      case iconCircleDot:
-        return 'Circle dot';
-      case iconCircleFilled:
-        return 'Done';
-      case iconError:
-        return 'Error';
-      case iconSuccess:
-        return 'Success';
-      case iconTriangleFilled:
-        return 'Warning';
-      case iconWarning:
-        return 'Warning';
-      default:
-        return 'Step';
+  // Position and labels are only known when slotted in ix-workflow-steps.
+  private get isInWorkflow() {
+    return this.stepNumber !== undefined && this.stepCount !== undefined;
+  }
+
+  private get isListItem() {
+    return !this.clickable && this.isInWorkflow;
+  }
+
+  private getScreenReaderLabel() {
+    const statusLabel = (this.i18n ?? defaultWorkflowStepI18n).status[
+      this.status
+    ];
+
+    if (!this.i18n || !this.isInWorkflow) {
+      return statusLabel;
     }
+
+    const { step, of } = this.i18n;
+    return `${step} ${this.stepNumber} ${of} ${this.stepCount}, ${statusLabel}`;
   }
 
   render() {
@@ -176,17 +215,23 @@ export class WorkflowStep {
         <ix-icon
           name={this.iconName}
           class={{ absolute: true, 'status-icon': true, [this.status]: true }}
-          aria-label={this.getIconAriaLabel()}
+          aria-hidden="true"
         ></ix-icon>
       </Fragment>
     ) : null;
 
     return (
-      <Host class={{ 'host-vertical': this.vertical }}>
+      <Host
+        class={{ 'host-vertical': this.vertical }}
+        role={this.isListItem ? 'listitem' : undefined}
+        // Not in ARIA 1.2 for listitem, but announced and exempts dimmed text from contrast.
+        aria-disabled={this.isListItem && this.disabled ? 'true' : undefined}
+      >
         <div
-          tabIndex={this.disabled || !this.clickable ? -1 : 0}
+          tabIndex={this.isInteractive ? 0 : undefined}
           role={this.clickable ? 'button' : undefined}
-          aria-disabled={this.disabled ? 'true' : undefined}
+          // On a standalone step this only exempts the dimmed text from contrast.
+          aria-disabled={this.disabled && !this.isListItem ? 'true' : undefined}
           aria-current={this.selected ? 'step' : undefined}
           onClick={() => this.onStepClick()}
           onKeyDown={(e) => this.onKeyDown(e)}
@@ -195,9 +240,10 @@ export class WorkflowStep {
             selected: this.selected,
             vertical: this.vertical,
             disabled: this.disabled,
-            clickable: this.clickable && !this.disabled,
+            clickable: this.isInteractive,
           }}
         >
+          <span class="visually-hidden">{this.getScreenReaderLabel()}</span>
           <div class="wrapper">
             <div
               class={{

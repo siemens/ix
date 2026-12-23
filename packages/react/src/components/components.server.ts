@@ -2397,7 +2397,9 @@ export const IxWorkflowStep: StencilReactComponent<IxWorkflowStepElement, IxWork
         status: 'status',
         clickable: 'clickable',
         selected: 'selected',
-        position: 'position'
+        position: 'position',
+        stepNumber: 'step-number',
+        stepCount: 'step-count'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxWorkflowStep as StencilReactComponent<IxWorkflowStepElement, IxWorkflowStepEvents, Components.IxWorkflowStep>,
@@ -2411,7 +2413,14 @@ export const IxWorkflowSteps: StencilReactComponent<IxWorkflowStepsElement, IxWo
     properties: {
         vertical: 'vertical',
         clickable: 'clickable',
-        selectedIndex: 'selected-index'
+        selectedIndex: 'selected-index',
+        i18nStep: 'i18n-step',
+        i18nOf: 'i18n-of',
+        i18nStatusOpen: 'i18n-status-open',
+        i18nStatusDone: 'i18n-status-done',
+        i18nStatusSuccess: 'i18n-status-success',
+        i18nStatusWarning: 'i18n-status-warning',
+        i18nStatusError: 'i18n-status-error'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxWorkflowSteps as StencilReactComponent<IxWorkflowStepsElement, IxWorkflowStepsEvents, Components.IxWorkflowSteps>,
