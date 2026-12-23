@@ -54,7 +54,11 @@ import {
   openDropdown as openDropdownUtil,
   shouldShowInputInvalid,
 } from '../utils/input/picker-input.util';
-import { DefaultMixins } from '../utils/internal/component';
+import { DefaultMixins, isServer } from '../utils/internal/component';
+import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import {
   InputPickerMixin,
   InputPickerMixinContract,
@@ -83,7 +87,7 @@ import { a11yBoolean, forceTabIndex } from '../utils/a11y';
   formAssociated: true,
 })
 export class TimeInput
-  extends Mixin(...DefaultMixins, InputPickerMixin)
+  extends Mixin(...DefaultMixins, InputPickerMixin, AriaRoutingMixin)
   implements IxInputFieldComponent<string>, InputPickerMixinContract
 {
   @Element() override hostElement!: HTMLIxTimeInputElement;
@@ -105,6 +109,7 @@ export class TimeInput
   @Prop({ reflect: true, mutable: true }) value: string = '';
 
   @Watch('value') watchValuePropHandler(newValue: string) {
+    if (isServer) return;
     this.onInput(newValue);
   }
 
@@ -355,7 +360,8 @@ export class TimeInput
 
   private readonly timePickerRef = makeRef<HTMLIxTimePickerElement>();
 
-  private readonly inputElementRef = makeRef<HTMLInputElement>();
+  override readonly ariaPolicy = fieldAriaPolicy;
+  private readonly inputElementRef = makeRef<HTMLInputElement>(this.ariaTarget);
   private readonly dropdownElementRef = makeRef<HTMLIxDropdownElement>();
   private classObserver?: ClassMutationObserver;
 
@@ -401,6 +407,8 @@ export class TimeInput
   }
 
   override connectedCallback(): void {
+    super.connectedCallback();
+    if (isServer) return;
     this.classObserver = createClassMutationObserver(this.hostElement, () =>
       this.checkClassList()
     );
@@ -420,10 +428,10 @@ export class TimeInput
       }
     }
 
-    this.onInput(this.value);
-
+    if (isServer) this.syncPickerTimeFromValue();
+    else this.onInput(this.value);
     this.checkClassList();
-    this.updateFormInternalValue(this.value);
+    if (!isServer) this.updateFormInternalValue(this.value);
   }
 
   private updatePaddings() {
@@ -435,6 +443,7 @@ export class TimeInput
   }
 
   override disconnectedCallback(): void {
+    super.disconnectedCallback();
     this.classObserver?.destroy();
     this.disposableChangesAndVisibilityObservers?.();
   }
@@ -576,6 +585,8 @@ export class TimeInput
         ></SlotStart>
         <input
           aria-haspopup="true"
+          aria-label={this.label}
+          {...this.controlAria}
           autoComplete="off"
           class={{
             'is-invalid': this.showInputInvalid,

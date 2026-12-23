@@ -572,7 +572,11 @@ export class Tooltip {
 
   render() {
     return (
-      <Host role="tooltip" class={{ visible: this.visible }}>
+      <Host
+        role="tooltip"
+        aria-hidden={this.visible ? undefined : 'true'}
+        class={{ visible: this.visible }}
+      >
         <dialog
           ref={this.dialogRef}
           id={'tooltip-' + this.instance}

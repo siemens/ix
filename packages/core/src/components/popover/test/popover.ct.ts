@@ -614,6 +614,10 @@ regressionTest.describe('ix-popover', () => {
         const popover = new PopoverPage(page);
 
         await popover.openWithKeyboard();
+        // The popover moves focus after opening. Tab before that leaves it.
+        await expect(
+          page.getByRole('button', { name: 'Dismiss' })
+        ).toBeFocused();
 
         await page.keyboard.press('Tab');
         await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();

@@ -8,11 +8,32 @@
  */
 import { expect } from '@playwright/test';
 import {
+  expectAccessibleNode,
   expectFormValue,
   preventFormSubmission,
   regressionTest,
   test,
 } from '@utils/test';
+
+regressionTest(
+  'uses the label from the enclosing shadow tree',
+  async ({ mount, page }) => {
+    await mount(
+      '<span id="terms">Wrong label</span><div id="container"></div>'
+    );
+    await page.locator('#container').evaluate((container) => {
+      container.attachShadow({ mode: 'open' }).innerHTML = `
+      <span id="terms">Accept terms</span>
+      <ix-checkbox aria-labelledby="terms" checked></ix-checkbox>
+    `;
+    });
+    await expectAccessibleNode(page, {
+      role: 'checkbox',
+      name: 'Accept terms',
+    });
+    await expect(page.getByRole('checkbox')).toBeChecked();
+  }
+);
 
 regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
   await mount(`<ix-checkbox label="Accept terms"></ix-checkbox>`);

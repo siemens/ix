@@ -7,12 +7,36 @@
  * LICENSE file in the root directory of this source tree.
  */
 import { expect, Locator } from '@playwright/test';
-import { test, waitForRender } from '@utils/test';
+import { expectAccessibleNode, test, waitForRender } from '@utils/test';
 
 type ClearableInput =
   | HTMLIxInputElement
   | HTMLIxNumberInputElement
   | HTMLIxTextareaElement;
+
+test('server renders fields and toggle with author references', async () => {
+  const { renderToString } = await import('@siemens/ix/hydrate');
+  const fields = [
+    'ix-input',
+    'ix-number-input',
+    'ix-textarea',
+    'ix-date-input',
+    'ix-time-input',
+    'ix-datetime-input',
+    'ix-toggle',
+  ];
+  const result = await renderToString(
+    fields
+      .map((tag) => `<${tag} label="Field" aria-describedby="help"></${tag}>`)
+      .join('') + '<span id="help">Help</span>',
+    { fullDocument: false, serializeShadowRoot: 'declarative-shadow-dom' }
+  );
+  expect(result.diagnostics).toEqual([]);
+  for (const tag of fields)
+    expect(result.html).toMatch(
+      new RegExp(`<${tag} [^>]*aria-describedby="help"`)
+    );
+});
 
 test.describe('validation', () => {
   test.describe('ix-input', () => {
@@ -655,6 +679,129 @@ test.describe('novalidate form', () => {
 });
 
 test.describe('aria message references', () => {
+  test('ix-input merges external descriptions with feedback and restores the field label on removal', async ({
+    mount,
+    page,
+    makeAxeBuilder,
+  }) => {
+    await mount(`
+      <span id="title">Project title</span>
+      <span id="hint" hidden>Visible to team.</span>
+      <ix-input label="Project" aria-live="off" aria-labelledby="title"
+        aria-describedby="hint" helper-text="Choose a name." invalid-text="Name unavailable."></ix-input>
+    `);
+    const host = page.locator('ix-input');
+    await expect(host).toHaveAttribute('hydrated');
+    await expect(host).not.toHaveAttribute('aria-labelledby');
+    await expect(host).not.toHaveAttribute('aria-describedby');
+    await expect(host).toHaveAttribute('aria-live', 'off');
+    const field = (name: string, description: string) =>
+      expectAccessibleNode(page, { role: 'textbox', name, description });
+    await field('Project title', 'Visible to team. Choose a name.');
+    await host.evaluate((el) => el.classList.add('ix-invalid'));
+    await field('Project title', 'Visible to team. Name unavailable.');
+    await host.evaluate((el) => {
+      el.removeAttributeNS(null, 'aria-labelledby');
+      el.removeAttribute('ARIA-DESCRIBEDBY');
+    });
+    await field('Project', 'Name unavailable.');
+    await host.evaluate((el) => el.classList.remove('ix-invalid'));
+    await field('Project', 'Choose a name.');
+    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+  });
+
+  test('ix-input - combines external errors with validation and restores the local ID', async ({
+    mount,
+    page,
+  }) => {
+    await mount(`
+      <div id="external">Already taken</div>
+      <ix-input label="Name" class="ix-invalid" invalid-text="Check name" aria-errormessage="external"></ix-input>
+    `);
+    const host = page.locator('ix-input');
+    const input = host.getByRole('textbox');
+    const errors = () =>
+      input.evaluate((el) => {
+        const elements: readonly Element[] | null = Reflect.get(
+          el,
+          'ariaErrorMessageElements'
+        );
+        return elements?.map((node) => node.textContent?.trim());
+      });
+    await expect.poll(errors).toEqual(['Already taken', 'Check name']);
+    await host.evaluate((el) => el.classList.remove('ix-invalid'));
+    await expect.poll(errors).toEqual(['Already taken']);
+    await host.evaluate((el) => el.classList.add('ix-invalid'));
+    await expect.poll(errors).toEqual(['Already taken', 'Check name']);
+    await host.evaluate((el) => el.removeAttribute('aria-errormessage'));
+    await expect(input).toHaveAttribute(
+      'aria-errormessage',
+      /^ix-component-ix-field-wrapper-/
+    );
+    await expect.poll(errors).toEqual(['Check name']);
+  });
+
+  for (const [tag, role] of [
+    ['ix-number-input', 'spinbutton'],
+    ['ix-textarea', 'textbox'],
+    ['ix-date-input', 'textbox'],
+    ['ix-time-input', 'textbox'],
+    ['ix-datetime-input', 'textbox'],
+  ]) {
+    test(`${tag} - names and describes the native control from the outer tree`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(`
+        <span id="name">Outer name</span><span id="hint">Outer hint</span>
+        <${tag} label="Field" aria-labelledby="name" aria-describedby="hint"></${tag}>
+      `);
+      const host = page.locator(tag);
+      await expect(host).toHaveAttribute('hydrated');
+      await expect(host).not.toHaveAttribute('aria-labelledby');
+      await expectAccessibleNode(page, {
+        role,
+        name: 'Outer name',
+        description: 'Outer hint',
+      });
+      await host.evaluate((el) => el.toggleAttribute('aria-labelledby'));
+      await expectAccessibleNode(page, { role, name: 'Field' });
+    });
+  }
+
+  test('ix-input - routes a single active descendant and direct references without IDs', async ({
+    mount,
+    page,
+  }) => {
+    await mount(`
+      <ix-input label="Search" aria-controls="results" aria-activedescendant="first"></ix-input>
+      <div role="listbox" id="results"><div role="option" id="first">First</div><div role="option">Second</div></div>
+    `);
+    const host = page.locator('ix-input');
+    const input = host.getByRole('textbox');
+    const active = () =>
+      input.evaluate((el) => {
+        const item: Element | null = Reflect.get(
+          el,
+          'ariaActiveDescendantElement'
+        );
+        return item?.textContent ?? null;
+      });
+    await expect.poll(active).toBe('First');
+    await host.evaluate((el) =>
+      Reflect.set(
+        el,
+        'ariaActiveDescendantElement',
+        document.querySelector('#results')?.lastElementChild
+      )
+    );
+    await expect.poll(active).toBe('Second');
+    await host.evaluate((el) =>
+      Reflect.set(el, 'ariaActiveDescendantElement', null)
+    );
+    await expect.poll(active).toBeNull();
+  });
+
   test('ix-input - should only swap generated message ids and keep other references', async ({
     mount,
     page,
@@ -1153,10 +1300,13 @@ test.describe('ixChange event', () => {
         mount,
         page,
       }) => {
-        await mount(`<${selector} value="initial" readonly></${selector}>`);
+        // A number input needs a numeric value. Text becomes NaN there.
+        const value = selector === 'ix-number-input' ? '42' : 'initial';
+        await mount(`<${selector} value="${value}" readonly></${selector}>`);
 
         const component = page.locator(selector);
         const input = component.locator(getInputSelector(selector));
+        await expect(component).toHaveAttribute('hydrated');
 
         await component.evaluate(setupIxChangeEmittedListener);
 

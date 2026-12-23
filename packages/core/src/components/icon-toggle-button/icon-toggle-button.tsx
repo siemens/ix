@@ -27,9 +27,9 @@ import { BaseIconButton } from '../icon-button/base-icon-button';
 import { a11yBoolean, getFallbackLabelFromIconName } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  buttonAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 
 /**
  * Icon button that toggles between a pressed and unpressed state.
@@ -42,10 +42,11 @@ import {
   shadow: true,
   styleUrl: './icon-toggle-button.scss',
 })
-export class IconToggleButton
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements InheritAriaAttributesMixinContract
-{
+export class IconToggleButton extends Mixin(
+  ...DefaultMixins,
+  AriaRoutingMixin
+) {
+  override readonly ariaPolicy = buttonAriaPolicy;
   /**
    * Button variant.
    */
@@ -131,11 +132,12 @@ export class IconToggleButton
       loading: this.loading,
       onClick: () => this.dispatchPressedChange(),
       type: 'button',
+      controlRef: this.ariaTarget,
       ariaAttributes: {
-        ...this.inheritAriaAttributes,
+        ...this.controlAria,
         'aria-pressed': a11yBoolean(this.pressed),
         'aria-label':
-          this.inheritAriaAttributes['aria-label'] ??
+          this.routedAria['aria-label'] ??
           getFallbackLabelFromIconName(this.icon),
       },
       extraClasses: {

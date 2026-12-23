@@ -18,12 +18,13 @@ import {
   VNode,
   Watch,
 } from '@stencil/core';
-import { a11yBoolean } from '../utils/a11y';
+import { a11yAttributes, a11yBoolean } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
+import { ariaReferencesFor } from '../utils/internal/aria-references';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  observeAriaAttributes,
+  unobserveAriaAttributes,
+} from '../utils/internal/mixins/accessibility/aria-attribute-observer';
 import {
   ComponentIdMixin,
   ComponentIdMixinContract,
@@ -75,8 +76,8 @@ const BADGE_DESCRIPTION_SLOT = 'description';
   shadow: true,
 })
 export class Badge
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin, ComponentIdMixin)
-  implements InheritAriaAttributesMixinContract, ComponentIdMixinContract
+  extends Mixin(...DefaultMixins, ComponentIdMixin)
+  implements ComponentIdMixinContract
 {
   @Element() override hostElement!: HTMLIxBadgeElement;
 
@@ -211,7 +212,7 @@ export class Badge
 
   private descriptionId = '';
 
-  private anchorElements: HTMLElement[] = [];
+  private removeDescriptions: (() => void)[] = [];
 
   private slotElement?: HTMLSlotElement;
 
@@ -219,25 +220,24 @@ export class Badge
 
   private hasDisconnected = false;
 
-  override shouldRemoveAriaAttributesFromHost(): boolean {
-    return this.detectHasAnchor();
+  @State() private standaloneLabel?: string;
+
+  private syncHostAria() {
+    if (this.hasAnchor) {
+      // Attached badges are decorative. Only the anchor owns semantics.
+      for (const name of a11yAttributes) {
+        if (this.hostElement.hasAttribute(name))
+          this.hostElement.removeAttribute(name);
+      }
+    }
+    this.standaloneLabel =
+      this.hostElement.getAttribute('aria-label') ?? undefined;
   }
 
   override componentWillLoad() {
-    super.componentWillLoad();
     this.descriptionId = `${this.getHostElementId()}-description`;
-    const hasAnchor = this.detectHasAnchor();
-
-    if (hasAnchor) {
-      this.hasAnchor = true;
-      // Attached: discard host ARIA — the anchor owns naming; the indicator is decorative
-      // (`aria-hidden`) and count/label text is exposed via `aria-describedby` on the anchor.
-      this.inheritAriaAttributes = {};
-      return;
-    }
-
-    this.hasAnchor = false;
-    // Standalone: the host owns the author-provided ARIA semantics.
+    this.hasAnchor = this.detectHasAnchor();
+    this.syncHostAria();
   }
 
   override componentDidLoad() {
@@ -254,9 +254,11 @@ export class Badge
   }
 
   override connectedCallback() {
-    super.connectedCallback();
+    super.connectedCallback?.();
+    observeAriaAttributes(this.hostElement, () => this.syncHostAria());
 
     if (this.hasDisconnected) {
+      this.syncHostAria();
       this.syncAnchorDescribedBy();
       this.hasDisconnected = false;
     }
@@ -264,6 +266,7 @@ export class Badge
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    unobserveAriaAttributes(this.hostElement);
 
     this.clearAnchorDescribedBy();
     this.hasDisconnected = true;
@@ -315,19 +318,10 @@ export class Badge
 
     this.clearAnchorDescribedBy();
 
-    if (hasAnchor) {
-      this.hasAnchor = true;
-      // Strip any ARIA still on the host (e.g. re-applied while standalone) and discard —
-      // attached mode must not keep role / aria-* on the wrapper.
-      this.readAriaAttributesFromHost();
-      this.inheritAriaAttributes = {};
+    this.hasAnchor = hasAnchor;
+    this.syncHostAria();
+    if (hasAnchor)
       this.descriptionId = `${this.getHostElementId()}-description`;
-      return;
-    }
-
-    this.hasAnchor = false;
-    // Leaving attached: capture any author ARIA set on the host for standalone `<Host>`.
-    this.inheritAriaAttributes = this.readAriaAttributesFromHost();
   }
 
   private getResolvedVariant(): BadgeVariant {
@@ -403,12 +397,7 @@ export class Badge
       return this.tooltipText.trim();
     }
 
-    return (
-      formattedLabel?.trim() ||
-      this.inheritAriaAttributes['aria-label']?.trim() ||
-      this.hostElement.getAttribute('aria-label')?.trim() ||
-      undefined
-    );
+    return formattedLabel?.trim() || this.standaloneLabel?.trim() || undefined;
   }
 
   private getTooltip(formattedLabel: string | null) {
@@ -434,7 +423,7 @@ export class Badge
   private syncAnchorDescribedBy() {
     this.clearAnchorDescribedBy();
 
-    if (!this.hasAnchor) {
+    if (!this.hasAnchor || typeof MutationObserver === 'undefined') {
       return;
     }
 
@@ -446,20 +435,15 @@ export class Badge
       return;
     }
 
+    // An attached badge is decorative and rejects ARIA on its wrapper.
+    const anchors = this.getAnchorElements().filter(
+      (anchor) => anchor.localName !== 'ix-badge'
+    );
+    if (!anchors.length) return;
     const descriptionEl = this.ensureLightDomDescription(accessibleText);
-    const anchors = this.getAnchorElements();
-
-    for (const anchor of anchors) {
-      const existing = anchor.getAttribute('aria-describedby');
-      const ids = new Set(
-        existing?.split(/\s+/).filter((id) => id.length > 0) ?? []
-      );
-      ids.add(descriptionEl.id);
-      anchor.setAttribute('aria-describedby', Array.from(ids).join(' '));
-      anchor.dataset.ixBadgeDescribedby = descriptionEl.id;
-    }
-
-    this.anchorElements = anchors;
+    this.removeDescriptions = anchors.map((anchor) =>
+      ariaReferencesFor(anchor).addDescription(descriptionEl)
+    );
   }
 
   private ensureLightDomDescription(text: string): HTMLElement {
@@ -490,25 +474,8 @@ export class Badge
   }
 
   private clearAnchorDescribedBy() {
-    for (const anchor of this.anchorElements) {
-      if (anchor.dataset.ixBadgeDescribedby !== this.descriptionId) {
-        continue;
-      }
-
-      const existing = anchor.getAttribute('aria-describedby');
-      const ids =
-        existing?.split(/\s+/).filter((id) => id !== this.descriptionId) ?? [];
-
-      delete anchor.dataset.ixBadgeDescribedby;
-
-      if (ids.length > 0) {
-        anchor.setAttribute('aria-describedby', ids.join(' '));
-      } else {
-        anchor.removeAttribute('aria-describedby');
-      }
-    }
-
-    this.anchorElements = [];
+    this.removeDescriptions.forEach((remove) => remove());
+    this.removeDescriptions = [];
     this.removeLightDomDescription();
   }
 
@@ -626,7 +593,6 @@ export class Badge
 
     return (
       <Host
-        {...(this.hasAnchor ? {} : this.inheritAriaAttributes)}
         class={{
           attached: this.hasAnchor,
           outline: this.outline,

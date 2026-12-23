@@ -29,9 +29,9 @@ import type { IxMenuItemBase } from './../menu-item/menu-item.interface';
 import { hasKeyboardMode } from '../utils/internal/mixins/setup.mixin';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  buttonAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { getComposedPath } from '../utils/shadow-dom';
 import { makeRef } from '../utils/make-ref';
 import { dropdownController } from '../dropdown/dropdown-controller';
@@ -59,9 +59,14 @@ let categorySequenceId = 0;
   },
 })
 export class MenuCategory
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements IxMenuItemBase, InheritAriaAttributesMixinContract
+  extends Mixin(...DefaultMixins, AriaRoutingMixin)
+  implements IxMenuItemBase
 {
+  override readonly ariaPolicy = {
+    ...buttonAriaPolicy,
+    target: 'delegate',
+    reserved: ['role', 'aria-haspopup', 'aria-expanded'],
+  } as const;
   @Element() override hostElement!: HTMLIxMenuCategoryElement;
 
   /**
@@ -111,7 +116,9 @@ export class MenuCategory
   private ixMenu?: HTMLIxMenuElement;
 
   private readonly dropdownRef = makeRef<HTMLIxDropdownElement>();
-  private readonly categoryParentRef = makeRef<HTMLIxMenuItemElement>();
+  private readonly categoryParentRef = makeRef<HTMLIxMenuItemElement>(
+    this.ariaTarget
+  );
   private readonly categoryId = createSequentialId(
     'ix-menu-category-',
     categorySequenceId++
@@ -493,8 +500,6 @@ export class MenuCategory
   }
 
   override componentWillLoad() {
-    super.componentWillLoad();
-
     const closestMenu = closestIxMenu(this.hostElement);
     if (!closestMenu) {
       throw Error('ix-menu-category can only be used as a child of ix-menu');
@@ -567,12 +572,6 @@ export class MenuCategory
   }
 
   override render() {
-    const inheritedA11yWithoutRole = {
-      ...this.inheritAriaAttributes,
-    };
-
-    delete inheritedA11yWithoutRole.role;
-
     return (
       <Host
         class={{
@@ -594,7 +593,7 @@ export class MenuCategory
         }}
       >
         <ix-menu-item
-          {...inheritedA11yWithoutRole}
+          {...this.controlAria}
           aria-haspopup={'menu'}
           aria-expanded={this.showItems || this.showDropdown ? 'true' : 'false'}
           id={this.categoryId}

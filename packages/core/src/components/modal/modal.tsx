@@ -12,13 +12,18 @@ import {
   Event,
   EventEmitter,
   h,
+  Mixin,
   Host,
   Method,
   Prop,
   State,
 } from '@stencil/core';
 import { animate, Easing } from '../utils/animate';
-import { A11yAttributes, a11yBoolean, a11yHostAttributes } from '../utils/a11y';
+import { a11yBoolean } from '../utils/a11y';
+import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import Animation from '../utils/animation';
 import { focusElementInContext } from '../utils/focus/focus-utilities';
 import { IX_MODAL_AUTOFOCUS_SELECTOR } from '../utils/modal/modal';
@@ -38,10 +43,10 @@ import { IxModalSize } from './modal.types';
   styleUrl: 'modal.scss',
   shadow: true,
 })
-export class Modal {
-  private ariaAttributes: A11yAttributes = {};
+export class Modal extends Mixin(AriaRoutingMixin) {
+  override readonly ariaPolicy = fieldAriaPolicy;
   private isMouseDownInsideDialog = false;
-  @Element() hostElement!: HTMLIxModalElement;
+  @Element() override hostElement!: HTMLIxModalElement;
 
   /**
    * Modal size
@@ -290,11 +295,7 @@ export class Modal {
     this.closeDialog('close', reason, this.dialogClose);
   }
 
-  componentWillLoad() {
-    this.ariaAttributes = a11yHostAttributes(this.hostElement);
-  }
-
-  render() {
+  override render() {
     return (
       <Host
         class={{
@@ -307,8 +308,8 @@ export class Modal {
         <div class="dialog-backdrop">
           <dialog
             aria-modal={a11yBoolean(!this.isNonBlocking)}
-            aria-describedby={this.ariaAttributes['aria-describedby']}
-            aria-labelledby={this.ariaAttributes['aria-labelledby']}
+            ref={this.ariaTarget}
+            {...this.controlAria}
             class={{
               modal: true,
               [`modal-size-${this.size}`]: true,
