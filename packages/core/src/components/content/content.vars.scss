@@ -17,9 +17,25 @@
 :host {
   @include cv.define-vars(
     (
-      'content--padding': #{sys.$si-sys-sizing-spacing-y-50} #{sys.$si-sys-sizing-spacing-x-90}
-        #{sys.$si-sys-sizing-spacing-y-20} #{sys.$si-sys-sizing-spacing-x-90},
-      'content-slotted-header--margin-bottom': sys.$si-sys-sizing-spacing-y-80,
+      // Density independent on purpose; replace once a matching system token exists.
+      'content--inset': 4px
+    )
+  );
+
+  @include cv.define-vars(
+    (
+      'content--padding':
+        calc(
+          #{sys.$si-sys-sizing-spacing-y-50} - #{cv.get-var('content--inset')}
+        )
+        calc(
+          #{sys.$si-sys-sizing-spacing-x-90} - #{cv.get-var('content--inset')}
+        )
+        0,
+      'content-slotted-header--margin-bottom':
+        calc(
+          #{sys.$si-sys-sizing-spacing-y-80} - #{cv.get-var('content--inset')}
+        ),
     )
   );
 }
