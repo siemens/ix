@@ -1234,7 +1234,9 @@ export const IxInput: StencilReactComponent<IxInputElement, IxInputEvents, Compo
         minLength: 'min-length',
         allowedCharactersPattern: 'allowed-characters-pattern',
         suppressSubmitOnEnter: 'suppress-submit-on-enter',
-        textAlignment: 'text-alignment'
+        textAlignment: 'text-alignment',
+        ariaLabelShowPassword: 'aria-label-show-password',
+        ariaLabelHidePassword: 'aria-label-hide-password'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,
     clientModule: clientComponents.IxInput as StencilReactComponent<IxInputElement, IxInputEvents, Components.IxInput>,

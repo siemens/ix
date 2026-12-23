@@ -75,7 +75,7 @@ export class FlipTile {
    * ARIA label for the eye icon button
    * Will be set as aria-label on the nested HTML button element
    */
-  @Prop() ariaLabelEyeIconButton?: string;
+  @Prop() ariaLabelEyeIconButton?: string = 'Show next content';
 
   /**
    * Event emitted when the index changes

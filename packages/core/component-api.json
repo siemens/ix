@@ -5074,6 +5074,7 @@
           "type": "string | undefined",
           "mutable": false,
           "reflectToAttribute": false,
+          "default": "'Show next content'",
           "optional": true,
           "required": false,
           "deprecated": false
@@ -5768,6 +5769,28 @@
           "mutable": false,
           "reflectToAttribute": false,
           "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "ariaLabelHidePassword",
+          "attribute": "aria-label-hide-password",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Hide password'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "ariaLabelShowPassword",
+          "attribute": "aria-label-show-password",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Show password'",
+          "optional": false,
           "required": false,
           "deprecated": false
         },

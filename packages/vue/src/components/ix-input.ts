@@ -27,6 +27,8 @@ export const IxInput: StencilVueComponent<JSX.IxInput, JSX.IxInput["value"]> = /
   'allowedCharactersPattern',
   'suppressSubmitOnEnter',
   'textAlignment',
+  'ariaLabelShowPassword',
+  'ariaLabelHidePassword',
   'valueChange',
   'validityStateChange',
   'ixBlur',

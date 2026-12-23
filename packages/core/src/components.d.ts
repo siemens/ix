@@ -2652,6 +2652,7 @@ export namespace Components {
     interface IxFlipTile {
         /**
           * ARIA label for the eye icon button Will be set as aria-label on the nested HTML button element
+          * @default 'Show next content'
          */
         "ariaLabelEyeIconButton"?: string;
         /**
@@ -2978,6 +2979,18 @@ export namespace Components {
           * The allowed characters pattern for the text field.
          */
         "allowedCharactersPattern"?: string;
+        /**
+          * Accessible label for the password toggle button while the password is visible.
+          * @since 6.2.0
+          * @default 'Hide password'
+         */
+        "ariaLabelHidePassword": string;
+        /**
+          * Accessible label for the password toggle button while the password is hidden.
+          * @since 6.2.0
+          * @default 'Show password'
+         */
+        "ariaLabelShowPassword": string;
         /**
           * Clears the input field value and resets validation state. Sets the value to empty and removes touched state to suppress validation.
           * @since 6.0.0
@@ -11297,6 +11310,7 @@ declare namespace LocalJSX {
     interface IxFlipTile {
         /**
           * ARIA label for the eye icon button Will be set as aria-label on the nested HTML button element
+          * @default 'Show next content'
          */
         "ariaLabelEyeIconButton"?: string;
         /**
@@ -11647,6 +11661,18 @@ declare namespace LocalJSX {
           * The allowed characters pattern for the text field.
          */
         "allowedCharactersPattern"?: string;
+        /**
+          * Accessible label for the password toggle button while the password is visible.
+          * @since 6.2.0
+          * @default 'Hide password'
+         */
+        "ariaLabelHidePassword"?: string;
+        /**
+          * Accessible label for the password toggle button while the password is hidden.
+          * @since 6.2.0
+          * @default 'Show password'
+         */
+        "ariaLabelShowPassword"?: string;
         /**
           * Specifies whether the text field is disabled.
           * @default false
@@ -15438,6 +15464,8 @@ declare namespace LocalJSX {
         "allowedCharactersPattern": string;
         "suppressSubmitOnEnter": boolean;
         "textAlignment": 'start' | 'end';
+        "ariaLabelShowPassword": string;
+        "ariaLabelHidePassword": string;
     }
     interface IxKeyValueAttributes {
         "icon": string;

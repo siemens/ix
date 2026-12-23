@@ -79,5 +79,28 @@ test.describe('password input', () => {
       await eyeButton.click();
       await expect(nativeInput).toHaveAttribute('type', 'password');
     });
+
+    test('toggle button is named after its action', async ({ mount, page }) => {
+      await mount('<ix-input type="password" value="secret123"></ix-input>');
+      await page.getByRole('button', { name: 'Show password' }).click();
+      await expect(input.locator('input')).toHaveAttribute('type', 'text');
+      await page.getByRole('button', { name: 'Hide password' }).click();
+      await expect(input.locator('input')).toHaveAttribute('type', 'password');
+    });
+
+    test('toggle button supports localized labels', async ({ mount, page }) => {
+      await mount(`
+        <ix-input
+          type="password"
+          value="secret123"
+          aria-label-show-password="Passwort anzeigen"
+          aria-label-hide-password="Passwort verbergen"
+        ></ix-input>
+      `);
+      await page.getByRole('button', { name: 'Passwort anzeigen' }).click();
+      await expect(
+        page.getByRole('button', { name: 'Passwort verbergen' })
+      ).toBeVisible();
+    });
   });
 });

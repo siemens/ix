@@ -145,6 +145,43 @@ regressionTest('change index programmatically', async ({ mount, page }) => {
   await expect(pageTwo).toBeVisible();
 });
 
+regressionTest.describe('flip control naming', () => {
+  regressionTest(
+    'describes the flip action by default',
+    async ({ mount, page }) => {
+      await mount(`
+      <ix-flip-tile>
+        <ix-flip-tile-content>Temperature</ix-flip-tile-content>
+        <ix-flip-tile-content>Pressure</ix-flip-tile-content>
+      </ix-flip-tile>`);
+      const tile = page.locator('ix-flip-tile');
+      const flipControl = tile.locator('ix-icon-button button');
+      await expect(flipControl).toHaveAccessibleName('Show next content');
+
+      const emittedIndex = tile.evaluate(
+        (el) =>
+          new Promise<number>((resolve) =>
+            el.addEventListener('toggle', (e) =>
+              resolve((e as CustomEvent<number>).detail)
+            )
+          )
+      );
+      await flipControl.click();
+      expect(await emittedIndex).toBe(1);
+    }
+  );
+
+  regressionTest('uses a consumer-provided name', async ({ mount, page }) => {
+    await mount(`
+      <ix-flip-tile aria-label-eye-icon-button="Switch KPI view">
+        <ix-flip-tile-content>Temperature</ix-flip-tile-content>
+      </ix-flip-tile>`);
+    await expect(
+      page.locator('ix-flip-tile ix-icon-button button')
+    ).toHaveAccessibleName('Switch KPI view');
+  });
+});
+
 regressionTest('toggle - prevent default', async ({ mount, page }) => {
   await mount(`
     <ix-flip-tile>

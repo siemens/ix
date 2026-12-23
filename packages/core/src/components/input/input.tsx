@@ -185,6 +185,20 @@ export class Input implements IxInputFieldComponent<string> {
   @Prop() textAlignment: 'start' | 'end' = 'start';
 
   /**
+   * Accessible label for the password toggle button while the password is hidden.
+   *
+   * @since 6.2.0
+   */
+  @Prop() ariaLabelShowPassword = 'Show password';
+
+  /**
+   * Accessible label for the password toggle button while the password is visible.
+   *
+   * @since 6.2.0
+   */
+  @Prop() ariaLabelHidePassword = 'Hide password';
+
+  /**
    * Event emitted when the value of the text field changes.
    */
   @Event() valueChange!: EventEmitter<string>;
@@ -210,7 +224,7 @@ export class Input implements IxInputFieldComponent<string> {
   @State() isWarning = false;
   @State() isInvalidByRequired = false;
 
-  @State() inputType = 'text';
+  @State() showPassword = false;
 
   /** @internal */
   public initialValue?: string;
@@ -235,13 +249,12 @@ export class Input implements IxInputFieldComponent<string> {
   }
 
   @Watch('type')
-  updateInputType() {
-    this.inputType = this.type;
+  resetPasswordVisibility() {
+    this.showPassword = false;
   }
 
   componentWillLoad() {
     this.syncFormInternals(this.value);
-    this.inputType = this.type;
   }
 
   connectedCallback(): void {
@@ -347,6 +360,12 @@ export class Input implements IxInputFieldComponent<string> {
     this.valueChange.emit('');
   }
 
+  private get passwordToggle() {
+    return this.showPassword
+      ? { icon: iconEyeCancelled, label: this.ariaLabelHidePassword }
+      : { icon: iconEye, label: this.ariaLabelShowPassword };
+  }
+
   render() {
     const inputAria: A11yAttributes = getAriaAttributesForInput(this);
     return (
@@ -383,7 +402,11 @@ export class Input implements IxInputFieldComponent<string> {
               maxLength={this.maxLength}
               minLength={this.minLength}
               pattern={this.pattern}
-              type={this.inputType}
+              type={
+                this.type === 'password' && this.showPassword
+                  ? 'text'
+                  : this.type
+              }
               isInvalid={this.isInvalid}
               required={this.required}
               value={this.value}
@@ -418,17 +441,9 @@ export class Input implements IxInputFieldComponent<string> {
                   class="password-eye"
                   variant="tertiary"
                   size="16"
-                  icon={
-                    this.inputType === 'password' ? iconEye : iconEyeCancelled
-                  }
-                  onClick={() => {
-                    if (this.inputType === 'password') {
-                      this.inputType = 'text';
-                      return;
-                    }
-
-                    this.inputType = 'password';
-                  }}
+                  icon={this.passwordToggle.icon}
+                  aria-label={this.passwordToggle.label}
+                  onClick={() => (this.showPassword = !this.showPassword)}
                 ></ix-icon-button>
               )}
             </SlotEnd>
