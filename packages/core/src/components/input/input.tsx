@@ -66,7 +66,9 @@ let inputIds = 0;
 @Component({
   tag: 'ix-input',
   styleUrl: 'input.scss',
-  shadow: true,
+  shadow: {
+    delegatesFocus: true,
+  },
   formAssociated: true,
 })
 export class Input implements IxInputFieldComponent<string> {
