@@ -5795,7 +5795,13 @@ export namespace Components {
          */
         "placement": 'top' | 'right' | 'bottom' | 'left';
         /**
-          * Delay in milliseconds before the tooltip is shown.
+          * Time in milliseconds after this tooltip closes during which another tooltip opens without waiting for its showDelay. Defaults to 500 ms. Set to 0 to disable this behavior after this tooltip closes.
+          * @since 6.2.0
+          * @default 500
+         */
+        "resetDelay": number;
+        /**
+          * Delay in milliseconds before the tooltip is shown. Skipped when triggered within another tooltip's resetDelay window.
           * @since 6.0.0
           * @default 0
          */
@@ -14591,7 +14597,13 @@ declare namespace LocalJSX {
          */
         "placement"?: 'top' | 'right' | 'bottom' | 'left';
         /**
-          * Delay in milliseconds before the tooltip is shown.
+          * Time in milliseconds after this tooltip closes during which another tooltip opens without waiting for its showDelay. Defaults to 500 ms. Set to 0 to disable this behavior after this tooltip closes.
+          * @since 6.2.0
+          * @default 500
+         */
+        "resetDelay"?: number;
+        /**
+          * Delay in milliseconds before the tooltip is shown. Skipped when triggered within another tooltip's resetDelay window.
           * @since 6.0.0
           * @default 0
          */
@@ -15990,6 +16002,7 @@ declare namespace LocalJSX {
         "placement": 'top' | 'right' | 'bottom' | 'left';
         "showDelay": number;
         "hideDelay": number;
+        "resetDelay": number;
         "animationFrame": boolean;
     }
     interface IxTreeAttributes {

@@ -31,6 +31,11 @@ import { makeRef } from '../utils/make-ref';
 import { getSlottedElements } from '../utils/shadow-dom';
 import { addDisposableEventListenerAsArray } from '../utils/disposable-event-listener';
 import { ElementReference } from '../utils/element-reference';
+import {
+  clearTooltipReset,
+  getShowDelay,
+  registerTooltipClose,
+} from './tooltip-delay';
 
 type ArrowPosition = {
   top?: string;
@@ -87,6 +92,7 @@ export class Tooltip {
 
   /**
    * Delay in milliseconds before the tooltip is shown.
+   * Skipped when triggered within another tooltip's resetDelay window.
    *
    * @since 6.0.0
    */
@@ -103,6 +109,15 @@ export class Tooltip {
    */
   @Prop() hideDelay?: number;
 
+  /**
+   * Time in milliseconds after this tooltip closes during which another
+   * tooltip opens without waiting for its showDelay. Defaults to 500 ms.
+   * Set to 0 to disable this behavior after this tooltip closes.
+   *
+   * @since 6.2.0
+   */
+  @Prop() resetDelay: number = 500;
+
   /** @internal */
   @Prop() animationFrame = false;
 
@@ -112,6 +127,7 @@ export class Tooltip {
 
   private hideTooltipTimeout?: NodeJS.Timeout;
   private showTooltipTimeout?: NodeJS.Timeout;
+  private showRequestId = 0;
   private visibleFor?: Element;
 
   private disposeAutoUpdate?: () => void;
@@ -140,11 +156,13 @@ export class Tooltip {
   private invokePopover(
     dialog: HTMLDialogElement,
     method: 'showPopover' | 'hidePopover'
-  ) {
+  ): boolean {
     const action = dialog[method];
-    if (typeof action === 'function') {
-      action.call(dialog);
+    if (typeof action !== 'function') {
+      return false;
     }
+    action.call(dialog);
+    return true;
   }
 
   /** @internal */
@@ -157,22 +175,28 @@ export class Tooltip {
 
     // Keep a pending hide for the previous anchor so the tooltip does not
     // linger there while the show delay for the new anchor runs
-    this.clearShowTimeout();
+    this.cancelPendingShow();
 
+    const requestId = this.showRequestId;
+    const showDelay = getShowDelay(this.instance, this.showDelay);
     const dialog = await this.dialogRef.waitForCurrent();
 
+    if (requestId !== this.showRequestId) {
+      return;
+    }
+
     this.showTooltipTimeout = setTimeout(() => {
+      this.showTooltipTimeout = undefined;
       if (!this.isDialogUsable(dialog)) {
         return;
       }
-      const wasVisible = this.visible;
-      this.setAnchorElement(anchorElement);
-      if (!wasVisible) {
-        this.invokePopover(dialog, 'showPopover');
+      if (!this.visible && !this.invokePopover(dialog, 'showPopover')) {
+        return;
       }
+      this.setAnchorElement(anchorElement);
       this.applyTooltipPosition(anchorElement, dialog);
       this.registerTooltipListener(dialog);
-    }, this.showDelay);
+    }, showDelay);
   }
 
   /** @internal */
@@ -183,36 +207,33 @@ export class Tooltip {
   ) {
     this.clearTimeouts();
 
-    if (this.hideTooltipTimeout || !this.visible) {
+    const anchorElement = this.visibleFor;
+    if (!anchorElement) {
       return;
     }
-
-    const anchorElement = this.visibleFor;
-    const dialog = await this.dialogRef.waitForCurrent();
 
     this.hideTooltipTimeout = setTimeout(() => {
       this.hideTooltipTimeout = undefined;
       if (this.visibleFor !== anchorElement) {
         return;
       }
-      const wasVisible = this.visible;
       this.disposeAutoUpdate?.();
       this.disposeTooltipListener?.();
       this.setAnchorElement();
-      if (wasVisible && this.isDialogUsable(dialog)) {
-        this.invokePopover(dialog, 'hidePopover');
+
+      const dialog = this.dialogRef.current;
+      if (
+        this.isDialogUsable(dialog) &&
+        this.invokePopover(dialog, 'hidePopover')
+      ) {
+        registerTooltipClose(this.instance, this.resetDelay);
       }
     }, hideDelay);
   }
 
   private setAnchorElement(anchorElement?: Element) {
-    if (!anchorElement) {
-      this.visibleFor = undefined;
-      this.visible = false;
-    } else {
-      this.visibleFor = anchorElement;
-      this.visible = true;
-    }
+    this.visibleFor = anchorElement;
+    this.visible = !!anchorElement;
   }
 
   private computeArrowPosition({
@@ -525,14 +546,16 @@ export class Tooltip {
     this.hideTooltipTimeout = undefined;
   }
 
-  private clearShowTimeout() {
+  private cancelPendingShow() {
+    // Invalidate a show that is still waiting for the dialog reference.
+    this.showRequestId++;
     clearTimeout(this.showTooltipTimeout);
     this.showTooltipTimeout = undefined;
   }
 
   private clearTimeouts() {
     this.clearHideTimeout();
-    this.clearShowTimeout();
+    this.cancelPendingShow();
   }
 
   componentWillLoad() {
@@ -553,6 +576,8 @@ export class Tooltip {
   disconnectedCallback() {
     this.hasDisconnected = true;
     this.clearTimeouts();
+    clearTooltipReset(this.instance);
+    this.setAnchorElement();
 
     this.disposeAutoUpdate?.();
     this.disposeTriggerListener?.();
