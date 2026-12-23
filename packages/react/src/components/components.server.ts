@@ -606,6 +606,7 @@ export const IxContentHeader: StencilReactComponent<IxContentHeaderElement, IxCo
         headerSubtitle: 'header-subtitle',
         textOverflow: 'text-overflow',
         hasBackButton: 'has-back-button',
+        ariaLabelBackButton: 'aria-label-back-button',
         ariaLabelMoreActions: 'aria-label-more-actions'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,

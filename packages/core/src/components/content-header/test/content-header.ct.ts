@@ -25,6 +25,39 @@ regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   expect(results.violations).toEqual([]);
 });
 
+regressionTest(
+  'accessibility with back button',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`
+      <ix-content-header header-title="Asset details" has-back-button></ix-content-header>
+    `);
+
+    await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
+    const results = await makeAxeBuilder().analyze();
+    expect(results.violations).toEqual([]);
+  }
+);
+
+regressionTest(
+  'supports localized back button label',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-content-header header-title="Assets" has-back-button aria-label-back-button="Zurück"></ix-content-header>
+    `);
+
+    const backButtonClick = page.locator('ix-content-header').evaluate(
+      (element) =>
+        new Promise<void>((resolve) =>
+          element.addEventListener('backButtonClick', () => resolve(), {
+            once: true,
+          })
+        )
+    );
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await backButtonClick;
+  }
+);
+
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`
     <ix-content-header

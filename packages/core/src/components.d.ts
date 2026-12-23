@@ -1193,6 +1193,12 @@ export namespace Components {
      */
     interface IxContentHeader {
         /**
+          * Accessible label for the back button.
+          * @since 6.2.0
+          * @default 'Back'
+         */
+        "ariaLabelBackButton": string;
+        /**
           * Accessible label for the secondary actions overflow menu.
           * @since 6.0.0
           * @default 'More actions'
@@ -9792,6 +9798,12 @@ declare namespace LocalJSX {
      */
     interface IxContentHeader {
         /**
+          * Accessible label for the back button.
+          * @since 6.2.0
+          * @default 'Back'
+         */
+        "ariaLabelBackButton"?: string;
+        /**
           * Accessible label for the secondary actions overflow menu.
           * @since 6.0.0
           * @default 'More actions'
@@ -15073,6 +15085,7 @@ declare namespace LocalJSX {
         "headerSubtitle": string | undefined;
         "textOverflow": ContentHeaderTextOverflow;
         "hasBackButton": boolean;
+        "ariaLabelBackButton": string;
         "ariaLabelMoreActions": string;
     }
     interface IxCssGridItemAttributes {

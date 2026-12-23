@@ -79,6 +79,13 @@ export class ContentHeader {
   @Prop() hasBackButton: boolean = false;
 
   /**
+   * Accessible label for the back button.
+   *
+   * @since 6.2.0
+   */
+  @Prop() ariaLabelBackButton = 'Back';
+
+  /**
    * Accessible label for the secondary actions overflow menu.
    *
    * @since 6.0.0
@@ -301,6 +308,7 @@ export class ContentHeader {
             class={'backButton'}
             variant="tertiary"
             icon={iconArrowLeft}
+            aria-label={this.ariaLabelBackButton}
             onClick={() => this.backButtonClick.emit()}
           ></ix-icon-button>
         ) : null}

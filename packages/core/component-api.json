@@ -2321,6 +2321,17 @@
       "deprecated": false,
       "properties": [
         {
+          "name": "ariaLabelBackButton",
+          "attribute": "aria-label-back-button",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Back'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "ariaLabelMoreActions",
           "attribute": "aria-label-more-actions",
           "type": "string",

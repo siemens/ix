@@ -140,18 +140,11 @@ export class IconButton
   }
 
   override render() {
-    const fallbackAriaLabel = getFallbackLabelFromIconName(this.icon);
-    let ariaAttributes = this.inheritAriaAttributes || {};
-
-    if (ariaAttributes['aria-label'] === undefined) {
-      ariaAttributes = {
-        ...ariaAttributes,
-        'aria-label': fallbackAriaLabel,
-      };
-    }
-
     const baseButtonProps: BaseButtonProps = {
-      ariaAttributes: ariaAttributes,
+      ariaAttributes: {
+        'aria-label': getFallbackLabelFromIconName(this.icon),
+        ...this.inheritAriaAttributes,
+      },
       variant: this.variant,
       iconOnly: true,
       iconOval: this.oval,
