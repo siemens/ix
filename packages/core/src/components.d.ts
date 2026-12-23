@@ -60,7 +60,7 @@ import { TimeInputValidityState } from "./components/time-input/time-input.types
 import { TimePickerCorners } from "./components/time-picker/time-picker.types";
 import { ToastType } from "./components/toast/toast.types";
 import { ShowToastResult } from "./components/toast/toast-container.types";
-import { ToastConfig } from "./components/toast/toast-utils";
+import { ToastConfig, ToastUpdateConfig } from "./components/toast/toast-utils";
 import { ToggleButtonVariant } from "./components/toggle-button/toggle-button";
 import { Element } from "@stencil/core";
 import { TreeContext, TreeItemContext, TreeModel, UpdateCallback } from "./components/tree/tree-model";
@@ -123,7 +123,7 @@ export { TimeInputValidityState } from "./components/time-input/time-input.types
 export { TimePickerCorners } from "./components/time-picker/time-picker.types";
 export { ToastType } from "./components/toast/toast.types";
 export { ShowToastResult } from "./components/toast/toast-container.types";
-export { ToastConfig } from "./components/toast/toast-utils";
+export { ToastConfig, ToastUpdateConfig } from "./components/toast/toast-utils";
 export { ToggleButtonVariant } from "./components/toggle-button/toggle-button";
 export { Element } from "@stencil/core";
 export { TreeContext, TreeItemContext, TreeModel, UpdateCallback } from "./components/tree/tree-model";
@@ -5637,6 +5637,10 @@ export namespace Components {
           * @default false
          */
         "preventAutoClose": boolean;
+        /**
+          * Restart the auto-close countdown with the full delay. Has no effect once the toast has started closing.
+         */
+        "restartAutoClose": () => Promise<void>;
         /**
           * Resume the toast's auto-close progress bar and timer if previously paused.
          */
