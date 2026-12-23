@@ -122,12 +122,22 @@ export class WorkflowSteps {
     return Array.from(this.hostElement.querySelectorAll('ix-workflow-step'));
   }
 
-  updateSteps() {
+  @Watch('selectedIndex')
+  syncSelection() {
+    this.getSteps().forEach((step, index) => {
+      step.selected = this.selectedIndex === index;
+    });
+  }
+
+  // Selection is only synced on demand so re-renders keep a click-selected step.
+  updateSteps(syncSelection = false) {
     let steps = this.getSteps();
     steps.forEach((element, index) => {
       element.vertical = this.vertical;
       element.clickable = this.clickable;
-      element.selected = this.selectedIndex === index;
+      if (syncSelection) {
+        element.selected = this.selectedIndex === index;
+      }
       element.stepNumber = index + 1;
       element.stepCount = steps.length;
       element.i18n = this.getI18n();
@@ -167,14 +177,14 @@ export class WorkflowSteps {
   }
 
   componentWillLoad() {
-    this.updateSteps();
+    this.updateSteps(true);
   }
 
   componentDidLoad() {
     this.observer = createMutationObserver((mutations) => {
       for (let mutation of mutations) {
         if (mutation.type === 'childList') {
-          this.updateSteps();
+          this.updateSteps(true);
         }
       }
     });

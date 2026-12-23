@@ -85,21 +85,21 @@ export class WorkflowStep {
    *
    * @internal
    */
-  @Prop() stepNumber?: number;
+  @Prop({ mutable: true }) stepNumber?: number;
 
   /**
    * Total number of steps, set by `ix-workflow-steps`.
    *
    * @internal
    */
-  @Prop() stepCount?: number;
+  @Prop({ mutable: true }) stepCount?: number;
 
   /**
    * Translated screen reader labels, set by `ix-workflow-steps`.
    *
    * @internal
    */
-  @Prop() i18n?: WorkflowStepI18n;
+  @Prop({ mutable: true }) i18n?: WorkflowStepI18n;
 
   @State() iconName?: string;
 
@@ -141,6 +141,15 @@ export class WorkflowStep {
       default:
         this.iconName = iconCircle;
         break;
+    }
+  }
+
+  connectedCallback() {
+    // Moved out of a workflow: drop parent-provided position and labels.
+    if (!this.hostElement.closest('ix-workflow-steps')) {
+      this.stepNumber = undefined;
+      this.stepCount = undefined;
+      this.i18n = undefined;
     }
   }
 
@@ -221,7 +230,8 @@ export class WorkflowStep {
         <div
           tabIndex={this.isInteractive ? 0 : undefined}
           role={this.clickable ? 'button' : undefined}
-          aria-disabled={this.clickable && this.disabled ? 'true' : undefined}
+          // On a standalone step this only exempts the dimmed text from contrast.
+          aria-disabled={this.disabled && !this.isListItem ? 'true' : undefined}
           aria-current={this.selected ? 'step' : undefined}
           onClick={() => this.onStepClick()}
           onKeyDown={(e) => this.onKeyDown(e)}

@@ -32,6 +32,7 @@ regressionTest('renders', async ({ mount, page }) => {
 regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   await mount(`
     <ix-workflow-step status="warning">Standalone</ix-workflow-step>
+    <ix-workflow-step disabled>Standalone disabled</ix-workflow-step>
     <ix-workflow-steps>
       <ix-workflow-step status="done">Step 1</ix-workflow-step>
       <ix-workflow-step status="success">Step 2</ix-workflow-step>
@@ -329,5 +330,51 @@ regressionTest(
     const steps = page.locator('ix-workflow-step .step');
     await expect(steps.nth(0)).toHaveCSS('cursor', 'pointer');
     await expect(steps.nth(1)).not.toHaveCSS('cursor', 'pointer');
+  }
+);
+
+regressionTest(
+  'keeps a clicked step selected when labels change',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-workflow-steps clickable>
+        <ix-workflow-step>Step 1</ix-workflow-step>
+        <ix-workflow-step>Step 2</ix-workflow-step>
+      </ix-workflow-steps>
+    `);
+
+    const workflowSteps = page.locator('ix-workflow-steps');
+    const second = page.getByRole('button', { name: /Step 2 of 2/ });
+    await second.click();
+    await expect(second).toHaveAttribute('aria-current', 'step');
+
+    await workflowSteps.evaluate(
+      (el: HTMLIxWorkflowStepsElement) => (el.i18nStep = 'Schritt')
+    );
+
+    const translated = page.getByRole('button', { name: /Schritt 2 of 2/ });
+    await expect(translated).toBeVisible();
+    await expect(translated).toHaveAttribute('aria-current', 'step');
+  }
+);
+
+regressionTest(
+  'drops workflow position when a step is moved out',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-workflow-steps>
+        <ix-workflow-step>Step 1</ix-workflow-step>
+        <ix-workflow-step>Step 2</ix-workflow-step>
+      </ix-workflow-steps>
+    `);
+
+    const steps = page.locator('ix-workflow-step');
+    await expect(steps.nth(1)).toHaveAttribute('role', 'listitem');
+
+    await steps.nth(1).evaluate((el) => el.ownerDocument.body.appendChild(el));
+
+    const moved = page.locator('body > ix-workflow-step');
+    await expect(moved).not.toHaveAttribute('role');
+    await expect(moved.locator('.visually-hidden')).toHaveText('Open');
   }
 );
