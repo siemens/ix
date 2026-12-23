@@ -565,3 +565,100 @@ regressionTest.describe('popover guards', () => {
     }
   );
 });
+
+regressionTest.describe('touch triggers', () => {
+  regressionTest.use({ hasTouch: true });
+
+  regressionTest.beforeEach(async ({ page, mount }) => {
+    await page.clock.install({ time: CLOCK_START });
+    await mount(`
+      <button class="tap" onclick="this.dataset.clicked = 'yes'">Action</button>
+      <button><span data-ix-tooltip>1.5 MB</span></button>
+      <ix-tooltip for=".tap">Action</ix-tooltip>
+      <ix-tooltip for="span[data-ix-tooltip]">Size</ix-tooltip>
+    `);
+    await expect(page.locator('ix-tooltip[hydrated]')).toHaveCount(2);
+    await page.clock.pauseAt(CLOCK_PAUSE);
+  });
+
+  regressionTest(
+    'a tap activates the button without a tooltip',
+    async ({ page }) => {
+      await page.locator('.tap').tap();
+      await page.clock.runFor(600);
+      await expect(page.locator('.tap')).toHaveAttribute('data-clicked', 'yes');
+      await expect(page.locator('ix-tooltip').first()).not.toHaveClass(
+        /visible/
+      );
+    }
+  );
+
+  regressionTest('holding text only opens the tooltip', async ({ page }) => {
+    const text = page.locator('span');
+    await text.dispatchEvent('touchstart');
+    const canceled = await text.evaluate((el) =>
+      ['selectstart', 'contextmenu'].map((name) => {
+        const event = new Event(name, { bubbles: true, cancelable: true });
+        return !el.dispatchEvent(event);
+      })
+    );
+    expect(canceled).toEqual([true, true]);
+    await page.clock.runFor(550);
+    await expect(page.locator('ix-tooltip').last()).toHaveClass(/visible/);
+    expect(
+      await text.evaluate((el) =>
+        el.dispatchEvent(
+          new TouchEvent('touchend', { bubbles: true, cancelable: true })
+        )
+      )
+    ).toBe(false);
+    await page.clock.runFor(1600);
+    await expect(page.locator('ix-tooltip').last()).not.toHaveClass(/visible/);
+  });
+
+  regressionTest('scrolling cancels a pending hold', async ({ page }) => {
+    const text = page.locator('span');
+    await text.dispatchEvent('touchstart');
+    await text.dispatchEvent('touchmove');
+    await page.clock.runFor(600);
+    await expect(page.locator('ix-tooltip').last()).not.toHaveClass(/visible/);
+    await text.dispatchEvent('touchend');
+  });
+
+  regressionTest(
+    'a completed hold does not wait for a second delay',
+    async ({ page }) => {
+      const tooltip = page.locator('ix-tooltip').last();
+      const text = page.locator('span');
+      await tooltip.evaluate((el) => el.setAttribute('show-delay', '1000'));
+      await text.dispatchEvent('touchstart');
+      await page.clock.runFor(600);
+      await text.dispatchEvent('touchend');
+      await page.clock.runFor(50);
+      await expect(tooltip).toHaveClass(/visible/);
+      await page.clock.runFor(1500);
+      await expect(tooltip).not.toHaveClass(/visible/);
+    }
+  );
+
+  for (const release of [false, true]) {
+    regressionTest(
+      `dropping the trigger hides the tooltip ${
+        release ? 'after' : 'during'
+      } a hold`,
+      async ({ page }) => {
+        const text = page.locator('span');
+        const tooltip = page.locator('ix-tooltip').last();
+        await text.dispatchEvent('touchstart');
+        await page.clock.runFor(600);
+        await expect(tooltip).toHaveClass(/visible/);
+        if (release) {
+          await text.dispatchEvent('touchend');
+        }
+        await text.evaluate((el) => el.removeAttribute('data-ix-tooltip'));
+        await page.clock.runFor(100);
+        await expect(tooltip).not.toHaveClass(/visible/);
+      }
+    );
+  }
+});

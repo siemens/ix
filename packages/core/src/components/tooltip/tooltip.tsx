@@ -40,6 +40,8 @@ type ArrowPosition = {
 };
 
 const ARROW_OFFSET = -6;
+const LONG_PRESS_DELAY = 500;
+const TOUCH_HIDE_DELAY = 1500;
 const DEFAULT_HIDE_DELAY = 50;
 const INTERACTIVE_HIDE_DELAY = 150;
 
@@ -50,6 +52,8 @@ let tooltipInstance = 0;
 
 /**
  * Small overlay that shows contextual information when hovering or focusing an element.
+ *
+ * On touch screens, tap to activate the trigger or hold to show its tooltip.
  *
  * @documentation https://ix.siemens.io/docs/components/tooltip/guide.md
  * @figma-main-component-id 160982:16759
@@ -110,6 +114,11 @@ export class Tooltip {
 
   @State() private visible = false;
 
+  private touchTarget?: HTMLElement;
+  private holdTimer?: ReturnType<typeof setTimeout>;
+  private holding = false;
+  private releasedTarget?: HTMLElement;
+
   private hideTooltipTimeout?: NodeJS.Timeout;
   private showTooltipTimeout?: NodeJS.Timeout;
   private visibleFor?: Element;
@@ -161,7 +170,7 @@ export class Tooltip {
 
     const dialog = await this.dialogRef.waitForCurrent();
 
-    this.showTooltipTimeout = setTimeout(() => {
+    const show = () => {
       if (!this.isDialogUsable(dialog)) {
         return;
       }
@@ -172,7 +181,15 @@ export class Tooltip {
       }
       this.applyTooltipPosition(anchorElement, dialog);
       this.registerTooltipListener(dialog);
-    }, this.showDelay);
+    };
+
+    // The long press has already supplied the delay. Releasing it must
+    // not cancel a second pending show while also consuming the click.
+    if (this.holding && this.touchTarget === anchorElement) {
+      show();
+    } else {
+      this.showTooltipTimeout = setTimeout(show, this.showDelay);
+    }
   }
 
   /** @internal */
@@ -206,6 +223,7 @@ export class Tooltip {
   }
 
   private setAnchorElement(anchorElement?: Element) {
+    this.releasedTarget = undefined;
     if (!anchorElement) {
       this.visibleFor = undefined;
       this.visible = false;
@@ -393,10 +411,52 @@ export class Tooltip {
     return elements;
   }
 
+  private cancelHold() {
+    clearTimeout(this.holdTimer);
+    this.holding = false;
+    this.touchTarget = undefined;
+  }
+
+  private startHold(element: HTMLElement, event: TouchEvent) {
+    this.cancelHold();
+    this.hideTooltip(0);
+    if (event.touches.length > 1) {
+      return;
+    }
+
+    this.touchTarget = element;
+    this.holdTimer = setTimeout(() => {
+      this.holding = true;
+      this.showTooltip(element);
+    }, LONG_PRESS_DELAY);
+  }
+
+  private endHold(event: TouchEvent) {
+    clearTimeout(this.holdTimer);
+    if (this.holding) {
+      // Only a completed hold consumes the compatibility click.
+      event.preventDefault();
+      this.releasedTarget = this.touchTarget;
+      this.hideTooltip(TOUCH_HIDE_DELAY);
+      this.cancelHold();
+    } else {
+      // A disabled trigger may never receive the compatibility click.
+      this.holdTimer = setTimeout(() => this.cancelHold(), LONG_PRESS_DELAY);
+    }
+  }
+
   private async registerTriggerListener() {
     this.disposeTriggerListener?.();
 
     const triggerElementList = await this.queryAnchorElements();
+
+    const holdTarget = this.touchTarget ?? this.releasedTarget;
+    if (holdTarget && !triggerElementList?.includes(holdTarget)) {
+      if (this.visibleFor === holdTarget) {
+        this.hideTooltip(0);
+      }
+      this.cancelHold();
+    }
 
     if (!triggerElementList) {
       return;
@@ -409,13 +469,42 @@ export class Tooltip {
     }[] = [];
 
     triggerElementList.forEach((element) => {
+      const preventSelection = (event: Event) => {
+        if (this.touchTarget === element) {
+          event.preventDefault();
+        }
+      };
+      const cancel = () => {
+        if (this.holding) {
+          this.hideTooltip();
+        }
+        this.cancelHold();
+      };
       listeners.push(
         ...[
+          {
+            element,
+            eventType: 'touchstart',
+            callback: (e: Event) => this.startHold(element, e as TouchEvent),
+          },
+          {
+            element,
+            eventType: 'touchend',
+            callback: (e: Event) => this.endHold(e as TouchEvent),
+          },
+          { element, eventType: 'touchmove', callback: cancel },
+          { element, eventType: 'touchcancel', callback: cancel },
+          { element, eventType: 'selectstart', callback: preventSelection },
+          { element, eventType: 'contextmenu', callback: preventSelection },
+          // A tap can synthesize mouseenter and focusin before click.
+          { element, eventType: 'click', callback: () => this.cancelHold() },
           {
             element: element,
             eventType: 'mouseenter',
             callback: () => {
-              this.showTooltip(element);
+              if (element !== this.touchTarget) {
+                this.showTooltip(element);
+              }
             },
           },
           {
@@ -429,7 +518,9 @@ export class Tooltip {
             element: element,
             eventType: 'focusin',
             callback: () => {
-              this.showTooltip(element);
+              if (element !== this.touchTarget) {
+                this.showTooltip(element);
+              }
             },
           },
           {
@@ -552,6 +643,7 @@ export class Tooltip {
 
   disconnectedCallback() {
     this.hasDisconnected = true;
+    this.cancelHold();
     this.clearTimeouts();
 
     this.disposeAutoUpdate?.();
