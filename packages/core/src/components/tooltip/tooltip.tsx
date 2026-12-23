@@ -117,6 +117,7 @@ export class Tooltip {
   private touchTarget?: HTMLElement;
   private holdTimer?: ReturnType<typeof setTimeout>;
   private holding = false;
+  private releasedTarget?: HTMLElement;
 
   private hideTooltipTimeout?: NodeJS.Timeout;
   private showTooltipTimeout?: NodeJS.Timeout;
@@ -222,6 +223,7 @@ export class Tooltip {
   }
 
   private setAnchorElement(anchorElement?: Element) {
+    this.releasedTarget = undefined;
     if (!anchorElement) {
       this.visibleFor = undefined;
       this.visible = false;
@@ -434,6 +436,7 @@ export class Tooltip {
     if (this.holding) {
       // Only a completed hold consumes the compatibility click.
       event.preventDefault();
+      this.releasedTarget = this.touchTarget;
       this.hideTooltip(TOUCH_HIDE_DELAY);
       this.cancelHold();
     } else {
@@ -447,8 +450,9 @@ export class Tooltip {
 
     const triggerElementList = await this.queryAnchorElements();
 
-    if (this.touchTarget && !triggerElementList?.includes(this.touchTarget)) {
-      if (this.holding) {
+    const holdTarget = this.touchTarget ?? this.releasedTarget;
+    if (holdTarget && !triggerElementList?.includes(holdTarget)) {
+      if (this.visibleFor === holdTarget) {
         this.hideTooltip(0);
       }
       this.cancelHold();

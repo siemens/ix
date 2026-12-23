@@ -641,17 +641,24 @@ regressionTest.describe('touch triggers', () => {
     }
   );
 
-  regressionTest(
-    'dropping the touch trigger ends its hold',
-    async ({ page }) => {
-      const text = page.locator('span');
-      const tooltip = page.locator('ix-tooltip').last();
-      await text.dispatchEvent('touchstart');
-      await page.clock.runFor(600);
-      await expect(tooltip).toHaveClass(/visible/);
-      await text.evaluate((el) => el.removeAttribute('data-ix-tooltip'));
-      await page.clock.runFor(100);
-      await expect(tooltip).not.toHaveClass(/visible/);
-    }
-  );
+  for (const release of [false, true]) {
+    regressionTest(
+      `dropping the trigger hides the tooltip ${
+        release ? 'after' : 'during'
+      } a hold`,
+      async ({ page }) => {
+        const text = page.locator('span');
+        const tooltip = page.locator('ix-tooltip').last();
+        await text.dispatchEvent('touchstart');
+        await page.clock.runFor(600);
+        await expect(tooltip).toHaveClass(/visible/);
+        if (release) {
+          await text.dispatchEvent('touchend');
+        }
+        await text.evaluate((el) => el.removeAttribute('data-ix-tooltip'));
+        await page.clock.runFor(100);
+        await expect(tooltip).not.toHaveClass(/visible/);
+      }
+    );
+  }
 });
