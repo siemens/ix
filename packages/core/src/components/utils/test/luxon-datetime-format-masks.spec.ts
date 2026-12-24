@@ -34,6 +34,34 @@ describe('getLuxonDateOnlyFormatMask', () => {
     );
   });
 
+  it.each([
+    ["dd.MM.yyyy 'um' HH:mm", 'dd.MM.yyyy'],
+    ["LL/dd/yyyy 'at' hh:mm a", 'LL/dd/yyyy'],
+    ["d 'de' LLLL yyyy 'a las' HH:mm", "d 'de' LLLL yyyy"],
+    ["yyyy-MM-dd' at 'HH:mm", 'yyyy-MM-dd'],
+    ["'Date:' yyyy/LL/dd HH:mm", "'Date:' yyyy/LL/dd"],
+  ])('ignores time token letters in quoted literals of %s', (format, mask) => {
+    expect(getLuxonDateOnlyFormatMask(format)).toBe(mask);
+  });
+
+  it.each([
+    ["yyyy'年'MM'月'dd'日' HH:mm", "yyyy'年'MM'月'dd'日'"],
+    ["yyyy'年'MM'月'dd'日'HH:mm", "yyyy'年'MM'月'dd'日'"],
+    ["yyyy. MM. dd'.' HH:mm", "yyyy. MM. dd'.'"],
+  ])('keeps the quoted literal that ends the date of %s', (format, mask) => {
+    expect(getLuxonDateOnlyFormatMask(format)).toBe(mask);
+  });
+
+  it('strips an empty quoted literal before time', () => {
+    expect(getLuxonDateOnlyFormatMask("yyyy-MM-dd''HH:mm")).toBe('yyyy-MM-dd');
+  });
+
+  it('uses fallback when only a quoted literal precedes the time', () => {
+    expect(getLuxonDateOnlyFormatMask("'um' HH:mm")).toBe(
+      LUXON_DEFAULT_DATE_ONLY_FORMAT
+    );
+  });
+
   it('uses fallback when prefix is empty', () => {
     expect(getLuxonDateOnlyFormatMask('HH:mm:ss')).toBe(
       LUXON_DEFAULT_DATE_ONLY_FORMAT
@@ -54,5 +82,11 @@ describe('getLuxonTimeFormatMask', () => {
     expect(getLuxonTimeFormatMask('yyyy/LL/dd HH:mm:ss')).toBe('HH:mm:ss');
     expect(getLuxonTimeFormatMask("yyyy-MM-dd'T'HH:mm:ss")).toBe('HH:mm:ss');
     expect(getLuxonTimeFormatMask('yyyy-MM-dd HH:mm')).toBe('HH:mm');
+  });
+
+  it('ignores time token letters in quoted literals', () => {
+    expect(getLuxonTimeFormatMask("dd.MM.yyyy 'um' HH:mm")).toBe('HH:mm');
+    expect(getLuxonTimeFormatMask("LL/dd/yyyy 'at' hh:mm a")).toBe('hh:mm a');
+    expect(getLuxonTimeFormatMask("'Date:' yyyy/LL/dd", 'HH:mm')).toBe('HH:mm');
   });
 });

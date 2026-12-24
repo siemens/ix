@@ -10,9 +10,29 @@ export const LUXON_DEFAULT_DATE_ONLY_FORMAT = 'yyyy/LL/dd';
 /** Used when a format string has no time tokens. */
 export const LUXON_DEFAULT_TIME_ONLY_FORMAT = 'HH:mm:ss';
 
+/**
+ * Index of the first time token, or -1. Luxon treats text in single quotes as
+ * literal, so letters in it (e.g. `'um'`) are not tokens.
+ */
 function firstLuxonTimeTokenIndex(format: string): number {
-  return format.search(/[HhmsaSZ]/);
+  let isQuoted = false;
+
+  for (let i = 0; i < format.length; i++) {
+    if (format[i] === "'") {
+      isQuoted = !isQuoted;
+    } else if (!isQuoted && /[HhmsaSZ]/.test(format[i])) {
+      return i;
+    }
+  }
+
+  return -1;
 }
+
+/**
+ * A trailing quoted literal that belongs to the date, like `dd'日'`, unlike a
+ * separator such as `'T'` or ` 'um'`.
+ */
+const DATE_SUFFIX_LITERAL = /\S'(?!T')[^'\s]+'$/;
 
 /**
  * Luxon date mask: substring of `format` before the first time token, trimmed.
@@ -29,8 +49,18 @@ export function getLuxonDateOnlyFormatMask(
   }
 
   let end = timeTokenIndex;
-  while (end > 0 && " \t'T".includes(format[end - 1])) {
-    end--;
+  while (end > 0) {
+    if (format[end - 1] === "'") {
+      if (DATE_SUFFIX_LITERAL.test(format.slice(0, end))) {
+        break;
+      }
+      // Quotes before the first time token are paired
+      end = format.lastIndexOf("'", end - 2);
+    } else if (' \tT'.includes(format[end - 1])) {
+      end--;
+    } else {
+      break;
+    }
   }
 
   const prefix = format.slice(0, end).trimEnd();

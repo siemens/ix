@@ -639,7 +639,9 @@ regressionTest.describe('displayFormat', () => {
       await expect(dateTimeInput).toHaveAttribute('hydrated');
       await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
         el.addEventListener('valueChange', () => {
-          el.dataset.valueChangeCount = `${Number(el.dataset.valueChangeCount ?? 0) + 1}`;
+          el.dataset.valueChangeCount = `${
+            Number(el.dataset.valueChangeCount ?? 0) + 1
+          }`;
         });
         el.displayFormat = 'dd.LL.yyyy HH:mm:ss';
       });
@@ -1868,6 +1870,40 @@ regressionTest('respects custom format props', async ({ mount, page }) => {
   const input = dateTimeInput.getByRole('textbox');
   await expect(input).toHaveValue('15-06-2024 14:30:45');
 });
+
+regressionTest(
+  'keeps the time when a day is picked and the format has a quoted word',
+  async ({ mount, page }) => {
+    await mount(
+      `<ix-datetime-input format="dd.MM.yyyy 'um' HH:mm" value="20.01.2026 um 13:07"></ix-datetime-input>`
+    );
+
+    const dateTimeInput = page.locator('ix-datetime-input');
+    const acc = await createAccessor(dateTimeInput);
+
+    await acc.openByCalendar();
+    await acc.selectDay(21);
+
+    await expect(dateTimeInput).toHaveAttribute('value', '21.01.2026 um 13:07');
+  }
+);
+
+regressionTest(
+  'validates a date-only minDate when a quoted literal ends the date',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-datetime-input
+        format="yyyy'年'MM'月'dd'日' HH:mm"
+        value="2026年01月20日 13:07"
+        min-date="2026年01月25日"
+      ></ix-datetime-input>
+    `);
+
+    await expect(
+      page.locator('ix-datetime-input').getByRole('textbox')
+    ).toHaveClass(/is-invalid/);
+  }
+);
 
 regressionTest('respects locale prop', async ({ mount, page }) => {
   await mount(`
