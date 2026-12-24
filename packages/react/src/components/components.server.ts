@@ -2342,6 +2342,7 @@ export const IxTooltip: StencilReactComponent<IxTooltipElement, IxTooltipEvents,
         placement: 'placement',
         showDelay: 'show-delay',
         hideDelay: 'hide-delay',
+        resetDelay: 'reset-delay',
         animationFrame: 'animation-frame'
     },
     hydrateModule: typeof window === 'undefined' ? (import('@siemens/ix/hydrate') as Promise<HydrateModule>) : undefined,

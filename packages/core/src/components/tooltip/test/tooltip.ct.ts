@@ -218,6 +218,210 @@ regressionTest('hide tooltip after delay', async ({ mount, page }) => {
   await expect(tooltip).not.toHaveClass(/visible/);
 });
 
+regressionTest.describe('reset delay', () => {
+  const SHOW_DELAY = 1000;
+
+  regressionTest.beforeEach(async ({ mount, page }) => {
+    await page.clock.install({ time: CLOCK_START });
+    await mount(`
+      <div style="margin: 100px">
+        <button id="first">First</button>
+        <button id="second">Second</button>
+        <button id="third">Third</button>
+        <ix-tooltip for="#first">First tooltip</ix-tooltip>
+        <ix-tooltip for="#second" show-delay="${SHOW_DELAY}" reset-delay="200">Second tooltip</ix-tooltip>
+        <ix-tooltip for="#third" show-delay="${SHOW_DELAY}" reset-delay="0">Third tooltip</ix-tooltip>
+      </div>
+    `);
+    for (const tooltip of await page.locator('ix-tooltip').all()) {
+      await expect(tooltip).toHaveAttribute('hydrated');
+    }
+    await page.clock.pauseAt(CLOCK_PAUSE);
+  });
+
+  const dialog = (page: Page, id: string) =>
+    page.locator(`ix-tooltip[for="#${id}"] dialog`);
+
+  async function hoverAndExpectImmediateShow(page: Page, id: string) {
+    await page.getByRole('button', { name: id }).hover();
+    await page.clock.runFor(1);
+    await expect(dialog(page, id)).toBeVisible();
+  }
+
+  async function hoverAndClose(page: Page, id: string) {
+    await hoverAndExpectImmediateShow(page, id);
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(50);
+    await expect(dialog(page, id)).toBeHidden();
+  }
+
+  async function expectFullShowDelay(page: Page, id: string) {
+    await page.clock.runFor(SHOW_DELAY - 1);
+    await expect(dialog(page, id)).toBeHidden();
+    await page.clock.runFor(1);
+    await expect(dialog(page, id)).toBeVisible();
+  }
+
+  regressionTest(
+    'skips the show delay within 500 ms of closing',
+    async ({ page }) => {
+      await hoverAndClose(page, 'first');
+      await page.clock.runFor(499);
+      await hoverAndExpectImmediateShow(page, 'second');
+    }
+  );
+
+  regressionTest(
+    'restores the full show delay at the deadline',
+    async ({ page }) => {
+      await hoverAndClose(page, 'first');
+      await page.clock.runFor(500);
+      await page.getByRole('button', { name: 'Second' }).hover();
+      await expectFullShowDelay(page, 'second');
+    }
+  );
+
+  regressionTest(
+    'restarts the window from the most recent close',
+    async ({ page }) => {
+      await hoverAndClose(page, 'first');
+      await page.clock.runFor(450);
+      await hoverAndClose(page, 'second');
+      await page.clock.runFor(199);
+      await hoverAndExpectImmediateShow(page, 'third');
+    }
+  );
+
+  regressionTest(
+    'replaces a longer window with a shorter one',
+    async ({ page }) => {
+      await hoverAndClose(page, 'first');
+      await hoverAndClose(page, 'second');
+      await page.clock.runFor(200);
+      await page.getByRole('button', { name: 'Third' }).hover();
+      await expectFullShowDelay(page, 'third');
+    }
+  );
+
+  regressionTest(
+    'reset-delay="0" clears the previous window on close',
+    async ({ page }) => {
+      await hoverAndClose(page, 'first');
+      await hoverAndClose(page, 'third');
+      await page.getByRole('button', { name: 'Second' }).hover();
+      await expectFullShowDelay(page, 'second');
+    }
+  );
+
+  regressionTest(
+    'clears the window when its owner disconnects',
+    async ({ page }) => {
+      await hoverAndClose(page, 'first');
+      await page
+        .locator('ix-tooltip[for="#first"]')
+        .evaluate((host) => host.remove());
+      await page.getByRole('button', { name: 'Second' }).hover();
+      await expectFullShowDelay(page, 'second');
+    }
+  );
+
+  regressionTest(
+    'keeps the window when another tooltip disconnects',
+    async ({ page }) => {
+      await hoverAndClose(page, 'first');
+      await hoverAndClose(page, 'second');
+      await page
+        .locator('ix-tooltip[for="#first"]')
+        .evaluate((host) => host.remove());
+      await hoverAndExpectImmediateShow(page, 'third');
+    }
+  );
+
+  regressionTest(
+    'skips the delay when tabbing after Escape closes a tooltip',
+    async ({ page }) => {
+      await page.getByRole('button', { name: 'First' }).focus();
+      await page.clock.runFor(1);
+      await expect(dialog(page, 'first')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page.clock.runFor(1);
+      await expect(dialog(page, 'first')).toBeHidden();
+      await page.keyboard.press('Tab');
+      await page.clock.runFor(1);
+      await expect(dialog(page, 'second')).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'keeps a show scheduled by Tab before the previous tooltip closes',
+    async ({ page }) => {
+      await page.getByRole('button', { name: 'First' }).focus();
+      await page.clock.runFor(1);
+      await expect(dialog(page, 'first')).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expectFullShowDelay(page, 'second');
+      await expect(dialog(page, 'first')).toBeHidden();
+    }
+  );
+
+  regressionTest(
+    'does not start a window when a delayed show is canceled',
+    async ({ page }) => {
+      await page.getByRole('button', { name: 'Second' }).hover();
+      await page.clock.runFor(SHOW_DELAY - 1);
+      await page.mouse.move(0, 0);
+      await page.clock.runFor(50);
+      await expect(dialog(page, 'second')).toBeHidden();
+      await page.getByRole('button', { name: 'Third' }).hover();
+      await expectFullShowDelay(page, 'third');
+    }
+  );
+
+  for (const method of ['showPopover', 'hidePopover']) {
+    regressionTest(
+      `does not start a window when ${method} is missing`,
+      async ({ page }) => {
+        const first = dialog(page, 'first');
+        await first.evaluate((element, name) => {
+          Object.defineProperty(element, name, { value: undefined });
+        }, method);
+
+        await page.getByRole('button', { name: 'First' }).hover();
+        await page.clock.runFor(1);
+        await expect(first).toBeVisible({ visible: method === 'hidePopover' });
+        await page.mouse.move(0, 0);
+        await page.clock.runFor(50);
+        await page.getByRole('button', { name: 'Second' }).hover();
+        await expectFullShowDelay(page, 'second');
+      }
+    );
+  }
+
+  regressionTest(
+    'allows entering an interactive tooltip during its 150 ms hide delay',
+    async ({ page }) => {
+      await page.locator('ix-tooltip[for="#first"]').evaluate((host) => {
+        host.setAttribute('interactive', '');
+      });
+      await hoverAndExpectImmediateShow(page, 'first');
+      const first = dialog(page, 'first');
+      await page.mouse.move(0, 0);
+      await page.clock.runFor(149);
+      await expect(first).toBeVisible();
+      await first.hover();
+      await page.clock.runFor(150);
+      await expect(first).toBeVisible();
+      // The canceled hide must not skip the next tooltip's show delay.
+      await page.getByRole('button', { name: 'Second' }).focus();
+      await page.clock.runFor(1);
+      await expect(dialog(page, 'second')).toBeHidden();
+      await page.mouse.move(0, 0);
+      await page.clock.runFor(150);
+      await expect(first).toBeHidden();
+    }
+  );
+});
+
 regressionTest(
   'avoid double visibility request by focusin event',
   async ({ mount, page }) => {

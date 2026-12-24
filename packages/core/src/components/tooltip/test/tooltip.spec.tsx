@@ -82,6 +82,55 @@ describe('ix-tooltip delays', () => {
     await expectHideDelay(<ix-tooltip></ix-tooltip>, 50);
   });
 
+  it('does not skip its own show delay after closing', async () => {
+    const { tooltip, showPopover } = await renderWithFakeTimers(
+      <ix-tooltip show-delay={100}></ix-tooltip>
+    );
+    const anchor = createAnchor();
+    await tooltip.showTooltip(anchor);
+    vi.advanceTimersByTime(100);
+    await tooltip.hideTooltip();
+    vi.advanceTimersByTime(50);
+
+    await tooltip.showTooltip(anchor);
+    vi.advanceTimersByTime(99);
+    expect(showPopover).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    expect(showPopover).toHaveBeenCalledTimes(2);
+  });
+
+  it('cancels a show still waiting for the dialog reference', async () => {
+    const { tooltip, showPopover } = await renderWithFakeTimers(
+      <ix-tooltip></ix-tooltip>
+    );
+    const pendingShow = tooltip.showTooltip(createAnchor());
+    await tooltip.hideTooltip();
+    await pendingShow;
+    vi.advanceTimersByTime(0);
+    expect(showPopover).not.toHaveBeenCalled();
+  });
+
+  it('cancels pending shows and hides across reattachment', async () => {
+    const { tooltip, showPopover, hidePopover } = await renderWithFakeTimers(
+      <ix-tooltip show-delay={100}></ix-tooltip>
+    );
+    const anchor = createAnchor();
+    await tooltip.showTooltip(anchor);
+    vi.advanceTimersByTime(100);
+    await tooltip.hideTooltip();
+    await tooltip.showTooltip(createAnchor());
+
+    tooltip.remove();
+    document.body.append(tooltip);
+    vi.advanceTimersByTime(100);
+    expect(hidePopover).not.toHaveBeenCalled();
+    expect(showPopover).toHaveBeenCalledTimes(1);
+
+    await tooltip.showTooltip(anchor);
+    vi.advanceTimersByTime(100);
+    expect(showPopover).toHaveBeenCalledTimes(2);
+  });
+
   it('hides an interactive tooltip after 150 ms by default', async () => {
     await expectHideDelay(<ix-tooltip interactive></ix-tooltip>, 150);
   });
