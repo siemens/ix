@@ -1904,6 +1904,12 @@ regressionTest(
     const input = dateTimeInput.getByRole('textbox');
     await expect(input).toHaveClass(/is-invalid/);
 
+    // Start from a valid value, so the next check cannot pass on the old class
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026年01月26日 13:07';
+    });
+    await expect(input).not.toHaveClass(/is-invalid/);
+
     await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
       el.value = '2026年01月29日 13:07';
     });
@@ -1941,6 +1947,11 @@ regressionTest(
     await expect(dateTimeInput).toHaveAttribute('hydrated');
     const input = dateTimeInput.getByRole('textbox');
     await expect(input).toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026 年 01 月 26 日 13:07';
+    });
+    await expect(input).not.toHaveClass(/is-invalid/);
 
     await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
       el.value = '2026 年 01 月 29 日 13:07';
@@ -1981,6 +1992,11 @@ regressionTest(
     await expect(input).toHaveClass(/is-invalid/);
 
     await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '26.01.2026 г. 13:07';
+    });
+    await expect(input).not.toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
       el.value = '29.01.2026 г. 13:07';
     });
     await expect(input).toHaveClass(/is-invalid/);
@@ -2017,6 +2033,11 @@ regressionTest(
     await expect(dateTimeInput).toHaveAttribute('hydrated');
     const input = dateTimeInput.getByRole('textbox');
     await expect(input).toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026-01-26at13:07';
+    });
+    await expect(input).not.toHaveClass(/is-invalid/);
 
     await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
       el.value = '2026-01-29at13:07';
