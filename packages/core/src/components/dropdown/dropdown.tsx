@@ -1607,7 +1607,7 @@ export class Dropdown
       !event.defaultPrevented &&
       (this.closeBehavior === 'inside' || this.closeBehavior === 'both')
     ) {
-      dropdownController.dismissAll([this.getId()], this.ignoreRelatedSubmenu);
+      dropdownController.dismissMenuChain(this, !this.ignoreRelatedSubmenu);
       return;
     }
 
