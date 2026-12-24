@@ -82,7 +82,9 @@ import {
 @Component({
   tag: 'ix-datetime-input',
   styleUrl: 'datetime-input.scss',
-  shadow: true,
+  shadow: {
+    delegatesFocus: true,
+  },
   formAssociated: true,
 })
 export class DatetimeInput

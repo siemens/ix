@@ -21,6 +21,7 @@ export const testIds = [
   "toggle-button-secondary",
   "toggle-button-primary",
   "toast",
+  "toast-update",
   "toast-position",
   "toast-custom",
   "timepicker",

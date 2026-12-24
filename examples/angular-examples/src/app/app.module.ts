@@ -280,6 +280,7 @@ import TimepickerMinMaxTime from '../preview-examples/timepicker-min-max-time';
 import Toast from '../preview-examples/toast';
 import ToastCustom from '../preview-examples/toast-custom';
 import ToastPosition from '../preview-examples/toast-position';
+import ToastUpdate from '../preview-examples/toast-update';
 import Toggle from '../preview-examples/toggle';
 import ToggleButtonPrimary from '../preview-examples/toggle-button-primary';
 import ToggleButtonTertiary from '../preview-examples/toggle-button-tertiary';
@@ -551,6 +552,7 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     TimepickerMinMaxTime,
     ToastCustom,
     ToastPosition,
+    ToastUpdate,
     Toast,
     ToggleButtonTertiary,
     ToggleButtonSubtleTertiary,
