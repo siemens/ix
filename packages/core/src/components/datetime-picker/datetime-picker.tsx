@@ -27,7 +27,10 @@ import type {
   DateTimeSelectEvent,
 } from './datetime-picker.types';
 import { TRAP_FOCUS_INCLUDE_ATTRIBUTE } from '../utils/focus/focus-trap';
-import { getLuxonDateOnlyFormatMask } from '../utils/datetime/luxon-datetime-format-masks';
+import {
+  getLuxonDateOnlyFormatMask,
+  getLuxonDatePrefixWithLiteralMask,
+} from '../utils/datetime/luxon-datetime-format-masks';
 import {
   parseWithLocale,
   toISODate,
@@ -419,6 +422,17 @@ export class DatetimePicker
       parsed = DateTime.fromFormat(value, this.dateOnlyFormat, {
         locale: this.locale,
       });
+    }
+
+    if (!parsed.isValid) {
+      const datePrefixFormat = getLuxonDatePrefixWithLiteralMask(
+        this.dateFormat
+      );
+      if (datePrefixFormat) {
+        parsed = DateTime.fromFormat(value, datePrefixFormat, {
+          locale: this.locale,
+        });
+      }
     }
 
     if (!parsed.isValid) {
