@@ -42,6 +42,10 @@
     flex: 0 0 auto;
   }
 
+  .messages ::slotted(ix-message-bar) {
+    margin-inline: 0;
+  }
+
   .prompt {
     display: none;
     flex: 0 0 auto;
