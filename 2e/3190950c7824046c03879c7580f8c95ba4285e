@@ -1,0 +1,20 @@
+.changeset/datetime-format-quoted-literals.md
+  h_c5a773bf2fda8b 1-7
+packages/core/src/components/datetime-input/test/datetime-input.ct.ts
+  h_c5a773bf2fda8b 642-644,1874-1907
+packages/core/src/components/utils/datetime/luxon-datetime-format-masks.ts
+  h_c5a773bf2fda8b 13-16,18-28,31-36,52-63
+packages/core/src/components/utils/test/luxon-datetime-format-masks.spec.ts
+  h_c5a773bf2fda8b 37-64,86-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2e3190950c7824046c03879c7580f8c95ba4285e",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
