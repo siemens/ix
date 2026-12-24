@@ -26,7 +26,9 @@ import {
 import type { NavigationBoundaryHandler } from '../dropdown/dropdown-focus';
 import { AlignedPlacement } from '../dropdown/placement';
 import {
+  A11yAttributeName,
   A11yAttributes,
+  a11yAttributes,
   a11yBoolean,
   a11yHostAttributes,
   forceTabIndex,
@@ -44,6 +46,38 @@ import {
 } from '../utils/internal/mixins/id.mixin';
 import { closestPassShadow } from '../utils/shadow-dom';
 
+// ID references from the host cannot resolve inside the shadow root, so they
+// are forwarded to the trigger as element references
+const ID_REFERENCE_PROPERTIES = {
+  'aria-controls': 'ariaControlsElements',
+  'aria-describedby': 'ariaDescribedByElements',
+  'aria-details': 'ariaDetailsElements',
+  'aria-errormessage': 'ariaErrorMessageElements',
+  'aria-flowto': 'ariaFlowToElements',
+  'aria-labelledby': 'ariaLabelledByElements',
+  'aria-owns': 'ariaOwnsElements',
+} as const;
+
+type IdReferenceAttribute = keyof typeof ID_REFERENCE_PROPERTIES;
+
+// Managed by the component, or apply to the whole widget and stay on the host
+const IGNORED_FORWARDED_ATTRIBUTES: A11yAttributeName[] = [
+  'role',
+  'aria-activedescendant',
+  'aria-atomic',
+  'aria-busy',
+  'aria-disabled',
+  'aria-expanded',
+  'aria-haspopup',
+  'aria-hidden',
+  'aria-live',
+  'aria-relevant',
+];
+
+const isIdReferenceAttribute = (
+  attribute: string
+): attribute is IdReferenceAttribute => attribute in ID_REFERENCE_PROPERTIES;
+
 /**
  * Button that opens an attached dropdown menu.
  *
@@ -57,7 +91,7 @@ import { closestPassShadow } from '../utils/shadow-dom';
   tag: 'ix-dropdown-button',
   styleUrl: 'dropdown-button.scss',
   shadow: {
-    delegatesFocus: false,
+    delegatesFocus: true,
   },
 })
 export class DropdownButton
@@ -100,8 +134,8 @@ export class DropdownButton
 
   /**
    * ARIA label for the dropdown button.
-   * Set as `aria-label` on the host, which is the interactive control.
-   * The nested button is inert and is not exposed to assistive technology.
+   * A non-empty `aria-label` on the host takes precedence.
+   * Both are applied to the internal trigger button, which is the interactive control.
    */
   @Prop() ariaLabelDropdownButton?: string;
 
@@ -161,18 +195,15 @@ export class DropdownButton
 
   @State() dropdownShow = false;
 
-  private inheritAriaAttributes: A11yAttributes = {};
+  @State() private inheritAriaAttributes: A11yAttributes = {};
   @State() private hostAriaLabel?: string;
   @State() private buttonLabelSlotText?: string;
-  private ariaLabelObserver?: MutationObserver;
+  private hostAriaObserver?: MutationObserver;
   private buttonLabelObserver?: MutationObserver;
-  private hasConnected = false;
-  private renderedAriaLabel?: string;
-  private renderedAriaLabelMutation?: string;
 
   private dropdownButtonId = this.getHostElementId();
 
-  private readonly dropdownAnchor = makeRef<HTMLElement>();
+  private readonly triggerRef = makeRef<HTMLButtonElement>();
   private readonly dropdownRef = makeRef<HTMLIxDropdownElement>();
 
   private hostContext?: {
@@ -220,47 +251,19 @@ export class DropdownButton
       super.connectedCallback();
     }
 
-    const hostAriaLabel = this.getHostAriaLabel();
-    if (!this.hasConnected || hostAriaLabel !== this.renderedAriaLabel) {
-      this.hostAriaLabel = hostAriaLabel;
-    }
-    this.hasConnected = true;
+    this.readHostAriaAttributes();
     this.buttonLabelSlotText = this.getButtonLabelSlotText();
-    if (
-      hostAriaLabel === undefined &&
-      this.hostElement.hasAttribute('aria-label')
-    ) {
-      this.hostElement.setAttribute('aria-label', this.getFallbackAriaLabel());
-    }
 
     if (typeof MutationObserver === 'undefined') {
       return;
     }
 
-    this.ariaLabelObserver ??= new MutationObserver(() => {
-      const ariaLabel =
-        this.hostElement.getAttribute('aria-label') ?? undefined;
-      if (
-        this.renderedAriaLabelMutation !== undefined &&
-        ariaLabel === this.renderedAriaLabelMutation
-      ) {
-        this.renderedAriaLabelMutation = undefined;
-        return;
-      }
-
-      const normalizedAriaLabel = this.getHostAriaLabel();
-      if (normalizedAriaLabel === undefined) {
-        this.hostAriaLabel = undefined;
-        const fallbackAriaLabel = this.getFallbackAriaLabel();
-        this.renderedAriaLabelMutation = fallbackAriaLabel;
-        this.hostElement.setAttribute('aria-label', fallbackAriaLabel);
-        return;
-      }
-      this.hostAriaLabel = normalizedAriaLabel;
-    });
-    this.ariaLabelObserver.observe(this.hostElement, {
+    this.hostAriaObserver ??= new MutationObserver(() =>
+      this.readHostAriaAttributes()
+    );
+    this.hostAriaObserver.observe(this.hostElement, {
       attributes: true,
-      attributeFilter: ['aria-label'],
+      attributeFilter: a11yAttributes,
     });
 
     this.buttonLabelObserver ??= new MutationObserver(() => {
@@ -277,13 +280,69 @@ export class DropdownButton
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.ariaLabelObserver?.disconnect();
+    this.hostAriaObserver?.disconnect();
     this.buttonLabelObserver?.disconnect();
   }
 
-  private getHostAriaLabel() {
-    const ariaLabel = this.hostElement.getAttribute('aria-label');
-    return ariaLabel?.trim() ? ariaLabel : undefined;
+  /**
+   * The host is not the interactive control, so its ARIA attributes are
+   * mirrored to the trigger. They stay on the host so removals are observable.
+   */
+  private readHostAriaAttributes() {
+    const attributes: A11yAttributes = a11yHostAttributes(
+      this.hostElement,
+      IGNORED_FORWARDED_ATTRIBUTES,
+      false
+    );
+    const ariaLabel = attributes['aria-label'];
+    delete attributes['aria-label'];
+
+    this.hostAriaLabel = ariaLabel?.trim() ? ariaLabel : undefined;
+    this.inheritAriaAttributes = attributes;
+  }
+
+  private readonly appliedIdReferences = new Set<IdReferenceAttribute>();
+
+  private getTriggerReferences() {
+    return this.triggerRef.current as unknown as Record<
+      string,
+      Element[] | null
+    > | null;
+  }
+
+  // Runs before render, so a default attribute rendered afterwards is kept
+  private clearRemovedIdReferences() {
+    const trigger = this.getTriggerReferences();
+    this.appliedIdReferences.forEach((attribute) => {
+      if (!this.inheritAriaAttributes[attribute] && trigger) {
+        trigger[ID_REFERENCE_PROPERTIES[attribute]] = null;
+        this.appliedIdReferences.delete(attribute);
+      }
+    });
+  }
+
+  private applyIdReferences() {
+    const trigger = this.getTriggerReferences();
+    if (!trigger) {
+      return;
+    }
+
+    const root = this.hostElement.getRootNode() as Document | ShadowRoot;
+    (Object.keys(ID_REFERENCE_PROPERTIES) as IdReferenceAttribute[]).forEach(
+      (attribute) => {
+        const property = ID_REFERENCE_PROPERTIES[attribute];
+        const ids = this.inheritAriaAttributes[attribute];
+        if (!ids || !(property in HTMLElement.prototype)) {
+          return;
+        }
+
+        trigger[property] = ids
+          .split(/\s+/)
+          .map((id) => root.getElementById(id))
+          .filter((element): element is HTMLElement => element !== null);
+        this.appliedIdReferences.add(attribute);
+      }
+    );
   }
 
   private getLabelAriaLabel() {
@@ -315,27 +374,12 @@ export class DropdownButton
       : this.getFallbackAriaLabel();
   }
 
-  override componentDidLoad(): void {
-    this.inheritAriaAttributes = a11yHostAttributes(this.hostElement, [
-      'aria-label',
-      'aria-activedescendant',
-      'aria-haspopup',
-      'aria-controls',
-      'aria-disabled',
-      'aria-expanded',
-      'aria-current',
-      'role',
-    ]);
+  override componentDidRender(): void {
+    this.applyIdReferences();
   }
 
   override componentWillRender(): Promise<void> | void {
-    const ariaLabel = this.getAriaLabel();
-    this.renderedAriaLabelMutation =
-      this.hostElement.getAttribute('aria-label') !== ariaLabel
-        ? ariaLabel
-        : undefined;
-    this.renderedAriaLabel = ariaLabel;
-
+    this.clearRemovedIdReferences();
     this.hostContext = {
       breadcrumb: !!closestPassShadow(this.hostElement, 'ix-breadcrumb'),
       datePicker: !!closestPassShadow(this.hostElement, 'ix-date-picker'),
@@ -348,7 +392,7 @@ export class DropdownButton
     | Promise<HTMLElement>
     | HTMLElement
     | null {
-    return this.hostElement;
+    return this.triggerRef.current;
   }
 
   override isAriaActiveDescendantActive(): boolean {
@@ -369,17 +413,30 @@ export class DropdownButton
     return this.dropdownRef.waitForCurrent();
   }
 
+  /**
+   * Interactive trigger button that holds focus and the ARIA state.
+   *
+   * @internal
+   */
+  @Method()
+  async getTriggerElement(): Promise<HTMLButtonElement> {
+    return this.triggerRef.waitForCurrent();
+  }
+
   override render() {
     const isIconOnly = this.isIconOnly();
     const ariaLabel = this.getAriaLabel();
 
-    const ariaAttributes = {
-      ...this.inheritAriaAttributes,
+    const forwardedAttributes = Object.fromEntries(
+      Object.entries(this.inheritAriaAttributes).filter(
+        ([attribute]) => !isIdReferenceAttribute(attribute)
+      )
+    );
+    const ariaAttributes: Record<string, string> = {
+      ...forwardedAttributes,
       'aria-label': ariaLabel,
       'aria-haspopup': 'true',
-      'aria-disabled': a11yBoolean(this.disabled),
       'aria-expanded': a11yBoolean(this.dropdownShow),
-      role: 'button',
     };
 
     if (!this.inheritAriaAttributes['aria-controls']) {
@@ -408,9 +465,6 @@ export class DropdownButton
           'host-context-date-picker': !!this.hostContext?.datePicker,
           'host-context-tabs': !!this.hostContext?.tabs,
         }}
-        ref={this.dropdownAnchor}
-        tabIndex={this.disabled ? -1 : 0}
-        {...ariaAttributes}
       >
         <div class="dropdown-button">
           {!isIconOnly ? (
@@ -461,6 +515,15 @@ export class DropdownButton
               ></ix-icon-button>
             </div>
           )}
+          <button
+            type="button"
+            class="trigger"
+            ref={this.triggerRef}
+            disabled={this.disabled}
+            // Referenced elements may render after this component
+            onFocus={() => this.applyIdReferences()}
+            {...ariaAttributes}
+          ></button>
         </div>
 
         <ix-dropdown
@@ -468,7 +531,8 @@ export class DropdownButton
           ref={this.dropdownRef}
           id={`dropdown-button-menu-${this.dropdownButtonId}`}
           aria-label={this.getMenuAriaLabel()}
-          trigger={this.dropdownAnchor.waitForCurrent()}
+          trigger={this.triggerRef.waitForCurrent()}
+          triggerHost={this.hostElement}
           placement={this.placement}
           closeBehavior={this.closeBehavior}
           enableTopLayer={this.enableTopLayer}

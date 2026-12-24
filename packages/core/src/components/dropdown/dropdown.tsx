@@ -278,6 +278,14 @@ export class Dropdown
   /** @internal */
   @Prop() ignoreRelatedSubmenu = false;
 
+  /**
+   * Element that contains both the trigger and the dropdown (e.g. the
+   * ix-dropdown-button host). Clicks inside it are handled like trigger clicks.
+   *
+   * @internal
+   */
+  @Prop() triggerHost?: HTMLElement;
+
   /** @internal */
   @Prop() suppressOverflowBehavior = false;
 
@@ -452,6 +460,7 @@ export class Dropdown
   }
 
   private disposeClickListener?: DisposableEventListener;
+  private readonly handledClicks = new WeakSet<Event>();
   private disposeKeyListener?: DisposableEventListener;
 
   private toggleController() {
@@ -1574,6 +1583,12 @@ export class Dropdown
   }
 
   private onDropdownClick(event: PointerEvent) {
+    // Dialog and host both listen when the top layer is enabled
+    if (this.handledClicks.has(event)) {
+      return;
+    }
+    this.handledClicks.add(event);
+
     if (
       dropdownController.pathIncludesChildOverlay(this, event.composedPath())
     ) {
@@ -1601,6 +1616,17 @@ export class Dropdown
         }
         return;
       }
+    } else if (
+      this.triggerHost &&
+      event.composedPath().includes(this.triggerHost)
+    ) {
+      // Same as when the host was the trigger and toggled on bubbling clicks
+      if (this.closeBehavior === 'outside') {
+        event.preventDefault();
+      } else if (!event.defaultPrevented) {
+        this.toggleController();
+      }
+      return;
     }
 
     if (

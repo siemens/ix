@@ -28,6 +28,7 @@ export const IxDropdown: StencilVueComponent<JSX.IxDropdown> = /*@__PURE__*/ def
   'overwriteDropdownStyle',
   'discoverAllSubmenus',
   'ignoreRelatedSubmenu',
+  'triggerHost',
   'suppressOverflowBehavior',
   'focusHost',
   'focusTrapOptions',

@@ -6,11 +6,12 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { DateTime } from 'luxon';
 import {
   calendarDayCell,
   dateChangeDetail,
+  expectActiveDescendant,
   formatDateTime,
   recordEvents,
   regressionTest,
@@ -75,34 +76,35 @@ regressionTest(
     const yearSelection = datePicker.getByRole('button', {
       name: 'Select year',
     });
-    const yearOptions = yearSelection.locator('ix-dropdown-item');
+    const yearSelector = datePicker.locator('.year-selector');
+    const yearOptions = yearSelector.locator('ix-dropdown-item');
 
     await expect(yearOptions).toHaveCount(0);
 
     await yearSelection.click();
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'true');
 
-    const selectedYear = yearSelection.getByRole('menuitem', {
+    const selectedYear = yearSelector.getByRole('menuitem', {
       name: '2023',
     });
     await expect(selectedYear).toBeVisible();
     await expect(selectedYear).toHaveAttribute('checked', '');
     await expect(
-      yearSelection.getByRole('menuitem', { name: '2022' })
+      yearSelector.getByRole('menuitem', { name: '2022' })
     ).toHaveClass(/disabled-item/);
     await expect(
-      yearSelection.getByRole('menuitem', { name: '2026' })
+      yearSelector.getByRole('menuitem', { name: '2026' })
     ).toHaveClass(/disabled-item/);
 
-    await yearSelection.getByRole('menuitem', { name: '2024' }).click();
+    await yearSelector.getByRole('menuitem', { name: '2024' }).click();
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'false');
-    await expect(yearSelection.locator('[slot="button-label"]')).toHaveText(
+    await expect(yearSelector.locator('[slot="button-label"]')).toHaveText(
       '2024'
     );
 
     await yearSelection.click();
     await expect(
-      yearSelection.getByRole('menuitem', { name: '2024' })
+      yearSelector.getByRole('menuitem', { name: '2024' })
     ).toHaveAttribute('checked', '');
   }
 );
@@ -120,11 +122,12 @@ regressionTest(
     const yearSelection = datePicker.getByRole('button', {
       name: 'Select year',
     });
+    const yearSelector = datePicker.locator('.year-selector');
     await yearSelection.click();
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'true');
 
     await expect(
-      yearSelection.getByRole('menuitem', { name: '2023' })
+      yearSelector.getByRole('menuitem', { name: '2023' })
     ).toBeInViewport();
   }
 );
@@ -142,6 +145,7 @@ regressionTest(
     const yearSelection = datePicker.getByRole('button', {
       name: 'Select year',
     });
+    const yearSelector = datePicker.locator('.year-selector');
 
     const accessibilityScanResults = await makeAxeBuilder().analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
@@ -150,7 +154,7 @@ regressionTest(
     await page.keyboard.press('ArrowDown');
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'true');
 
-    const selectedYear = yearSelection.getByRole('menuitem', {
+    const selectedYear = yearSelector.getByRole('menuitem', {
       name: '2023',
     });
     await expect(selectedYear).toBeVisible();
@@ -160,10 +164,7 @@ regressionTest(
         'Year menu items must have an id for keyboard navigation'
       );
     }
-    await expect(yearSelection).toHaveAttribute(
-      'aria-activedescendant',
-      selectedYearId
-    );
+    await expectActiveDescendant(yearSelection, selectedYearId);
 
     await page.keyboard.press('Escape');
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'false');
@@ -306,11 +307,12 @@ regressionTest.describe('date picker tests single', () => {
       const monthSelection = page.getByRole('button', {
         name: 'Select month',
       });
+      const monthSelector = page.locator('.month-selector');
 
       await expect(monthSelection).toBeVisible();
       await monthSelection.click();
 
-      const itemJanuary = monthSelection.getByRole('menuitem', {
+      const itemJanuary = monthSelector.getByRole('menuitem', {
         name: 'January',
       });
 
@@ -320,10 +322,11 @@ regressionTest.describe('date picker tests single', () => {
       const yearSelection = page.getByRole('button', {
         name: 'Select year',
       });
+      const yearSelector = page.locator('.year-selector');
       await expect(yearSelection).toBeVisible();
       await yearSelection.click();
 
-      const item2021 = yearSelection.getByRole('menuitem', {
+      const item2021 = yearSelector.getByRole('menuitem', {
         name: /2021/,
       });
 
@@ -817,8 +820,8 @@ regressionTest.describe('keyboard navigation', () => {
 });
 
 regressionTest.describe('month dropdown min/max range', () => {
-  // The dropdown button and its menu share the label, so query them by role.
-  // The menu items are slotted into the button, so they are queried from it.
+  // The menu items are slotted into the dropdown button host, so they are
+  // queried from it instead of from the trigger button.
   const openMonthDropdown = async (page: Page) => {
     await page.waitForSelector('ix-date-time-card');
     const monthSelection = page.getByRole('button', { name: 'Select month' });
@@ -829,22 +832,22 @@ regressionTest.describe('month dropdown min/max range', () => {
       page.getByRole('menu', { name: 'Select month' })
     ).toBeVisible();
 
-    return monthSelection;
+    return page.locator('.month-selector');
   };
 
   const expectMonths = async (
-    monthSelection: ReturnType<Page['getByRole']>,
+    monthSelector: Locator,
     enabled: string[],
     disabled: string[]
   ) => {
     for (const name of enabled) {
       await expect(
-        monthSelection.getByRole('menuitem', { name })
+        monthSelector.getByRole('menuitem', { name })
       ).not.toHaveClass(/disabled-item/);
     }
 
     for (const name of disabled) {
-      await expect(monthSelection.getByRole('menuitem', { name })).toHaveClass(
+      await expect(monthSelector.getByRole('menuitem', { name })).toHaveClass(
         /disabled-item/
       );
     }
@@ -857,9 +860,9 @@ regressionTest.describe('month dropdown min/max range', () => {
         `<ix-date-picker from="2026/07/06" min-date="2026/07/05" max-date="2026/07/15" locale="en" single-selection></ix-date-picker>`
       );
 
-      const monthSelection = await openMonthDropdown(page);
+      const monthSelector = await openMonthDropdown(page);
 
-      await expectMonths(monthSelection, ['July'], ['June', 'August']);
+      await expectMonths(monthSelector, ['July'], ['June', 'August']);
     }
   );
 
@@ -870,10 +873,10 @@ regressionTest.describe('month dropdown min/max range', () => {
         `<ix-date-picker from="2026/07/06" min-date="2026/07/05" max-date="2026/08/15" locale="en" single-selection></ix-date-picker>`
       );
 
-      const monthSelection = await openMonthDropdown(page);
+      const monthSelector = await openMonthDropdown(page);
 
       await expectMonths(
-        monthSelection,
+        monthSelector,
         ['July', 'August'],
         ['June', 'September']
       );
@@ -887,10 +890,10 @@ regressionTest.describe('month dropdown min/max range', () => {
         `<ix-date-picker from="2027/07/06" min-date="2026/07/05" max-date="2026/07/15" locale="en" single-selection></ix-date-picker>`
       );
 
-      const monthSelection = await openMonthDropdown(page);
+      const monthSelector = await openMonthDropdown(page);
 
       await expectMonths(
-        monthSelection,
+        monthSelector,
         [],
         ['January', 'June', 'July', 'August', 'December']
       );
@@ -909,10 +912,10 @@ regressionTest.describe('month dropdown min/max range', () => {
         .locator(DatePickerSelector)
         .evaluate((element) => element.setAttribute('from', '2026/07/06'));
 
-      const monthSelection = await openMonthDropdown(page);
+      const monthSelector = await openMonthDropdown(page);
 
       await expectMonths(
-        monthSelection,
+        monthSelector,
         ['July', 'August'],
         ['June', 'September']
       );
@@ -926,10 +929,10 @@ regressionTest.describe('month dropdown min/max range', () => {
         `<ix-date-picker from="2026/04/06" min-date="2026/03/31" max-date="2027/01/31" locale="en" single-selection></ix-date-picker>`
       );
 
-      const monthSelection = await openMonthDropdown(page);
+      const monthSelector = await openMonthDropdown(page);
 
       await expectMonths(
-        monthSelection,
+        monthSelector,
         ['March', 'April', 'December'],
         ['January', 'February']
       );
@@ -943,10 +946,10 @@ regressionTest.describe('month dropdown min/max range', () => {
         `<ix-date-picker from="2027/01/06" min-date="2026/03/31" max-date="2027/01/31" locale="en" single-selection></ix-date-picker>`
       );
 
-      const monthSelection = await openMonthDropdown(page);
+      const monthSelector = await openMonthDropdown(page);
 
       await expectMonths(
-        monthSelection,
+        monthSelector,
         ['January'],
         ['February', 'March', 'December']
       );
@@ -967,15 +970,15 @@ regressionTest.describe('year dropdown sync', () => {
         .locator(DatePickerSelector)
         .evaluate((element) => element.setAttribute('to', '2028/03/12'));
 
-      // The menu items are slotted into the button, so they are queried from it
-      const yearSelection = page.getByRole('button', { name: 'Select year' });
-      await yearSelection.click();
+      // The menu items are slotted into the dropdown button host
+      const yearSelector = page.locator('.year-selector');
+      await page.getByRole('button', { name: 'Select year' }).click();
 
       await expect(
-        yearSelection.getByRole('menuitem', { name: '2028', exact: true })
+        yearSelector.getByRole('menuitem', { name: '2028', exact: true })
       ).toHaveAttribute('checked', '');
       await expect(
-        yearSelection.getByRole('menuitem', { name: '2026', exact: true })
+        yearSelector.getByRole('menuitem', { name: '2026', exact: true })
       ).not.toHaveAttribute('checked', '');
     }
   );
@@ -1543,11 +1546,9 @@ regressionTest.describe('month and year dropdowns', () => {
         '.year-selector ix-dropdown-item.ix-focused'
       );
       await expect(selectedYear).toHaveAttribute('data-year', '2023');
-      await expect(
-        page.getByRole('button', { name: 'Select year' })
-      ).toHaveAttribute(
-        'aria-activedescendant',
-        (await selectedYear.getAttribute('id')) ?? ''
+      await expectActiveDescendant(
+        page.getByRole('button', { name: 'Select year' }),
+        await selectedYear.getAttribute('id')
       );
     });
 
@@ -1557,11 +1558,9 @@ regressionTest.describe('month and year dropdowns', () => {
         '.year-selector ix-dropdown-item.ix-focused'
       );
       await expect(activeYear).toHaveText(year);
-      await expect(
-        page.getByRole('button', { name: 'Select year' })
-      ).toHaveAttribute(
-        'aria-activedescendant',
-        (await activeYear.getAttribute('id')) ?? ''
+      await expectActiveDescendant(
+        page.getByRole('button', { name: 'Select year' }),
+        await activeYear.getAttribute('id')
       );
     };
 

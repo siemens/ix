@@ -148,6 +148,27 @@ export const tabUntilFocused = async (
   throw new Error(`"${text}" was not focused after ${maxTabs} Tab presses`);
 };
 
+/**
+ * Expects the active descendant by element reference, which also resolves
+ * across shadow roots where the `aria-activedescendant` ID would not.
+ */
+export const expectActiveDescendant = (
+  controller: Locator,
+  id: string | null
+) =>
+  expect
+    .poll(() =>
+      controller.evaluate(
+        (element) =>
+          (
+            element as unknown as {
+              ariaActiveDescendantElement: Element | null;
+            }
+          ).ariaActiveDescendantElement?.id ?? null
+      )
+    )
+    .toBe(id);
+
 /** Waits for pending re-renders, e.g. before asserting that a state didn't change */
 export const waitForRender = (page: Page) =>
   page.evaluate(

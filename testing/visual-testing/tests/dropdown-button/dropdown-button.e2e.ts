@@ -28,10 +28,9 @@ regressionTest.describe('basic', () => {
     await expanded.click();
 
     await expect(expanded.locator('ix-dropdown')).toHaveClass(/show/);
-    await expect(page.locator('#collapsed')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    );
+    await expect(
+      page.locator('#collapsed').getByRole('button')
+    ).toHaveAttribute('aria-expanded', 'false');
 
     expect(await page.screenshot({ fullPage: true })).toMatchSnapshot();
   });
