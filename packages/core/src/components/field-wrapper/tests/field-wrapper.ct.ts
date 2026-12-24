@@ -388,6 +388,23 @@ regressionTest(
 );
 
 regressionTest(
+  'should not be an alert when the control describes itself with the error',
+  async ({ mount, page }) => {
+    await mount(
+      `
+    <ix-field-wrapper invalid-text="Invalid text" is-invalid is-error-described>
+      <input id="test-input" />
+    </ix-field-wrapper>
+    `
+    );
+
+    const fieldWrapperElement = page.locator('ix-field-wrapper');
+    await expect(fieldWrapperElement).toHaveAttribute('aria-live', 'polite');
+    await expect(fieldWrapperElement).not.toHaveAttribute('role');
+  }
+);
+
+regressionTest(
   'should resolve message elements when the host ID is not a valid CSS selector',
   async ({ mount, page }) => {
     await mount(

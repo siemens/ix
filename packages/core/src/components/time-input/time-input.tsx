@@ -716,6 +716,7 @@ export class TimeInput
         }}
       >
         <ix-field-wrapper
+          isErrorDescribed={true}
           label={this.label}
           helperText={this.helperText}
           isInvalid={this.isInvalid}

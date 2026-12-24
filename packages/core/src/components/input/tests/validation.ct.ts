@@ -172,9 +172,80 @@ test.describe('validation', () => {
         );
         await expect(native).toHaveAccessibleDescription('Unknown city');
         await expect(native).not.toHaveAttribute('aria-errormessage');
+        // An alert role would read the error a second time
+        await expect(component.locator('ix-field-wrapper')).not.toHaveAttribute(
+          'role'
+        );
 
         const results = await makeAxeBuilder().analyze();
         expect(results.violations).toEqual([]);
+      });
+
+      test(`${selector} - should describe a missing required value without an alert role`, async ({
+        mount,
+        page,
+      }) => {
+        await mount(
+          `<${selector} label="City" required invalid-text="City is required"></${selector}>`
+        );
+        const component = page.locator(selector);
+        await expect(component).toHaveAttribute('hydrated');
+        const native = component.locator('input, textarea');
+
+        await native.fill('');
+        await native.blur();
+
+        await expect(component).toHaveClass(/ix-invalid--required/);
+        await expect(native).toHaveAccessibleDescription('City is required');
+        const wrapper = component.locator('ix-field-wrapper');
+        await expect(wrapper).not.toHaveAttribute('role');
+        await expect(wrapper).toHaveAttribute('aria-live', 'polite');
+      });
+    });
+
+    ['ix-date-input', 'ix-time-input', 'ix-datetime-input'].forEach(
+      (selector) => {
+        test(`${selector} - should describe unparsable text without an alert role`, async ({
+          mount,
+          page,
+        }) => {
+          await mount(
+            `<${selector} label="City" invalid-text="Not valid"></${selector}>`
+          );
+          const component = page.locator(selector);
+          await expect(component).toHaveAttribute('hydrated');
+          const native = component.locator('input');
+
+          await native.fill('not-a-value');
+          await native.blur();
+
+          await expect(native).toHaveAccessibleDescription('Not valid');
+          await expect(
+            component.locator('ix-field-wrapper')
+          ).not.toHaveAttribute('role');
+        });
+      }
+    );
+
+    // These do not link the error through `aria-describedby`
+    [
+      'ix-checkbox-group',
+      'ix-radio-group',
+      'ix-slider',
+      'ix-custom-field',
+      'ix-select',
+    ].forEach((selector) => {
+      test(`${selector} - should keep announcing the error as alert`, async ({
+        mount,
+        page,
+      }) => {
+        await mount(
+          `<${selector} label="City" invalid-text="Unknown city" class="ix-invalid"></${selector}>`
+        );
+
+        await expect(
+          page.locator(selector).locator('ix-field-wrapper')
+        ).toHaveAttribute('role', 'alert');
       });
     });
   });

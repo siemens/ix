@@ -357,6 +357,7 @@ export class Input implements IxInputFieldComponent<string> {
         }}
       >
         <ix-field-wrapper
+          isErrorDescribed={true}
           required={this.required}
           label={this.label}
           helperText={this.helperText}
