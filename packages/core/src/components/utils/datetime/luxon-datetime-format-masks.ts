@@ -29,13 +29,8 @@ function firstLuxonTimeTokenIndex(format: string): number {
 }
 
 /**
- * A trailing quoted literal that belongs to the date, like `dd'日'`, `dd'.'`, or
- * `yyyy 'г.'`, unlike a Latin separator word such as `'T'`, `'at'`, or `'um'`.
- */
-const DATE_SUFFIX_LITERAL = /'(?![A-Za-z]+')[^'\s]+'$/;
-
-/**
- * Luxon date mask: substring of `format` before the first time token, trimmed.
+ * Luxon date mask: substring of `format` before the first time token, with
+ * trailing separators and quoted literals stripped.
  * Matches splitting used for `ix-datetime-input` / `ix-datetime-picker` embedded date column.
  */
 export function getLuxonDateOnlyFormatMask(
@@ -51,9 +46,6 @@ export function getLuxonDateOnlyFormatMask(
   let end = timeTokenIndex;
   while (end > 0) {
     if (format[end - 1] === "'") {
-      if (DATE_SUFFIX_LITERAL.test(format.slice(0, end))) {
-        break;
-      }
       // Quotes before the first time token are paired
       end = format.lastIndexOf("'", end - 2);
     } else if (' \tT'.includes(format[end - 1])) {
@@ -66,6 +58,31 @@ export function getLuxonDateOnlyFormatMask(
   const prefix = format.slice(0, end).trimEnd();
 
   return prefix === '' ? fallback : prefix;
+}
+
+/**
+ * Luxon date mask keeping any trailing quoted literal before the time portion
+ * (e.g. `yyyy'年'MM'月'dd'日'` from `yyyy'年'MM'月'dd'日' HH:mm` or
+ * `dd.MM.yyyy 'г.'` from `dd.MM.yyyy 'г.' HH:mm`), or `undefined` when it equals
+ * {@link getLuxonDateOnlyFormatMask} or there is no date prefix before time.
+ */
+export function getLuxonDatePrefixWithLiteralMask(
+  format: string
+): string | undefined {
+  const timeTokenIndex = firstLuxonTimeTokenIndex(format);
+
+  if (timeTokenIndex <= 0) {
+    return undefined;
+  }
+
+  const stripped = getLuxonDateOnlyFormatMask(format, '');
+  if (stripped === '') {
+    return undefined;
+  }
+
+  const raw = format.slice(0, timeTokenIndex).trimEnd();
+
+  return raw !== stripped ? raw : undefined;
 }
 
 /**

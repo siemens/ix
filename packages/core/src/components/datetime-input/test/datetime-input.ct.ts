@@ -1888,19 +1888,78 @@ regressionTest(
 );
 
 regressionTest(
-  'validates a date-only minDate when a quoted literal ends the date',
+  'validates date-only minDate and maxDate and disables out-of-range days when a quoted literal ends the date',
   async ({ mount, page }) => {
     await mount(`
       <ix-datetime-input
         format="yyyy'年'MM'月'dd'日' HH:mm"
         value="2026年01月20日 13:07"
         min-date="2026年01月25日"
+        max-date="2026年01月28日"
       ></ix-datetime-input>
     `);
 
     const dateTimeInput = page.locator('ix-datetime-input');
     await expect(dateTimeInput).toHaveAttribute('hydrated');
-    await expect(dateTimeInput.getByRole('textbox')).toHaveClass(/is-invalid/);
+    const input = dateTimeInput.getByRole('textbox');
+    await expect(input).toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026年01月29日 13:07';
+    });
+    await expect(input).toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026年01月26日 13:07';
+    });
+    await expect(input).not.toHaveClass(/is-invalid/);
+
+    const acc = await createAccessor(dateTimeInput);
+    await acc.openByCalendar();
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^24\s.+/ })
+    ).toHaveClass(/disabled/);
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^29\s.+/ })
+    ).toHaveClass(/disabled/);
+  }
+);
+
+regressionTest(
+  'validates date-only minDate and maxDate with spaced quoted date literals',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-datetime-input
+        format="yyyy '年' MM '月' dd '日' HH:mm"
+        value="2026 年 01 月 20 日 13:07"
+        min-date="2026 年 01 月 25 日"
+        max-date="2026 年 01 月 28 日"
+      ></ix-datetime-input>
+    `);
+
+    const dateTimeInput = page.locator('ix-datetime-input');
+    await expect(dateTimeInput).toHaveAttribute('hydrated');
+    const input = dateTimeInput.getByRole('textbox');
+    await expect(input).toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026 年 01 月 29 日 13:07';
+    });
+    await expect(input).toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026 年 01 月 26 日 13:07';
+    });
+    await expect(input).not.toHaveClass(/is-invalid/);
+
+    const acc = await createAccessor(dateTimeInput);
+    await acc.openByCalendar();
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^24\s.+/ })
+    ).toHaveClass(/disabled/);
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^29\s.+/ })
+    ).toHaveClass(/disabled/);
   }
 );
 
@@ -1943,28 +2002,73 @@ regressionTest(
 );
 
 regressionTest(
-  'validates date-only minDate and picks a day when a quoted word has no spaces around it',
+  'validates date-only minDate and maxDate and picks a day when a quoted word has no spaces around it',
   async ({ mount, page }) => {
     await mount(`
       <ix-datetime-input
         format="yyyy-MM-dd'at'HH:mm"
         value="2026-01-20at13:07"
         min-date="2026-01-25"
+        max-date="2026-01-28"
       ></ix-datetime-input>
     `);
 
     const dateTimeInput = page.locator('ix-datetime-input');
     await expect(dateTimeInput).toHaveAttribute('hydrated');
-    await expect(dateTimeInput.getByRole('textbox')).toHaveClass(/is-invalid/);
+    const input = dateTimeInput.getByRole('textbox');
+    await expect(input).toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026-01-29at13:07';
+    });
+    await expect(input).toHaveClass(/is-invalid/);
+
+    await dateTimeInput.evaluate((el: HTMLIxDatetimeInputElement) => {
+      el.value = '2026-01-20at13:07';
+    });
 
     const acc = await createAccessor(dateTimeInput);
     await acc.openByCalendar();
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^24\s.+/ })
+    ).toHaveClass(/disabled/);
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^29\s.+/ })
+    ).toHaveClass(/disabled/);
+
     await acc.selectDay(26);
 
     await expect(dateTimeInput).toHaveAttribute('value', '2026-01-26at13:07');
+    await expect(input).not.toHaveClass(/is-invalid/);
+  }
+);
+
+regressionTest(
+  'picker disables calendar days outside full-format minDate and maxDate',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-datetime-input
+        format="yyyy/LL/dd HH:mm:ss"
+        value="2026/01/26 13:07:00"
+        min-date="2026/01/25 00:00:00"
+        max-date="2026/01/28 23:59:59"
+      ></ix-datetime-input>
+    `);
+
+    const dateTimeInput = page.locator('ix-datetime-input');
+    await expect(dateTimeInput).toHaveAttribute('hydrated');
     await expect(dateTimeInput.getByRole('textbox')).not.toHaveClass(
       /is-invalid/
     );
+
+    const acc = await createAccessor(dateTimeInput);
+    await acc.openByCalendar();
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^24\s.+/ })
+    ).toHaveClass(/disabled/);
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^29\s.+/ })
+    ).toHaveClass(/disabled/);
   }
 );
 

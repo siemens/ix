@@ -59,6 +59,7 @@ import { MakeRef, makeRef } from '../utils/make-ref';
 import { DateTimeInputValidityState } from './datetime-input.types';
 import {
   getLuxonDateOnlyFormatMask,
+  getLuxonDatePrefixWithLiteralMask,
   getLuxonTimeFormatMask,
 } from '../utils/datetime/luxon-datetime-format-masks';
 import { a11yBoolean } from '../utils/a11y';
@@ -464,10 +465,26 @@ export class DatetimeInput
     }
 
     if (!parsed.isValid) {
+      const datePrefixFormat = getLuxonDatePrefixWithLiteralMask(this.format);
+      if (datePrefixFormat) {
+        parsed = DateTime.fromFormat(dateString, datePrefixFormat, localeOpts);
+      }
+    }
+
+    if (!parsed.isValid) {
       return null;
     }
 
     return boundary === 'start' ? parsed.startOf('day') : parsed.endOf('day');
+  }
+
+  private formatPickerConstraintDate(
+    dateString: string | undefined
+  ): string | undefined {
+    const parsed = this.parseConstraintDate(dateString, 'start');
+    return parsed
+      ? formatWithLocale(parsed, this.dateOnlyFormat, this.locale)
+      : undefined;
   }
 
   private validateConstraints(
@@ -975,9 +992,9 @@ export class DatetimeInput
             requireConfirmation={this.requireConfirmation}
             i18nTime={this.i18nTime}
             locale={this.locale}
-            maxDate={this.maxDate}
+            maxDate={this.formatPickerConstraintDate(this.maxDate)}
             maxTime={this.maxTime}
-            minDate={this.minDate}
+            minDate={this.formatPickerConstraintDate(this.minDate)}
             minTime={this.minTime}
             ref={this.datetimePickerRef}
             showWeekNumbers={this.showWeekNumbers}

@@ -9,6 +9,7 @@ import {
   LUXON_DEFAULT_DATE_ONLY_FORMAT,
   LUXON_DEFAULT_TIME_ONLY_FORMAT,
   getLuxonDateOnlyFormatMask,
+  getLuxonDatePrefixWithLiteralMask,
   getLuxonTimeFormatMask,
 } from '../datetime/luxon-datetime-format-masks';
 
@@ -47,12 +48,14 @@ describe('getLuxonDateOnlyFormatMask', () => {
   });
 
   it.each([
-    ["yyyy'年'MM'月'dd'日' HH:mm", "yyyy'年'MM'月'dd'日'"],
-    ["yyyy'年'MM'月'dd'日'HH:mm", "yyyy'年'MM'月'dd'日'"],
-    ["yyyy. MM. dd'.' HH:mm", "yyyy. MM. dd'.'"],
-    ["dd.MM.yyyy'г.' HH:mm", "dd.MM.yyyy'г.'"],
-    ["dd.MM.yyyy 'г.' HH:mm", "dd.MM.yyyy 'г.'"],
-  ])('keeps the quoted literal that ends the date of %s', (format, mask) => {
+    ["yyyy'年'MM'月'dd'日' HH:mm", "yyyy'年'MM'月'dd"],
+    ["yyyy '年' MM '月' dd '日' HH:mm", "yyyy '年' MM '月' dd"],
+    ["yyyy'年'MM'月'dd'日'HH:mm", "yyyy'年'MM'月'dd"],
+    ["yyyy. MM. dd'.' HH:mm", 'yyyy. MM. dd'],
+    ["dd.MM.yyyy'г.' HH:mm", 'dd.MM.yyyy'],
+    ["dd.MM.yyyy 'г.' HH:mm", 'dd.MM.yyyy'],
+    ["dd.MM.yyyy 'в' HH:mm", 'dd.MM.yyyy'],
+  ])('strips trailing quoted literal before time of %s', (format, mask) => {
     expect(getLuxonDateOnlyFormatMask(format)).toBe(mask);
   });
 
@@ -71,6 +74,30 @@ describe('getLuxonDateOnlyFormatMask', () => {
       LUXON_DEFAULT_DATE_ONLY_FORMAT
     );
     expect(getLuxonDateOnlyFormatMask(' HH:mm:ss', 'custom')).toBe('custom');
+  });
+});
+
+describe('getLuxonDatePrefixWithLiteralMask', () => {
+  it.each([
+    ["yyyy'年'MM'月'dd'日' HH:mm", "yyyy'年'MM'月'dd'日'"],
+    ["yyyy '年' MM '月' dd '日' HH:mm", "yyyy '年' MM '月' dd '日'"],
+    ["yyyy'年'MM'月'dd'日'HH:mm", "yyyy'年'MM'月'dd'日'"],
+    ["yyyy. MM. dd'.' HH:mm", "yyyy. MM. dd'.'"],
+    ["dd.MM.yyyy 'г.' HH:mm", "dd.MM.yyyy 'г.'"],
+  ])(
+    'returns the date prefix with its trailing quoted literal for %s',
+    (format, mask) => {
+      expect(getLuxonDatePrefixWithLiteralMask(format)).toBe(mask);
+    }
+  );
+
+  it('returns undefined when no trailing literal was stripped or no date precedes time', () => {
+    expect(
+      getLuxonDatePrefixWithLiteralMask('yyyy/LL/dd HH:mm:ss')
+    ).toBeUndefined();
+    expect(getLuxonDatePrefixWithLiteralMask('yyyy/LL/dd')).toBeUndefined();
+    expect(getLuxonDatePrefixWithLiteralMask('HH:mm:ss')).toBeUndefined();
+    expect(getLuxonDatePrefixWithLiteralMask("'um' HH:mm")).toBeUndefined();
   });
 });
 
