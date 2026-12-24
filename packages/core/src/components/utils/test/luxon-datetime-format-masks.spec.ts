@@ -39,6 +39,8 @@ describe('getLuxonDateOnlyFormatMask', () => {
     ["LL/dd/yyyy 'at' hh:mm a", 'LL/dd/yyyy'],
     ["d 'de' LLLL yyyy 'a las' HH:mm", "d 'de' LLLL yyyy"],
     ["yyyy-MM-dd' at 'HH:mm", 'yyyy-MM-dd'],
+    ["yyyy-MM-dd'at'HH:mm", 'yyyy-MM-dd'],
+    ["yyyy-MM-dd'um'HH:mm", 'yyyy-MM-dd'],
     ["'Date:' yyyy/LL/dd HH:mm", "'Date:' yyyy/LL/dd"],
   ])('ignores time token letters in quoted literals of %s', (format, mask) => {
     expect(getLuxonDateOnlyFormatMask(format)).toBe(mask);
@@ -48,6 +50,8 @@ describe('getLuxonDateOnlyFormatMask', () => {
     ["yyyy'年'MM'月'dd'日' HH:mm", "yyyy'年'MM'月'dd'日'"],
     ["yyyy'年'MM'月'dd'日'HH:mm", "yyyy'年'MM'月'dd'日'"],
     ["yyyy. MM. dd'.' HH:mm", "yyyy. MM. dd'.'"],
+    ["dd.MM.yyyy'г.' HH:mm", "dd.MM.yyyy'г.'"],
+    ["dd.MM.yyyy 'г.' HH:mm", "dd.MM.yyyy 'г.'"],
   ])('keeps the quoted literal that ends the date of %s', (format, mask) => {
     expect(getLuxonDateOnlyFormatMask(format)).toBe(mask);
   });

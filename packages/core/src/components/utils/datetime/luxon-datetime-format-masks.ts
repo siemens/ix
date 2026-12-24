@@ -29,10 +29,10 @@ function firstLuxonTimeTokenIndex(format: string): number {
 }
 
 /**
- * A trailing quoted literal that belongs to the date, like `dd'日'`, unlike a
- * separator such as `'T'` or ` 'um'`.
+ * A trailing quoted literal that belongs to the date, like `dd'日'`, `dd'.'`, or
+ * `yyyy 'г.'`, unlike a Latin separator word such as `'T'`, `'at'`, or `'um'`.
  */
-const DATE_SUFFIX_LITERAL = /\S'(?!T')[^'\s]+'$/;
+const DATE_SUFFIX_LITERAL = /'(?![A-Za-z]+')[^'\s]+'$/;
 
 /**
  * Luxon date mask: substring of `format` before the first time token, trimmed.
