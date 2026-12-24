@@ -712,6 +712,7 @@ export class DateInput
         }}
       >
         <ix-field-wrapper
+          isErrorDescribed={true}
           label={this.label}
           helperText={this.helperText}
           isInvalid={this.isInvalid}

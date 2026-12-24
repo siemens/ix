@@ -914,6 +914,7 @@ export class DatetimeInput
         }}
       >
         <ix-field-wrapper
+          isErrorDescribed={true}
           controlRef={this.inputElementRef}
           helperText={this.helperText}
           infoText={this.infoText}

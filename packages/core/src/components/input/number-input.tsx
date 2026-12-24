@@ -676,6 +676,7 @@ export class NumberInput implements IxInputFieldComponent<number> {
         }}
       >
         <ix-field-wrapper
+          isErrorDescribed={true}
           id={this.numberInputId}
           required={this.required}
           label={this.label}
