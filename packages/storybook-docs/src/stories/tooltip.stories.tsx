@@ -32,7 +32,13 @@ export const Default: Story = {
   },
 };
 
+const statusDescription = 'View the current operating state.';
+const historyDescription = 'View recent maintenance events.';
+
 export const ResetDelay: Story = {
+  argTypes: {
+    for: { control: false },
+  },
   args: {
     showDelay: 800,
     resetDelay: 500,
@@ -41,17 +47,17 @@ export const ResetDelay: Story = {
     <div style={{ padding: '4rem' }}>
       <p>After one tooltip closes, hover or focus the other button.</p>
       <div style={{ display: 'flex', gap: '4rem' }}>
-        <ix-button id="asset-status" aria-describedby="status-tip">
+        <ix-button id="asset-status" aria-description={statusDescription}>
           Status
         </ix-button>
-        <ix-tooltip {...args} id="status-tip" for="#asset-status">
-          View the current operating state
+        <ix-tooltip {...args} for="#asset-status">
+          {statusDescription}
         </ix-tooltip>
-        <ix-button id="asset-history" aria-describedby="history-tip">
+        <ix-button id="asset-history" aria-description={historyDescription}>
           History
         </ix-button>
-        <ix-tooltip {...args} id="history-tip" for="#asset-history">
-          View recent maintenance events
+        <ix-tooltip {...args} for="#asset-history">
+          {historyDescription}
         </ix-tooltip>
       </div>
     </div>
