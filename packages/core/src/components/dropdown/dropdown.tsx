@@ -537,6 +537,7 @@ export class Dropdown
         return;
       }
 
+      event.preventDefault();
       event.stopPropagation();
       dropdownController.dismissOnEscape(this);
       return;
