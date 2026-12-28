@@ -29,6 +29,8 @@ regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
     <ix-toggle-button pressed>Pressed</ix-toggle-button>
     <ix-toggle-button icon="star">Favorites</ix-toggle-button>
     <ix-toggle-button icon="star"></ix-toggle-button>
+    <ix-toggle-button disabled>Disabled</ix-toggle-button>
+    <ix-toggle-button loading>Loading</ix-toggle-button>
   `,
     { icons: { iconStar } }
   );
@@ -45,6 +47,32 @@ regressionTest('renders', async ({ mount, page }) => {
     page.getByRole('button', { name: 'Dark', exact: true })
   ).toHaveAttribute('aria-pressed', 'false');
 });
+
+for (const state of ['disabled', 'loading']) {
+  regressionTest(
+    `should not propagate click or emit pressedChange when ${state}`,
+    async ({ mount, page }) => {
+      await mount(
+        `<div id="parent"><ix-toggle-button ${state}>Content</ix-toggle-button></div>`
+      );
+      const button = page.locator('ix-toggle-button');
+      await expect(button).toHaveAttribute('hydrated');
+
+      const counter = await page.locator('#parent').evaluateHandle((parent) => {
+        const count = { clicks: 0, pressedChange: 0 };
+        parent.addEventListener('click', () => count.clicks++);
+        parent.addEventListener('pressedChange', () => count.pressedChange++);
+        return count;
+      });
+
+      await button.click({ force: true });
+
+      const result = await counter.evaluate((count) => count);
+      expect(result.clicks).toBe(0);
+      expect(result.pressedChange).toBe(0);
+    }
+  );
+}
 
 regressionTest(
   'restores icon name when text is removed',

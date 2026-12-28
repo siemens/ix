@@ -7,8 +7,16 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, Element, h, Host, Mixin, Prop } from '@stencil/core';
-import { BaseButtonProps } from '../button/base-button';
+import {
+  Component,
+  Element,
+  h,
+  Host,
+  Listen,
+  Mixin,
+  Prop,
+} from '@stencil/core';
+import { BaseButtonProps, preventDisabledClick } from '../button/base-button';
 import { BaseIconButton } from '../icon-button/base-icon-button';
 import { getFallbackLabelFromIconName } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
@@ -108,6 +116,11 @@ export class IconButton
    * Temp. workaround until stencil issue is fixed (https://github.com/ionic-team/stencil/issues/2284)
    */
   submitButtonElement?: HTMLButtonElement;
+
+  @Listen('click', { capture: true })
+  handleClick(event: Event) {
+    preventDisabledClick(event, this.disabled || this.loading);
+  }
 
   override componentDidLoad() {
     if (this.type === 'submit') {

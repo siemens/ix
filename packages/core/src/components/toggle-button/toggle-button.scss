@@ -42,7 +42,3 @@
     cursor: pointer;
   }
 }
-
-:host(.disabled) {
-  pointer-events: none;
-}

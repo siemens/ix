@@ -14,10 +14,11 @@ import {
   EventEmitter,
   h,
   Host,
+  Listen,
   Mixin,
   Prop,
 } from '@stencil/core';
-import { BaseButtonProps } from '../button/base-button';
+import { BaseButtonProps, preventDisabledClick } from '../button/base-button';
 import { ButtonVariant } from '../button/button';
 import {
   DEFAULT_BUTTON_ICON_SIZE,
@@ -102,6 +103,11 @@ export class IconToggleButton
   @Event() pressedChange!: EventEmitter<boolean>;
 
   @Element() override hostElement!: HTMLIxIconToggleButtonElement;
+
+  @Listen('click', { capture: true })
+  handleClick(event: Event) {
+    preventDisabledClick(event, this.disabled || this.loading);
+  }
 
   private dispatchPressedChange() {
     this.pressedChange.emit(!this.pressed);
