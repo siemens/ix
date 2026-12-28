@@ -40,6 +40,23 @@ jobs:
           fail-on-scopes: runtime, development, unknown
           allow-ghsas: ${{ steps.accepted.outputs.ghsas }}
 
+  # Unit tests for the dependency-free GitHub workflow scripts in .github/scripts
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: './package.json'
+          package-manager-cache: false
+
+      - name: Test
+        run: node --test '.github/scripts/*.test.mjs'
+
   # Builds, installs and every turbo invocation run on the host runner so all jobs
   # share one cache version and one hash space. Only browser-driven commands are
   # executed inside the pinned Playwright image, see actions/playwright-container.
@@ -185,6 +202,7 @@ jobs:
     if: ${{ always() }}
     needs:
       - dependency-review
+      - scripts
       - build
       - visual-testing-core
       - visual-testing-aggrid

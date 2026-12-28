@@ -51,7 +51,7 @@ If impact is unclear, prefer adding a changeset or explicitly state why one is n
 6. If a changeset is required, identify the affected packages.
 7. Include only relevant packages in the changeset. Do not add wrapper packages unless the wrapper surface or consumer experience is affected.
 8. Draft the changeset with the affected package entries and a concise summary focused on consumer impact.
-9. If the work is linked to a GitHub issue, include `Fixes #<issue-number>` in the changeset summary.
+9. If the work resolves a GitHub issue, make sure the pull request description contains `Closes #<issue-number>`. Do not add it to the changeset summary.
 10. If the change is breaking, make sure the summary clearly explains the break and any migration steps.
 11. If the change introduces a new component, property, method, or event, verify that JSDoc includes an `@since` tag aligned with the expected release type.
 12. Mention accessibility coverage and storybook coverage when the change affects component behavior, UI states, or user interaction.
@@ -95,7 +95,7 @@ Draft changeset:
 
 Adjust component styling so the updated visual state is applied consistently.
 
-Changeset notes: Add `Fixes #1234` if this work resolves the linked issue.
+Changeset notes: Add `Closes #1234` to the pull request description if this work resolves the linked issue.
 Follow-up checks: Verify component accessibility coverage and storybook coverage for the new visual state.
 ```
 

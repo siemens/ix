@@ -81,7 +81,7 @@ When multiple packages are affected, choose the level per package based on consu
 6. Create a separate changeset file for each affected library part so each package-level change can be reviewed independently before later being combined into a single changelog entry.
 7. Choose `patch`, `minor`, or `major` for each affected package.
 8. Write the summary in release-note language that describes the outcome for consumers.
-9. Include `Fixes #<issue-number>` when the change resolves a linked GitHub issue.
+9. Do not reference issues in the summary. Resolved GitHub issues belong in the pull request description as `Closes #<issue-number>`.
 10. For breaking changes, add the migration expectation directly in the summary.
 11. If the release level is `major` and the change is breaking, also add or update a detailed migration note in the matching `BREAKING_CHANGES/v*.md` file for the target major version.
 12. Ensure the changeset summary mentions the breaking behavior at a high level, while `BREAKING_CHANGES/v*.md` contains the fuller explanation, impact, and migration guidance.
@@ -136,7 +136,7 @@ Draft changeset:
 
 Fix the affected component so the updated behavior is applied consistently for consumers.
 
-Follow-up checks: Add `Fixes #1234` if applicable. Verify accessibility and storybook coverage for the updated state.
+Follow-up checks: Add `Closes #1234` to the pull request description if applicable. Verify accessibility and storybook coverage for the updated state.
 ```
 
 ## Example Prompts
