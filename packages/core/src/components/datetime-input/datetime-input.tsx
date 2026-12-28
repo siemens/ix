@@ -481,6 +481,17 @@ export class DatetimeInput
   private formatPickerConstraintDate(
     dateString: string | undefined
   ): string | undefined {
+    // Reformatting can lose the century or use digits Luxon cannot parse back,
+    // so keep a bound the picker can already read
+    if (
+      dateString &&
+      DateTime.fromFormat(dateString, this.dateOnlyFormat, {
+        locale: this.locale,
+      }).isValid
+    ) {
+      return dateString;
+    }
+
     const parsed = this.parseConstraintDate(dateString, 'start');
     return parsed
       ? formatWithLocale(parsed, this.dateOnlyFormat, this.locale)

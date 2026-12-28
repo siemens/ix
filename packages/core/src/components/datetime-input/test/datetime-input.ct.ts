@@ -2093,6 +2093,34 @@ regressionTest(
   }
 );
 
+for (const { name, attributes, minDate, maxDate } of [
+  {
+    name: 'a locale with non-Latin digits',
+    attributes: 'locale="ar-SA"',
+    minDate: '2026/01/25',
+    maxDate: '2026/01/28',
+  },
+  {
+    name: 'a four-digit year and a two-digit year format',
+    attributes: 'format="dd.MM.yy HH:mm"',
+    minDate: '25.01.1950',
+    maxDate: '28.01.2075',
+  },
+]) {
+  regressionTest(
+    `passes date-only minDate and maxDate unchanged to the picker with ${name}`,
+    async ({ mount, page }) => {
+      await mount(
+        `<ix-datetime-input ${attributes} min-date="${minDate}" max-date="${maxDate}"></ix-datetime-input>`
+      );
+
+      const picker = page.locator('ix-datetime-input ix-datetime-picker');
+      await expect(picker).toHaveJSProperty('minDate', minDate);
+      await expect(picker).toHaveJSProperty('maxDate', maxDate);
+    }
+  );
+}
+
 regressionTest('respects locale prop', async ({ mount, page }) => {
   await mount(`
     <ix-datetime-input
