@@ -234,6 +234,8 @@ import './generic-list-basic-axe.spec.ts';
 import './generic-list-basic.spec.ts';
 import './generic-list-custom-content-axe.spec.ts';
 import './generic-list-custom-content.spec.ts';
+import './generic-list-drag-between-lists-axe.spec.ts';
+import './generic-list-drag-between-lists.spec.ts';
 import './generic-list-draggable-axe.spec.ts';
 import './generic-list-draggable.spec.ts';
 import './generic-list-notification-icon-axe.spec.ts';

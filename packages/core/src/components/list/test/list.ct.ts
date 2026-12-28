@@ -1149,3 +1149,264 @@ regressionTest(
     await expect(items.nth(1)).toHaveAttribute('label', 'Project Alpha');
   }
 );
+
+const transferListsMarkup = (
+  sourceGroup = 'projects',
+  targetGroup = 'projects'
+) => `
+  <div style="display: flex; gap: 2rem;">
+    <ix-list id="source" draggable drag-group="${sourceGroup}" aria-label="Source" style="flex: 1;">
+      <ix-list-item label="Project Alpha"></ix-list-item>
+      <ix-list-item label="Project Beta"></ix-list-item>
+    </ix-list>
+    <ix-list id="target" draggable drag-group="${targetGroup}" variant="outline" aria-label="Target" style="flex: 1;">
+      <ix-list-item label="Project Gamma"></ix-list-item>
+      <ix-list-item label="Project Delta"></ix-list-item>
+    </ix-list>
+  </div>
+`;
+
+type TransferDetail = {
+  label?: string;
+  fromList: string;
+  toList: string;
+  oldIndex: number;
+  newIndex: number;
+};
+
+regressionTest(
+  'transfers items between lists of the same drag group with the pointer',
+  async ({ mount, page }) => {
+    await mount(transferListsMarkup(), { icons: { iconDragGripper } });
+
+    const source = page.locator('#source');
+    const target = page.locator('#target');
+    const eventPromise = source.evaluate(
+      (element) =>
+        new Promise<TransferDetail>((resolve) => {
+          element.addEventListener('itemTransfer', (event: Event) => {
+            const detail = (event as CustomEvent).detail;
+            resolve({
+              label: detail.item.label,
+              fromList: detail.fromList.id,
+              toList: detail.toList.id,
+              oldIndex: detail.oldIndex,
+              newIndex: detail.newIndex,
+            });
+          });
+        })
+    );
+
+    const gripperBounds = await source
+      .locator('ix-list-item')
+      .first()
+      .locator('.drag-gripper')
+      .boundingBox();
+    const targetBounds = await target
+      .locator('ix-list-item')
+      .nth(1)
+      .boundingBox();
+    assertNotNull(gripperBounds);
+    assertNotNull(targetBounds);
+
+    await page.mouse.move(
+      gripperBounds.x + gripperBounds.width / 2,
+      gripperBounds.y + gripperBounds.height / 2
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      targetBounds.x + targetBounds.width / 2,
+      targetBounds.y + targetBounds.height / 4,
+      { steps: 5 }
+    );
+    await expect(target.locator('.ix-list-drag-placeholder')).toHaveCount(1);
+    await page.mouse.up();
+
+    await expect(source.locator('ix-list-item')).toHaveCount(1);
+    await expect(target.locator('ix-list-item')).toHaveCount(3);
+    await expect(target.locator('ix-list-item').nth(1)).toHaveAttribute(
+      'label',
+      'Project Alpha'
+    );
+    await expect(target.locator('ix-list-item').nth(1)).toHaveAttribute(
+      'variant',
+      'outline'
+    );
+    expect(await eventPromise).toEqual({
+      label: 'Project Alpha',
+      fromList: 'source',
+      toList: 'target',
+      oldIndex: 0,
+      newIndex: 1,
+    });
+  }
+);
+
+regressionTest(
+  'restores the item when itemTransfer is prevented',
+  async ({ mount, page }) => {
+    await mount(transferListsMarkup(), { icons: { iconDragGripper } });
+
+    const source = page.locator('#source');
+    const target = page.locator('#target');
+    await source.evaluate((element) => {
+      element.addEventListener('itemTransfer', (event) =>
+        event.preventDefault()
+      );
+    });
+
+    const gripperBounds = await source
+      .locator('ix-list-item')
+      .first()
+      .locator('.drag-gripper')
+      .boundingBox();
+    const targetBounds = await target
+      .locator('ix-list-item')
+      .first()
+      .boundingBox();
+    assertNotNull(gripperBounds);
+    assertNotNull(targetBounds);
+
+    await page.mouse.move(
+      gripperBounds.x + gripperBounds.width / 2,
+      gripperBounds.y + gripperBounds.height / 2
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      targetBounds.x + targetBounds.width / 2,
+      targetBounds.y + targetBounds.height / 4,
+      { steps: 5 }
+    );
+    await page.mouse.up();
+
+    await expect(source.locator('ix-list-item')).toHaveCount(2);
+    await expect(source.locator('ix-list-item').first()).toHaveAttribute(
+      'label',
+      'Project Alpha'
+    );
+    await expect(target.locator('ix-list-item')).toHaveCount(2);
+    await expect(page.locator('.ix-list-drag-placeholder')).toHaveCount(0);
+  }
+);
+
+regressionTest(
+  'does not transfer items to lists of another drag group',
+  async ({ mount, page }) => {
+    await mount(transferListsMarkup('projects', 'archive'), {
+      icons: { iconDragGripper },
+    });
+
+    const source = page.locator('#source');
+    const target = page.locator('#target');
+    const gripperBounds = await source
+      .locator('ix-list-item')
+      .first()
+      .locator('.drag-gripper')
+      .boundingBox();
+    const targetBounds = await target
+      .locator('ix-list-item')
+      .first()
+      .boundingBox();
+    assertNotNull(gripperBounds);
+    assertNotNull(targetBounds);
+
+    await page.mouse.move(
+      gripperBounds.x + gripperBounds.width / 2,
+      gripperBounds.y + gripperBounds.height / 2
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      targetBounds.x + targetBounds.width / 2,
+      targetBounds.y + targetBounds.height / 4,
+      { steps: 5 }
+    );
+    await expect(target.locator('.ix-list-drag-placeholder')).toHaveCount(0);
+    await page.mouse.up();
+
+    await expect(source.locator('ix-list-item')).toHaveCount(2);
+    await expect(target.locator('ix-list-item')).toHaveCount(2);
+  }
+);
+
+regressionTest(
+  'transfers items between lists with the keyboard',
+  async ({ mount, page }) => {
+    await mount(transferListsMarkup(), { icons: { iconDragGripper } });
+
+    const source = page.locator('#source');
+    const target = page.locator('#target');
+    const eventPromise = source.evaluate(
+      (element) =>
+        new Promise<TransferDetail>((resolve) => {
+          element.addEventListener('itemTransfer', (event: Event) => {
+            const detail = (event as CustomEvent).detail;
+            resolve({
+              label: detail.item.label,
+              fromList: detail.fromList.id,
+              toList: detail.toList.id,
+              oldIndex: detail.oldIndex,
+              newIndex: detail.newIndex,
+            });
+          });
+        })
+    );
+    const alpha = page.locator('ix-list-item[label="Project Alpha"]');
+    const gripper = alpha.locator('.drag-gripper');
+
+    await gripper.focus();
+    await page.keyboard.press('Enter');
+    await expect(alpha).toHaveClass(/\bdragging\b/);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(target.locator('ix-list-item').first()).toHaveAttribute(
+      'label',
+      'Project Alpha'
+    );
+    await expect(gripper).toBeFocused();
+    await expect(alpha).toHaveClass(/\bdragging\b/);
+
+    await page.keyboard.press('ArrowDown');
+    await expect(target.locator('ix-list-item').nth(1)).toHaveAttribute(
+      'label',
+      'Project Alpha'
+    );
+
+    await page.keyboard.press('Enter');
+    await expect(alpha).not.toHaveClass(/\bdragging\b/);
+    await expect(gripper).toBeFocused();
+    await expect(source.locator('ix-list-item')).toHaveCount(1);
+    expect(await eventPromise).toEqual({
+      label: 'Project Alpha',
+      fromList: 'source',
+      toList: 'target',
+      oldIndex: 0,
+      newIndex: 1,
+    });
+  }
+);
+
+regressionTest(
+  'restores the item to its original list when a keyboard transfer is cancelled',
+  async ({ mount, page }) => {
+    await mount(transferListsMarkup(), { icons: { iconDragGripper } });
+
+    const source = page.locator('#source');
+    const target = page.locator('#target');
+    const alpha = page.locator('ix-list-item[label="Project Alpha"]');
+
+    await alpha.locator('.drag-gripper').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await expect(target.locator('ix-list-item')).toHaveCount(3);
+
+    await page.keyboard.press('Escape');
+
+    await expect(alpha).not.toHaveClass(/\bdragging\b/);
+    await expect(source.locator('ix-list-item').first()).toHaveAttribute(
+      'label',
+      'Project Alpha'
+    );
+    await expect(target.locator('ix-list-item')).toHaveCount(2);
+    await expect(alpha).not.toHaveAttribute('variant', 'outline');
+  }
+);

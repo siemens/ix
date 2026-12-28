@@ -22,6 +22,7 @@ import type {
   ListDragBehavior,
   ListItemGap,
   ListItemOrderChangeEvent,
+  ListItemTransferEvent,
 } from './list.types';
 import type {
   ListItemActionSlotAlignment,
@@ -87,6 +88,31 @@ const itemPropertyDefaults: Required<
   actionSlotAlignment: 'center',
   divider: false,
 };
+
+// Shared across lists so inherited defaults survive moving an item between lists.
+const inheritedItemValues = new WeakMap<
+  HTMLIxListItemElement,
+  Partial<
+    Record<
+      InheritedItemProperty,
+      ListItemVariant | ListItemActionSlotAlignment | boolean
+    >
+  >
+>();
+const overriddenItemProperties = new WeakMap<
+  HTMLIxListItemElement,
+  Set<InheritedItemProperty>
+>();
+const draggedItems = new WeakSet<HTMLIxListItemElement>();
+
+const getListItems = (list: Element) =>
+  Array.from(list.children).filter(
+    (element): element is HTMLIxListItemElement =>
+      element.tagName === 'IX-LIST-ITEM'
+  );
+
+const autoScrollEdge = 32;
+const autoScrollStep = 8;
 
 /**
  * @documentation https://ix.siemens.io/docs/components/list/guide.md
@@ -165,6 +191,13 @@ export class List {
   @Prop({ reflect: true }) dragBehavior: ListDragBehavior = 'dynamic';
 
   /**
+   * Name of the drag group. Items can be dragged between draggable lists that share the same drag group.
+   * While an item is lifted with the keyboard, ArrowLeft and ArrowRight move it to the previous or next list of the group.
+   * @since 6.2.0
+   */
+  @Prop({ reflect: true }) dragGroup?: string;
+
+  /**
    * i18n fallback label for list items without a label.
    * @since 6.0.0
    */
@@ -203,10 +236,25 @@ export class List {
     '{item} reorder cancelled.';
 
   /**
+   * i18n announcement when a list item is moved to another list of the same drag group.
+   * Use `{item}`, `{list}`, `{position}`, and `{total}` placeholders. `{list}` is the `aria-label` of the target list.
+   * @since 6.2.0
+   */
+  @Prop({ attribute: 'i18n-reorder-transferred' }) i18nReorderTransferred =
+    '{item} moved to another list, position {position} of {total}.';
+
+  /**
    * Emitted after a list item has been reordered.
    * @since 6.0.0
    */
   @Event() itemOrderChange!: EventEmitter<ListItemOrderChangeEvent>;
+
+  /**
+   * Emitted by the source list after a list item has been dropped into another list of the same drag group.
+   * Call `preventDefault()` to move the item back to its original position, for example when the application state renders the lists.
+   * @since 6.2.0
+   */
+  @Event() itemTransfer!: EventEmitter<ListItemTransferEvent>;
 
   private activeItem?: HTMLIxListItemElement;
   private draggedItem?: HTMLIxListItemElement;
@@ -215,6 +263,7 @@ export class List {
   private dragOriginalNextSibling: ChildNode | null = null;
   private dragPlaceholder?: HTMLDivElement;
   private dragPointerId?: number;
+  private dragStartX = 0;
   private dragStartY = 0;
   private dragViewportToLocal = {
     xx: 1,
@@ -223,19 +272,6 @@ export class List {
     yy: 1,
   };
   private itemsSynchronized = false;
-  private readonly inheritedItemValues = new WeakMap<
-    HTMLIxListItemElement,
-    Partial<
-      Record<
-        InheritedItemProperty,
-        ListItemVariant | ListItemActionSlotAlignment | boolean
-      >
-    >
-  >();
-  private readonly overriddenItemProperties = new WeakMap<
-    HTMLIxListItemElement,
-    Set<InheritedItemProperty>
-  >();
   private readonly itemFocusStates = new WeakMap<
     HTMLIxListItemElement,
     ItemFocusState
@@ -302,10 +338,43 @@ export class List {
   }
 
   private get items() {
-    return Array.from(this.hostElement.children).filter(
-      (element): element is HTMLIxListItemElement =>
-        element.tagName === 'IX-LIST-ITEM'
+    return getListItems(this.hostElement);
+  }
+
+  private isDropList(list: HTMLIxListElement) {
+    return (
+      list === this.hostElement ||
+      (!!this.dragGroup && list.draggable && list.dragGroup === this.dragGroup)
     );
+  }
+
+  private getDropLists() {
+    if (!this.dragGroup) {
+      return [this.hostElement];
+    }
+
+    const root = this.hostElement.getRootNode() as Document | ShadowRoot;
+    return Array.from(root.querySelectorAll('ix-list')).filter((list) =>
+      this.isDropList(list)
+    );
+  }
+
+  private findDropList(clientX: number, clientY: number) {
+    const currentDropList =
+      (this.dragPlaceholder?.parentElement as HTMLIxListElement | null) ??
+      this.hostElement;
+    if (!this.dragGroup) {
+      return currentDropList;
+    }
+
+    const root = this.hostElement.getRootNode() as Document | ShadowRoot;
+    for (const element of root.elementsFromPoint(clientX, clientY)) {
+      const list = element.closest('ix-list');
+      if (list && this.isDropList(list)) {
+        return list;
+      }
+    }
+    return currentDropList;
   }
 
   private get enabledItems() {
@@ -431,8 +500,8 @@ export class List {
   }
 
   private applyItemDefaults(item: HTMLIxListItemElement) {
-    let overriddenProperties = this.overriddenItemProperties.get(item);
-    let inheritedValues = this.inheritedItemValues.get(item);
+    let overriddenProperties = overriddenItemProperties.get(item);
+    let inheritedValues = inheritedItemValues.get(item);
 
     if (!overriddenProperties) {
       overriddenProperties = new Set(
@@ -440,12 +509,12 @@ export class List {
           .filter(({ attribute }) => item.hasAttribute(attribute))
           .map(({ property }) => property)
       );
-      this.overriddenItemProperties.set(item, overriddenProperties);
+      overriddenItemProperties.set(item, overriddenProperties);
     }
 
     if (!inheritedValues) {
       inheritedValues = {};
-      this.inheritedItemValues.set(item, inheritedValues);
+      inheritedItemValues.set(item, inheritedValues);
     }
 
     inheritedItemProperties.forEach(({ property }) => {
@@ -534,13 +603,13 @@ export class List {
   }
 
   private announcePosition(item: HTMLIxListItemElement) {
-    const position = this.items.indexOf(item) + 1;
+    const items = item.parentElement ? getListItems(item.parentElement) : [];
     this.announce(
       item,
       this.formatI18n(this.i18nReorderPosition, {
         item: this.getItemLabel(item),
-        position,
-        total: this.items.length,
+        position: items.indexOf(item) + 1,
+        total: items.length,
       })
     );
   }
@@ -557,6 +626,7 @@ export class List {
     this.dragMode = mode;
     this.dragOriginalIndex = this.items.indexOf(item);
     this.dragOriginalNextSibling = item.nextSibling;
+    draggedItems.add(item);
     this.setItemReorderState(item, true);
     this.announce(
       item,
@@ -565,6 +635,9 @@ export class List {
       })
     );
     if (mode === 'keyboard') {
+      // Item-level listeners keep control of the drag while the item sits in another list.
+      item.addEventListener('keydown', this.handleDraggedItemKeyDown, true);
+      item.addEventListener('focusout', this.handleDraggedItemFocusOut);
       this.getDragGripper(item)?.focus({ preventScroll: true });
     }
     return true;
@@ -634,14 +707,33 @@ export class List {
     };
   }
 
-  private movePlaceholder(clientY: number) {
+  private scrollDropListEdge(dropList: HTMLIxListElement, clientY: number) {
+    const scroller = dropList.shadowRoot?.querySelector<HTMLElement>('.list');
+    if (!scroller) {
+      return;
+    }
+
+    const bounds = scroller.getBoundingClientRect();
+    const edge = Math.min(autoScrollEdge, bounds.height / 4);
+    if (clientY < bounds.top + edge) {
+      scroller.scrollTop -= autoScrollStep;
+    } else if (clientY > bounds.bottom - edge) {
+      scroller.scrollTop += autoScrollStep;
+    }
+  }
+
+  private movePlaceholder(
+    clientY: number,
+    dropList: HTMLIxListElement = this.hostElement
+  ) {
     const item = this.draggedItem;
     const placeholder = this.dragPlaceholder;
     if (!item || !placeholder) {
       return;
     }
 
-    const candidates = this.items.filter(
+    const dropListItems = getListItems(dropList);
+    const candidates = dropListItems.filter(
       (candidate) => candidate !== item && !candidate.hidden
     );
     const beforeItem = candidates.find((candidate) => {
@@ -650,19 +742,20 @@ export class List {
     });
 
     if (beforeItem) {
-      this.hostElement.insertBefore(placeholder, beforeItem);
+      dropList.insertBefore(placeholder, beforeItem);
     } else {
-      this.hostElement.appendChild(placeholder);
+      dropList.appendChild(placeholder);
     }
 
     if (this.dragBehavior === 'separator') {
-      const list =
-        this.hostElement.shadowRoot?.querySelector<HTMLElement>('.list');
+      const list = dropList.shadowRoot?.querySelector<HTMLElement>('.list');
       if (!list) {
         return;
       }
 
-      const visibleItems = this.items.filter((candidate) => !candidate.hidden);
+      const visibleItems = dropListItems.filter(
+        (candidate) => !candidate.hidden
+      );
       const beforeIndex = beforeItem
         ? visibleItems.indexOf(beforeItem)
         : visibleItems.length;
@@ -688,7 +781,12 @@ export class List {
   }
 
   private moveKeyboardItem(item: HTMLIxListItemElement, offset: number) {
-    const items = this.items;
+    const list = item.parentElement;
+    if (!list) {
+      return;
+    }
+
+    const items = getListItems(list);
     const currentIndex = items.indexOf(item);
     const newIndex = Math.min(
       Math.max(currentIndex + offset, 0),
@@ -701,21 +799,75 @@ export class List {
     }
 
     if (offset < 0) {
-      this.hostElement.insertBefore(item, target);
+      list.insertBefore(item, target);
     } else {
-      this.hostElement.insertBefore(item, target.nextSibling);
+      list.insertBefore(item, target.nextSibling);
     }
 
-    this.activeItem = item;
-    this.synchronizeItems();
+    if (list === this.hostElement) {
+      this.activeItem = item;
+      this.synchronizeItems();
+    }
     this.getDragGripper(item)?.focus({ preventScroll: true });
     item.scrollIntoView({ block: 'nearest' });
     this.announcePosition(item);
   }
 
+  private moveKeyboardItemToList(item: HTMLIxListItemElement, offset: number) {
+    const currentList = item.parentElement as HTMLIxListElement | null;
+    const dropLists = this.getDropLists();
+    const currentListIndex = currentList ? dropLists.indexOf(currentList) : -1;
+    const targetList =
+      currentListIndex === -1
+        ? undefined
+        : dropLists[currentListIndex + offset];
+    if (!currentList || !targetList) {
+      return;
+    }
+
+    const index = getListItems(currentList).indexOf(item);
+    const reference = getListItems(targetList)[index];
+    if (reference) {
+      targetList.insertBefore(item, reference);
+    } else {
+      targetList.appendChild(item);
+    }
+
+    if (currentList === this.hostElement) {
+      this.synchronizeItems();
+    }
+    this.getDragGripper(item)?.focus({ preventScroll: true });
+    item.scrollIntoView({ block: 'nearest' });
+
+    const targetItems = getListItems(targetList);
+    this.announce(
+      item,
+      this.formatI18n(this.i18nReorderTransferred, {
+        item: this.getItemLabel(item),
+        list: targetList.getAttribute('aria-label') ?? '',
+        position: targetItems.indexOf(item) + 1,
+        total: targetItems.length,
+      })
+    );
+  }
+
+  private restoreDraggedItem(
+    item: HTMLIxListItemElement,
+    nextSibling: ChildNode | null
+  ) {
+    if (nextSibling?.parentNode === this.hostElement) {
+      this.hostElement.insertBefore(item, nextSibling);
+    } else {
+      this.hostElement.appendChild(item);
+    }
+  }
+
   private cleanupReorder() {
     const item = this.draggedItem;
     if (item) {
+      item.removeEventListener('keydown', this.handleDraggedItemKeyDown, true);
+      item.removeEventListener('focusout', this.handleDraggedItemFocusOut);
+      draggedItems.delete(item);
       item.classList.remove('pointer-dragging');
       this.setItemReorderState(item, false);
       item.style.removeProperty('--ix-list-drag--left');
@@ -738,21 +890,40 @@ export class List {
       return;
     }
     const shouldRestoreFocus = this.dragMode === 'keyboard';
+    const fromList = this.hostElement;
+    const toList = (this.dragPlaceholder?.parentElement ??
+      item.parentElement ??
+      fromList) as HTMLIxListElement;
 
     if (this.dragPlaceholder) {
-      this.hostElement.insertBefore(item, this.dragPlaceholder);
+      toList.insertBefore(item, this.dragPlaceholder);
     }
 
     const oldIndex = this.dragOriginalIndex;
-    const newIndex = this.items.indexOf(item);
+    const toListItems = getListItems(toList);
+    const newIndex = toListItems.indexOf(item);
+    const originalNextSibling = this.dragOriginalNextSibling;
     this.cleanupReorder();
-    this.activeItem = item;
+
+    let transferred = toList !== fromList;
+    if (
+      transferred &&
+      this.itemTransfer.emit({ item, fromList, toList, oldIndex, newIndex })
+        .defaultPrevented
+    ) {
+      this.restoreDraggedItem(item, originalNextSibling);
+      transferred = false;
+    }
+
+    if (!transferred) {
+      this.activeItem = item;
+    }
     this.synchronizeItems();
     if (shouldRestoreFocus) {
       this.getDragGripper(item)?.focus({ preventScroll: true });
     }
 
-    if (oldIndex !== newIndex) {
+    if (toList === fromList && oldIndex !== newIndex) {
       this.itemOrderChange.emit({ item, oldIndex, newIndex });
     }
     this.announce(
@@ -760,7 +931,7 @@ export class List {
       this.formatI18n(this.i18nReorderDropped, {
         item: this.getItemLabel(item),
         position: newIndex + 1,
-        total: this.items.length,
+        total: toListItems.length,
       })
     );
   }
@@ -772,13 +943,7 @@ export class List {
     }
     const shouldRestoreFocus = restoreFocus && this.dragMode === 'keyboard';
 
-    const nextSibling = this.dragOriginalNextSibling;
-    if (nextSibling?.parentNode === this.hostElement) {
-      this.hostElement.insertBefore(item, nextSibling);
-    } else {
-      this.hostElement.appendChild(item);
-    }
-
+    this.restoreDraggedItem(item, this.dragOriginalNextSibling);
     this.cleanupReorder();
     this.activeItem = item;
     this.synchronizeItems();
@@ -812,6 +977,7 @@ export class List {
 
     event.preventDefault();
     this.dragPointerId = event.pointerId;
+    this.dragStartX = event.clientX;
     this.dragStartY = event.clientY;
     this.createDragPlaceholder(item, event.clientY);
     gripper.setPointerCapture(event.pointerId);
@@ -830,13 +996,15 @@ export class List {
     event.preventDefault();
     if (this.dragBehavior === 'dynamic') {
       const dragOffset = this.getLocalDragCoordinates(
-        0,
+        this.dragGroup ? event.clientX - this.dragStartX : 0,
         event.clientY - this.dragStartY
       );
       item.style.setProperty('--ix-list-drag--x', `${dragOffset.x}px`);
       item.style.setProperty('--ix-list-drag--y', `${dragOffset.y}px`);
     }
-    this.movePlaceholder(event.clientY);
+    const dropList = this.findDropList(event.clientX, event.clientY);
+    this.scrollDropListEdge(dropList, event.clientY);
+    this.movePlaceholder(event.clientY, dropList);
   }
 
   private handlePointerEnd(event: PointerEvent) {
@@ -910,10 +1078,49 @@ export class List {
     }
 
     queueMicrotask(() => {
-      if (this.draggedItem && !this.hostElement.matches(':focus-within')) {
+      if (
+        this.draggedItem &&
+        !this.hostElement.matches(':focus-within') &&
+        !this.draggedItem.matches(':focus-within')
+      ) {
         this.cancelReorder(false);
       }
     });
+  }
+
+  private readonly handleDraggedItemFocusOut = () => this.handleFocusOut();
+
+  private readonly handleDraggedItemKeyDown = (event: KeyboardEvent) => {
+    const item = this.draggedItem;
+    if (!item || this.dragMode !== 'keyboard') {
+      return;
+    }
+
+    const { isDragGripper, isPrimaryAction } = this.getFocusedControls(
+      event,
+      item
+    );
+    if (
+      this.handleKeyboardReorderKey(event, item, isDragGripper, isPrimaryAction)
+    ) {
+      event.stopPropagation();
+    }
+  };
+
+  private getFocusedControls(event: Event, item: HTMLIxListItemElement) {
+    const eventPath = event.composedPath();
+    const primaryAction = this.getPrimaryAction(item);
+    const dragGripper = this.getDragGripper(item);
+    return {
+      isDragGripper:
+        !!dragGripper &&
+        (eventPath.includes(dragGripper) ||
+          item.shadowRoot?.activeElement === dragGripper),
+      isPrimaryAction:
+        !!primaryAction &&
+        (eventPath.includes(primaryAction) ||
+          item.shadowRoot?.activeElement === primaryAction),
+    };
   }
 
   private isActivationKey(event: KeyboardEvent) {
@@ -942,6 +1149,14 @@ export class List {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       this.moveKeyboardItem(item, event.key === 'ArrowDown' ? 1 : -1);
+      return true;
+    }
+    if (
+      this.dragGroup &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+    ) {
+      event.preventDefault();
+      this.moveKeyboardItemToList(item, event.key === 'ArrowRight' ? 1 : -1);
       return true;
     }
     if (this.isActivationKey(event)) {
@@ -1002,27 +1217,15 @@ export class List {
 
   private handleKeyDown(event: KeyboardEvent) {
     const item = this.getItemFromEvent(event);
-    if (!item || item.disabled) {
-      return;
-    }
-
-    const eventPath = event.composedPath();
-    const primaryAction = this.getPrimaryAction(item);
-    const dragGripper = this.getDragGripper(item);
-    const isDragGripper =
-      !!dragGripper &&
-      (eventPath.includes(dragGripper) ||
-        item.shadowRoot?.activeElement === dragGripper);
-    const isPrimaryAction =
-      !!primaryAction &&
-      (eventPath.includes(primaryAction) ||
-        item.shadowRoot?.activeElement === primaryAction);
-
     if (
-      this.handleKeyboardReorderKey(event, item, isDragGripper, isPrimaryAction)
+      !item ||
+      item.disabled ||
+      (draggedItems.has(item) && this.draggedItem !== item)
     ) {
       return;
     }
+
+    const { isDragGripper } = this.getFocusedControls(event, item);
 
     if (isDragGripper && this.handleDragGripperKey(event, item)) {
       return;

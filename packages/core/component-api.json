@@ -6425,6 +6425,16 @@
           "deprecated": false
         },
         {
+          "name": "dragGroup",
+          "attribute": "drag-group",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "draggable",
           "attribute": "draggable",
           "type": "boolean",
@@ -6491,6 +6501,17 @@
           "deprecated": false
         },
         {
+          "name": "i18nReorderTransferred",
+          "attribute": "i18n-reorder-transferred",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'{item} moved to another list, position {position} of {total}.'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "itemGap",
           "attribute": "item-gap",
           "type": "\"lg\" | \"md\" | \"none\" | \"sm\"",
@@ -6517,6 +6538,14 @@
         {
           "name": "itemOrderChange",
           "detail": "{ item: HTMLIxListItemElement; oldIndex: number; newIndex: number; }",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        },
+        {
+          "name": "itemTransfer",
+          "detail": "{ item: HTMLIxListItemElement; fromList: HTMLIxListElement; toList: HTMLIxListElement; oldIndex: number; newIndex: number; }",
           "bubbles": true,
           "cancelable": true,
           "composed": true,

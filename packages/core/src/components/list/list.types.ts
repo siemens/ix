@@ -15,3 +15,11 @@ export type ListItemOrderChangeEvent = {
   oldIndex: number;
   newIndex: number;
 };
+
+export type ListItemTransferEvent = {
+  item: HTMLIxListItemElement;
+  fromList: HTMLIxListElement;
+  toList: HTMLIxListElement;
+  oldIndex: number;
+  newIndex: number;
+};

@@ -116,6 +116,7 @@ import './generic-list-action-on-hover-axe.spec.ts';
 import './generic-list-additional-options-axe.spec.ts';
 import './generic-list-basic-axe.spec.ts';
 import './generic-list-custom-content-axe.spec.ts';
+import './generic-list-drag-between-lists-axe.spec.ts';
 import './generic-list-draggable-axe.spec.ts';
 import './generic-list-notification-icon-axe.spec.ts';
 import './generic-list-users-axe.spec.ts';
