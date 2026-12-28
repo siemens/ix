@@ -12,10 +12,10 @@ catalog:
   '@siemens/ix-icons': ^4.0.1
   '@types/node': ^24.19.2
   eslint: ^9.39.3
-  glob: ^14.0.2
+  glob: ^14.0.6
   playwright: ^1.64.1
   rimraf: ^6.1.3
-  vite: 7.3.7
+  vite: 7.3.8
 
 linkWorkspacePackages: deep
 preferWorkspacePackages: true
@@ -32,7 +32,18 @@ minimumReleaseAgeExclude:
 
 overrides:
   cheerio: '1.0.0-rc.12'
-  rollup: 'npm:@rollup/wasm-node'
+  rollup: 'npm:@rollup/wasm-node@^4.70.0'
+  # Security: Angular 21 pins these versions; stay on the same major.
+  '@angular/build@21>vite@7.3.7': 7.3.8
+  '@angular-devkit/build-angular@21>http-proxy-middleware@3.0.7': ^3.0.11
+  '@angular-devkit/build-angular@21>terser@5.46.0': ^5.51.3
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
+  # Security: Socket.IO adapter pins ws; SockJS and Faye use the RFC 6455 driver.
+  'socket.io-adapter@2>ws@>=8.0.0 <8.23.0': ^8.23.0
+  'sockjs@0.3>websocket-driver@0.7': ~0.8.3
+  'faye-websocket@0.11>websocket-driver@0.7': ~0.8.3
+  # Security: apply the tar 7 backport without breaking pacote's stream API.
+  'tar@>=7.0.0 <7.5.24': ^7.5.24
   # Security: basic-ftp 6 only adds FTP bounce protection (via puppeteer > get-uri)
   'basic-ftp@<6.2.1': ^6.2.1
   # Security: optional XML peers of @cyclonedx/cyclonedx-library; the SBOM script only writes JSON
