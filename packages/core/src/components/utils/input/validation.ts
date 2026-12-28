@@ -12,6 +12,7 @@ import {
   isIxInputFieldComponent,
   IxFormComponent,
 } from '.';
+import { setAriaReference } from '../a11y';
 import { IxComponentInterface } from '../internal';
 
 export type ClassMutationObserver = {
@@ -172,29 +173,6 @@ function syncAriaInvalid(
     validationElement.removeAttribute('aria-invalid');
   } else {
     validationElement.setAttribute('aria-invalid', 'true');
-  }
-}
-
-function setAriaReference(
-  element: HTMLElement,
-  attribute: 'aria-describedby' | 'aria-errormessage',
-  id: string,
-  present: boolean
-) {
-  const ids =
-    element
-      .getAttribute(attribute)
-      ?.split(/\s+/)
-      .filter((existingId) => existingId.length > 0 && existingId !== id) ?? [];
-
-  if (present) {
-    ids.push(id);
-  }
-
-  if (ids.length > 0) {
-    element.setAttribute(attribute, ids.join(' '));
-  } else {
-    element.removeAttribute(attribute);
   }
 }
 

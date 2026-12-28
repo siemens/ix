@@ -65,7 +65,7 @@ export class BadgePage {
   }
 
   get description(): Locator {
-    return this.host.locator(`> .description, > [slot="description"]`).first();
+    return this.host.locator('> [slot="description"]');
   }
 
   get leadingIcon(): Locator {
