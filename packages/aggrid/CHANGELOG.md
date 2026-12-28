@@ -1,5 +1,11 @@
 # @siemens/ix-aggrid
 
+## 6.0.2
+
+### Patch Changes
+
+- [#3094](https://github.com/siemens/ix/pull/3094) [`ec5f7fd`](https://github.com/siemens/ix/commit/ec5f7fdfc4b3c5a43ac3357d3d967a6d4ccf7749) Thanks [@danielleroux](https://github.com/danielleroux)! - Odd rows now use the same background color as even rows when `stripedRows` is not enabled.
+
 ## 6.0.1
 
 ### Patch Changes
