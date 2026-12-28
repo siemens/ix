@@ -28,6 +28,7 @@
     "react-examples": "workspace:",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
-    "vue-examples": "workspace:"
+    "vue-examples": "workspace:",
+    "vue-patterns": "workspace:"
   }
 }

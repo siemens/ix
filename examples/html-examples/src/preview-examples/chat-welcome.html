@@ -1,0 +1,58 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="classic" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat welcome example</title>
+    <link rel="stylesheet" href="./chat-welcome.css" />
+  </head>
+  <body>
+    <ix-chat class="chat-example__chat" style="height: 30rem">
+      <div slot="welcome-header" class="welcome-header">
+        <h2>How can I help you today?</h2>
+        <p>Choose a suggested prompt below or type your own to begin.</p>
+      </div>
+      <div slot="welcome-content" class="welcome-prompts">
+        <ix-button variant="secondary" alignment="start">
+          Summarize the open alarms
+        </ix-button>
+        <ix-button variant="secondary" alignment="start">
+          Which assets need maintenance first?
+        </ix-button>
+        <ix-button variant="secondary" alignment="start">
+          Draft a status update for the plant manager
+        </ix-button>
+      </div>
+      <ix-button slot="welcome-action" variant="tertiary" icon="refresh">
+        Refresh prompts
+      </ix-button>
+      <ix-chat-input slot="prompt"></ix-chat-input>
+    </ix-chat>
+
+    <script type="module" src="./init.js"></script>
+    <script type="module">
+      await window.ixInitPromise;
+
+      const chat = document.querySelector('ix-chat');
+
+      document
+        .querySelectorAll('.welcome-prompts ix-button')
+        .forEach((button) =>
+          button.addEventListener('click', () => {
+            const userMessage = document.createElement('ix-chat-user-message');
+            userMessage.message = button.textContent.trim();
+            chat.appendChild(userMessage);
+          })
+        );
+    </script>
+  </body>
+</html>

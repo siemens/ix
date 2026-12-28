@@ -17,7 +17,6 @@ LICENSE file in the root directory of this source tree.
       import { addIcons } from '@siemens/ix-icons';
       import {
         iconCopy,
-        iconGlobe,
         iconRefresh,
         iconThumbDown,
         iconThumbUp,
@@ -25,7 +24,6 @@ LICENSE file in the root directory of this source tree.
 
       addIcons({
         iconCopy,
-        iconGlobe,
         iconRefresh,
         iconThumbDown,
         iconThumbUp,
@@ -76,15 +74,25 @@ LICENSE file in the root directory of this source tree.
           size="24"
           variant="subtle-tertiary"
         ></ix-icon-button>
-        <ix-chip slot="sources" icon="globe" outline variant="neutral">
-          Sources
-        </ix-chip>
+        <ix-chat-source-chip slot="sources"></ix-chat-source-chip>
       </ix-chat-ai-message>
     </ix-chat>
 
     <script type="module" src="./init.js"></script>
     <script type="module">
       await window.ixInitPromise;
+
+      document.querySelector('ix-chat-source-chip').sources = [
+        {
+          title: 'Compressor manual',
+          description: 'Section 4.2 – Vibration limits',
+          url: 'https://www.siemens.com',
+        },
+        {
+          title: 'Shift report',
+          description: 'Acknowledged alarms from the last shift',
+        },
+      ];
     </script>
   </body>
 </html>

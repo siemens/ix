@@ -114,12 +114,18 @@ export const routePaths: IxPreviewRoutes = {
     ),
   'preview/chat': () =>
     import('../preview-examples/chat').then((m) => m.default),
+  'preview/chat-activity-trace': () =>
+    import('../preview-examples/chat-activity-trace').then((m) => m.default),
   'preview/chat-ai-message': () =>
     import('../preview-examples/chat-ai-message').then((m) => m.default),
   'preview/chat-input': () =>
     import('../preview-examples/chat-input').then((m) => m.default),
+  'preview/chat-message-actions': () =>
+    import('../preview-examples/chat-message-actions').then((m) => m.default),
   'preview/chat-user-message': () =>
     import('../preview-examples/chat-user-message').then((m) => m.default),
+  'preview/chat-welcome': () =>
+    import('../preview-examples/chat-welcome').then((m) => m.default),
   'preview/checkbox': () =>
     import('../preview-examples/checkbox').then((m) => m.default),
   'preview/checkbox-indeterminate': () =>
@@ -467,6 +473,12 @@ export const routePaths: IxPreviewRoutes = {
     import('../preview-examples/link-button-action').then((m) => m.default),
   'preview/loading': () =>
     import('../preview-examples/loading').then((m) => m.default),
+  'preview/markdown': () =>
+    import('../preview-examples/markdown').then((m) => m.default),
+  'preview/markdown-custom-component': () =>
+    import('../preview-examples/markdown-custom-component').then(
+      (m) => m.default
+    ),
   'preview/menu-category': () =>
     import('../preview-examples/menu-category').then((m) => m.default),
   'preview/menu-with-bottom-tabs': () =>

@@ -1,0 +1,27 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+// Internal: these CSS custom properties are implementation details of the
+// component, not a public API. They are not covered by semantic versioning and
+// can change or be removed in any release without notice.
+
+@use 'tokens/system' as sys;
+@use 'mixins/component-vars' as cv;
+
+:host {
+  @include cv.define-vars(
+    (
+      'chat-welcome--color': sys.$si-sys-color-text-primary,
+      'chat-welcome--gap': sys.$si-sys-sizing-spacing-y-120,
+      'chat-welcome--padding': #{sys.$si-sys-sizing-spacing-y-120} 0,
+      'chat-welcome-body--gap': sys.$si-sys-sizing-spacing-y-60,
+      'chat-welcome-action--gap': sys.$si-sys-sizing-spacing-x-40,
+    )
+  );
+}

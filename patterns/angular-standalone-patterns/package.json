@@ -22,6 +22,7 @@
   },
   "private": true,
   "dependencies": {
+    "@ai-sdk/angular": "^3.0.195",
     "@angular/common": "^21.2.25",
     "@angular/compiler": "^21.2.25",
     "@angular/core": "^21.2.25",
@@ -31,6 +32,7 @@
     "@siemens/ix": "workspace:*",
     "@siemens/ix-angular": "workspace:*",
     "@siemens/ix-icons": "^4.0.1",
+    "ai": "^7.1.5",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -38,7 +40,9 @@
     "@angular/build": "^21.2.25",
     "@angular/cli": "^21.2.25",
     "@angular/compiler-cli": "^21.2.25",
+    "highlight.js": "^11.12.0",
     "jsdom": "^27.1.0",
+    "remend": "^1.4.0",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"
   }

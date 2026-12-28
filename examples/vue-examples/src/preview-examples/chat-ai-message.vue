@@ -8,14 +8,31 @@
 -->
 
 <script setup lang="ts">
-import { IxChat, IxChatAiMessage, IxChip, IxIconButton } from '@siemens/ix-vue';
+import type { ChatSource } from '@siemens/ix';
+import {
+  IxChat,
+  IxChatAiMessage,
+  IxChatSourceChip,
+  IxIconButton,
+} from '@siemens/ix-vue';
 import {
   iconCopy,
-  iconGlobe,
   iconRefresh,
   iconThumbDown,
   iconThumbUp,
 } from '@siemens/ix-icons/icons';
+
+const sources: ChatSource[] = [
+  {
+    title: 'Compressor manual',
+    description: 'Section 4.2 – Vibration limits',
+    url: 'https://www.siemens.com',
+  },
+  {
+    title: 'Shift report',
+    description: 'Acknowledged alarms from the last shift',
+  },
+];
 </script>
 
 <template>
@@ -62,9 +79,7 @@ import {
         size="24"
         variant="subtle-tertiary"
       ></IxIconButton>
-      <IxChip slot="sources" :icon="iconGlobe" outline variant="neutral">
-        Sources
-      </IxChip>
+      <IxChatSourceChip slot="sources" :sources="sources"></IxChatSourceChip>
     </IxChatAiMessage>
   </IxChat>
 </template>

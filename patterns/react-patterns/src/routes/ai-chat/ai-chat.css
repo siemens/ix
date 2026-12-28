@@ -1,0 +1,91 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+.trace-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-40);
+  min-width: 0;
+  color: var(--si-sys-color-text-secondary);
+}
+
+.trace-section__heading {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--si-sys-sizing-spacing-x-20);
+  color: var(--si-sys-color-text-secondary);
+}
+
+.trace-section__toggle {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--si-sys-sizing-border-radius-xs);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.trace-section__toggle:hover {
+  color: var(--si-sys-color-text-primary);
+}
+
+.trace-section__toggle:focus-visible {
+  outline: var(--si-sys-sizing-focus-ring-width) solid
+    var(--si-sys-color-effects-focus);
+  outline-offset: var(--si-sys-sizing-focus-ring-offset);
+}
+
+.trace-section__chevron {
+  flex: 0 0 auto;
+  transition: transform var(--theme-default-time) ease-in-out;
+}
+
+.trace-section__chevron--expanded {
+  transform: rotate(90deg);
+}
+
+.trace-section__content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trace-section__content[hidden] {
+  display: none;
+}
+
+.chat-welcome__greeting {
+  margin: 0 0 var(--si-sys-sizing-spacing-y-40);
+  font: var(--si-sys-typography-h1);
+}
+
+.chat-welcome__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-60);
+}
+
+.chat-welcome__categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--si-sys-sizing-spacing-x-40);
+}
+
+.chat-welcome__category {
+  cursor: pointer;
+  border-radius: var(--si-sys-sizing-border-radius-full);
+}
+
+.chat-welcome__category:focus-visible {
+  outline: var(--si-sys-sizing-focus-ring-width) solid
+    var(--si-sys-color-effects-focus);
+  outline-offset: var(--si-sys-sizing-focus-ring-offset);
+}

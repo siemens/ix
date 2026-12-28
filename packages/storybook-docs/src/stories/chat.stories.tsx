@@ -9,8 +9,8 @@
 import {
   iconAttach,
   iconCopy,
-  iconGlobe,
   iconImage,
+  iconLibrary,
   iconMicrophone,
   iconMoreMenu,
   iconPdfDocument,
@@ -79,15 +79,20 @@ function createAiMessage({
 
 function createSources() {
   return (
-    <ix-chip
-      aria-label="Show sources"
-      icon={iconGlobe}
-      outline
+    <ix-chat-source-chip
       slot="sources"
-      variant="neutral"
-    >
-      Sources
-    </ix-chip>
+      sources={[
+        {
+          title: 'Compressor manual',
+          description: 'Section 4.2 – Vibration limits',
+          url: 'https://www.siemens.com',
+        },
+        {
+          title: 'Shift report',
+          description: 'Acknowledged alarms from the last shift',
+        },
+      ]}
+    ></ix-chat-source-chip>
   );
 }
 
@@ -356,5 +361,81 @@ export const FullFeaturedConversation: Story = {
         customActions: true,
       }),
     ])
+  ),
+};
+
+function createLongConversation() {
+  return [
+    'Summarize the detailed discussion held with the customer',
+    'Which assets need maintenance first?',
+    'List the open service tickets for these assets',
+    'Draft a status update for the plant manager',
+  ].flatMap((question) => [
+    createUserMessage(question),
+    createAiMessage({ actions: true }),
+  ]);
+}
+
+export const LongConversation: Story = {
+  render: stencil((args) =>
+    createChat(args, [...createLongConversation(), createChatInput()])
+  ),
+};
+
+export const LongConversationWithoutAutoScroll: Story = {
+  args: {
+    suppressAutoScroll: true,
+  },
+  render: stencil((args) =>
+    createChat(args, [...createLongConversation(), createChatInput()])
+  ),
+};
+
+function createWelcome() {
+  const prompts = [
+    'Search recent files related to the "Dolor Initiative"',
+    'Explain the main benefits of this solution',
+    'Compare settings between two production lines',
+  ];
+
+  return [
+    <div slot="welcome-header">
+      <h2
+        style={{
+          margin: '0 0 var(--si-sys-sizing-spacing-y-40)',
+          font: 'var(--si-sys-typography-h1)',
+        }}
+      >
+        Hello, Jennie.
+        <br />
+        How can I help you today?
+      </h2>
+      <p
+        style={{
+          margin: '0',
+          font: 'var(--si-sys-typography-body-paragraph)',
+          color: 'var(--si-sys-color-text-secondary)',
+        }}
+      >
+        Choose a suggested prompt below or type your own to begin.
+      </p>
+    </div>,
+    <ix-list slot="welcome-content" variant="outline" item-gap="md">
+      {prompts.map((prompt) => (
+        <ix-list-item active label={prompt}></ix-list-item>
+      ))}
+    </ix-list>,
+    <ix-button slot="welcome-action" variant="tertiary" icon={iconRefresh}>
+      Refresh prompts
+    </ix-button>,
+    <ix-button slot="welcome-action" variant="tertiary" icon={iconLibrary}>
+      Show more
+    </ix-button>,
+  ];
+}
+
+export const Welcome: Story = {
+  render: stencil((args) =>
+    createChat(args, [...createWelcome(), createChatInput()])
   ),
 };

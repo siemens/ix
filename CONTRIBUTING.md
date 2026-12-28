@@ -336,7 +336,7 @@ Contributor guidance:
 
 - For a **new pattern**, add or update a JSON definition in `./patterns` and ensure its
   `variants` use one repository-only `sourcePath` per file (for example from
-  `react-patterns` / `angular-standalone-patterns`). The registry derives the
+  `react-patterns` / `angular-standalone-patterns` / `vue-patterns`). The registry derives the
   framework-prefixed public path from each source basename.
 - For a **new example**, add matching preview files in `./examples/<framework>-examples/src/preview-examples`; do not hand-write JSON in `dist/examples`.
 - `tooling/registry/registry.json` is a template; runtime entries are generated dynamically during registry build/deployment.

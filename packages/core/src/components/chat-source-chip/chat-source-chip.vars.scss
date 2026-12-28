@@ -1,0 +1,69 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+// Internal: these CSS custom properties are implementation details of the
+// component, not a public API. They are not covered by semantic versioning and
+// can change or be removed in any release without notice.
+
+@use 'tokens/system' as sys;
+@use 'mixins/component-vars' as cv;
+
+:host {
+  @include cv.define-vars(
+    (
+      'chat-source-chip--background': transparent,
+      'chat-source-chip--background--hover': sys.$si-sys-color-background-hover,
+      'chat-source-chip--background--active':
+        sys.$si-sys-color-background-active,
+      'chat-source-chip--background--open':
+        sys.$si-sys-color-background-neutral-hover,
+      'chat-source-chip--border-color': sys.$si-sys-color-border-neutral,
+      'chat-source-chip--border-width': sys.$si-sys-sizing-border-width-default,
+      'chat-source-chip--border-radius': sys.$si-sys-sizing-border-radius-full,
+      'chat-source-chip--color': sys.$si-sys-color-text-primary,
+      'chat-source-chip--color--open': sys.$si-sys-color-text-on-neutral,
+      'chat-source-chip--outline-color--focus': sys.$si-sys-color-effects-focus,
+      'chat-source-chip--outline-width--focus':
+        sys.$si-sys-sizing-focus-ring-width,
+      'chat-source-chip--outline-offset--focus':
+        sys.$si-sys-sizing-focus-ring-offset,
+      'chat-source-chip--font': sys.$si-sys-typography-body,
+      'chat-source-chip--height': sys.$si-sys-sizing-size-80,
+      'chat-source-chip--padding-inline-start': sys.$si-sys-sizing-spacing-x-50,
+      'chat-source-chip--padding-inline-end': sys.$si-sys-sizing-spacing-x-20,
+      'chat-source-chip-label--padding-inline-end':
+        sys.$si-sys-sizing-spacing-x-40,
+      'chat-source-chip--gap': sys.$si-sys-sizing-spacing-x-20,
+      'chat-source-chip-title--max-width': sys.$si-sys-sizing-size-150,
+      'chat-source-chip-sources--padding': sys.$si-sys-sizing-spacing-x-50,
+      'chat-source-chip-source--padding-inline': sys.$si-sys-sizing-spacing-x-60,
+      'chat-source-chip-source--padding-block': sys.$si-sys-sizing-spacing-y-20,
+      'chat-source-chip-source-content--padding-block':
+        sys.$si-sys-sizing-spacing-y-30,
+      'chat-source-chip-source-content--min-height': sys.$si-sys-sizing-size-80,
+      'chat-source-chip-source--border-radius':
+        sys.$si-sys-sizing-border-radius-sm,
+      'chat-source-chip-source--background--hover':
+        sys.$si-sys-color-background-hover,
+      'chat-source-chip-source--background--active':
+        sys.$si-sys-color-background-active,
+      'chat-source-chip-source-title--color': sys.$si-sys-color-text-primary,
+      'chat-source-chip-source-title--font': sys.$si-sys-typography-body,
+      'chat-source-chip-source-description--color':
+        sys.$si-sys-color-text-secondary,
+      'chat-source-chip-source-description--font':
+        sys.$si-sys-typography-body-sm,
+      'chat-source-chip-description-link--color': sys.$si-sys-color-text-accent,
+      'chat-source-chip-description-link--color--hover':
+        sys.$si-sys-color-text-accent-hover,
+      'chat-source-chip-description-link--color--active':
+        sys.$si-sys-color-text-accent-active,
+    )
+  );
+}

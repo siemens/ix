@@ -9,24 +9,8 @@
       "documentationSearchIndex": "documentation-search-index.json",
       "patterns": [
         {
-          "name": "change-password",
-          "path": "patterns/change-password.json"
-        },
-        {
-          "name": "error-page",
-          "path": "patterns/error-page.json"
-        },
-        {
-          "name": "upload",
-          "path": "patterns/upload.json"
-        },
-        {
-          "name": "password-criteria",
-          "path": "patterns/password-criteria.json"
-        },
-        {
-          "name": "login-overlay",
-          "path": "patterns/login-overlay.json"
+          "name": "ai-chat",
+          "path": "patterns/ai-chat.json"
         }
       ],
       "examples": [
