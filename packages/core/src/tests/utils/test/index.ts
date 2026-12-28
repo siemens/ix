@@ -11,6 +11,30 @@ import { ElementHandle, expect, Locator, Page } from '@playwright/test';
 export * from './page';
 export * from './date-time';
 
+// Playwright's DOM-based matchers miss element references across shadow roots.
+export async function expectAccessibleNode(
+  page: Page,
+  expected: { role: string; name?: string; description?: string }
+) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await expect
+      .poll(async () => {
+        const { nodes } = await session.send('Accessibility.getFullAXTree');
+        return nodes
+          .filter((node) => !node.ignored && node.role?.value === expected.role)
+          .map((node) => ({
+            role: node.role?.value,
+            name: node.name?.value,
+            description: node.description?.value,
+          }));
+      })
+      .toContainEqual(expect.objectContaining(expected));
+  } finally {
+    await session.detach();
+  }
+}
+
 export const viewPorts = {
   sm: {
     height: 800,

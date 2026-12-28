@@ -9,7 +9,34 @@
 import { expect, Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { regressionTest } from '@utils/test';
+import { expectAccessibleNode, regressionTest } from '@utils/test';
+
+regressionTest(
+  'describes the visible upload trigger from the outer tree',
+  async ({ mount, page }) => {
+    await mount(`
+    <span id="upload-name">Attach invoice</span>
+    <ix-upload aria-labelledby="upload-name" aria-describedby="formats"></ix-upload>
+    <span id="formats">PDF only</span>
+  `);
+    await expectAccessibleNode(page, {
+      role: 'button',
+      name: 'Attach invoice',
+      description: 'PDF only',
+    });
+    await page.locator('ix-upload').evaluate((host) => {
+      const hint = document.createElement('span');
+      hint.textContent = 'Images only';
+      host.after(hint);
+      Reflect.set(host, 'ariaDescribedByElements', [hint]);
+    });
+    await expectAccessibleNode(page, {
+      role: 'button',
+      name: 'Attach invoice',
+      description: 'Images only',
+    });
+  }
+);
 
 regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
   await mount(`<ix-upload></ix-upload>`);

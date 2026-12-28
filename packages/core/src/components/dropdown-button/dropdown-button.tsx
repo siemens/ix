@@ -25,12 +25,7 @@ import {
 } from '@stencil/core';
 import type { NavigationBoundaryHandler } from '../dropdown/dropdown-focus';
 import { AlignedPlacement } from '../dropdown/placement';
-import {
-  A11yAttributes,
-  a11yBoolean,
-  a11yHostAttributes,
-  forceTabIndex,
-} from '../utils/a11y';
+import { a11yBoolean, forceTabIndex } from '../utils/a11y';
 import { makeRef } from '../utils/make-ref';
 import type { DropdownButtonVariant } from './dropdown-button.types';
 import { DefaultMixins } from '../utils/internal/component';
@@ -161,7 +156,6 @@ export class DropdownButton
 
   @State() dropdownShow = false;
 
-  private inheritAriaAttributes: A11yAttributes = {};
   @State() private hostAriaLabel?: string;
   @State() private buttonLabelSlotText?: string;
   private ariaLabelObserver?: MutationObserver;
@@ -218,6 +212,15 @@ export class DropdownButton
   override connectedCallback(): void {
     if (super.connectedCallback) {
       super.connectedCallback();
+    }
+
+    // The host owns this relationship. Do not overwrite author IDs or
+    // an explicit ariaControlsElements assignment during rendering.
+    if (!this.hostElement.hasAttribute('aria-controls')) {
+      this.hostElement.setAttribute(
+        'aria-controls',
+        `dropdown-button-menu-${this.dropdownButtonId}`
+      );
     }
 
     const hostAriaLabel = this.getHostAriaLabel();
@@ -315,19 +318,6 @@ export class DropdownButton
       : this.getFallbackAriaLabel();
   }
 
-  override componentDidLoad(): void {
-    this.inheritAriaAttributes = a11yHostAttributes(this.hostElement, [
-      'aria-label',
-      'aria-activedescendant',
-      'aria-haspopup',
-      'aria-controls',
-      'aria-disabled',
-      'aria-expanded',
-      'aria-current',
-      'role',
-    ]);
-  }
-
   override componentWillRender(): Promise<void> | void {
     const ariaLabel = this.getAriaLabel();
     this.renderedAriaLabelMutation =
@@ -373,19 +363,14 @@ export class DropdownButton
     const isIconOnly = this.isIconOnly();
     const ariaLabel = this.getAriaLabel();
 
+    // The host is the control. Leave consumer relationships in this tree.
     const ariaAttributes = {
-      ...this.inheritAriaAttributes,
       'aria-label': ariaLabel,
       'aria-haspopup': 'true',
       'aria-disabled': a11yBoolean(this.disabled),
       'aria-expanded': a11yBoolean(this.dropdownShow),
       role: 'button',
     };
-
-    if (!this.inheritAriaAttributes['aria-controls']) {
-      ariaAttributes['aria-controls'] =
-        `dropdown-button-menu-${this.dropdownButtonId}`;
-    }
 
     const commonProperties = {
       id: `dropdown-button-${this.dropdownButtonId}`,

@@ -43,7 +43,11 @@ import type {
 } from './date-dropdown.types';
 import { hasKeyboardMode } from '../utils/internal/mixins/setup.mixin';
 import { BaseButton } from '../button/base-button';
-import { A11yAttributes, a11yBoolean, a11yHostAttributes } from '../utils/a11y';
+import { a11yBoolean } from '../utils/a11y';
+import {
+  AriaRoutingMixin,
+  buttonControlAttributes,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { TRAP_FOCUS_EXCLUDE_ATTRIBUTE } from '../utils/focus/focus-trap';
 import { isPartialRange } from '../utils/datetime/calendar.util';
 import type { DateRange } from '../utils/datetime/date-time.types';
@@ -63,7 +67,7 @@ type DropdownRange = DateRange<string> & { id: string };
   shadow: true,
 })
 export class DateDropdown
-  extends Mixin(...DefaultMixins)
+  extends Mixin(...DefaultMixins, AriaRoutingMixin)
   implements
     Omit<IxDatePickerComponent, 'corners'>,
     Omit<IxButtonComponent, 'type' | 'icon'>
@@ -316,7 +320,7 @@ export class DateDropdown
   /** Month the date picker is moved to after the next render. */
   private monthToShow?: DateTime;
 
-  private readonly triggerRef = makeRef<HTMLElement>();
+  private readonly triggerRef = makeRef<HTMLElement>(this.ariaTarget);
 
   @Watch('disabled')
   onDisabledChange() {
@@ -327,15 +331,23 @@ export class DateDropdown
 
   private readonly datePickerRef = makeRef<HTMLIxDatePickerElement>();
 
-  private inheritAriaAttributes: A11yAttributes = {};
+  override readonly ariaPolicy = {
+    target: 'delegate',
+    reserved: ['aria-controls', 'aria-haspopup', 'aria-expanded'],
+    forward: ['aria-hidden'],
+    // The host is a presentational wrapper. Popup state is component-owned.
+    relocate: buttonControlAttributes.filter(
+      (name) => name !== 'role' && name !== 'aria-hidden'
+    ),
+  } as const;
 
   override componentWillLoad() {
     this.warnOnInvalidConfiguration();
     this.selection = this.selection.reset(this.rangeFromProps());
-    this.inheritAriaAttributes = a11yHostAttributes(this.hostElement);
   }
 
   override componentDidRender() {
+    super.componentDidRender();
     if (this.monthToShow) {
       this.datePickerRef.current?.updateSelectedYearMonth(this.monthToShow);
       this.monthToShow = undefined;
@@ -541,8 +553,8 @@ export class DateDropdown
   }
 
   override render() {
-    const ariaLabel =
-      this.inheritAriaAttributes['aria-label'] || this.getButtonLabel();
+    const attributes = this.controlAria;
+    const ariaLabel = attributes['aria-label'] || this.getButtonLabel();
 
     return (
       <Host
@@ -566,7 +578,7 @@ export class DateDropdown
           icon={iconHistory}
           ref={this.triggerRef}
           disabled={this.disabled}
-          {...this.inheritAriaAttributes}
+          {...attributes}
           aria-haspopup="true"
           aria-expanded={a11yBoolean(this.show)}
           aria-controls="date-dropdown"

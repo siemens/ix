@@ -20,7 +20,11 @@ import {
   Build,
 } from '@stencil/core';
 import { BaseButton } from '../button/base-button';
-import { a11yBoolean, a11yHostAttributes } from '../utils/a11y';
+import { a11yBoolean, type A11yAttributes } from '../utils/a11y';
+import {
+  AriaRoutingMixin,
+  fieldAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { makeRef } from '../utils/make-ref';
 import { closestElement, hasSlottedElements } from '../utils/shadow-dom';
 import {
@@ -83,14 +87,22 @@ function AvatarImage(
     image?: string;
     initials?: string;
     ariaLabel?: string;
+    controlRef?: (element?: HTMLElement) => void;
+    attributes?: A11yAttributes;
   }>
 ) {
   return (
-    <div class="avatar">
+    <div
+      class="avatar"
+      ref={props.controlRef}
+      role={props.controlRef ? 'img' : undefined}
+      {...props.attributes}
+    >
       {props.image ? (
         <img
           src={props.image}
           class="avatar-image"
+          alt={props.ariaLabel ?? ''}
           aria-label={props.ariaLabel}
         ></img>
       ) : (
@@ -144,7 +156,12 @@ function UserInfo(
   shadow: true,
 })
 export class Avatar
-  extends Mixin(...DefaultMixins, ComponentIdMixin, AriaActiveDescendantMixin)
+  extends Mixin(
+    ...DefaultMixins,
+    ComponentIdMixin,
+    AriaActiveDescendantMixin,
+    AriaRoutingMixin
+  )
   implements ComponentIdMixinContract, AriaActiveDescendantMixinContract
 {
   @Element() override hostElement!: HTMLIxAvatarElement;
@@ -193,14 +210,16 @@ export class Avatar
   private observeChildrenChange?: MutationObserver;
 
   private readonly tooltipRef = makeRef<HTMLIxTooltipElement>();
-  private a11yAttributes: Partial<ReturnType<typeof a11yHostAttributes>> = {};
+  override readonly ariaPolicy = {
+    ...fieldAriaPolicy,
+    reserved: ['aria-controls', 'aria-activedescendant'] as const,
+  };
 
   get items() {
     return Array.from(this.hostElement.querySelectorAll('ix-dropdown-item'));
   }
 
   override componentWillLoad() {
-    this.a11yAttributes = a11yHostAttributes(this.hostElement);
     const closest = closestElement('ix-application-header', this.hostElement);
     this.isClosestApplicationHeader = closest !== null;
 
@@ -288,7 +307,13 @@ export class Avatar
   }
 
   override render() {
-    const ariaLabel = this.a11yAttributes['aria-label'];
+    const ariaLabel = this.routedAria['aria-label'];
+    const standaloneImage =
+      !this.isClosestApplicationHeader &&
+      (ariaLabel !== undefined ||
+        this.routedAria['aria-labelledby'] !== undefined ||
+        !!this.username ||
+        !!this.initials);
 
     const tooltipText = this.tooltipText || this.username;
     const ariaHidden = tooltipText === this.username;
@@ -298,7 +323,15 @@ export class Avatar
         <AvatarImage
           image={this.image}
           initials={this.initials}
-          ariaLabel={ariaLabel}
+          controlRef={standaloneImage ? this.ariaTarget : undefined}
+          attributes={
+            standaloneImage
+              ? {
+                  'aria-label': this.username || this.initials,
+                  ...this.controlAria,
+                }
+              : undefined
+          }
         />
         {!!tooltipText && (
           <ix-tooltip
@@ -320,6 +353,7 @@ export class Avatar
           class={{ 'avatar-button': true, active: this.dropdownShow }}
         >
           <BaseButton
+            controlRef={this.ariaTarget}
             disabled={false}
             iconOval={false}
             icon={undefined}
@@ -330,6 +364,7 @@ export class Avatar
             variant="subtle-tertiary"
             extraClasses={{ active: this.dropdownShow }}
             ariaAttributes={{
+              ...this.controlAria,
               'aria-label': ariaLabel || this.username,
               'aria-controls': `${this.getHostElementId()}-proxy-listbox`,
               'aria-expanded': a11yBoolean(this.dropdownShow),

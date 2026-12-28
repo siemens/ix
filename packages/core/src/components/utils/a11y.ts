@@ -79,27 +79,6 @@ export const getFallbackLabelFromIconName = (iconName?: string) => {
   return label;
 };
 
-export const a11yHostAttributes = (
-  hostElement: HTMLElement,
-  ignoreAttributes: A11yAttributeName[] = [],
-  removeAttributes = true
-): Record<A11yAttributeName, string> => {
-  const attributeObject: Record<string, string> = {};
-  a11yAttributes.forEach((attr) => {
-    if (hostElement.hasAttribute(attr)) {
-      const value = hostElement.getAttribute(attr);
-      if (value !== null && !ignoreAttributes.includes(attr)) {
-        attributeObject[attr] = hostElement.getAttribute(attr) ?? '';
-        if (removeAttributes) {
-          hostElement.removeAttribute(attr);
-        }
-      }
-    }
-  });
-
-  return attributeObject;
-};
-
 export type A11yAttributeName =
   | 'role'
   | 'aria-activedescendant'

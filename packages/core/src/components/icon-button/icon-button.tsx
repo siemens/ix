@@ -13,9 +13,9 @@ import { BaseIconButton } from '../icon-button/base-icon-button';
 import { getFallbackLabelFromIconName } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  buttonAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import type { IconButtonVariant } from './icon-button.types';
 import {
   DEFAULT_BUTTON_ICON_SIZE,
@@ -35,10 +35,8 @@ import {
     delegatesFocus: true,
   },
 })
-export class IconButton
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements InheritAriaAttributesMixinContract
-{
+export class IconButton extends Mixin(...DefaultMixins, AriaRoutingMixin) {
+  override readonly ariaPolicy = buttonAriaPolicy;
   @Element() override hostElement!: HTMLIxIconButtonElement;
 
   /**
@@ -141,7 +139,7 @@ export class IconButton
 
   override render() {
     const fallbackAriaLabel = getFallbackLabelFromIconName(this.icon);
-    let ariaAttributes = this.inheritAriaAttributes || {};
+    let ariaAttributes = this.controlAria;
 
     if (ariaAttributes['aria-label'] === undefined) {
       ariaAttributes = {
@@ -151,7 +149,8 @@ export class IconButton
     }
 
     const baseButtonProps: BaseButtonProps = {
-      ariaAttributes: ariaAttributes,
+      ariaAttributes,
+      controlRef: this.ariaTarget,
       variant: this.variant,
       iconOnly: true,
       iconOval: this.oval,

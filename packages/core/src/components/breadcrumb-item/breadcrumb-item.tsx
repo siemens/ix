@@ -24,9 +24,9 @@ import { iconChevronRightSmall } from '@siemens/ix-icons/icons';
 import { AnchorInterface, AnchorTarget } from '../button/button.interface';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  buttonAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import type { BreadcrumbClick } from '../breadcrumb/breadcrumb.types';
 
 /**
@@ -43,9 +43,10 @@ import type { BreadcrumbClick } from '../breadcrumb/breadcrumb.types';
   shadow: true,
 })
 export class BreadcrumbItem
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements AnchorInterface, InheritAriaAttributesMixinContract
+  extends Mixin(...DefaultMixins, AriaRoutingMixin)
+  implements AnchorInterface
 {
+  override readonly ariaPolicy = buttonAriaPolicy;
   @Element() override hostElement!: HTMLIxBreadcrumbItemElement;
 
   /**
@@ -103,7 +104,6 @@ export class BreadcrumbItem
   @Event() itemClick!: EventEmitter<BreadcrumbClick>;
 
   override componentWillLoad() {
-    super.componentWillLoad();
     this.validateProps();
   }
 
@@ -126,9 +126,8 @@ export class BreadcrumbItem
       this.label ?? this.hostElement.textContent?.trim();
 
     const ariaAttributes = {
-      ...this.inheritAriaAttributes,
-      'aria-label':
-        this.inheritAriaAttributes['aria-label'] ?? fallbackAriaLabel,
+      ...this.controlAria,
+      'aria-label': this.routedAria['aria-label'] ?? fallbackAriaLabel,
       ...(this.isCurrentPage ? { 'aria-current': 'page' } : {}),
     };
 
@@ -147,6 +146,7 @@ export class BreadcrumbItem
         'dropdown-trigger': this.isDropdownTrigger,
       },
       ariaAttributes,
+      controlRef: this.ariaTarget,
       href: this.href,
       target: this.target,
       rel: this.rel,

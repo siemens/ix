@@ -26,7 +26,7 @@ import {
   parseWithLocale,
   toISOTime,
 } from '../utils/datetime/date-time-locale';
-import { DefaultMixins } from '../utils/internal/component';
+import { DefaultMixins, isServer } from '../utils/internal/component';
 import { hasKeyboardMode } from '../utils/internal/mixins/setup.mixin';
 import { OnListener } from '../utils/listener';
 import { PendingSelection } from '../utils/datetime/pending-selection';
@@ -613,6 +613,7 @@ export class TimePicker extends Mixin(...DefaultMixins) {
 
   override componentDidLoad() {
     super.componentDidLoad?.();
+    if (isServer) return;
     this.updateScrollPositions();
     this.setupVisibilityObserver();
 

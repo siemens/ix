@@ -45,9 +45,9 @@ import {
 } from '../utils/focus/focus-trap';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  controlPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import {
   ComponentIdMixin,
   ComponentIdMixinContract,
@@ -91,11 +91,8 @@ const numberToPixel = (value?: number | null) =>
   shadow: true,
 })
 export class Popover
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin, ComponentIdMixin)
-  implements
-    PopoverInterface,
-    InheritAriaAttributesMixinContract,
-    ComponentIdMixinContract
+  extends Mixin(...DefaultMixins, AriaRoutingMixin, ComponentIdMixin)
+  implements PopoverInterface, ComponentIdMixinContract
 {
   @Element() override hostElement!: HTMLIxPopoverElement;
 
@@ -164,7 +161,8 @@ export class Popover
    */
   @Event() showChanged!: EventEmitter<boolean>;
 
-  private readonly dialogRef = makeRef<HTMLDialogElement>();
+  override readonly ariaPolicy = controlPolicy();
+  private readonly dialogRef = makeRef<HTMLDialogElement>(this.ariaTarget);
 
   private triggerElement?: HTMLElement;
   private disposeAutoUpdate?: () => void;
@@ -345,6 +343,7 @@ export class Popover
   }
 
   override componentDidRender() {
+    super.componentDidRender();
     if (this.trigger && !this.triggerElement) {
       void this.registerTriggerListener();
     }
@@ -961,8 +960,8 @@ export class Popover
           class="dialog"
           popover="manual"
           inert={!this.show}
-          {...this.inheritAriaAttributes}
-          role={this.inheritAriaAttributes['role'] ?? 'dialog'}
+          {...this.controlAria}
+          role={this.routedAria.role ?? 'dialog'}
           onMouseEnter={() => this.onDialogMouseEnter()}
           onMouseLeave={() => this.onDialogMouseLeave()}
         >

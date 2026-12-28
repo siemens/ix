@@ -21,13 +21,15 @@ import {
   State,
   Watch,
 } from '@stencil/core';
-import { A11yAttributeName } from '../utils/a11y';
 import { makeRef } from '../utils/make-ref';
 import { TabClickDetail } from '../tab-item/tab-item.types';
 import { emitEvent } from '../utils/event';
 import { hasKeyboardMode } from '../utils/internal/mixins/setup.mixin';
 import { DefaultMixins } from '../utils/internal/component';
-import { InheritAriaAttributesMixin } from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+import {
+  AriaRoutingMixin,
+  controlPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { requestAnimationFrameNoNgZone } from '../utils/requestAnimationFrame';
 
 /**
@@ -45,12 +47,10 @@ import { requestAnimationFrameNoNgZone } from '../utils/requestAnimationFrame';
     delegatesFocus: true,
   },
 })
-export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
+export class Tabs extends Mixin(...DefaultMixins, AriaRoutingMixin) {
   @Element() override hostElement!: HTMLIxTabsElement;
 
-  override getIgnoredAriaAttributes(): A11yAttributeName[] {
-    return ['role'];
-  }
+  override readonly ariaPolicy = controlPolicy('role');
 
   /**
    * Set tab items to small size
@@ -121,7 +121,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
   private itemsObserver?: MutationObserver;
 
   private readonly tabsContainerRef = makeRef<HTMLDivElement>();
-  private readonly tabsRef = makeRef<HTMLDivElement>();
+  private readonly tabsRef = makeRef<HTMLDivElement>(this.ariaTarget);
 
   private get tabs() {
     return Array.from(this.hostElement.querySelectorAll('ix-tab-item'));
@@ -154,8 +154,6 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
   }
 
   override componentWillLoad() {
-    super.componentWillLoad();
-
     this.onComponentChildrenChange();
     if (this.activeTabKey) {
       this.setTabActive(this.activeTabKey);
@@ -374,7 +372,7 @@ export class Tabs extends Mixin(...DefaultMixins, InheritAriaAttributesMixin) {
           >
             <div
               role="tablist"
-              {...this.inheritAriaAttributes}
+              {...this.controlAria}
               ref={this.tabsRef}
               class={{
                 tabs: true,

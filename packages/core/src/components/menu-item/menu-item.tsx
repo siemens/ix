@@ -23,9 +23,9 @@ import {
 import { AnchorTarget } from '../button/button.interface';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  buttonAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { makeRef } from '../utils/make-ref';
 import { menuController } from '../utils/menu-service/menu-service';
 import { createMutationObserver } from '../utils/mutation-observer';
@@ -51,9 +51,10 @@ let sequenceId = 0;
   },
 })
 export class MenuItem
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements IxMenuItemBase, InheritAriaAttributesMixinContract
+  extends Mixin(...DefaultMixins, AriaRoutingMixin)
+  implements IxMenuItemBase
 {
+  override readonly ariaPolicy = buttonAriaPolicy;
   /**
    * Label of the menu item. Will also be used as tooltip text
    */
@@ -146,7 +147,9 @@ export class MenuItem
     sequenceId++
   );
 
-  private readonly buttonRef = makeRef<HTMLButtonElement | HTMLAnchorElement>();
+  private readonly buttonRef = makeRef<HTMLButtonElement | HTMLAnchorElement>(
+    this.ariaTarget
+  );
   private isHostedInsideCategory = false;
   private menuExpandedDisposer?: Disposable;
 
@@ -155,8 +158,6 @@ export class MenuItem
   });
 
   override componentWillLoad() {
-    super.componentWillLoad();
-
     this.isHostedInsideCategory =
       !!this.hostElement.closest('ix-menu-category');
 
@@ -232,7 +233,7 @@ export class MenuItem
 
   private handleKeyDown(event: KeyboardEvent) {
     const isMenuItemRole =
-      this.getEffectiveRole(this.inheritAriaAttributes.role) === 'menuitem';
+      this.getEffectiveRole(this.routedAria.role) === 'menuitem';
 
     if ((event.key !== 'Enter' && event.key !== ' ') || !isMenuItemRole) {
       return;
@@ -255,8 +256,8 @@ export class MenuItem
   }
 
   private getAriaLabel() {
-    if ('aria-label' in this.inheritAriaAttributes) {
-      return this.inheritAriaAttributes['aria-label'];
+    if ('aria-label' in this.routedAria) {
+      return this.routedAria['aria-label'];
     }
 
     const hasDistinctTooltip =
@@ -300,7 +301,7 @@ export class MenuItem
     }
 
     const { role: externalRole, ...inheritedA11yWithoutRole } =
-      this.inheritAriaAttributes;
+      this.controlAria;
 
     const effectiveRole = this.getEffectiveRole(externalRole);
 

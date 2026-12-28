@@ -48,11 +48,8 @@ const emittedValues = (page: Page) =>
   page.evaluate(() => globalThis.__stepperValues);
 
 const pressAndHold = async (page: Page, button: Locator) => {
-  const box = await button.boundingBox();
-  if (!box) {
-    throw new Error('Stepper button is not visible');
-  }
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // hover() waits until the button stops moving while the field lays out
+  await button.hover();
   await page.mouse.down();
 };
 

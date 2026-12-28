@@ -24,9 +24,9 @@ import { ButtonVariant } from '../button/button';
 import { a11yBoolean, getFallbackLabelFromIconName } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  buttonAriaPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 
 export type ToggleButtonVariant = Exclude<
   ButtonVariant,
@@ -46,10 +46,8 @@ export type ToggleButtonVariant = Exclude<
   shadow: true,
   styleUrl: './toggle-button.scss',
 })
-export class ToggleButton
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements InheritAriaAttributesMixinContract
-{
+export class ToggleButton extends Mixin(...DefaultMixins, AriaRoutingMixin) {
+  override readonly ariaPolicy = buttonAriaPolicy;
   @Element() override hostElement!: HTMLIxToggleButtonElement;
 
   /**
@@ -148,11 +146,12 @@ export class ToggleButton
       loading: this.loading,
       onClick: () => this.dispatchPressedChange(),
       type: 'button',
+      controlRef: this.ariaTarget,
       ariaAttributes: {
-        ...this.inheritAriaAttributes,
+        ...this.controlAria,
         'aria-pressed': a11yBoolean(this.pressed),
         'aria-label':
-          this.inheritAriaAttributes['aria-label'] ??
+          this.routedAria['aria-label'] ??
           (this.hasText ? undefined : getFallbackLabelFromIconName(this.icon)),
       },
     };

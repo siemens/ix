@@ -26,9 +26,9 @@ import { a11yBoolean } from '../utils/a11y';
 import { HookValidationLifecycle, IxFormComponent } from '../utils/input';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  controlPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { makeRef } from '../utils/make-ref';
 import { hasSlottedContent } from '../utils/shadow-dom';
 
@@ -49,9 +49,10 @@ import { hasSlottedContent } from '../utils/shadow-dom';
   formAssociated: true,
 })
 export class Checkbox
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements IxFormComponent<string>, InheritAriaAttributesMixinContract
+  extends Mixin(...DefaultMixins, AriaRoutingMixin)
+  implements IxFormComponent<string>
 {
+  override readonly ariaPolicy = controlPolicy();
   @Element() override hostElement!: HTMLIxCheckboxElement;
 
   @AttachInternals() formInternals!: ElementInternals;
@@ -115,6 +116,7 @@ export class Checkbox
   private defaultSlotElement?: HTMLSlotElement;
 
   private readonly inputRef = makeRef<HTMLInputElement>((checkboxRef) => {
+    this.ariaTarget(checkboxRef);
     checkboxRef.checked = this.checked;
     checkboxRef.indeterminate = this.indeterminate;
   });
@@ -136,7 +138,6 @@ export class Checkbox
   }
 
   override componentWillLoad() {
-    super.componentWillLoad();
     this.updateFormInternalValue();
   }
 
@@ -224,7 +225,7 @@ export class Checkbox
       >
         <label>
           <input
-            {...this.inheritAriaAttributes}
+            {...this.controlAria}
             aria-checked={
               this.indeterminate ? 'mixed' : a11yBoolean(this.checked)
             }

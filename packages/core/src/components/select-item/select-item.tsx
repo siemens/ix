@@ -20,7 +20,6 @@ import {
   Watch,
 } from '@stencil/core';
 import { DropdownItemWrapper } from '../dropdown/dropdown-controller';
-import { A11yAttributes, a11yHostAttributes } from '../utils/a11y';
 import {
   IX_FOCUS_VISIBLE,
   IX_FOCUS_VISIBLE_ACTIVE,
@@ -88,12 +87,6 @@ export class SelectItem
   private componentLoaded = false;
   private readonly dropdownItemRef = makeRef<HTMLIxDropdownItemElement>();
 
-  private inheritAriaAttributes: A11yAttributes = {};
-
-  override componentDidLoad(): void {
-    this.inheritAriaAttributes = a11yHostAttributes(this.hostElement);
-  }
-
   /** @internal */
   @Method()
   async getDropdownItemElement(): Promise<HTMLIxDropdownItemElement> {
@@ -132,13 +125,9 @@ export class SelectItem
   }
 
   override render() {
-    const ariaAttributes = {
-      ...this.inheritAriaAttributes,
-      'aria-label': this.inheritAriaAttributes['aria-label'] ?? this.label,
-    };
+    // The parent reads author attributes here to name the accessible proxy option.
     return (
       <Host
-        {...ariaAttributes}
         id={this.getHostElementId()}
         disableAriaSelectHandling={true}
         class={{

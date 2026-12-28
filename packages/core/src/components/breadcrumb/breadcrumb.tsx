@@ -20,8 +20,11 @@ import {
   Watch,
   Mixin,
 } from '@stencil/core';
-import { A11yAttributes, a11yHostAttributes } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
+import {
+  observeDefaultLabel,
+  unobserveAriaAttributes,
+} from '../utils/internal/mixins/accessibility/aria-attribute-observer';
 import { createMutationObserver } from '../utils/mutation-observer';
 import type { BreadcrumbClick } from './breadcrumb.types';
 
@@ -108,7 +111,6 @@ export class Breadcrumb extends Mixin(...DefaultMixins) {
   @State() shouldRenderNextDropdown = false;
 
   private mutationObserver?: MutationObserver;
-  private inheritAriaAttributes: A11yAttributes = {};
 
   private onItemClick(item: BreadcrumbClick) {
     this.itemClick.emit(item);
@@ -126,11 +128,17 @@ export class Breadcrumb extends Mixin(...DefaultMixins) {
   }
 
   override componentWillLoad() {
-    this.inheritAriaAttributes = a11yHostAttributes(this.hostElement);
     this.onChildMutation();
   }
 
+  override connectedCallback() {
+    super.connectedCallback?.();
+    observeDefaultLabel(this.hostElement, 'Breadcrumbs');
+  }
+
   override disconnectedCallback() {
+    super.disconnectedCallback();
+    unobserveAriaAttributes(this.hostElement);
     this.mutationObserver?.disconnect();
   }
 
@@ -170,11 +178,8 @@ export class Breadcrumb extends Mixin(...DefaultMixins) {
   override render() {
     const labelLastItem = this.items?.[this.items.length - 1];
 
-    this.inheritAriaAttributes['aria-label'] =
-      this.inheritAriaAttributes['aria-label'] ?? 'Breadcrumbs';
-
     return (
-      <Host {...this.inheritAriaAttributes} role="navigation">
+      <Host role="navigation">
         {this.items?.length > this.visibleItemCount && (
           <ix-dropdown-button
             aria-label={this.ariaLabelPreviousButton}

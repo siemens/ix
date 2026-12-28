@@ -46,6 +46,7 @@ export type BaseButtonProps = {
   iconRight?: string;
   onClick?: Function;
   ariaAttributes?: A11yAttributes;
+  controlRef?: (element?: HTMLElement) => void;
   extraClasses?: { [key: string]: boolean };
   iconSize?: ButtonIconSize;
   iconColor?: string;
@@ -104,6 +105,7 @@ export const BaseButton: FunctionalComponent<BaseButtonProps> = (
 
   const commonAttributes = {
     ...ariaAttributes,
+    ref: props.controlRef,
     inert: props.inert ? true : undefined,
     tabindex: props.disabled ? -1 : (props.tabIndex ?? 0),
     class: {

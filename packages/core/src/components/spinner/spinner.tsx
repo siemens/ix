@@ -8,7 +8,10 @@
  */
 
 import { Component, Element, h, Host, Prop } from '@stencil/core';
-import { a11yHostAttributes } from '../utils/a11y';
+import {
+  observeDefaultLabel,
+  unobserveAriaAttributes,
+} from '../utils/internal/mixins/accessibility/aria-attribute-observer';
 import type { SpinnerSize } from './spinner.types';
 
 /**
@@ -48,17 +51,17 @@ export class Spinner {
    */
   @Prop() hideTrack = false;
 
+  connectedCallback() {
+    observeDefaultLabel(this.hostElement, 'Loading');
+  }
+
+  disconnectedCallback() {
+    unobserveAriaAttributes(this.hostElement);
+  }
+
   render() {
-    const ariaProperties = a11yHostAttributes(this.hostElement);
-    if (ariaProperties['aria-label'] === undefined) {
-      ariaProperties['aria-label'] = 'Loading';
-    }
-
-    ariaProperties.role = 'status';
-    ariaProperties['aria-busy'] = 'true';
-
     return (
-      <Host {...ariaProperties}>
+      <Host role="status" aria-busy="true">
         <div
           class={{
             primary: this.variant === 'primary',

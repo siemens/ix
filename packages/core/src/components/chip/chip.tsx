@@ -19,12 +19,12 @@ import {
   Prop,
   State,
 } from '@stencil/core';
-import { a11yBoolean, type A11yAttributeName } from '../utils/a11y';
+import { a11yBoolean } from '../utils/a11y';
 import { DefaultMixins } from '../utils/internal/component';
 import {
-  InheritAriaAttributesMixin,
-  InheritAriaAttributesMixinContract,
-} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
+  AriaRoutingMixin,
+  controlPolicy,
+} from '../utils/internal/mixins/accessibility/aria-routing.mixin';
 import { makeRef } from '../utils/make-ref';
 import { hasSlottedContent } from '../utils/shadow-dom';
 import { CHIP_VARIANTS, ChipVariant } from './chip.types';
@@ -42,10 +42,7 @@ import { CHIP_VARIANTS, ChipVariant } from './chip.types';
   styleUrl: 'chip.scss',
   shadow: true,
 })
-export class Chip
-  extends Mixin(...DefaultMixins, InheritAriaAttributesMixin)
-  implements InheritAriaAttributesMixinContract
-{
+export class Chip extends Mixin(...DefaultMixins, AriaRoutingMixin) {
   @Element() override hostElement!: HTMLIxChipElement;
 
   /**
@@ -126,12 +123,9 @@ export class Chip
 
   private readonly containerElementRef = makeRef<HTMLElement>();
 
-  override getIgnoredAriaAttributes(): A11yAttributeName[] {
-    return ['role'];
-  }
+  override readonly ariaPolicy = controlPolicy('role');
 
   override componentWillLoad() {
-    super.componentWillLoad();
     this.hasLabel = this.hostHasLabel();
   }
 
@@ -263,8 +257,8 @@ export class Chip
     const iconIsDecorative = !this.ariaLabelIcon?.trim();
 
     const hasAccessibleName =
-      !!this.inheritAriaAttributes['aria-label']?.trim() ||
-      !!this.inheritAriaAttributes['aria-labelledby']?.trim();
+      !!this.routedAria['aria-label']?.trim() ||
+      !!this.routedAria['aria-labelledby']?.trim();
 
     const hasTooltip =
       !!this.tooltipText || this.hostElement.hasAttribute('tooltip-text');
@@ -286,7 +280,8 @@ export class Chip
           <button
             type="button"
             class="chip-main"
-            {...this.inheritAriaAttributes}
+            {...this.controlAria}
+            ref={this.ariaTarget}
             disabled={this.inactive}
             style={customMainStyle}
           >

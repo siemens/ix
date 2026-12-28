@@ -269,6 +269,8 @@ regressionTest(
       // @ts-ignore
       el.value = undefined;
     });
+    // Blur reads the native value, so the cleared value must be rendered first
+    await expect(input).toHaveValue('');
 
     await input.focus();
     await input.blur();

@@ -17,6 +17,17 @@
 import { Locator } from '@playwright/test';
 import { regressionTest, expect } from '@utils/test';
 
+regressionTest(
+  'keeps the navigation name on the host and restores its default',
+  async ({ mount, page }) => {
+    await mount('<ix-breadcrumb aria-label="Project path"></ix-breadcrumb>');
+    const navigation = page.getByRole('navigation');
+    await expect(navigation).toHaveAccessibleName('Project path');
+    await navigation.evaluate((host) => host.removeAttribute('aria-label'));
+    await expect(navigation).toHaveAccessibleName('Breadcrumbs');
+  }
+);
+
 regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
   await mount(`
   <ix-breadcrumb>

@@ -13,6 +13,7 @@ import {
   IxFormComponent,
 } from '.';
 import { IxComponentInterface } from '../internal';
+import { syncFieldMessage } from '../internal/aria-references';
 
 export type ClassMutationObserver = {
   destroy: () => void;
@@ -213,6 +214,7 @@ async function getFieldWrapperMessageElements(host: HTMLElement) {
 
 /** Only touches the field-wrapper message IDs; other references stay untouched */
 function syncAriaMessageReferences(
+  host: HTMLElement,
   validationElement: HTMLInputElement | HTMLTextAreaElement,
   showError: boolean,
   messageElements: {
@@ -223,13 +225,31 @@ function syncAriaMessageReferences(
   const { errorMessageElement, helperMessageElement } = messageElements;
   const linkError = showError && !!errorMessageElement;
 
-  if (errorMessageElement) {
+  if (
+    errorMessageElement &&
+    !syncFieldMessage(
+      host,
+      'aria-errormessage',
+      linkError ? errorMessageElement : null
+    )
+  ) {
     setAriaReference(
       validationElement,
       'aria-errormessage',
       errorMessageElement.id,
       linkError
     );
+  }
+  if (
+    syncFieldMessage(
+      host,
+      'aria-describedby',
+      linkError ? errorMessageElement : helperMessageElement
+    )
+  ) {
+    return;
+  }
+  if (errorMessageElement) {
     setAriaReference(
       validationElement,
       'aria-describedby',
@@ -303,6 +323,13 @@ export function HookValidationLifecycle(options?: {
       proto;
 
     const observeFieldClasses = function (this: object, host: HTMLElement) {
+      if (typeof MutationObserver === 'undefined') {
+        proto[methodName].call(
+          this,
+          checkFieldClasses(host, options?.includeChildren)
+        );
+        return;
+      }
       let hasConsumerInvalidClass = host.classList.contains('ix-invalid');
       getValidationLifecycleState(this).classMutationObserver =
         createClassMutationObserver(
@@ -386,6 +413,7 @@ export function HookValidationLifecycle(options?: {
               // Built-in error text is suppressed, only a consumer error stays linked
               if (messageElements) {
                 syncAriaMessageReferences(
+                  host,
                   validationElement,
                   !consumerValid,
                   messageElements
@@ -452,6 +480,7 @@ export function HookValidationLifecycle(options?: {
               !showInternalError && consumerValid
             );
             syncAriaMessageReferences(
+              host,
               validationElement,
               showInternalError || !consumerValid,
               messageElements

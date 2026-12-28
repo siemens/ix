@@ -8,7 +8,7 @@
  */
 import { expect } from '@playwright/test';
 import { iconRocket } from '@siemens/ix-icons/icons';
-import { regressionTest } from '@utils/test';
+import { expectAccessibleNode, regressionTest } from '@utils/test';
 
 declare global {
   interface Window {
@@ -27,6 +27,138 @@ regressionTest('renders', async ({ mount, page }) => {
   const button = page.locator('ix-button');
   await expect(button).toHaveAttribute('hydrated');
 });
+
+regressionTest(
+  'exposes the tooltip description before focus and while open',
+  async ({ mount, page, makeAxeBuilder }) => {
+    await mount(`
+      <ix-button id="save" aria-describedby="save-tip">Save</ix-button>
+      <ix-tooltip id="save-tip" for="#save">Save the item</ix-tooltip>
+    `);
+    const button = page.getByRole('button', { name: 'Save' });
+    await expect(page.locator('#save')).not.toHaveAttribute('aria-describedby');
+    await expect(page.locator('ix-tooltip')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    const expectSave = () =>
+      expectAccessibleNode(page, {
+        role: 'button',
+        name: 'Save',
+        description: 'Save the item',
+      });
+    await expectSave();
+    expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+    await button.focus();
+    await expect(page.getByRole('tooltip')).toHaveCount(1);
+    await expectSave();
+    await page
+      .locator('#save')
+      .evaluate((el) => el.setAttribute('href', '#saved'));
+    await expect(page.locator('ix-button a')).toBeAttached();
+    await expectSave();
+  }
+);
+
+regressionTest(
+  'resolves references on the first reconnect after a detached render',
+  async ({ mount, page }) => {
+    await mount(`<span id="label">Label</span>
+      <ix-button aria-labelledby="label">Fallback</ix-button>`);
+    await expectAccessibleNode(page, { role: 'button', name: 'Label' });
+    const host = await page.locator('ix-button').elementHandle();
+    if (!host) throw new Error('Missing button');
+    await host.evaluate((el) => {
+      el.remove();
+      el.setAttribute('href', '#save');
+    });
+    await expect
+      .poll(() => host.evaluate((el) => !!el.shadowRoot?.querySelector('a')))
+      .toBe(true);
+    await host.evaluate((el) => document.body.append(el));
+    await expectAccessibleNode(page, { role: 'button', name: 'Label' });
+  }
+);
+
+regressionTest(
+  'does not reuse a removed label under a different ID',
+  async ({ mount, page }) => {
+    await mount(`<span id="label">Label</span>
+      <ix-button aria-labelledby="label">Fallback</ix-button>`);
+    await expectAccessibleNode(page, { role: 'button', name: 'Label' });
+    const label = await page.locator('#label').elementHandle();
+    if (!label) throw new Error('Missing label');
+    await label.evaluate((el) => el.remove());
+    await expectAccessibleNode(page, { role: 'button', name: 'Fallback' });
+    await label.evaluate((el) => {
+      el.id = 'unrelated';
+      el.textContent = 'Unrelated';
+      document.body.append(el);
+    });
+    await expectAccessibleNode(page, { role: 'button', name: 'Fallback' });
+  }
+);
+
+regressionTest(
+  'toggles relocated and pending attributes as one logical value',
+  async ({ mount, page }) => {
+    await mount(`<ix-button aria-label="Original">Fallback</ix-button>`);
+    const host = page.locator('ix-button');
+    const button = host.getByRole('button');
+    await expect(button).toHaveAccessibleName('Original');
+    expect(
+      await host.evaluate((el) => el.toggleAttribute('ARIA-LABEL', true))
+    ).toBe(true);
+    await expect(button).toHaveAccessibleName('Original');
+    expect(
+      await host.evaluate((el) => {
+        el.setAttribute('aria-label', 'New');
+        return el.toggleAttribute('aria-label');
+      })
+    ).toBe(false);
+    await expect(button).toHaveAccessibleName('Fallback');
+  }
+);
+
+regressionTest(
+  'limits removal hooks to instances with relocated attributes',
+  async ({ mount, page }) => {
+    await mount(
+      `<ix-button id="send" aria-live="polite" aria-disabled="true" aria-label="Send">Submit</ix-button>
+       <ix-button id="other" aria-live="off">Other</ix-button>`
+    );
+    const host = page.locator('#send');
+    const control = host.getByRole('button', { name: 'Send' });
+    await expect(control).toHaveAttribute('aria-disabled', 'false');
+    await expect(host).toHaveAttribute('aria-disabled', 'true');
+    await expect(host).toHaveAttribute('aria-live', 'polite');
+    await expect(control).not.toHaveAttribute('aria-live');
+    expect(
+      await host.evaluate((el) => {
+        const prototype = Object.getPrototypeOf(el);
+        return ['removeAttribute', 'toggleAttribute', 'ariaLabel'].filter(
+          (name) => Object.prototype.hasOwnProperty.call(prototype, name)
+        );
+      })
+    ).toEqual([]);
+    expect(
+      await page
+        .locator('#other')
+        .evaluate(
+          (el) =>
+            el.removeAttribute === Element.prototype.removeAttribute &&
+            el.toggleAttribute === Element.prototype.toggleAttribute
+        )
+    ).toBe(true);
+    expect(
+      await host.evaluate((el) =>
+        Object.prototype.hasOwnProperty.call(el, 'ariaLive')
+      )
+    ).toBe(false);
+    await host.evaluate((el) => el.toggleAttribute('aria-label', false));
+    await expect(host.getByRole('button')).toHaveAccessibleName('Submit');
+  }
+);
 
 regressionTest(
   'forwards dynamic ARIA attributes only to the inner control',
@@ -91,14 +223,14 @@ regressionTest(
       for (const value of ['true', 'false', 'false', '']) {
         await host.evaluate(
           (element, { property, value }) => {
-            element[property] = value;
+            Reflect.set(element, property, value);
           },
           { property, value }
         );
         await expect(control).toHaveAttribute(attribute, value);
         await expect(host).not.toHaveAttribute(attribute);
         await host.evaluate((element, property) => {
-          element[property] = null;
+          Reflect.set(element, property, null);
         }, property);
         await expect(control).not.toHaveAttribute(attribute);
         await expect(host).not.toHaveAttribute(attribute);
@@ -106,6 +238,94 @@ regressionTest(
     }
 
     expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+  }
+);
+
+regressionTest(
+  'tracks external ID lists, ID changes and unsupported reference properties',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-button aria-controls="second first" aria-details="first"
+        aria-flowto="second first" aria-owns="second" aria-errormessage="first">Open</ix-button>
+      <div id="first">First</div><div id="second">Second</div>
+    `);
+    const host = page.locator('ix-button');
+    const button = host.getByRole('button');
+    const relationships = () =>
+      button.evaluate((el) => {
+        const ids = (property: string, attribute: string) => {
+          const elements: readonly Element[] | null = Reflect.get(el, property);
+          return property in el
+            ? (elements?.map((node) => node.id) ?? [])
+            : (el.getAttribute(attribute)?.split(' ') ?? []);
+        };
+        return [
+          ids('ariaControlsElements', 'aria-controls'),
+          ids('ariaDetailsElements', 'aria-details'),
+          ids('ariaFlowToElements', 'aria-flowto'),
+          ids('ariaOwnsElements', 'aria-owns'),
+          ids('ariaErrorMessageElements', 'aria-errormessage'),
+        ];
+      });
+    const initial = [
+      ['second', 'first'],
+      ['first'],
+      ['second', 'first'],
+      ['second'],
+      ['first'],
+    ];
+    await expect.poll(relationships).toEqual(initial);
+    await page.locator('#first').evaluate((el) => (el.id = 'renamed'));
+    await expect
+      .poll(relationships)
+      .toEqual([['second'], [], ['second'], ['second'], []]);
+    await page.locator('#renamed').evaluate((el) => (el.id = 'first'));
+    await expect.poll(relationships).toEqual(initial);
+    await host.evaluate((el) => {
+      for (const name of [
+        'aria-controls',
+        'aria-details',
+        'aria-flowto',
+        'aria-owns',
+        'aria-errormessage',
+      ])
+        el.removeAttribute(name);
+    });
+    await expect.poll(relationships).toEqual([[], [], [], [], []]);
+  }
+);
+
+regressionTest(
+  'retains direct element references without IDs and clears them through native setters',
+  async ({ mount, page }) => {
+    await mount(
+      `<span hidden>First</span><span hidden>Second</span><ix-button>Save</ix-button>`
+    );
+    const host = page.locator('ix-button');
+    const button = host.getByRole('button');
+    const descriptions = () =>
+      button.evaluate(
+        (
+          el: HTMLElement & {
+            ariaDescribedByElements?: readonly Element[] | null;
+          }
+        ) => el.ariaDescribedByElements?.map((node) => node.textContent) ?? []
+      );
+    for (const text of ['First', 'Second']) {
+      await host.evaluate((el, label) => {
+        const target = Array.from(document.querySelectorAll('span')).find(
+          (node) => node.textContent === label
+        );
+        if (!target) throw new Error(`Missing description: ${label}`);
+        Reflect.set(el, 'ariaDescribedByElements', [target]);
+      }, text);
+      await expect.poll(descriptions).toEqual([text]);
+      await expect(host).not.toHaveAttribute('aria-describedby');
+    }
+    await host.evaluate((el) =>
+      Reflect.set(el, 'ariaDescribedByElements', null)
+    );
+    await expect.poll(descriptions).toEqual([]);
   }
 );
 
