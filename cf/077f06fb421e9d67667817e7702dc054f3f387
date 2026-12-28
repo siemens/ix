@@ -1,0 +1,16 @@
+packages/core/src/components/datetime-input/datetime-input.tsx
+  h_c5a773bf2fda8b 484-494
+packages/core/src/components/datetime-input/test/datetime-input.ct.ts
+  h_c5a773bf2fda8b 2096-2123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cf077f06fb421e9d67667817e7702dc054f3f387",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
