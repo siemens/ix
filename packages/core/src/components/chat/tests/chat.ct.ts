@@ -74,3 +74,26 @@ regressionTest(
     );
   }
 );
+
+regressionTest(
+  'ix-chat fits an ix-message-bar inside the messge column',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-chat style="height: 512px; width: 512px">
+        <ix-message-bar type="warning">Warning text</ix-message-bar>
+        <ix-chat-ai-message>
+          <p>Analyze alarms.</p>
+        </ix-chat-ai-message>
+      </ix-chat>
+    `);
+
+    const messages = page.locator('ix-chat').locator('.messages');
+
+    const metrics = await messages.evaluate((element) => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+
+    expect(metrics.scrollWidth).toBe(metrics.clientWidth);
+  }
+);
