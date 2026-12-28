@@ -25,6 +25,8 @@ import { IX_MODAL_AUTOFOCUS_SELECTOR } from '../utils/modal/modal';
 import { waitForElement } from '../utils/waitForElement';
 import { IxModalSize } from './modal.types';
 
+type DomElement = InstanceType<typeof globalThis.Element>;
+
 /**
  * Dialog overlay that presents content or requires user interaction on top of the page.
  *
@@ -40,6 +42,8 @@ import { IxModalSize } from './modal.types';
 })
 export class Modal {
   private ariaAttributes: A11yAttributes = {};
+  private accessibleNameObserver?: MutationObserver;
+  private referencedLabelObserver?: MutationObserver;
   private isMouseDownInsideDialog = false;
   @Element() hostElement!: HTMLIxModalElement;
 
@@ -107,6 +111,285 @@ export class Modal {
     }
 
     return dialog;
+  }
+
+  private getLabelElement(id: string) {
+    const hostRoot = this.getLabelRoot();
+
+    return (
+      hostRoot.getElementById(id) ??
+      (hostRoot === document ? null : document.getElementById(id))
+    );
+  }
+
+  private getLabelRoot(): Document | ShadowRoot {
+    const root = this.hostElement.getRootNode();
+    return root instanceof Document || root instanceof ShadowRoot
+      ? root
+      : document;
+  }
+
+  private isElementHidden(element: DomElement) {
+    let current: DomElement | null = element;
+    while (current) {
+      if (
+        current.hasAttribute('hidden') ||
+        current.getAttribute('aria-hidden') === 'true' ||
+        globalThis.getComputedStyle(current).display === 'none'
+      ) {
+        return true;
+      }
+
+      const root = current.getRootNode();
+      current =
+        current.parentElement ??
+        (root instanceof ShadowRoot ? root.host : null);
+    }
+
+    const visibility = globalThis.getComputedStyle(element).visibility;
+    return visibility === 'hidden' || visibility === 'collapse';
+  }
+
+  private normalizeAccessibleText(text: string, preserveWhitespace: boolean) {
+    return preserveWhitespace ? text : text.replace(/\s+/g, ' ').trim();
+  }
+
+  private getAccessibleText(
+    element: DomElement,
+    visited = new Set<DomElement>(),
+    isReferencedElement = false,
+    isResolvingReference = false,
+    includeHiddenDescendants = false,
+    preserveWhitespace = false
+  ): string {
+    if (visited.has(element)) {
+      return '';
+    }
+    visited.add(element);
+
+    const isHidden = this.isElementHidden(element);
+    const includeHidden =
+      includeHiddenDescendants || (isReferencedElement && isHidden);
+    if (isHidden && !includeHidden) {
+      return '';
+    }
+
+    const labelledBy = isResolvingReference
+      ? null
+      : element.getAttribute('aria-labelledby');
+    if (labelledBy) {
+      const label = labelledBy
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((id) => this.getLabelElement(id))
+        .filter((labelElement): labelElement is HTMLElement => !!labelElement)
+        .map((labelElement) =>
+          this.getAccessibleText(
+            labelElement,
+            new Set(visited),
+            true,
+            true,
+            false,
+            true
+          )
+        )
+        .filter(Boolean)
+        .join(' ');
+
+      if (label.trim()) {
+        return this.normalizeAccessibleText(label, preserveWhitespace);
+      }
+    }
+
+    const ariaLabel = element.getAttribute('aria-label');
+    if (ariaLabel) {
+      return this.normalizeAccessibleText(ariaLabel, preserveWhitespace);
+    }
+
+    if (element.tagName === 'IMG' || element.tagName === 'AREA') {
+      return this.normalizeAccessibleText(
+        element.getAttribute('alt') ?? '',
+        preserveWhitespace
+      );
+    }
+
+    if (
+      element.tagName === 'INPUT' &&
+      (element as HTMLInputElement).type === 'image'
+    ) {
+      return this.normalizeAccessibleText(
+        element.getAttribute('alt') ?? '',
+        preserveWhitespace
+      );
+    }
+
+    if (element.tagName === 'BR') {
+      return this.normalizeAccessibleText(' ', preserveWhitespace);
+    }
+
+    const text = Array.from(element.childNodes)
+      .map((child) =>
+        child.nodeType === Node.TEXT_NODE
+          ? (child.textContent ?? '')
+          : child instanceof globalThis.Element
+            ? this.getAccessibleText(
+                child,
+                new Set(visited),
+                false,
+                isResolvingReference,
+                includeHidden,
+                true
+              )
+            : ''
+      )
+      .join('');
+
+    return this.normalizeAccessibleText(text, preserveWhitespace);
+  }
+
+  private observeReferencedLabels() {
+    if (!this.referencedLabelObserver) {
+      return;
+    }
+
+    this.referencedLabelObserver.disconnect();
+
+    const labelledBy =
+      this.hostElement.getAttribute('aria-labelledby') ??
+      this.ariaAttributes['aria-labelledby'];
+    const labels = new Set<DomElement>();
+    const ancestors = new Set<DomElement>();
+    let hasUnresolvedReference = false;
+
+    const addAncestors = (element: DomElement) => {
+      let ancestor: DomElement | null = element.parentElement;
+      while (ancestor) {
+        ancestors.add(ancestor);
+        const root = ancestor.getRootNode();
+        ancestor =
+          ancestor.parentElement ??
+          (root instanceof ShadowRoot ? root.host : null);
+      }
+    };
+
+    const addReferencedLabels = (references: string | null | undefined) => {
+      references
+        ?.split(/\s+/)
+        .filter(Boolean)
+        .forEach((id) => {
+          const label = this.getLabelElement(id);
+          if (label) {
+            labels.add(label);
+            addAncestors(label);
+          } else {
+            hasUnresolvedReference = true;
+          }
+        });
+    };
+
+    addReferencedLabels(labelledBy);
+
+    const header = this.hostElement.querySelector('ix-modal-header');
+    if (header) {
+      labels.add(header);
+      addAncestors(header);
+      addReferencedLabels(header.getAttribute('aria-labelledby'));
+    }
+
+    const labelOptions: MutationObserverInit = {
+      attributes: true,
+      attributeFilter: [
+        'alt',
+        'aria-hidden',
+        'aria-label',
+        'aria-labelledby',
+        'class',
+        'hidden',
+        'id',
+        'style',
+      ],
+      childList: true,
+      characterData: true,
+      subtree: true,
+    };
+
+    for (const label of labels) {
+      this.referencedLabelObserver.observe(label, labelOptions);
+    }
+
+    for (const ancestor of ancestors) {
+      this.referencedLabelObserver.observe(ancestor, {
+        attributes: true,
+        attributeFilter: ['aria-hidden', 'class', 'hidden', 'style'],
+      });
+    }
+
+    if (hasUnresolvedReference) {
+      for (const root of new Set([this.getLabelRoot(), document])) {
+        this.referencedLabelObserver.observe(root, {
+          attributes: true,
+          attributeFilter: ['id'],
+          childList: true,
+          subtree: true,
+        });
+      }
+    }
+  }
+
+  private syncDialogAccessibleName() {
+    const dialog = this.getDialogElement();
+    const labelledBy =
+      this.hostElement.getAttribute('aria-labelledby') ??
+      this.ariaAttributes['aria-labelledby'];
+    const label =
+      this.hostElement.getAttribute('aria-label') ??
+      this.ariaAttributes['aria-label'];
+
+    if (labelledBy) {
+      const labelText = labelledBy
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((id) => this.getLabelElement(id))
+        .filter((element): element is HTMLElement => !!element)
+        .map((element) =>
+          this.getAccessibleText(
+            element,
+            new Set<DomElement>(),
+            true,
+            true,
+            false,
+            true
+          )
+        )
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (labelText) {
+        dialog.setAttribute('aria-label', labelText);
+        dialog.removeAttribute('aria-labelledby');
+        return;
+      }
+    }
+
+    if (label) {
+      dialog.setAttribute('aria-label', label);
+      dialog.removeAttribute('aria-labelledby');
+      return;
+    }
+
+    const header = this.hostElement.querySelector('ix-modal-header');
+    const headerText = header ? this.getAccessibleText(header) : '';
+
+    if (headerText) {
+      dialog.setAttribute('aria-label', headerText);
+      dialog.removeAttribute('aria-labelledby');
+      return;
+    }
+
+    dialog.removeAttribute('aria-label');
+    dialog.removeAttribute('aria-labelledby');
   }
 
   private slideInModal() {
@@ -241,6 +524,7 @@ export class Modal {
         'dialog',
         this.hostElement.shadowRoot
       );
+      this.syncDialogAccessibleName();
       this.modalVisible = true;
 
       if (this.isNonBlocking) {
@@ -291,7 +575,76 @@ export class Modal {
   }
 
   componentWillLoad() {
+    this.accessibleNameObserver?.disconnect();
     this.ariaAttributes = a11yHostAttributes(this.hostElement);
+  }
+
+  private observeAccessibleNameChanges() {
+    if (!this.accessibleNameObserver) {
+      this.accessibleNameObserver = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          if (
+            mutation.type === 'attributes' &&
+            mutation.target === this.hostElement
+          ) {
+            if (mutation.attributeName === 'aria-label') {
+              this.ariaAttributes['aria-label'] =
+                this.hostElement.getAttribute('aria-label') ?? undefined;
+            } else if (mutation.attributeName === 'aria-labelledby') {
+              this.ariaAttributes['aria-labelledby'] =
+                this.hostElement.getAttribute('aria-labelledby') ?? undefined;
+            }
+          }
+        }
+
+        this.observeReferencedLabels();
+        if (this.dialog) {
+          this.syncDialogAccessibleName();
+        }
+      });
+    }
+
+    this.accessibleNameObserver.observe(this.hostElement, {
+      attributes: true,
+      attributeFilter: [
+        'aria-label',
+        'aria-labelledby',
+        'class',
+        'hidden',
+        'id',
+        'style',
+      ],
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+
+    if (!this.referencedLabelObserver) {
+      this.referencedLabelObserver = new MutationObserver(() => {
+        if (this.dialog) {
+          this.syncDialogAccessibleName();
+        }
+        this.observeReferencedLabels();
+      });
+    }
+
+    this.observeReferencedLabels();
+    if (this.dialog) {
+      this.syncDialogAccessibleName();
+    }
+  }
+
+  connectedCallback() {
+    this.observeAccessibleNameChanges();
+  }
+
+  componentDidLoad() {
+    this.observeAccessibleNameChanges();
+  }
+
+  disconnectedCallback() {
+    this.accessibleNameObserver?.disconnect();
+    this.referencedLabelObserver?.disconnect();
   }
 
   render() {
@@ -308,7 +661,6 @@ export class Modal {
           <dialog
             aria-modal={a11yBoolean(!this.isNonBlocking)}
             aria-describedby={this.ariaAttributes['aria-describedby']}
-            aria-labelledby={this.ariaAttributes['aria-labelledby']}
             class={{
               modal: true,
               [`modal-size-${this.size}`]: true,
