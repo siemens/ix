@@ -45,6 +45,28 @@ export function hasSlottedContent(slot?: HTMLSlotElement | null) {
     );
 }
 
+/**
+ * Whether the event was dispatched from content slotted into `host` (a light
+ * DOM descendant such as a nested input) rather than from the host itself or
+ * its own shadow tree.
+ *
+ * Composite widgets use this to leave keys to nested interactive controls
+ * instead of treating them as their own navigation keys.
+ */
+export function isEventFromSlottedContent(event: Event, host: Element) {
+  for (const target of event.composedPath()) {
+    if (target === host) {
+      return false;
+    }
+
+    if (target instanceof Element && host.contains(target)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function containsElement(target: Element, element: Element) {
   const hasShadowDom = target.shadowRoot;
 
