@@ -35,6 +35,7 @@ import {
   clearTooltipReset,
   getShowDelay,
   registerTooltipClose,
+  setTooltipVisible,
 } from './tooltip-delay';
 
 type ArrowPosition = {
@@ -92,7 +93,8 @@ export class Tooltip {
 
   /**
    * Delay in milliseconds before the tooltip is shown.
-   * Skipped when triggered within another tooltip's resetDelay window.
+   * Skipped while another tooltip with a positive resetDelay is visible
+   * or during its resetDelay after it closes.
    *
    * @since 6.0.0
    */
@@ -110,9 +112,13 @@ export class Tooltip {
   @Prop() hideDelay?: number;
 
   /**
-   * Time in milliseconds after this tooltip closes during which another
-   * tooltip opens without waiting for its showDelay. Defaults to 500 ms.
-   * Set to 0 to disable this behavior after this tooltip closes.
+   * How long other tooltips skip their showDelay after this tooltip closes,
+   * in milliseconds. They also skip it while this tooltip is visible.
+   * Defaults to 500 ms. Set to 0 to disable both behaviors for this tooltip.
+   * With 0, any previous interval still applies until it expires or this
+   * tooltip closes, whichever comes first.
+   * This applies only to separate ix-tooltip elements. Triggers that share
+   * this tooltip still use its configured showDelay.
    *
    * @since 6.2.0
    */
@@ -178,7 +184,7 @@ export class Tooltip {
     this.cancelPendingShow();
 
     const requestId = this.showRequestId;
-    const showDelay = getShowDelay(this.instance, this.showDelay);
+    const showDelay = getShowDelay(this.hostElement);
     const dialog = await this.dialogRef.waitForCurrent();
 
     if (requestId !== this.showRequestId) {
@@ -226,7 +232,7 @@ export class Tooltip {
         this.isDialogUsable(dialog) &&
         this.invokePopover(dialog, 'hidePopover')
       ) {
-        registerTooltipClose(this.instance, this.resetDelay);
+        registerTooltipClose(this.hostElement);
       }
     }, hideDelay);
   }
@@ -234,6 +240,7 @@ export class Tooltip {
   private setAnchorElement(anchorElement?: Element) {
     this.visibleFor = anchorElement;
     this.visible = !!anchorElement;
+    setTooltipVisible(this.hostElement, this.visible);
   }
 
   private computeArrowPosition({
@@ -576,7 +583,7 @@ export class Tooltip {
   disconnectedCallback() {
     this.hasDisconnected = true;
     this.clearTimeouts();
-    clearTooltipReset(this.instance);
+    clearTooltipReset(this.hostElement);
     this.setAnchorElement();
 
     this.disposeAutoUpdate?.();

@@ -304,6 +304,18 @@ regressionTest.describe('reset delay', () => {
   );
 
   regressionTest(
+    'reset-delay="0" preserves an active window until the tooltip closes',
+    async ({ page }) => {
+      await hoverAndClose(page, 'first');
+      await hoverAndExpectImmediateShow(page, 'third');
+      await page.mouse.move(0, 0);
+      await page.clock.runFor(20);
+      await hoverAndExpectImmediateShow(page, 'second');
+      await expect(dialog(page, 'third')).toBeVisible();
+    }
+  );
+
+  regressionTest(
     'reset-delay="0" clears the previous window on close',
     async ({ page }) => {
       await hoverAndClose(page, 'first');
@@ -353,14 +365,50 @@ regressionTest.describe('reset delay', () => {
   );
 
   regressionTest(
-    'keeps a show scheduled by Tab before the previous tooltip closes',
+    'skips the delay when tabbing before the previous tooltip closes',
     async ({ page }) => {
       await page.getByRole('button', { name: 'First' }).focus();
       await page.clock.runFor(1);
       await expect(dialog(page, 'first')).toBeVisible();
       await page.keyboard.press('Tab');
-      await expectFullShowDelay(page, 'second');
+      await page.clock.runFor(1);
+      await expect(dialog(page, 'second')).toBeVisible();
+      await expect(dialog(page, 'first')).toBeVisible();
+      await page.clock.runFor(49);
       await expect(dialog(page, 'first')).toBeHidden();
+      await expect(dialog(page, 'second')).toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'skips the delay when hovering another trigger during the hide delay',
+    async ({ page }) => {
+      await hoverAndExpectImmediateShow(page, 'first');
+      await page.mouse.move(0, 0);
+      await page.clock.runFor(20);
+      await hoverAndExpectImmediateShow(page, 'second');
+    }
+  );
+
+  regressionTest(
+    'reset-delay="0" keeps the next show delay when no window is active',
+    async ({ page }) => {
+      await page.getByRole('button', { name: 'Third' }).hover();
+      await expectFullShowDelay(page, 'third');
+      await page.getByRole('button', { name: 'Second' }).hover();
+      await expectFullShowDelay(page, 'second');
+    }
+  );
+
+  regressionTest(
+    'stops skipping the delay when a visible tooltip disconnects',
+    async ({ page }) => {
+      await hoverAndExpectImmediateShow(page, 'first');
+      await page
+        .locator('ix-tooltip[for="#first"]')
+        .evaluate((host) => host.remove());
+      await page.getByRole('button', { name: 'Second' }).hover();
+      await expectFullShowDelay(page, 'second');
     }
   );
 
@@ -411,10 +459,9 @@ regressionTest.describe('reset delay', () => {
       await first.hover();
       await page.clock.runFor(150);
       await expect(first).toBeVisible();
-      // The canceled hide must not skip the next tooltip's show delay.
       await page.getByRole('button', { name: 'Second' }).focus();
       await page.clock.runFor(1);
-      await expect(dialog(page, 'second')).toBeHidden();
+      await expect(dialog(page, 'second')).toBeVisible();
       await page.mouse.move(0, 0);
       await page.clock.runFor(150);
       await expect(first).toBeHidden();

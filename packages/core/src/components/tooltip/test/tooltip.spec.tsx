@@ -82,22 +82,25 @@ describe('ix-tooltip delays', () => {
     await expectHideDelay(<ix-tooltip></ix-tooltip>, 50);
   });
 
-  it('does not skip its own show delay after closing', async () => {
-    const { tooltip, showPopover } = await renderWithFakeTimers(
-      <ix-tooltip show-delay={100}></ix-tooltip>
-    );
-    const anchor = createAnchor();
-    await tooltip.showTooltip(anchor);
-    vi.advanceTimersByTime(100);
-    await tooltip.hideTooltip();
-    vi.advanceTimersByTime(50);
+  it.each(['same', 'different'])(
+    'keeps its own show delay after closing (%s trigger)',
+    async (trigger) => {
+      const { tooltip, showPopover } = await renderWithFakeTimers(
+        <ix-tooltip show-delay={100}></ix-tooltip>
+      );
+      const anchor = createAnchor();
+      await tooltip.showTooltip(anchor);
+      vi.advanceTimersByTime(100);
+      await tooltip.hideTooltip();
+      vi.advanceTimersByTime(50);
 
-    await tooltip.showTooltip(anchor);
-    vi.advanceTimersByTime(99);
-    expect(showPopover).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(1);
-    expect(showPopover).toHaveBeenCalledTimes(2);
-  });
+      await tooltip.showTooltip(trigger === 'same' ? anchor : createAnchor());
+      vi.advanceTimersByTime(99);
+      expect(showPopover).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(showPopover).toHaveBeenCalledTimes(2);
+    }
+  );
 
   it('cancels a show still waiting for the dialog reference', async () => {
     const { tooltip, showPopover } = await renderWithFakeTimers(

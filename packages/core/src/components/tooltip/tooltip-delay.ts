@@ -4,29 +4,51 @@
  * SPDX-License-Identifier: MIT
  */
 
-// Only the most recent close counts. A deadline avoids a separate reset timer.
-let resetWindow: { instance: number; expiresAt: number } | undefined;
+// Multiple tooltips can be visible while their hide delays overlap.
+const visibleTooltips = new Set<HTMLIxTooltipElement>();
 
-export function getShowDelay(instance: number, showDelay: number): number {
+// Only the most recent close counts. A deadline avoids a separate reset timer.
+let resetWindow: { owner: HTMLIxTooltipElement; expiresAt: number } | undefined;
+
+function hasResetDelay(tooltip: HTMLIxTooltipElement) {
+  return Number.isFinite(tooltip.resetDelay) && tooltip.resetDelay > 0;
+}
+
+export function getShowDelay(tooltip: HTMLIxTooltipElement): number {
+  for (const other of visibleTooltips) {
+    if (other !== tooltip && hasResetDelay(other)) {
+      return 0;
+    }
+  }
   if (
     resetWindow &&
-    resetWindow.instance !== instance &&
+    resetWindow.owner !== tooltip &&
     performance.now() < resetWindow.expiresAt
   ) {
     return 0;
   }
-  return showDelay;
+  return tooltip.showDelay;
 }
 
-export function registerTooltipClose(instance: number, resetDelay: number) {
-  resetWindow =
-    Number.isFinite(resetDelay) && resetDelay > 0
-      ? { instance, expiresAt: performance.now() + resetDelay }
-      : undefined;
+export function setTooltipVisible(
+  tooltip: HTMLIxTooltipElement,
+  visible: boolean
+) {
+  if (visible) {
+    visibleTooltips.add(tooltip);
+  } else {
+    visibleTooltips.delete(tooltip);
+  }
 }
 
-export function clearTooltipReset(instance: number) {
-  if (resetWindow?.instance === instance) {
+export function registerTooltipClose(tooltip: HTMLIxTooltipElement) {
+  resetWindow = hasResetDelay(tooltip)
+    ? { owner: tooltip, expiresAt: performance.now() + tooltip.resetDelay }
+    : undefined;
+}
+
+export function clearTooltipReset(tooltip: HTMLIxTooltipElement) {
+  if (resetWindow?.owner === tooltip) {
     resetWindow = undefined;
   }
 }

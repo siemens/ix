@@ -5795,13 +5795,13 @@ export namespace Components {
          */
         "placement": 'top' | 'right' | 'bottom' | 'left';
         /**
-          * Time in milliseconds after this tooltip closes during which another tooltip opens without waiting for its showDelay. Defaults to 500 ms. Set to 0 to disable this behavior after this tooltip closes.
+          * How long other tooltips skip their showDelay after this tooltip closes, in milliseconds. They also skip it while this tooltip is visible. Defaults to 500 ms. Set to 0 to disable both behaviors for this tooltip. With 0, any previous interval still applies until it expires or this tooltip closes, whichever comes first. This applies only to separate ix-tooltip elements. Triggers that share this tooltip still use its configured showDelay.
           * @since 6.2.0
           * @default 500
          */
         "resetDelay": number;
         /**
-          * Delay in milliseconds before the tooltip is shown. Skipped when triggered within another tooltip's resetDelay window.
+          * Delay in milliseconds before the tooltip is shown. Skipped while another tooltip with a positive resetDelay is visible or during its resetDelay after it closes.
           * @since 6.0.0
           * @default 0
          */
@@ -14597,13 +14597,13 @@ declare namespace LocalJSX {
          */
         "placement"?: 'top' | 'right' | 'bottom' | 'left';
         /**
-          * Time in milliseconds after this tooltip closes during which another tooltip opens without waiting for its showDelay. Defaults to 500 ms. Set to 0 to disable this behavior after this tooltip closes.
+          * How long other tooltips skip their showDelay after this tooltip closes, in milliseconds. They also skip it while this tooltip is visible. Defaults to 500 ms. Set to 0 to disable both behaviors for this tooltip. With 0, any previous interval still applies until it expires or this tooltip closes, whichever comes first. This applies only to separate ix-tooltip elements. Triggers that share this tooltip still use its configured showDelay.
           * @since 6.2.0
           * @default 500
          */
         "resetDelay"?: number;
         /**
-          * Delay in milliseconds before the tooltip is shown. Skipped when triggered within another tooltip's resetDelay window.
+          * Delay in milliseconds before the tooltip is shown. Skipped while another tooltip with a positive resetDelay is visible or during its resetDelay after it closes.
           * @since 6.0.0
           * @default 0
          */

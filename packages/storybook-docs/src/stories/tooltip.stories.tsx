@@ -45,7 +45,7 @@ export const ResetDelay: Story = {
   },
   render: stencil((args) => (
     <div style={{ padding: '4rem' }}>
-      <p>After one tooltip closes, hover or focus the other button.</p>
+      <p>While one tooltip is open, hover over or focus the other button.</p>
       <div style={{ display: 'flex', gap: '4rem' }}>
         <ix-button id="asset-status" aria-description={statusDescription}>
           Status

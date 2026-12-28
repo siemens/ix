@@ -5,4 +5,4 @@
 '@siemens/ix-vue': minor
 ---
 
-Add `resetDelay` to `ix-tooltip`. When a tooltip closes, another tooltip triggered by hover or focus within the next 500 ms opens without waiting for its `showDelay`. Set `resetDelay` on the closing tooltip to change this interval in milliseconds or set it to `0` to disable it.
+Add `resetDelay` to `ix-tooltip`. When users hover over or focus another tooltip's trigger, that tooltip skips its `showDelay` while the first tooltip is visible and for 500 ms after it closes. Set `resetDelay` on the first tooltip to change this interval in milliseconds. With `resetDelay` set to `0`, the tooltip clears any previous interval when it closes and starts no new interval. This applies only to separate `ix-tooltip` elements.
