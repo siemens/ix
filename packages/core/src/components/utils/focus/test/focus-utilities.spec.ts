@@ -8,7 +8,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { queryElements } from '../focus-utilities';
+import { focusFirstDescendant, queryElements } from '../focus-utilities';
 
 const originalActiveElementDescriptor = Object.getOwnPropertyDescriptor(
   Document.prototype,
@@ -27,6 +27,52 @@ describe('focus-utilities deep focus collection', () => {
 
     document.body.innerHTML = '';
     vi.restoreAllMocks();
+  });
+
+  describe('focusFirstDescendant', () => {
+    it('only follows slots into nested shadow roots when requested', () => {
+      const host = document.createElement('div');
+      const field = document.createElement('div');
+      const input = document.createElement('input');
+      const action = document.createElement('button');
+      host.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>';
+      const shadow = field.attachShadow({ mode: 'open' });
+      shadow.append(input);
+      host.append(field, action);
+      document.body.append(host);
+
+      focusFirstDescendant(host);
+      expect(document.activeElement).toBe(action);
+
+      focusFirstDescendant(host, undefined, { useComposedTree: true });
+      expect(shadow.activeElement).toBe(input);
+    });
+
+    it('can prioritize a checked item inside a shadow root', () => {
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      const checked = document.createElement('input');
+      checked.type = 'checkbox';
+      checked.setAttribute('checked', '');
+      shadow.append(document.createElement('button'), checked);
+      document.body.append(host);
+
+      focusFirstDescendant(host, undefined, {
+        useComposedTree: true,
+        focusCheckedItem: true,
+      });
+      expect(shadow.activeElement).toBe(checked);
+    });
+
+    it('uses the supplied fallback when no candidate accepts focus', () => {
+      const host = document.createElement('div');
+      const fallback = document.createElement('button');
+      host.innerHTML = '<input type="hidden">';
+      document.body.append(host, fallback);
+
+      focusFirstDescendant(host, fallback, { useComposedTree: true });
+      expect(document.activeElement).toBe(fallback);
+    });
   });
 
   describe('queryElements', () => {

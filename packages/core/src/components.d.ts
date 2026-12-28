@@ -3890,7 +3890,7 @@ export namespace Components {
          */
         "isNonBlocking": boolean;
         /**
-          * Show the dialog
+          * Show the dialog and focus the element marked with `autofocus` or `auto-focus`. If no target receives focus, focus the first available control or the dialog itself.
          */
         "showModal": () => Promise<void>;
         /**

@@ -6,6 +6,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
+import { getSlottedElements } from '../shadow-dom';
 
 /**
  * Originally based on Ionic's focus-visible utility.
@@ -131,7 +132,43 @@ export type FocusVisibleConfig = {
 
 export type FocusOptions = {
   focusCheckedItem?: boolean;
+  /** Follow slots and open shadow roots in rendered order until a control takes focus. */
+  useComposedTree?: boolean;
 };
+
+function focusFirstInComposedTree(root: Element, checkedOnly = false): boolean {
+  const children =
+    root instanceof HTMLSlotElement
+      ? getSlottedElements<Element>(root)
+      : Array.from((root.shadowRoot ?? root).children);
+
+  for (const child of children) {
+    // A negative tabindex on a shadow host removes its shadow tree from tab order.
+    if (
+      child.matches('[hidden], [inert]') ||
+      (child.shadowRoot && child.matches('[tabindex^="-"], [disabled]'))
+    ) {
+      continue;
+    }
+
+    if (
+      child instanceof HTMLElement &&
+      (!checkedOnly || child.hasAttribute('checked')) &&
+      (child.tabIndex >= 0 || child.matches(focusableQueryString))
+    ) {
+      tryFocusElement(child);
+      if (child.matches(':focus-within')) {
+        return true;
+      }
+    }
+
+    if (focusFirstInComposedTree(child, checkedOnly)) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export const focusFirstDescendant = <
   R extends HTMLElement,
@@ -141,6 +178,16 @@ export const focusFirstDescendant = <
   fallbackElement?: T,
   options?: FocusOptions
 ) => {
+  if (options?.useComposedTree) {
+    if (options.focusCheckedItem && focusFirstInComposedTree(ref, true)) {
+      return;
+    }
+    if (!focusFirstInComposedTree(ref)) {
+      tryFocusElement(fallbackElement ?? ref);
+    }
+    return;
+  }
+
   if (options?.focusCheckedItem) {
     const checkedQueryString = buildFocusableQueryString('[checked]');
     const checkedElements = queryElements(ref, checkedQueryString);
