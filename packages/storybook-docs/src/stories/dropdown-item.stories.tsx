@@ -27,3 +27,22 @@ export const Default: Story = {
     label: 'Dropdown item',
   },
 };
+
+export const Link: Story = {
+  args: {
+    icon: 'info',
+    label: 'Dropdown item link',
+    href: 'https://ix.siemens.io',
+    target: '_blank',
+    rel: 'noopener noreferrer',
+  },
+};
+
+export const DisabledLink: Story = {
+  args: {
+    icon: 'info',
+    label: 'Disabled dropdown item link',
+    href: 'https://ix.siemens.io',
+    disabled: true,
+  },
+};
