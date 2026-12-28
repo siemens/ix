@@ -77,6 +77,11 @@ import './generated/content-header-text-overflow.spec';
 import './generated/info-page.spec';
 import './generated/info-page-illustration.spec';
 
+// Split layout tests
+import './generated/split-layout.spec';
+import './generated/split-layout-panes.spec';
+import './generated/pane-layout-resizable.spec';
+
 // Chat tests
 import './generated/chat.spec';
 import './generated/chat-ai-message.spec';

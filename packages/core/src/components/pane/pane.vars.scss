@@ -24,6 +24,12 @@
 :host {
   @include cv.define-vars(
     (
+      'pane-resizer--size': 0.5rem,
+      'pane-resizer-line--thickness': sys.$si-sys-sizing-border-width-selected,
+      'pane-resizer-line--color--hover': sys.$si-sys-color-border-accent-hover,
+      'pane-resizer-line--color--active': sys.$si-sys-color-border-accent-active,
+      'pane-resizer--focus-color': sys.$si-sys-color-effects-focus,
+      'pane-resizer--focus-width': sys.$si-sys-sizing-border-width-default,
       'pane-floating--background': sys.$si-sys-color-background-1,
       'pane-floating--border-color': sys.$si-sys-color-border-4,
       'pane-floating--box-shadow': sys.$si-sys-color-effects-shadow-40,

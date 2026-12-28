@@ -1,0 +1,14 @@
+- main:
+  - complementary:
+    - button "Collapse pane" [expanded]
+    - text: Navigation
+    - paragraph: Drag the edge of the pane to resize it.
+  - separator "Resize pane"
+  - text: Editor
+  - separator "Resize section"
+  - text: Console
+  - complementary:
+    - button "Collapse pane" [expanded]
+    - text: Details
+    - paragraph: Drag the edge of the pane to resize it.
+  - separator "Resize pane"

@@ -2503,14 +2503,14 @@ export declare interface IxPagination extends Components.IxPagination {
 
 
 @ProxyCmp({
-  inputs: ['ariaLabelCollapseCloseButton', 'ariaLabelIcon', 'borderless', 'closeOnClickOutside', 'composition', 'expanded', 'heading', 'hideOnCollapse', 'icon', 'noPadding', 'size', 'variant']
+  inputs: ['ariaLabelCollapseCloseButton', 'ariaLabelIcon', 'ariaLabelResizer', 'borderless', 'closeOnClickOutside', 'composition', 'expanded', 'heading', 'hideOnCollapse', 'icon', 'noPadding', 'resizable', 'size', 'variant']
 })
 @Component({
   selector: 'ix-pane',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['ariaLabelCollapseCloseButton', 'ariaLabelIcon', 'borderless', 'closeOnClickOutside', 'composition', 'expanded', 'heading', 'hideOnCollapse', 'icon', 'noPadding', 'size', 'variant'],
+  inputs: ['ariaLabelCollapseCloseButton', 'ariaLabelIcon', 'ariaLabelResizer', 'borderless', 'closeOnClickOutside', 'composition', 'expanded', 'heading', 'hideOnCollapse', 'icon', 'noPadding', 'resizable', 'size', 'variant'],
   outputs: ['expandedChanged', 'variantChanged', 'borderlessChanged'],
   standalone: false
 })
@@ -3062,6 +3062,66 @@ export declare interface IxSplitButton extends Components.IxSplitButton {
    * Button clicked
    */
   buttonClick: EventEmitter<IxSplitButtonCustomEvent<MouseEvent>>;
+}
+
+
+@ProxyCmp({
+  inputs: ['ariaLabelSplitter', 'orientation', 'variant']
+})
+@Component({
+  selector: 'ix-split-layout',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['ariaLabelSplitter', 'orientation', 'variant'],
+  standalone: false
+})
+export class IxSplitLayout {
+  protected el: HTMLIxSplitLayoutElement;
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+export declare interface IxSplitLayout extends Components.IxSplitLayout {}
+
+
+@ProxyCmp({
+  inputs: ['collapsed', 'collapsible', 'disableResizing', 'disableScrolling', 'maxSize', 'minSize', 'size']
+})
+@Component({
+  selector: 'ix-split-layout-pane',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['collapsed', 'collapsible', 'disableResizing', 'disableScrolling', 'maxSize', 'minSize', 'size'],
+  outputs: ['sizeChange', 'collapsedChange'],
+  standalone: false
+})
+export class IxSplitLayoutPane {
+  protected el: HTMLIxSplitLayoutPaneElement;
+  @Output() sizeChange = new EventEmitter<IxSplitLayoutPaneCustomEvent<string>>();
+  @Output() collapsedChange = new EventEmitter<IxSplitLayoutPaneCustomEvent<boolean>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxSplitLayoutPaneCustomEvent } from '@siemens/ix';
+
+export declare interface IxSplitLayoutPane extends Components.IxSplitLayoutPane {
+  /**
+   * Emitted after the user resized the pane. Contains the new size, in `%` if `size` was declared in percent, otherwise in `px`. @since 6.2.0
+   */
+  sizeChange: EventEmitter<IxSplitLayoutPaneCustomEvent<string>>;
+  /**
+   * Emitted after the user collapsed or expanded the pane. @since 6.2.0
+   */
+  collapsedChange: EventEmitter<IxSplitLayoutPaneCustomEvent<boolean>>;
 }
 
 

@@ -280,3 +280,87 @@
 :host(.top-bottom-pane) {
   width: 100%;
 }
+
+:host(.resizing) {
+  user-select: none;
+}
+
+.resizer {
+  display: flex;
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  touch-action: none;
+  outline: none;
+
+  &::after {
+    content: '';
+    flex: 0 0 auto;
+    background-color: transparent;
+  }
+
+  &:hover::after {
+    background-color: cv.get-var('pane-resizer-line--color--hover');
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 cv.get-var('pane-resizer--focus-width')
+      cv.get-var('pane-resizer--focus-color');
+  }
+
+  &:focus-visible::after,
+  &:active::after {
+    background-color: cv.get-var('pane-resizer-line--color--active');
+  }
+}
+
+:host(.resizing) .resizer::after {
+  background-color: cv.get-var('pane-resizer-line--color--active');
+}
+
+.resizer-left,
+.resizer-right {
+  top: 0;
+  bottom: 0;
+  width: cv.get-var('pane-resizer--size');
+  cursor: col-resize;
+
+  &::after {
+    width: cv.get-var('pane-resizer-line--thickness');
+    height: 100%;
+  }
+}
+
+.resizer-left {
+  right: 0;
+  justify-content: flex-end;
+}
+
+.resizer-right {
+  left: 0;
+  justify-content: flex-start;
+}
+
+.resizer-top,
+.resizer-bottom {
+  left: 0;
+  right: 0;
+  flex-direction: column;
+  height: cv.get-var('pane-resizer--size');
+  cursor: row-resize;
+
+  &::after {
+    width: 100%;
+    height: cv.get-var('pane-resizer-line--thickness');
+  }
+}
+
+.resizer-top {
+  bottom: 0;
+  justify-content: flex-end;
+}
+
+.resizer-bottom {
+  top: 0;
+  justify-content: flex-start;
+}

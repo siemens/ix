@@ -1,0 +1,138 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@use 'mixins/shadow-dom/component';
+@use './split-layout.vars';
+@use 'mixins/component-vars' as cv;
+
+:host {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  @include component.ix-component;
+}
+
+:host(.horizontal) {
+  flex-direction: row;
+}
+
+:host(.vertical) {
+  flex-direction: column;
+}
+
+:host(.resizing) {
+  user-select: none;
+}
+
+.probe {
+  position: absolute;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.section {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+
+  &.not-scrollable {
+    overflow: hidden;
+  }
+
+  &.collapsed {
+    display: none;
+  }
+}
+
+::slotted(*) {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gutter {
+  display: flex;
+  position: relative;
+  flex: 0 0 cv.get-var('split-layout-gutter--size');
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background-color: cv.get-var('split-layout-gutter--background');
+  touch-action: none;
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 cv.get-var('split-layout-gutter--focus-width')
+      cv.get-var('split-layout-gutter--focus-color');
+  }
+}
+
+.gutter-indicator {
+  flex: 0 0 auto;
+  background-color: cv.get-var('split-layout-indicator--color');
+}
+
+.gutter:not(.not-resizable):hover .gutter-indicator {
+  background-color: cv.get-var('split-layout-indicator--color--hover');
+}
+
+.gutter.resizing .gutter-indicator,
+.gutter:not(.not-resizable):active .gutter-indicator,
+.gutter:focus-visible .gutter-indicator {
+  background-color: cv.get-var('split-layout-indicator--color--active');
+}
+
+.gutter-thumb .gutter-indicator {
+  border-radius: cv.get-var('split-layout-thumb--border-radius');
+}
+
+:host(.horizontal) {
+  .gutter {
+    cursor: col-resize;
+  }
+
+  .gutter.not-resizable {
+    cursor: default;
+  }
+
+  .gutter-line .gutter-indicator {
+    width: cv.get-var('split-layout-line--thickness');
+    height: 100%;
+  }
+
+  .gutter-thumb .gutter-indicator {
+    width: cv.get-var('split-layout-thumb--thickness');
+    height: cv.get-var('split-layout-thumb--length');
+  }
+}
+
+:host(.vertical) {
+  .gutter {
+    cursor: row-resize;
+  }
+
+  .gutter.not-resizable {
+    cursor: default;
+  }
+
+  .gutter-line .gutter-indicator {
+    width: 100%;
+    height: cv.get-var('split-layout-line--thickness');
+  }
+
+  .gutter-thumb .gutter-indicator {
+    width: cv.get-var('split-layout-thumb--length');
+    height: cv.get-var('split-layout-thumb--thickness');
+  }
+}

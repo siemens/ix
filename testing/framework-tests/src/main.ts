@@ -23,6 +23,8 @@ const AXE_EXTRA_DISABLED_RULES: Record<string, readonly string[]> = {
   // Scrollable hour/minute/second columns: focus is on cells, not the overflow container (axe scrollable-region-focusable).
   'timepicker-min-max-time': ['scrollable-region-focusable'],
   tabs: ['nested-interactive'],
+  // ix-pane renders an unnamed <aside> landmark; two side panes collide (pre-existing pane issue).
+  'pane-layout-resizable': ['landmark-unique'],
   'tabs-overflow': ['nested-interactive'],
   'tabs-rounded': ['nested-interactive'],
 };

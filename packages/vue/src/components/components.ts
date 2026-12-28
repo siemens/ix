@@ -100,6 +100,8 @@ export { IxSelectItem } from './ix-select-item.js';
 export { IxSlider } from './ix-slider.js';
 export { IxSpinner } from './ix-spinner.js';
 export { IxSplitButton } from './ix-split-button.js';
+export { IxSplitLayout } from './ix-split-layout.js';
+export { IxSplitLayoutPane } from './ix-split-layout-pane.js';
 export { IxTabItem } from './ix-tab-item.js';
 export { IxTabs } from './ix-tabs.js';
 export { IxTextarea } from './ix-textarea.js';
