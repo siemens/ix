@@ -18,7 +18,12 @@ import {
   State,
 } from '@stencil/core';
 import { animate, Easing } from '../utils/animate';
-import { A11yAttributes, a11yBoolean, a11yHostAttributes } from '../utils/a11y';
+import {
+  A11yAttributes,
+  a11yBoolean,
+  a11yHostAttributes,
+  getAccessibleText,
+} from '../utils/a11y';
 import Animation from '../utils/animation';
 import { focusElementInContext } from '../utils/focus/focus-utilities';
 import { IX_MODAL_AUTOFOCUS_SELECTOR } from '../utils/modal/modal';
@@ -94,6 +99,10 @@ export class Modal {
   @Event() dialogDismiss!: EventEmitter;
 
   @State() modalVisible = false;
+  @State() accessibleName?: string;
+
+  private nameObserver?: MutationObserver;
+  private observedSources: Element[] = [];
 
   get dialog() {
     return this.hostElement.shadowRoot!.querySelector('dialog');
@@ -160,6 +169,106 @@ export class Modal {
     );
   }
 
+  private getReferencedElements() {
+    const ids = (this.hostElement.getAttribute('aria-labelledby') ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    const root = this.hostElement.getRootNode() as Document | ShadowRoot;
+
+    return ids
+      .map((id) => root.getElementById?.(id) ?? null)
+      .filter((element): element is HTMLElement => element !== null);
+  }
+
+  /**
+   * The dialog lives in the shadow root, so IDREFs of the host cannot be
+   * resolved there. Resolve the name in the host scope instead.
+   */
+  private updateAccessibleName() {
+    const header = this.hostElement.querySelector('ix-modal-header');
+
+    this.accessibleName =
+      getAccessibleText(this.getReferencedElements()) ||
+      this.hostElement.getAttribute('aria-label')?.trim() ||
+      getAccessibleText(header ? [header] : []) ||
+      undefined;
+  }
+
+  private observeAccessibleName() {
+    this.nameObserver?.disconnect();
+    const isHeader = (node: Node) =>
+      node.nodeType === Node.ELEMENT_NODE &&
+      ((node as Element).localName === 'ix-modal-header' ||
+        !!(node as Element).querySelector('ix-modal-header'));
+
+    const observer = new MutationObserver((records) => {
+      // Ignore unrelated content changes (e.g. a grid inside the modal)
+      const relevant = records.some(
+        (record) =>
+          record.target === this.hostElement ||
+          this.observedSources.some((source) =>
+            source.contains(record.target)
+          ) ||
+          [
+            ...Array.from(record.addedNodes),
+            ...Array.from(record.removedNodes),
+          ].some(isHeader)
+      );
+      if (!relevant) {
+        return;
+      }
+
+      this.updateAccessibleName();
+
+      // The header or the referenced labels may have changed
+      const current = this.getNameSources();
+      const changed =
+        current.length !== this.observedSources.length ||
+        current.some((element, i) => element !== this.observedSources[i]);
+      if (changed) {
+        this.observeAccessibleName();
+      }
+    });
+    this.nameObserver = observer;
+
+    // Naming attributes stay on the host so their removal is observable.
+    // The subtree catches a header inserted later, also inside a wrapper.
+    observer.observe(this.hostElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-label', 'aria-labelledby'],
+    });
+
+    this.observedSources = this.getNameSources();
+    this.observedSources.forEach((element) =>
+      observer.observe(element, {
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: [
+          'aria-label',
+          'alt',
+          'hidden',
+          'aria-hidden',
+          'class',
+          'style',
+        ],
+        subtree: true,
+      })
+    );
+  }
+
+  private getNameSources() {
+    const header = this.hostElement.querySelector('ix-modal-header');
+    return [...this.getReferencedElements(), ...(header ? [header] : [])];
+  }
+
+  private stopObservingAccessibleName() {
+    this.nameObserver?.disconnect();
+    this.nameObserver = undefined;
+  }
+
   private closeDialog<T = unknown>(
     type: 'dismiss' | 'close',
     reason: T,
@@ -167,6 +276,7 @@ export class Modal {
   ) {
     this.slideOutModal(() => {
       this.modalVisible = false;
+      this.stopObservingAccessibleName();
       this.getDialogElement().close(JSON.stringify({ type, reason }, null, 2));
       emitter.emit(reason);
     });
@@ -242,6 +352,15 @@ export class Modal {
         this.hostElement.shadowRoot
       );
       this.modalVisible = true;
+      this.updateAccessibleName();
+      this.observeAccessibleName();
+
+      // Render is async; set the name now so it is current when focus moves
+      if (this.accessibleName) {
+        dialog.setAttribute('aria-label', this.accessibleName);
+      } else {
+        dialog.removeAttribute('aria-label');
+      }
 
       if (this.isNonBlocking) {
         dialog.show();
@@ -291,7 +410,21 @@ export class Modal {
   }
 
   componentWillLoad() {
-    this.ariaAttributes = a11yHostAttributes(this.hostElement);
+    this.ariaAttributes = a11yHostAttributes(this.hostElement, [
+      'aria-label',
+      'aria-labelledby',
+    ]);
+  }
+
+  connectedCallback() {
+    if (this.modalVisible) {
+      this.updateAccessibleName();
+      this.observeAccessibleName();
+    }
+  }
+
+  disconnectedCallback() {
+    this.stopObservingAccessibleName();
   }
 
   render() {
@@ -308,7 +441,7 @@ export class Modal {
           <dialog
             aria-modal={a11yBoolean(!this.isNonBlocking)}
             aria-describedby={this.ariaAttributes['aria-describedby']}
-            aria-labelledby={this.ariaAttributes['aria-labelledby']}
+            aria-label={this.accessibleName}
             class={{
               modal: true,
               [`modal-size-${this.size}`]: true,
