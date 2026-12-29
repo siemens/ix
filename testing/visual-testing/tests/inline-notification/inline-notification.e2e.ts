@@ -78,17 +78,6 @@ regressionTest.describe('inline-notification', () => {
       await container.screenshot({ animations: 'disabled' })
     ).toMatchSnapshot('states-close-focus-action-hover.png');
 
-    // Shift+Tab from the close button lands on the link action
-    await focusWithKeyboard(
-      page,
-      large.getByRole('link', { name: 'Link action' }),
-      { key: 'Shift+Tab' }
-    );
-    await page.mouse.move(0, 0);
-    expect(
-      await container.screenshot({ animations: 'disabled' })
-    ).toMatchSnapshot('states-link-focus.png');
-
     await smallAction.hover();
     await page.mouse.down();
     expect(

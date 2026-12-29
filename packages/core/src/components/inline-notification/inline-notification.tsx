@@ -23,6 +23,7 @@ import { a11yBoolean } from '../utils/a11y';
 import { animate, Easing } from '../utils/animate';
 import { createMutationObserver } from '../utils/mutation-observer';
 import { hasSlottedContent } from '../utils/shadow-dom';
+import { ALERT_VARIANTS, STATUS_LABELS } from '../utils/status-labels';
 import type { StatusVariant } from '../utils/status.types';
 import type {
   InlineNotificationAction,
@@ -31,31 +32,13 @@ import type {
 
 type Variant = InlineNotification['variant'];
 
-const STATUS_LABELS: Record<Variant, string> = {
-  information: 'Information',
-  success: 'Success',
-  caution: 'Caution',
-  warning: 'Warning',
-  error: 'Error',
-  danger: 'Danger',
-  critical: 'Critical',
-};
-
-// Variants that need immediate attention are announced assertively.
-const ALERT_VARIANTS: ReadonlySet<Variant> = new Set([
-  'warning',
-  'error',
-  'danger',
-  'critical',
-]);
-
 const MAX_ACTIONS = 2;
 
-// TODO(EIX-358): add @documentation once the ix.siemens.io guide page is published.
 /**
  * Contextual message shown inside a section of a page, for example above a
  * form, inside a card or inside a table.
  *
+ * @documentation https://ix.siemens.io/docs/components/inline-notification/guide.md
  * @figma-main-component-id 149997:25224
  * @since 6.2.0
  *
@@ -330,35 +313,39 @@ export class InlineNotification {
     return (
       <Host class={{ closed: this.closed }}>
         <div class="notification">
-          {/* Keyed by role: a new live region is announced reliably. */}
-          <div class="content" role={role} key={role}>
-            <ix-badge
-              class="status-icon"
-              type="status-icon"
-              variant={variant}
-              role="img"
-              aria-label={statusLabel}
-            ></ix-badge>
-            <div class="text">
-              {this.heading && <span class="heading">{this.heading}</span>}
-              {/* Screen readers otherwise run heading and message together. */}
-              {this.heading && hasMessage && <span class="separator">. </span>}
-              {/* Hidden, not removed: the slot must stay to detect content. */}
-              <span class="message" hidden={!hasMessage}>
-                {/* Not slot fallback: whitespace-only light DOM would hide it. */}
-                <slot
-                  ref={(slot) => (this.messageSlot = slot)}
-                  onSlotchange={() => this.updateHasSlottedMessage()}
-                ></slot>
-                {!this.hasSlottedMessage && this.message}
-              </span>
+          <div class="body">
+            {/* Keyed by role: a new live region is announced reliably. */}
+            <div class="content" role={role} key={role}>
+              <ix-badge
+                class="status-icon"
+                type="status-icon"
+                variant={variant}
+                role="img"
+                aria-label={statusLabel}
+              ></ix-badge>
+              <div class="text">
+                {this.heading && <span class="heading">{this.heading}</span>}
+                {/* Screen readers otherwise run heading and message together. */}
+                {this.heading && hasMessage && (
+                  <span class="separator">. </span>
+                )}
+                {/* Hidden, not removed: the slot must stay to detect content. */}
+                <span class="message" hidden={!hasMessage}>
+                  {/* Not slot fallback: whitespace-only light DOM would hide it. */}
+                  <slot
+                    ref={(slot) => (this.messageSlot = slot)}
+                    onSlotchange={() => this.updateHasSlottedMessage()}
+                  ></slot>
+                  {!this.hasSlottedMessage && this.message}
+                </span>
+              </div>
             </div>
+            {actions.length > 0 && (
+              <div class="actions">
+                {actions.map((action) => this.renderAction(action))}
+              </div>
+            )}
           </div>
-          {actions.length > 0 && (
-            <div class="actions">
-              {actions.map((action) => this.renderAction(action))}
-            </div>
-          )}
           {this.dismissible && (
             <button
               type="button"

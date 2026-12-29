@@ -66,6 +66,12 @@ async function setActions(page: Page, actions: InlineNotificationAction[]) {
   await expect(notification.getByText(actions[0].label)).toBeVisible();
 }
 
+async function rect(locator: Locator) {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  return box as NonNullable<typeof box>;
+}
+
 // Listener is attached before acting; returns a getter for expect.poll.
 async function recordEvents(locator: Locator, eventName: string) {
   await locator.evaluate((el, name) => {
@@ -232,11 +238,6 @@ regressionTest.describe('ix-inline-notification', () => {
       await expect(notification).toHaveAttribute('hydrated');
       await setActions(page, [{ id: 'retry', label: 'Retry' }]);
 
-      const rect = async (locator: Locator) => {
-        const box = await locator.boundingBox();
-        expect(box).not.toBeNull();
-        return box as NonNullable<typeof box>;
-      };
       const center = (box: { y: number; height: number }) =>
         box.y + box.height / 2;
       const host = await rect(notification);
@@ -254,6 +255,89 @@ regressionTest.describe('ix-inline-notification', () => {
       expect(Math.abs(center(close) - center(heading))).toBeLessThanOrEqual(1);
     }
   );
+
+  regressionTest(
+    'moves small actions below the text when space is tight',
+    async ({ mount, page }) => {
+      const message = 'This message is too long to fit on the same line';
+      await mount(
+        `<div class="container" style="width: 40rem">
+          <ix-inline-notification heading="Title" message="${message}" dismissible></ix-inline-notification>
+        </div>`,
+        { icons }
+      );
+      const notification = page.locator('ix-inline-notification');
+      await expect(notification).toHaveAttribute('hydrated');
+      await setActions(page, [
+        { id: 'details', label: 'View details' },
+        { id: 'restart', label: 'Restart device' },
+      ]);
+
+      const text = notification.getByText(message);
+      const action = notification.getByRole('button', { name: 'View details' });
+
+      expect((await rect(action)).x).toBeGreaterThan((await rect(text)).x);
+      expect((await rect(action)).y).toBeLessThan(
+        (await rect(text)).y + (await rect(text)).height
+      );
+
+      await page.locator('.container').evaluate((el: HTMLElement) => {
+        el.style.width = '20rem';
+      });
+
+      const textBox = await rect(text);
+      const actionBox = await rect(action);
+      const host = await rect(notification);
+      const heading = await rect(
+        notification.getByText('Title', { exact: true })
+      );
+      const close = await rect(
+        notification.getByRole('button', { name: 'Close notification' })
+      );
+      expect(actionBox.y).toBeGreaterThanOrEqual(textBox.y + textBox.height);
+      expect(actionBox.x).toBeCloseTo(textBox.x, 0);
+      expect(textBox.width).toBeGreaterThan(200);
+      expect(close.x + close.width).toBeLessThanOrEqual(host.x + host.width);
+      expect(close.y).toBeLessThan(heading.y + heading.height);
+    }
+  );
+
+  for (const size of ['small', 'large'] as const) {
+    regressionTest(
+      `wraps long action labels inside a narrow ${size} notification`,
+      async ({ mount, page }) => {
+        await mount(
+          `<div style="width: 20rem">
+            <ix-inline-notification size="${size}" heading="Title" message="Message" dismissible></ix-inline-notification>
+          </div>`,
+          { icons }
+        );
+        const notification = page.locator('ix-inline-notification');
+        await expect(notification).toHaveAttribute('hydrated');
+        await setActions(page, [
+          {
+            id: 'unbroken',
+            label: 'DownloadTheCompleteDiagnosticsReportForThisDeviceNow',
+          },
+          {
+            id: 'words',
+            label: 'Download the complete diagnostics report now',
+            href: '#',
+          },
+        ]);
+
+        const host = await rect(notification);
+        for (const control of [
+          notification.getByRole('button', { name: 'DownloadThe' }),
+          notification.getByRole('link', { name: 'Download the' }),
+          notification.getByRole('button', { name: 'Close notification' }),
+        ]) {
+          const box = await rect(control);
+          expect(box.x + box.width).toBeLessThanOrEqual(host.x + host.width);
+        }
+      }
+    );
+  }
 
   regressionTest('overrides accessible labels', async ({ mount, page }) => {
     await mount(

@@ -2969,6 +2969,7 @@ export namespace Components {
     /**
      * Contextual message shown inside a section of a page, for example above a
      * form, inside a card or inside a table.
+     * @documentation https://ix.siemens.io/docs/components/inline-notification/guide.md
      * @figma-main-component-id 149997:25224
      * @since 6.2.0
      */
@@ -7363,6 +7364,7 @@ declare global {
     /**
      * Contextual message shown inside a section of a page, for example above a
      * form, inside a card or inside a table.
+     * @documentation https://ix.siemens.io/docs/components/inline-notification/guide.md
      * @figma-main-component-id 149997:25224
      * @since 6.2.0
      */
@@ -11718,6 +11720,7 @@ declare namespace LocalJSX {
     /**
      * Contextual message shown inside a section of a page, for example above a
      * form, inside a card or inside a table.
+     * @documentation https://ix.siemens.io/docs/components/inline-notification/guide.md
      * @figma-main-component-id 149997:25224
      * @since 6.2.0
      */
@@ -16682,6 +16685,7 @@ declare module "@stencil/core" {
             /**
              * Contextual message shown inside a section of a page, for example above a
              * form, inside a card or inside a table.
+             * @documentation https://ix.siemens.io/docs/components/inline-notification/guide.md
              * @figma-main-component-id 149997:25224
              * @since 6.2.0
              */

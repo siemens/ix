@@ -99,6 +99,8 @@ $inline-notification-variant-values: (
       'inline-notification--gap': sys.$si-sys-sizing-spacing-x-40,
       'inline-notification--gap--large': sys.$si-sys-sizing-spacing-x-20,
       'inline-notification-text--row-gap': sys.$si-sys-sizing-spacing-y-20,
+      // No sizing token exists for this value.
+      'inline-notification-text--min-width': 12.5rem,
       'inline-notification-status-icon--size': sys.$si-sys-sizing-size-60,
       'inline-notification-action--text-underline-thickness--hover':
         sys.$si-sys-sizing-size-10,

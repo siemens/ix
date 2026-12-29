@@ -21,6 +21,11 @@ $text-offset: calc(
 $icon-padding-small: cv.get-var(
   'inline-notification-status-icon--padding-y--small'
 );
+$text-indent: calc(
+  #{cv.get-var('inline-notification-status-icon--size')} + #{cv.get-var(
+      'inline-notification--gap'
+    )}
+);
 
 :host {
   display: block;
@@ -85,9 +90,21 @@ $icon-padding-small: cv.get-var(
   background-color: cv.get-var('inline-notification--background');
 }
 
+.body {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: cv.get-var('inline-notification--gap');
+  min-width: 0;
+  // The icon sits in this indent, so wrapped actions align with the text.
+  padding-inline-start: $text-indent;
+}
+
 .content {
   display: flex;
-  flex: 1 1 auto;
+  // Actions move below once the text would get narrower than this basis.
+  flex: 1 1 cv.get-var('inline-notification-text--min-width');
   align-items: flex-start;
   gap: cv.get-var('inline-notification--gap');
   min-width: 0;
@@ -95,6 +112,7 @@ $icon-padding-small: cv.get-var(
 
 .status-icon {
   flex: none;
+  margin-inline-start: calc(-1 * #{$text-indent});
   padding-block: $icon-padding-small;
 }
 
@@ -138,15 +156,17 @@ $icon-padding-small: cv.get-var(
 
 .actions {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   // Centered on wrapped text, as in Figma; the close button stays on the first line.
   align-self: center;
   flex-wrap: wrap;
   column-gap: cv.get-var('inline-notification-actions--gap');
+  min-width: 0;
   padding-block: calc(#{$icon-padding-small} + #{$text-offset});
 }
 
 .action {
+  max-width: 100%;
   padding: 0;
   border: none;
   background: none;
@@ -155,6 +175,7 @@ $icon-padding-small: cv.get-var(
   letter-spacing: inherit;
   text-decoration: underline;
   text-align: start;
+  overflow-wrap: anywhere;
   cursor: pointer;
 
   @include hover.hover {
@@ -221,17 +242,15 @@ $icon-padding-small: cv.get-var(
 
 :host([size='large']) {
   .notification {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    column-gap: cv.get-var('inline-notification--gap--large');
+    gap: cv.get-var('inline-notification--gap--large');
     min-height: 0;
     padding-block: cv.get-var('inline-notification--padding-y--large');
   }
 
-  .content {
-    grid-column: 1;
-    grid-row: 1;
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: cv.get-var('inline-notification--gap');
   }
 
   .status-icon {
@@ -250,21 +269,11 @@ $icon-padding-small: cv.get-var(
   }
 
   .actions {
-    grid-column: 1;
-    grid-row: 2;
     padding-block: cv.get-var('inline-notification-actions--padding-top--large')
       0;
-    // Aligns actions with the text column, next to the icon.
-    padding-inline-start: calc(
-      #{cv.get-var('inline-notification-status-icon--size')} + #{cv.get-var(
-          'inline-notification--gap'
-        )}
-    );
   }
 
   .close-button {
-    grid-column: 2;
-    grid-row: 1;
     margin-block-start: 0;
   }
 }
