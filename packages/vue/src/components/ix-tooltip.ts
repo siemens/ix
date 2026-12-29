@@ -13,5 +13,6 @@ export const IxTooltip: StencilVueComponent<JSX.IxTooltip> = /*@__PURE__*/ defin
   'placement',
   'showDelay',
   'hideDelay',
+  'resetDelay',
   'animationFrame'
 ]);

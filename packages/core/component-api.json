@@ -11925,6 +11925,17 @@
           "deprecated": false
         },
         {
+          "name": "resetDelay",
+          "attribute": "reset-delay",
+          "type": "number",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "500",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "showDelay",
           "attribute": "show-delay",
           "type": "number",

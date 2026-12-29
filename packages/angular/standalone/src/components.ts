@@ -3547,14 +3547,14 @@ export declare interface IxToggleButton extends Components.IxToggleButton {
 
 @ProxyCmp({
   defineCustomElementFn: defineIxTooltip,
-  inputs: ['for', 'hideDelay', 'interactive', 'placement', 'showDelay', 'titleContent']
+  inputs: ['for', 'hideDelay', 'interactive', 'placement', 'resetDelay', 'showDelay', 'titleContent']
 })
 @Component({
   selector: 'ix-tooltip',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['for', 'hideDelay', 'interactive', 'placement', 'showDelay', 'titleContent'],
+  inputs: ['for', 'hideDelay', 'interactive', 'placement', 'resetDelay', 'showDelay', 'titleContent'],
 })
 export class IxTooltip {
   protected el: HTMLIxTooltipElement;
