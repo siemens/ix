@@ -18,7 +18,13 @@
   @include cv.define-vars(
     (
       // Density independent on purpose; replace once a matching system token exists.
-      'content--inset': 4px
+      'content--inset': 4px,
+      // Matches ::-webkit-scrollbar { width } in mixins/_scrollbar.scss.
+      // The gutter follows that width, not the operating-system scrollbar.
+      'content--scrollbar-size': 8px,
+      // Set --ix-content--scrollbar-gutter: auto on ix-content to reserve
+      // space only while a scrollbar is shown.
+      'content--scrollbar-gutter': stable,
     )
   );
 
@@ -35,6 +41,12 @@
       'content-slotted-header--margin-bottom':
         calc(
           #{sys.$si-sys-sizing-spacing-y-80} - #{cv.get-var('content--inset')}
+        ),
+      'content--padding-inline-end':
+        calc(
+          #{sys.$si-sys-sizing-spacing-x-90} - #{cv.get-var(
+            'content--scrollbar-size'
+          )}
         ),
     )
   );
