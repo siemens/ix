@@ -6,8 +6,14 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { regressionTest } from '@utils/test';
+
+async function expectHydrated(page: Page) {
+  await expect(
+    page.locator(':is(ix-workflow-steps, ix-workflow-step):not([hydrated])')
+  ).toHaveCount(0);
+}
 
 regressionTest('renders', async ({ mount, page }) => {
   await mount(`
@@ -29,7 +35,7 @@ regressionTest('renders', async ({ mount, page }) => {
   await expect(step).toBeVisible();
 });
 
-regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
+regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
   await mount(`
     <ix-workflow-step status="warning">Standalone</ix-workflow-step>
     <ix-workflow-step disabled>Standalone disabled</ix-workflow-step>
@@ -43,6 +49,8 @@ regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
       <ix-workflow-step disabled>Step 2</ix-workflow-step>
     </ix-workflow-steps>
   `);
+
+  await expectHydrated(page);
 
   const results = await makeAxeBuilder().analyze();
   expect(results.violations).toEqual([]);
@@ -209,6 +217,8 @@ regressionTest(
       </ix-workflow-steps>
     `);
 
+    await expectHydrated(page);
+
     await expect(
       page.getByRole('button', { name: 'Step 1 of 3, Done First' })
     ).toBeVisible();
@@ -233,6 +243,8 @@ regressionTest('supports translated labels', async ({ mount, page }) => {
       <ix-workflow-step>Zwei</ix-workflow-step>
     </ix-workflow-steps>
   `);
+
+  await expectHydrated(page);
 
   await expect(
     page.getByRole('button', { name: 'Schritt 1 von 2, Erledigt Eins' })
@@ -274,8 +286,9 @@ regressionTest(
       <ix-workflow-step status="done" clickable>Review</ix-workflow-step>
     `);
 
+    await expectHydrated(page);
+
     const steps = page.locator('ix-workflow-step');
-    await expect(steps.nth(1)).toHaveAttribute('hydrated');
     await expect(steps.nth(0)).not.toHaveAttribute('role');
     await expect(steps.nth(0).locator('.visually-hidden')).toHaveText('Error');
     await expect(
@@ -327,6 +340,8 @@ regressionTest(
     </ix-workflow-steps>
   `);
 
+    await expectHydrated(page);
+
     const steps = page.locator('ix-workflow-step .step');
     await expect(steps.nth(0)).toHaveCSS('cursor', 'pointer');
     await expect(steps.nth(1)).not.toHaveCSS('cursor', 'pointer');
@@ -342,6 +357,8 @@ regressionTest(
         <ix-workflow-step>Step 2</ix-workflow-step>
       </ix-workflow-steps>
     `);
+
+    await expectHydrated(page);
 
     const workflowSteps = page.locator('ix-workflow-steps');
     const second = page.getByRole('button', { name: /Step 2 of 2/ });
@@ -367,6 +384,8 @@ regressionTest(
         <ix-workflow-step>Step 2</ix-workflow-step>
       </ix-workflow-steps>
     `);
+
+    await expectHydrated(page);
 
     const steps = page.locator('ix-workflow-step');
     await expect(steps.nth(1)).toHaveAttribute('role', 'listitem');

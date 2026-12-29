@@ -1,5 +1,5 @@
 ---
-'@siemens/ix': patch
+'@siemens/ix': minor
 ---
 
 Improve `ix-workflow-steps` accessibility and interaction:

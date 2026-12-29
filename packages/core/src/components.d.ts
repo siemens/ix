@@ -6046,36 +6046,43 @@ export namespace Components {
         "clickable": boolean;
         /**
           * i18n label for 'of' in the screen reader label, e.g. "Step 1 of 6"
+          * @since 6.2.0
           * @default 'of'
          */
         "i18nOf": string;
         /**
           * i18n label for the status `done`
+          * @since 6.2.0
           * @default 'Done'
          */
         "i18nStatusDone": string;
         /**
           * i18n label for the status `error`
+          * @since 6.2.0
           * @default 'Error'
          */
         "i18nStatusError": string;
         /**
           * i18n label for the status `open`
+          * @since 6.2.0
           * @default 'Open'
          */
         "i18nStatusOpen": string;
         /**
           * i18n label for the status `success`
+          * @since 6.2.0
           * @default 'Success'
          */
         "i18nStatusSuccess": string;
         /**
           * i18n label for the status `warning`
+          * @since 6.2.0
           * @default 'Warning'
          */
         "i18nStatusWarning": string;
         /**
           * i18n label for 'Step' in the screen reader label, e.g. "Step 1 of 6"
+          * @since 6.2.0
           * @default 'Step'
          */
         "i18nStep": string;
@@ -14904,36 +14911,43 @@ declare namespace LocalJSX {
         "clickable"?: boolean;
         /**
           * i18n label for 'of' in the screen reader label, e.g. "Step 1 of 6"
+          * @since 6.2.0
           * @default 'of'
          */
         "i18nOf"?: string;
         /**
           * i18n label for the status `done`
+          * @since 6.2.0
           * @default 'Done'
          */
         "i18nStatusDone"?: string;
         /**
           * i18n label for the status `error`
+          * @since 6.2.0
           * @default 'Error'
          */
         "i18nStatusError"?: string;
         /**
           * i18n label for the status `open`
+          * @since 6.2.0
           * @default 'Open'
          */
         "i18nStatusOpen"?: string;
         /**
           * i18n label for the status `success`
+          * @since 6.2.0
           * @default 'Success'
          */
         "i18nStatusSuccess"?: string;
         /**
           * i18n label for the status `warning`
+          * @since 6.2.0
           * @default 'Warning'
          */
         "i18nStatusWarning"?: string;
         /**
           * i18n label for 'Step' in the screen reader label, e.g. "Step 1 of 6"
+          * @since 6.2.0
           * @default 'Step'
          */
         "i18nStep"?: string;

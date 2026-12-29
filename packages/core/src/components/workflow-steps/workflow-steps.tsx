@@ -52,36 +52,50 @@ export class WorkflowSteps {
 
   /**
    * i18n label for 'Step' in the screen reader label, e.g. "Step 1 of 6"
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-step' }) i18nStep = 'Step';
 
   /**
    * i18n label for 'of' in the screen reader label, e.g. "Step 1 of 6"
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-of' }) i18nOf = 'of';
 
   /**
    * i18n label for the status `open`
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-status-open' }) i18nStatusOpen = 'Open';
 
   /**
    * i18n label for the status `done`
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-status-done' }) i18nStatusDone = 'Done';
 
   /**
    * i18n label for the status `success`
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-status-success' }) i18nStatusSuccess = 'Success';
 
   /**
    * i18n label for the status `warning`
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-status-warning' }) i18nStatusWarning = 'Warning';
 
   /**
    * i18n label for the status `error`
+   *
+   * @since 6.2.0
    */
   @Prop({ attribute: 'i18n-status-error' }) i18nStatusError = 'Error';
 

@@ -10,7 +10,6 @@ import type { Components } from '@siemens/ix/components';
 import type { ArgTypes, Meta, StoryObj } from '@storybook/web-components-vite';
 import { makeArgTypes } from './utils/generic-render';
 import { html } from 'lit';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import { action } from 'storybook/actions';
 
 type Element = Components.IxWorkflowSteps;
@@ -34,13 +33,13 @@ const meta = {
       ?clickable=${clickable}
       .selectedIndex=${selectedIndex}
       ?vertical=${vertical}
-      i18n-step=${ifDefined(i18nStep)}
-      i18n-of=${ifDefined(i18nOf)}
-      i18n-status-open=${ifDefined(i18nStatusOpen)}
-      i18n-status-done=${ifDefined(i18nStatusDone)}
-      i18n-status-success=${ifDefined(i18nStatusSuccess)}
-      i18n-status-warning=${ifDefined(i18nStatusWarning)}
-      i18n-status-error=${ifDefined(i18nStatusError)}
+      i18n-step=${i18nStep}
+      i18n-of=${i18nOf}
+      i18n-status-open=${i18nStatusOpen}
+      i18n-status-done=${i18nStatusDone}
+      i18n-status-success=${i18nStatusSuccess}
+      i18n-status-warning=${i18nStatusWarning}
+      i18n-status-error=${i18nStatusError}
       @stepSelected=${action('stepSelected')}
     >
       <ix-workflow-step status="done">Step 1</ix-workflow-step>
@@ -51,6 +50,16 @@ const meta = {
       <ix-workflow-step disabled>Step 6</ix-workflow-step>
     </ix-workflow-steps>
   `,
+  // Explicit defaults, so resetting a control doesn't remove the attribute.
+  args: {
+    i18nStep: 'Step',
+    i18nOf: 'of',
+    i18nStatusOpen: 'Open',
+    i18nStatusDone: 'Done',
+    i18nStatusSuccess: 'Success',
+    i18nStatusWarning: 'Warning',
+    i18nStatusError: 'Error',
+  },
   argTypes: makeArgTypes<Partial<ArgTypes<Element>>>('ix-workflow-steps'),
   parameters: {
     a11y: {
