@@ -15,6 +15,8 @@ import {
 
 const HIDDEN = 'data-ix-overflow-hidden';
 const PROBING = 'data-ix-overflow-probing';
+// Not the real tag, which the test setup registers as a component.
+const ITEM_TAG = 'x-overflow-item';
 
 class ResizeObserverMock implements ResizeObserver {
   static instances: ResizeObserverMock[] = [];
@@ -94,7 +96,7 @@ function setup({
 } = {}) {
   const host = createElement('div', width, height, document.body);
   const items = Array.from({ length: itemCount }, () =>
-    createElement('ix-overflow-item', 100, 100, host)
+    createElement(ITEM_TAG, 100, 100, host)
   ) as unknown as (OverflowItemElement & { size: Size })[];
   const menu = createElement('div', 50, 50);
   menu.hidden = true;
@@ -108,7 +110,7 @@ function setup({
   const manager = new OverflowManager({
     host,
     menu,
-    itemSelector: 'ix-overflow-item',
+    itemSelector: ITEM_TAG,
     getOptions: () => ({
       orientation: 'horizontal',
       overflowDirection: 'end',
@@ -312,7 +314,7 @@ describe('OverflowManager', () => {
         width: 175,
         prepare: (host, menu) => {
           Object.defineProperty(host, 'offsetWidth', { value: 350 });
-          for (const child of host.children) {
+          for (const child of Array.from(host.children)) {
             mockSize(child, { width: 50, height: 10 });
           }
           mockSize(menu, { width: 25, height: 10 });
