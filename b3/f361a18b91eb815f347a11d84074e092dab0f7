@@ -1,0 +1,48 @@
+packages/angular/src/components.ts
+  h_c5a773bf2fda8b 2468-2524
+packages/angular/src/declare-components.ts
+  h_c5a773bf2fda8b 84-85
+packages/angular/standalone/src/components.ts
+  h_c5a773bf2fda8b 88-89,2584-2640
+packages/core/component-api.json
+  h_c5a773bf2fda8b 8214-8327
+packages/core/src/components.d.ts
+  h_c5a773bf2fda8b 52,115,4081-4138,6281-6284,7859-7890,8693-8694,12897-12949,15792-15801,16289-16290,16844-16854
+packages/core/src/components/overflow-item/overflow-item.scss
+  h_c5a773bf2fda8b 1-25
+packages/core/src/components/overflow-item/overflow-item.tsx
+  h_c5a773bf2fda8b 1-83
+packages/core/src/components/overflow/overflow.scss
+  h_c5a773bf2fda8b 1-52
+packages/core/src/components/overflow/overflow.tsx
+  h_c5a773bf2fda8b 1-267
+packages/core/src/components/overflow/overflow.types.ts
+  h_c5a773bf2fda8b 1-23
+packages/core/src/components/overflow/overflow.vars.scss
+  h_c5a773bf2fda8b 1-24
+packages/core/src/public-api.ts
+  h_c5a773bf2fda8b 28-32
+packages/react/src/components/components.server.ts
+  h_c5a773bf2fda8b 15,96-97,1696-1723
+packages/react/src/components/components.ts
+  h_c5a773bf2fda8b 14,95-96,1188-1209
+packages/storybook-docs/.storybook/define-custom-elements.ts
+  h_c5a773bf2fda8b 82-83,200-201
+packages/vue/src/components/components.ts
+  h_c5a773bf2fda8b 83-84
+packages/vue/src/components/ix-overflow-item.ts
+  h_c5a773bf2fda8b 1-13
+packages/vue/src/components/ix-overflow.ts
+  h_c5a773bf2fda8b 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b3f361a18b91eb815f347a11d84074e092dab0f7",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
