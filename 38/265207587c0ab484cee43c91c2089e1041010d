@@ -1,0 +1,32 @@
+.changeset/content-focus-outline-clipping.md
+  h_c5a773bf2fda8b 1-7
+.changeset/pagination-item-count-filter.md
+  h_c5a773bf2fda8b 1-7
+packages/core/src/components/content/content.scss
+  h_c5a773bf2fda8b 29-30,35,37,42-43
+packages/core/src/components/content/content.vars.scss
+  h_c5a773bf2fda8b 20-21,33-44
+packages/core/src/components/content/test/content.ct.ts
+  h_c5a773bf2fda8b 9,12-19,77-208
+packages/core/src/components/pagination/test/pagination.ct.ts
+  h_c5a773bf2fda8b 435-460
+packages/core/src/components/select-item/select-item.scss
+  h_c5a773bf2fda8b 38-43
+packages/storybook-docs/src/stories/application.stories.tsx
+  h_c5a773bf2fda8b 9,15-16,34-44,52-53,65-104
+testing/visual-testing/tests/content/content-focus-edge.e2e.ts
+  h_c5a773bf2fda8b 1-29
+testing/visual-testing/tests/content/focus-edge/index.html
+  h_c5a773bf2fda8b 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "38265207587c0ab484cee43c91c2089e1041010d",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
