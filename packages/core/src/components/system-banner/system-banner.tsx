@@ -30,14 +30,16 @@ import type { SystemBannerAction } from './system-banner.types';
 
 type Variant = SystemBanner['variant'];
 
-// TODO(EIX-358): add @documentation once the ix.siemens.io guide page is published.
 /**
  * Application-wide message shown above the application header, for example
  * "Connection lost" or "Maintenance scheduled".
  *
- * Screen readers announce banners that are added or changed after the page
- * has loaded. A banner present on page load is read in document order.
+ * Banners added or changed after page load are exposed as live regions.
+ * `warning`, `error`, `danger` and `critical` use `role="alert"`; the others
+ * use `role="status"`, which some screen readers don't announce on insertion.
+ * A banner present on page load is read in document order.
  *
+ * @documentation https://ix.siemens.io/docs/components/system-banner/guide.md
  * @figma-main-component-id 150068:305719
  * @since 6.2.0
  *
@@ -289,7 +291,7 @@ export class SystemBanner {
       <Host class={{ closed: this.closed }}>
         <div class="banner">
           <div class="center">
-            {/* Keyed by role: a new live region is announced reliably. */}
+            {/* Keyed by role: escalation inserts a new alert region. */}
             <div class="content" role={role} key={role}>
               {/* Without the icon, the status is still announced. */}
               {this.hasIcon ? (
