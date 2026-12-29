@@ -1,0 +1,52 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
+    />
+    <title>Stencil Component Starter</title>
+  </head>
+  <body>
+    <ix-application>
+      <ix-application-header name="Test application!"></ix-application-header>
+      <ix-content>
+        <ix-content-header
+          slot="header"
+          header-title="Forms"
+        ></ix-content-header>
+        <div
+          style="
+            position: absolute;
+            top: -100px;
+            left: -100px;
+            right: 0;
+            bottom: 0;
+            z-index: -1;
+            background: lightblue;
+          "
+        ></div>
+        <div
+          style="
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 12px;
+            height: 12px;
+            background: red;
+          "
+        ></div>
+        <ix-input label="Input at left edge" style="width: 360px"></ix-input>
+        <div style="height: 2000px"></div>
+      </ix-content>
+    </ix-application>
+    <script src="./../../utils/test/runtime/main.ts" type="module"></script>
+  </body>
+</html>
