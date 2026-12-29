@@ -6,15 +6,14 @@
 import type { Components } from '@siemens/ix/components';
 import { h } from '@stencil/core';
 import type { ArgTypes, Meta, StoryObj } from '@storybook/web-components-vite';
+import { expect, waitFor } from 'storybook/test';
 import { stencil } from '@utils/stencil-render';
 import { makeArgTypes } from './utils/generic-render';
 
 type Element = Components.IxApplication;
 
-const meta = {
-  title: 'Example/Application',
-  tags: [],
-  render: stencil((args) => (
+function renderApplication(args: Partial<Element>, page: unknown) {
+  return (
     <ix-application {...args} style={{ height: '32rem' }}>
       <ix-application-header
         name="Industrial Experience"
@@ -32,6 +31,17 @@ const meta = {
         <ix-menu-about></ix-menu-about>
         <ix-menu-settings></ix-menu-settings>
       </ix-menu>
+      {page}
+    </ix-application>
+  );
+}
+
+const meta = {
+  title: 'Example/Application',
+  tags: [],
+  render: stencil((args) =>
+    renderApplication(
+      args,
       <ix-content>
         <ix-content-header
           headerTitle="Operations overview"
@@ -39,15 +49,58 @@ const meta = {
         ></ix-content-header>
         <p>Monitor operations and manage your industrial applications.</p>
       </ix-content>
-    </ix-application>
-  )),
+    )
+  ),
   argTypes: makeArgTypes<Partial<ArgTypes<Element>>>('ix-application'),
+  parameters: {
+    layout: 'fullscreen',
+  },
 } satisfies Meta<Element>;
 
 export default meta;
 type Story = StoryObj<Element>;
 
 export const Default: Story = {};
+
+/**
+ * Focused fields at the top, side and bottom edges of the content area.
+ * The content header stays in place while the page scrolls.
+ * The first field starts focused so its outline is visible along the top and side edges.
+ * Scroll to the last field to check the outline along the bottom edge.
+ */
+export const FocusAtContentEdges: Story = {
+  name: 'Focus at content edges',
+  render: stencil((args) =>
+    renderApplication(
+      args,
+      <ix-content>
+        <ix-content-header
+          headerTitle="Operations overview"
+          slot="header"
+        ></ix-content-header>
+        <ix-input label="First" style={{ width: '100%' }}></ix-input>
+        <div style={{ height: '24rem' }}>
+          <p>Scroll to reach the last field.</p>
+        </div>
+        <ix-input label="Last" style={{ width: '100%' }}></ix-input>
+      </ix-content>
+    )
+  ),
+  play: async ({ canvasElement }) => {
+    await customElements.whenDefined('ix-input');
+    const field = canvasElement.querySelector('ix-input');
+    if (!field) {
+      throw new Error('Expected an ix-input');
+    }
+
+    await waitFor(() => expect(field).toHaveAttribute('hydrated'));
+    const textbox = field.shadowRoot?.querySelector('input');
+    if (!textbox) {
+      throw new Error('Expected the input textbox');
+    }
+    textbox.focus();
+  },
+};
 
 export const AppSwitch: Story = {
   args: {
