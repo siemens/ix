@@ -13,7 +13,7 @@ import { computeOverflow } from './overflow-calculator';
 
 const HIDDEN_ATTRIBUTE = 'data-ix-overflow-hidden';
 const PROBING_ATTRIBUTE = 'data-ix-overflow-probing';
-const MENU_SLOT = 'overflow-menu';
+export const MENU_SLOT = 'overflow-menu';
 
 export type OverflowItemElement = HTMLElement & {
   priority?: number;
@@ -59,6 +59,10 @@ function hideElement(element: Element) {
     element.setAttribute('inert', '');
     inertElements.add(element);
   }
+}
+
+export function isOverflowHidden(element: Element) {
+  return element.hasAttribute(HIDDEN_ATTRIBUTE);
 }
 
 export function releaseOverflowElement(element: Element) {

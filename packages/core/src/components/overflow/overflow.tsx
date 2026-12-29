@@ -27,6 +27,10 @@ import {
   InheritAriaAttributesMixinContract,
 } from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
 import {
+  captureOverflowFocus,
+  watchOverflowMenuFocus,
+} from '../utils/overflow/overflow-focus';
+import {
   OverflowLayout,
   OverflowManager,
 } from '../utils/overflow/overflow-manager';
@@ -99,6 +103,8 @@ export class Overflow
   private layout?: OverflowLayout;
   private reportedState?: OverflowChangeEvent;
   private hasGroupRole = false;
+  private restoreFocus?: () => void;
+  private stopWatchingMenuFocus?: () => void;
 
   // The host keeps its ARIA attributes. `role` is ignored, because the group
   // role which is set here must not be treated as an author role.
@@ -112,6 +118,8 @@ export class Overflow
 
   override connectedCallback() {
     super.connectedCallback();
+    this.stopWatchingMenuFocus?.();
+    this.stopWatchingMenuFocus = watchOverflowMenuFocus(this.hostElement);
     this.manager?.connect();
   }
 
@@ -129,6 +137,9 @@ export class Overflow
         overflowDirection: this.overflowDirection,
         minimumVisible: this.minimumVisible,
       }),
+      onBeforeApply: (layout) => {
+        this.restoreFocus = captureOverflowFocus(this.hostElement, layout);
+      },
       onLayout: this.onLayout,
     });
 
@@ -143,6 +154,7 @@ export class Overflow
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    this.stopWatchingMenuFocus?.();
     this.manager?.disconnect();
   }
 
@@ -217,6 +229,8 @@ export class Overflow
 
   private readonly onLayout = (layout: OverflowLayout) => {
     this.layout = layout;
+    this.restoreFocus?.();
+    this.restoreFocus = undefined;
 
     const state = this.createState(layout);
     const reported = this.reportedState;
