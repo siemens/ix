@@ -1,0 +1,14 @@
+packages/core/src/components/utils/overflow/test/overflow-manager.spec.ts
+  h_c5a773bf2fda8b 18-19,99,113,317
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5c706e55648564f8d5a9da017ed7a205e5a30e10",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
