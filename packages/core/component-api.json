@@ -8212,6 +8212,120 @@
       "cssStates": []
     },
     {
+      "tag": "ix-overflow",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "minimumVisible",
+          "attribute": "minimum-visible",
+          "type": "number",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "0",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "orientation",
+          "attribute": "orientation",
+          "type": "\"horizontal\" | \"vertical\"",
+          "mutable": false,
+          "reflectToAttribute": true,
+          "default": "'horizontal'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "overflowDirection",
+          "attribute": "overflow-direction",
+          "type": "\"end\" | \"start\"",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'end'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [
+        {
+          "name": "getOverflowState",
+          "signature": "getOverflowState() => Promise<OverflowChangeEvent>",
+          "deprecated": false
+        },
+        {
+          "name": "recalculate",
+          "signature": "recalculate() => Promise<void>",
+          "deprecated": false
+        }
+      ],
+      "events": [
+        {
+          "name": "overflowChange",
+          "detail": "{ visibleItems: HTMLIxOverflowItemElement[]; hiddenItems: HTMLIxOverflowItemElement[]; visibleIds: string[]; hiddenIds: string[]; hiddenCount: number; hasOverflow: boolean; }",
+          "bubbles": true,
+          "cancelable": true,
+          "composed": true,
+          "deprecated": false
+        }
+      ],
+      "cssProperties": [],
+      "slots": [
+        "default",
+        "overflow-menu"
+      ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
+      "tag": "ix-overflow-item",
+      "deprecated": false,
+      "properties": [
+        {
+          "name": "itemId",
+          "attribute": "item-id",
+          "type": "string | undefined",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "optional": true,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "pinned",
+          "attribute": "pinned",
+          "type": "boolean",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "false",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "priority",
+          "attribute": "priority",
+          "type": "number",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "0",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "methods": [],
+      "events": [],
+      "cssProperties": [],
+      "slots": [
+        "default"
+      ],
+      "cssParts": [],
+      "cssStates": []
+    },
+    {
       "tag": "ix-pagination",
       "deprecated": false,
       "properties": [

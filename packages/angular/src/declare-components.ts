@@ -81,6 +81,8 @@ export const DIRECTIVES = [
   d.IxModalFooter,
   d.IxModalHeader,
   d.IxNumberInput,
+  d.IxOverflow,
+  d.IxOverflowItem,
   d.IxPagination,
   d.IxPane,
   d.IxPaneLayout,

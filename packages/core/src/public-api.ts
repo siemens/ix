@@ -25,6 +25,11 @@ export * from './components/breadcrumb/breadcrumb.types';
 export type { IxDropdownItemRole } from './components/dropdown-item/dropdown-item.types';
 export * from './components/list/list.types';
 export * from './components/list-item/list-item.types';
+export type {
+  OverflowChangeEvent,
+  OverflowDirection,
+  OverflowOrientation,
+} from './components/overflow/overflow.types';
 export * from './components/upload/upload-file-state';
 export * from './components/utils/delegate';
 export type { StatusVariant } from './components/utils/status.types';

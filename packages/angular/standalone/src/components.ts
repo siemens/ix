@@ -85,6 +85,8 @@ import { defineCustomElement as defineIxModalContent } from '@siemens/ix/compone
 import { defineCustomElement as defineIxModalFooter } from '@siemens/ix/components/ix-modal-footer.js';
 import { defineCustomElement as defineIxModalHeader } from '@siemens/ix/components/ix-modal-header.js';
 import { defineCustomElement as defineIxNumberInput } from '@siemens/ix/components/ix-number-input.js';
+import { defineCustomElement as defineIxOverflow } from '@siemens/ix/components/ix-overflow.js';
+import { defineCustomElement as defineIxOverflowItem } from '@siemens/ix/components/ix-overflow-item.js';
 import { defineCustomElement as defineIxPagination } from '@siemens/ix/components/ix-pagination.js';
 import { defineCustomElement as defineIxPane } from '@siemens/ix/components/ix-pane.js';
 import { defineCustomElement as defineIxPaneLayout } from '@siemens/ix/components/ix-pane-layout.js';
@@ -2577,6 +2579,63 @@ export declare interface IxNumberInput extends Components.IxNumberInput {
    */
   ixChange: EventEmitter<IxNumberInputCustomEvent<number>>;
 }
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxOverflow,
+  inputs: ['minimumVisible', 'orientation', 'overflowDirection'],
+  methods: ['recalculate', 'getOverflowState']
+})
+@Component({
+  selector: 'ix-overflow',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['minimumVisible', 'orientation', 'overflowDirection'],
+  outputs: ['overflowChange'],
+})
+export class IxOverflow {
+  protected el: HTMLIxOverflowElement;
+  @Output() overflowChange = new EventEmitter<IxOverflowCustomEvent<IIxOverflowOverflowChangeEvent>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxOverflowCustomEvent } from '@siemens/ix/components';
+import type { OverflowChangeEvent as IIxOverflowOverflowChangeEvent } from '@siemens/ix/components';
+
+export declare interface IxOverflow extends Components.IxOverflow {
+  /**
+   * Fired after the first measurement and whenever the hidden items or their IDs change. @since 6.2.0
+   */
+  overflowChange: EventEmitter<IxOverflowCustomEvent<IIxOverflowOverflowChangeEvent>>;
+}
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxOverflowItem,
+  inputs: ['itemId', 'pinned', 'priority']
+})
+@Component({
+  selector: 'ix-overflow-item',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['itemId', 'pinned', 'priority'],
+})
+export class IxOverflowItem {
+  protected el: HTMLIxOverflowItemElement;
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+export declare interface IxOverflowItem extends Components.IxOverflowItem {}
 
 
 @ProxyCmp({

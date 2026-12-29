@@ -2466,6 +2466,63 @@ export declare interface IxNumberInput extends Components.IxNumberInput {
 
 
 @ProxyCmp({
+  inputs: ['minimumVisible', 'orientation', 'overflowDirection'],
+  methods: ['recalculate', 'getOverflowState']
+})
+@Component({
+  selector: 'ix-overflow',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['minimumVisible', 'orientation', 'overflowDirection'],
+  outputs: ['overflowChange'],
+  standalone: false
+})
+export class IxOverflow {
+  protected el: HTMLIxOverflowElement;
+  @Output() overflowChange = new EventEmitter<IxOverflowCustomEvent<IIxOverflowOverflowChangeEvent>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxOverflowCustomEvent } from '@siemens/ix';
+import type { OverflowChangeEvent as IIxOverflowOverflowChangeEvent } from '@siemens/ix';
+
+export declare interface IxOverflow extends Components.IxOverflow {
+  /**
+   * Fired after the first measurement and whenever the hidden items or their IDs change. @since 6.2.0
+   */
+  overflowChange: EventEmitter<IxOverflowCustomEvent<IIxOverflowOverflowChangeEvent>>;
+}
+
+
+@ProxyCmp({
+  inputs: ['itemId', 'pinned', 'priority']
+})
+@Component({
+  selector: 'ix-overflow-item',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['itemId', 'pinned', 'priority'],
+  standalone: false
+})
+export class IxOverflowItem {
+  protected el: HTMLIxOverflowItemElement;
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+export declare interface IxOverflowItem extends Components.IxOverflowItem {}
+
+
+@ProxyCmp({
   inputs: ['advanced', 'ariaLabelChevronLeftIconButton', 'ariaLabelChevronRightIconButton', 'ariaLabelJumpBackward', 'ariaLabelJumpForward', 'ariaLabelPageSelection', 'count', 'hideItemCount', 'i18nItems', 'i18nOf', 'i18nPage', 'i18nPagination', 'itemCount', 'itemCountOptions', 'selectedPage']
 })
 @Component({
