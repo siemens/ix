@@ -130,6 +130,12 @@ import EmptyStateCompact from './preview-examples/empty-state-compact';
 import EmptyStateCompactBreak from './preview-examples/empty-state-compact-break';
 import InfoPage from './preview-examples/info-page';
 import InfoPageIllustration from './preview-examples/info-page-illustration';
+import InlineNotification from './preview-examples/inline-notification';
+import InlineNotificationVariants from './preview-examples/inline-notification-variants';
+import InlineNotificationSizes from './preview-examples/inline-notification-sizes';
+import InlineNotificationActions from './preview-examples/inline-notification-actions';
+import InlineNotificationDismissible from './preview-examples/inline-notification-dismissible';
+import InlineNotificationCustomMessage from './preview-examples/inline-notification-custom-message';
 import EventList from './preview-examples/event-list';
 import EventListCompact from './preview-examples/event-list-compact';
 import EventListCustomItemHeight from './preview-examples/event-list-custom-item-height';
@@ -407,6 +413,12 @@ const routes: IxPreviewRoutes = {
   '/preview/empty-state': EmptyState,
   '/preview/info-page': InfoPage,
   '/preview/info-page-illustration': InfoPageIllustration,
+  '/preview/inline-notification': InlineNotification,
+  '/preview/inline-notification-variants': InlineNotificationVariants,
+  '/preview/inline-notification-sizes': InlineNotificationSizes,
+  '/preview/inline-notification-actions': InlineNotificationActions,
+  '/preview/inline-notification-dismissible': InlineNotificationDismissible,
+  '/preview/inline-notification-custom-message': InlineNotificationCustomMessage,
   '/preview/event-list-compact': EventListCompact,
   '/preview/event-list-custom-item-height': EventListCustomItemHeight,
   '/preview/event-list': EventList,

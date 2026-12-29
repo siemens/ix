@@ -30,6 +30,8 @@ export interface AnimateOptions {
   onBegin?: () => void;
   /** Called after the animation finished. Not called if it was stopped. */
   onComplete?: () => void;
+  /** Called if the animation was stopped or cancelled before it finished. */
+  onStop?: () => void;
 }
 
 export interface AnimationControl {
@@ -129,6 +131,7 @@ export function animate(
     persist = true,
     onBegin,
     onComplete,
+    onStop,
   } = options;
   const duration = reducedMotion ? 0 : requestedDuration;
   const delay = reducedMotion ? 0 : requestedDelay;
@@ -146,8 +149,13 @@ export function animate(
     const running: RunningAnimation = {
       properties,
       stop: () => {
+        if (done) {
+          return;
+        }
+
         done = true;
         unregister(element, running);
+        onStop?.();
       },
     };
 
@@ -195,6 +203,7 @@ export function animate(
       }
 
       animation.cancel();
+      onStop?.();
     },
   };
 
@@ -214,6 +223,17 @@ export function animate(
 
     animation.cancel();
     onComplete?.();
+  };
+
+  // Cancelled from outside, for example via `getAnimations()`.
+  animation.oncancel = () => {
+    if (done) {
+      return;
+    }
+
+    done = true;
+    unregister(element, running);
+    onStop?.();
   };
 
   return { stop: running.stop };

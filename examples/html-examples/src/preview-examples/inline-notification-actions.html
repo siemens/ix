@@ -1,0 +1,60 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inline notification actions</title>
+    <link rel="stylesheet" href="./inline-notification-actions.css" />
+  </head>
+
+  <body>
+    <div class="inline-notifications">
+      <ix-inline-notification
+        variant="warning"
+        message="Your license expires in 14 days."
+        id="license"
+      ></ix-inline-notification>
+      <ix-inline-notification
+        variant="information"
+        size="large"
+        heading="Version 3.2 available"
+        message="The new version improves trend charts and adds CSV export."
+        id="release"
+      ></ix-inline-notification>
+    </div>
+
+    <script>
+      document.getElementById('license').actions = [
+        { id: 'renew', label: 'Renew license' },
+      ];
+      // Actions with href render as links.
+      document.getElementById('release').actions = [
+        { id: 'update', label: 'Update now' },
+        {
+          id: 'notes',
+          label: 'Release notes',
+          href: 'https://ix.siemens.io',
+          target: '_blank',
+        },
+      ];
+
+      document
+        .querySelectorAll('ix-inline-notification')
+        .forEach((notification) => {
+          notification.addEventListener('actionClick', ({ detail }) => {
+            console.log('Action clicked:', detail.id);
+          });
+        });
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>

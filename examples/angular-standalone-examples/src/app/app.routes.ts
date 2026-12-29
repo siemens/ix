@@ -298,6 +298,28 @@ export const routePaths: IxPreviewRoutes = {
     import('../preview-examples/info-page').then((m) => m.default),
   'preview/info-page-illustration': () =>
     import('../preview-examples/info-page-illustration').then((m) => m.default),
+  'preview/inline-notification': () =>
+    import('../preview-examples/inline-notification').then((m) => m.default),
+  'preview/inline-notification-variants': () =>
+    import('../preview-examples/inline-notification-variants').then(
+      (m) => m.default
+    ),
+  'preview/inline-notification-sizes': () =>
+    import('../preview-examples/inline-notification-sizes').then(
+      (m) => m.default
+    ),
+  'preview/inline-notification-actions': () =>
+    import('../preview-examples/inline-notification-actions').then(
+      (m) => m.default
+    ),
+  'preview/inline-notification-dismissible': () =>
+    import('../preview-examples/inline-notification-dismissible').then(
+      (m) => m.default
+    ),
+  'preview/inline-notification-custom-message': () =>
+    import('../preview-examples/inline-notification-custom-message').then(
+      (m) => m.default
+    ),
   'preview/event-list': () =>
     import('../preview-examples/event-list').then((m) => m.default),
   'preview/event-list-compact': () =>

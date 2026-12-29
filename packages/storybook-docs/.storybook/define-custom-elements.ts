@@ -53,6 +53,7 @@ import { defineCustomElement as ixHelperText } from '@siemens/ix/components/ix-h
 import { defineCustomElement as ixIconButton } from '@siemens/ix/components/ix-icon-button.js';
 import { defineCustomElement as ixIconToggleButton } from '@siemens/ix/components/ix-icon-toggle-button.js';
 import { defineCustomElement as ixInfoPage } from '@siemens/ix/components/ix-info-page.js';
+import { defineCustomElement as ixInlineNotification } from '@siemens/ix/components/ix-inline-notification.js';
 import { defineCustomElement as ixInput } from '@siemens/ix/components/ix-input.js';
 import { defineCustomElement as ixKeyValue } from '@siemens/ix/components/ix-key-value.js';
 import { defineCustomElement as ixKeyValueList } from '@siemens/ix/components/ix-key-value-list.js';
@@ -169,6 +170,7 @@ ixHelperText();
 ixIconButton();
 ixIconToggleButton();
 ixInfoPage();
+ixInlineNotification();
 ixInput();
 ixKeyValue();
 ixKeyValueList();
