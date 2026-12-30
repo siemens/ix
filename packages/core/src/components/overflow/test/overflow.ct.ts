@@ -658,6 +658,69 @@ regressionTest.describe('behavior', () => {
   );
 
   regressionTest(
+    'renaming visible and hidden item ids emits only the relevant event',
+    async ({ mount, page }) => {
+      await mountOverflow(
+        mount,
+        page,
+        createOverflow(SOME_FIT, items.join('') + compactMenu)
+      );
+
+      const visibleItem = page
+        .locator('ix-overflow-item:not([data-ix-overflow-hidden])')
+        .first();
+      await visibleItem.evaluate((element) =>
+        element.setAttribute('item-id', 'renamed-visible')
+      );
+      await frames(page);
+
+      const visibleEvents = await page.evaluate(
+        () => globalThis.__overflowEvents
+      );
+      expect(visibleEvents).toHaveLength(1);
+
+      const hiddenItem = hiddenItems(page).first();
+      await hiddenItem.evaluate((element) =>
+        element.setAttribute('item-id', 'renamed-hidden')
+      );
+
+      await expect
+        .poll(
+          async () =>
+            (await page.evaluate(() => globalThis.__overflowEvents)).at(-1)
+              ?.hiddenIds
+        )
+        .toContain('renamed-hidden');
+    }
+  );
+
+  regressionTest(
+    'counts unidentified items without adding them to id lists',
+    async ({ mount, page }) => {
+      const unidentified = ['One', 'Two', 'Three']
+        .map(
+          (name) =>
+            `<ix-overflow-item><ix-button>${name}</ix-button></ix-overflow-item>`
+        )
+        .join('');
+      const { overflow } = await mountOverflow(
+        mount,
+        page,
+        createOverflow(TINY, unidentified + compactMenu)
+      );
+
+      const state = await overflow.evaluate(
+        async (element: HTMLIxOverflowElement) => element.getOverflowState()
+      );
+
+      expect(state.hiddenCount).toBeGreaterThan(0);
+      expect(state.visibleIds).toEqual([]);
+      expect(state.hiddenIds).toEqual([]);
+      expect(state.hiddenItems.length).toBe(state.hiddenCount);
+    }
+  );
+
+  regressionTest(
     'hides by priority and never hides a pinned item',
     async ({ mount, page }) => {
       const content = [
@@ -714,6 +777,47 @@ regressionTest.describe('behavior', () => {
       await setSize(metrics.fit(['Three', 'Four', 'Five']));
 
       await expect(shown(page)).toHaveText(['Three', 'Four', 'Five']);
+    }
+  );
+
+  regressionTest(
+    're-measures after switching orientation back and forth',
+    async ({ mount, page }) => {
+      const sevenItems = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven']
+        .map((name) => item(name))
+        .join('');
+
+      await mount(`
+        <div data-testid="container" style="width: 330px; height: 200px">
+          <ix-overflow aria-label="Actions" style="height: 100%">
+            ${sevenItems}
+            ${compactMenu}
+          </ix-overflow>
+        </div>
+      `);
+
+      const overflow = page.locator('ix-overflow');
+      await expect(overflow).toHaveAttribute('hydrated');
+      const horizontalHiddenCount = await hiddenItems(page).count();
+      await expect(hiddenItems(page)).toHaveCount(horizontalHiddenCount);
+
+      await overflow.evaluate((element: HTMLIxOverflowElement) => {
+        element.orientation = 'vertical';
+      });
+      await expect(overflow).toHaveAttribute('orientation', 'vertical');
+      await expect(hiddenItems(page)).not.toHaveCount(7);
+      await overflow.evaluate(
+        (element) =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          })
+      );
+
+      await overflow.evaluate((element: HTMLIxOverflowElement) => {
+        element.orientation = 'horizontal';
+      });
+      await expect(overflow).toHaveAttribute('orientation', 'horizontal');
+      await expect(hiddenItems(page)).toHaveCount(horizontalHiddenCount);
     }
   );
 
@@ -829,6 +933,29 @@ regressionTest.describe('behavior', () => {
   );
 
   regressionTest(
+    'measures gap and item margins after recalculate',
+    async ({ mount, page }) => {
+      const { overflow, resize: setSize } = await mountMeasured(
+        mount,
+        page,
+        items.join('') + compactMenu
+      );
+
+      await overflow.evaluate(async (element: HTMLIxOverflowElement) => {
+        element.style.columnGap = '40px';
+        const firstItem = element.querySelector('ix-overflow-item');
+        if (firstItem) {
+          firstItem.style.margin = '0 20px';
+        }
+        await element.recalculate();
+      });
+      await setSize(350);
+
+      await expect(hiddenItems(page)).not.toHaveCount(0);
+    }
+  );
+
+  regressionTest(
     'tabs through the visible items and then the menu',
     async ({ mount, page }) => {
       const { metrics, resize: setSize } = await mountMeasured(
@@ -878,6 +1005,67 @@ regressionTest.describe('behavior', () => {
       .toEqual(['Four', 'Five']);
   });
 });
+
+regressionTest(
+  'mixed-width shrink and grow use the same hidden counts',
+  async ({ mount, page }) => {
+    const mixedItems = [
+      'A',
+      'Medium',
+      'Save all documents',
+      'X',
+      'Export report',
+      'C',
+      'Archive',
+      'D',
+      'Print',
+      'E',
+      'Share',
+      'F',
+    ]
+      .map((name) => item(name))
+      .join('');
+
+    await mountOverflow(
+      mount,
+      page,
+      createOverflow(
+        900,
+        mixedItems +
+          '<button slot="overflow-menu" style="white-space: nowrap">More</button>'
+      )
+    );
+    await page.locator('ix-overflow').evaluate((element) => {
+      element.addEventListener('overflowChange', (event) => {
+        const menu = element.querySelector('[slot="overflow-menu"]');
+        if (menu) {
+          menu.textContent = `+${(event as CustomEvent).detail.hiddenCount}`;
+        }
+      });
+    });
+    await page
+      .locator('ix-overflow')
+      .evaluate(async (element: HTMLIxOverflowElement) =>
+        element.recalculate()
+      );
+
+    const counts = new Map<number, number>();
+
+    for (let size = 900; size >= 160; size -= 40) {
+      await resize(page, size);
+      await frames(page);
+      counts.set(size, await hiddenItems(page).count());
+    }
+
+    for (let size = 160; size <= 900; size += 40) {
+      await resize(page, size);
+      await frames(page);
+      if (counts.has(size)) {
+        expect(await hiddenItems(page).count()).toBe(counts.get(size));
+      }
+    }
+  }
+);
 
 regressionTest.describe('focus', () => {
   regressionTest(
@@ -1083,12 +1271,9 @@ regressionTest.describe('focus', () => {
     'moves to the menu inside of another shadow root',
     async ({ mount, page }) => {
       await mount('<div data-testid="host"></div>');
-      await page.getByTestId('host').evaluate(
-        (element, content) => {
-          element.attachShadow({ mode: 'open' }).innerHTML = content;
-        },
-        createOverflow(ALL_FIT, items.join('') + dropdownMenu)
-      );
+      await page.getByTestId('host').evaluate((element, content) => {
+        element.attachShadow({ mode: 'open' }).innerHTML = content;
+      }, createOverflow(ALL_FIT, items.join('') + dropdownMenu));
       await expect(page.locator('ix-overflow')).toHaveAttribute('hydrated');
       await button(page, 'Five').focus();
       await expect(button(page, 'Five')).toBeFocused();

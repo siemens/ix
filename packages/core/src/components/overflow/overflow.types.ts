@@ -14,9 +14,9 @@ export type OverflowDirection = 'end' | 'start';
 export type OverflowChangeEvent = {
   visibleItems: HTMLIxOverflowItemElement[];
   hiddenItems: HTMLIxOverflowItemElement[];
-  /** IDs of the visible items which have an **itemId** or `id` */
+  /** IDs of visible items with an itemId or id; items without an ID are omitted */
   visibleIds: string[];
-  /** IDs of the hidden items which have an **itemId** or `id` */
+  /** IDs of hidden items with an itemId or id; items without an ID are omitted */
   hiddenIds: string[];
   hiddenCount: number;
   hasOverflow: boolean;

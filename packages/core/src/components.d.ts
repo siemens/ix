@@ -4108,7 +4108,7 @@ export namespace Components {
          */
         "overflowDirection": OverflowDirection;
         /**
-          * Measure the items again. Changes of size and content are detected automatically.
+          * Measure the items again. Changes of size and content are detected automatically. Style-only changes such as `gap` or item margins require calling this method.
           * @since 6.2.0
          */
         "recalculate": () => Promise<void>;

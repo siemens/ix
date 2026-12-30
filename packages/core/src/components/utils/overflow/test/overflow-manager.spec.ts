@@ -309,6 +309,30 @@ describe('OverflowManager', () => {
       expect(hidden()).toEqual([2, 3, 4]);
     });
 
+    it('counts item margins in the horizontal item size', () => {
+      const { hidden } = setup({
+        prepare: (host) => {
+          (host.children[0] as HTMLElement).style.marginLeft = '20px';
+          (host.children[0] as HTMLElement).style.marginRight = '20px';
+        },
+      });
+
+      expect(hidden()).toEqual([2, 3, 4]);
+    });
+
+    it('counts item margins in the vertical item size', () => {
+      const { hidden } = setup({
+        height: 300,
+        options: { orientation: 'vertical' },
+        prepare: (host) => {
+          (host.children[0] as HTMLElement).style.marginTop = '50px';
+          (host.children[0] as HTMLElement).style.marginBottom = '50px';
+        },
+      });
+
+      expect(hidden()).toEqual([1, 2, 3, 4]);
+    });
+
     it('compensates a scaled ancestor', () => {
       const { hidden } = setup({
         width: 175,

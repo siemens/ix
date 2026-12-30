@@ -145,6 +145,10 @@ export class OverflowManager {
 
     return new Promise((resolve) => {
       this.recalculations.push(resolve);
+      // A layout option can change while a regular resize pass is already
+      // pending. Replace that pass so the option change is measured with the
+      // reflected CSS and without stale one-frame layout state.
+      this.cancelFrame();
       this.invalidate();
     });
   }
@@ -364,6 +368,21 @@ export class OverflowManager {
     };
     const getSize = (element: Element) =>
       element.getBoundingClientRect()[dimension] / scale;
+    const getItemSize = (element: HTMLElement) => {
+      const itemSize = getSize(element);
+      const itemStyle = view.getComputedStyle(element);
+      const margins = horizontal
+        ? [itemStyle.marginLeft, itemStyle.marginRight]
+        : [itemStyle.marginTop, itemStyle.marginBottom];
+
+      return (
+        itemSize +
+        margins.reduce(
+          (sum, margin) => sum + (parseFloat(margin) || 0) / scale,
+          0
+        )
+      );
+    };
 
     const items: OverflowItemElement[] = [];
     const itemSizes: number[] = [];
@@ -373,7 +392,7 @@ export class OverflowManager {
 
     // Everything is shown, measured and restored before the browser paints.
     menu.hidden = false;
-    hidden.forEach((child) => child.removeAttribute(HIDDEN_ATTRIBUTE));
+    hidden.forEach((child) => releaseOverflowElement(child));
     shrinkable.forEach((child) => child.setAttribute(PROBING_ATTRIBUTE, ''));
 
     try {
@@ -384,7 +403,7 @@ export class OverflowManager {
 
         if (child.matches(itemSelector)) {
           items.push(child);
-          itemSizes.push(getSize(child));
+          itemSizes.push(getItemSize(child));
         } else {
           unmarkedCount++;
           unmarkedSize += getSize(child);
@@ -394,7 +413,7 @@ export class OverflowManager {
       menuSize = getSize(menu);
     } finally {
       shrinkable.forEach((child) => child.removeAttribute(PROBING_ATTRIBUTE));
-      hidden.forEach((child) => child.setAttribute(HIDDEN_ATTRIBUTE, ''));
+      hidden.forEach((child) => hideElement(child));
       menu.hidden = menuHidden;
     }
 

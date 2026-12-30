@@ -105,6 +105,7 @@ export class Overflow
   private hasGroupRole = false;
   private restoreFocus?: () => void;
   private stopWatchingMenuFocus?: () => void;
+  private remeasureAfterRender = false;
 
   // The host keeps its ARIA attributes. `role` is ignored, because the group
   // role which is set here must not be treated as an author role.
@@ -133,7 +134,10 @@ export class Overflow
       menu: this.menuElement,
       itemSelector: ITEM_SELECTOR,
       getOptions: () => ({
-        orientation: this.orientation,
+        orientation:
+          this.hostElement.getAttribute('orientation') === 'vertical'
+            ? 'vertical'
+            : 'horizontal',
         overflowDirection: this.overflowDirection,
         minimumVisible: this.minimumVisible,
       }),
@@ -150,6 +154,10 @@ export class Overflow
 
   override componentDidRender() {
     this.syncGroupRole();
+    if (this.remeasureAfterRender) {
+      this.remeasureAfterRender = false;
+      void this.manager?.recalculate();
+    }
   }
 
   override disconnectedCallback() {
@@ -162,7 +170,7 @@ export class Overflow
   @Watch('overflowDirection')
   @Watch('minimumVisible')
   onOptionsChange() {
-    this.manager?.schedule();
+    this.remeasureAfterRender = true;
   }
 
   @Listen('ix-overflow-item:configChange')
@@ -178,7 +186,8 @@ export class Overflow
 
   /**
    * Measure the items again.
-   * Changes of size and content are detected automatically.
+   * Changes of size and content are detected automatically. Style-only changes
+   * such as `gap` or item margins require calling this method.
    *
    * @since 6.2.0
    */
@@ -243,7 +252,8 @@ export class Overflow
       return;
     }
 
-    // Listeners get their own copy, which they are free to change.
+    // The Stencil event emitter dispatches this state object to all listeners;
+    // it is intentionally shared and must not be mutated.
     this.reportedState = this.createState(layout);
     this.overflowChange.emit(state);
   };
