@@ -1,0 +1,29 @@
+packages/storybook-docs/src/stories/overflow/accessibility/a11y-overflow.stories.tsx
+  s_be28758b022c35::t_317b645c13b817 1-72
+packages/storybook-docs/src/stories/overflow.stories.tsx
+  s_4c57937676b245::t_3b2904945f8a8a 1-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5bbd09c3daf78ed040eede7f6ba82b080e544105",
+  "prompts": {},
+  "sessions": {
+    "s_4c57937676b245": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "157a1664-56e7-4418-a7c7-1c4da43e2819",
+        "model": "unknown"
+      },
+      "human_author": "Alex Kaduk <o.kaduk@gmail.com>"
+    },
+    "s_be28758b022c35": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "597c9176-c46c-486c-b76f-9a7db5aeea82",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
