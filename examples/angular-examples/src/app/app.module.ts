@@ -223,6 +223,10 @@ import NumberInputReadonly from '../preview-examples/number-input-readonly';
 import NumberInputStepperButton from '../preview-examples/number-input-stepper-button';
 import NumberInputValidation from '../preview-examples/number-input-validation';
 import NumberInputWithSlots from '../preview-examples/number-input-with-slots';
+import Overflow from '../preview-examples/overflow';
+import OverflowCustomContent from '../preview-examples/overflow-custom-content';
+import OverflowPriorityPinned from '../preview-examples/overflow-priority-pinned';
+import OverflowVertical from '../preview-examples/overflow-vertical';
 import Pagination from '../preview-examples/pagination';
 import PaginationAdvanced from '../preview-examples/pagination-advanced';
 import Pane from '../preview-examples/pane';
@@ -528,6 +532,10 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     TabsRounded,
     Tabs,
     TabsOverflow,
+    Overflow,
+    OverflowPriorityPinned,
+    OverflowVertical,
+    OverflowCustomContent,
     TextareaLegacyDisabled,
     Textarea,
     TextareaDisabled,

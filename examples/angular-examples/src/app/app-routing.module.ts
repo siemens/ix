@@ -212,6 +212,10 @@ import NumberInputReadonly from '../preview-examples/number-input-readonly';
 import NumberInputStepperButton from '../preview-examples/number-input-stepper-button';
 import NumberInputValidation from '../preview-examples/number-input-validation';
 import NumberInputWithSlots from '../preview-examples/number-input-with-slots';
+import Overflow from '../preview-examples/overflow';
+import OverflowCustomContent from '../preview-examples/overflow-custom-content';
+import OverflowPriorityPinned from '../preview-examples/overflow-priority-pinned';
+import OverflowVertical from '../preview-examples/overflow-vertical';
 import Pagination from '../preview-examples/pagination';
 import PaginationAdvanced from '../preview-examples/pagination-advanced';
 import Pane from '../preview-examples/pane';
@@ -1028,6 +1032,10 @@ const routes: Routes = [
       { path: 'tabs', component: Tabs },
       { path: 'tabs-overflow', component: TabsOverflow },
       { path: 'tabs-rounded', component: TabsRounded },
+      { path: 'overflow', component: Overflow },
+      { path: 'overflow-priority-pinned', component: OverflowPriorityPinned },
+      { path: 'overflow-vertical', component: OverflowVertical },
+      { path: 'overflow-custom-content', component: OverflowCustomContent },
       { path: 'textarea-legacy', component: TextareaLegacy },
       { path: 'textarea-legacy-disabled', component: TextareaLegacyDisabled },
       { path: 'textarea-legacy-readonly', component: TextareaLegacyReadonly },
@@ -1124,6 +1132,22 @@ const routes: Routes = [
       {
         path: 'tabs-overflow',
         component: TabsOverflow,
+      },
+      {
+        path: 'overflow',
+        component: Overflow,
+      },
+      {
+        path: 'overflow-priority-pinned',
+        component: OverflowPriorityPinned,
+      },
+      {
+        path: 'overflow-vertical',
+        component: OverflowVertical,
+      },
+      {
+        path: 'overflow-custom-content',
+        component: OverflowCustomContent,
       },
       {
         path: 'tabs',

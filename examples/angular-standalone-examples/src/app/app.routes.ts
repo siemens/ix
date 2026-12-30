@@ -11,7 +11,14 @@ import { Routes } from '@angular/router';
 
 type AngularComponent = any;
 
-const exampleNames = [...testIds, 'validation'] as const;
+const exampleNames = [
+  ...testIds,
+  'validation',
+  'overflow',
+  'overflow-priority-pinned',
+  'overflow-vertical',
+  'overflow-custom-content',
+] as const;
 type IxPreviewRoutes = {
   [K in (typeof exampleNames)[number] as `preview/${K}`]: AngularComponent;
 } & {
@@ -577,6 +584,18 @@ export const routePaths: IxPreviewRoutes = {
     import('../preview-examples/tabs').then((m) => m.default),
   'preview/tabs-overflow': () =>
     import('../preview-examples/tabs-overflow').then((m) => m.default),
+  'preview/overflow': () =>
+    import('../preview-examples/overflow').then((m) => m.default),
+  'preview/overflow-priority-pinned': () =>
+    import('../preview-examples/overflow-priority-pinned').then(
+      (m) => m.default
+    ),
+  'preview/overflow-vertical': () =>
+    import('../preview-examples/overflow-vertical').then((m) => m.default),
+  'preview/overflow-custom-content': () =>
+    import('../preview-examples/overflow-custom-content').then(
+      (m) => m.default
+    ),
   'preview/tabs-rounded': () =>
     import('../preview-examples/tabs-rounded').then((m) => m.default),
   'preview/textarea': () =>

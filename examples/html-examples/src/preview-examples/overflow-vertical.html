@@ -1,0 +1,73 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+-->
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vertical overflow example</title>
+  </head>
+  <body>
+    <div
+      style="
+        width: 120px;
+        height: 130px;
+        max-height: 100%;
+        resize: vertical;
+        overflow: auto;
+      "
+    >
+      <ix-overflow
+        aria-label="View actions"
+        orientation="vertical"
+        style="height: 100%"
+      >
+        <ix-overflow-item item-id="zoom-in"
+          ><ix-button>Zoom in</ix-button></ix-overflow-item
+        >
+        <ix-overflow-item item-id="zoom-out"
+          ><ix-button>Zoom out</ix-button></ix-overflow-item
+        >
+        <ix-overflow-item item-id="fit"
+          ><ix-button>Fit to view</ix-button></ix-overflow-item
+        >
+        <ix-overflow-item item-id="reset"
+          ><ix-button>Reset view</ix-button></ix-overflow-item
+        >
+        <ix-dropdown-button
+          slot="overflow-menu"
+          variant="secondary"
+          placement="right-start"
+          label="+0 items"
+          aria-label-dropdown-button="+0 items, more view actions"
+        ></ix-dropdown-button>
+      </ix-overflow>
+    </div>
+    <script type="module">
+      const actions = new Map([
+        ['zoom-in', 'Zoom in'],
+        ['zoom-out', 'Zoom out'],
+        ['fit', 'Fit to view'],
+        ['reset', 'Reset view'],
+      ]);
+      const overflow = document.querySelector('ix-overflow');
+      const menu = overflow.querySelector('[slot="overflow-menu"]');
+      overflow.addEventListener('overflowChange', ({ detail }) => {
+        const unit = detail.hiddenIds.length === 1 ? 'item' : 'items';
+        menu.label = `+${detail.hiddenIds.length} ${unit}`;
+        menu.ariaLabelDropdownButton = `${menu.label}, more view actions`;
+        menu.replaceChildren(
+          ...detail.hiddenIds.map((id) => {
+            const item = document.createElement('ix-dropdown-item');
+            item.label = actions.get(id);
+            return item;
+          })
+        );
+      });
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>
