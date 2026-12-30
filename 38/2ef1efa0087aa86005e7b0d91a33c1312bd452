@@ -1,0 +1,37 @@
+packages/core/src/components.d.ts
+  s_4c57937676b245::t_d450f47a7d88d7 4111
+packages/core/src/components/overflow/test/overflow.ct.ts
+  s_be28758b022c35::t_fa244852c5510f 660-722,783-823,935-957,1009-1069,1274-1276
+packages/core/src/components/utils/overflow/overflow-manager.ts
+  s_4c57937676b245::t_f1f5e1c7d23b22 148-151,371-385,395,406,416
+packages/core/src/components/overflow/overflow.tsx
+  s_4c57937676b245::t_1491307e9433ad 108,137-140,157-160,173,189-190,255-256
+packages/core/src/components/overflow/overflow.types.ts
+  s_4c57937676b245::t_a3095a39d4dae1 17,19
+packages/core/src/components/utils/overflow/test/overflow-manager.spec.ts
+  s_4c57937676b245::t_60769557513502 312-335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "382ef1efa0087aa86005e7b0d91a33c1312bd452",
+  "prompts": {},
+  "sessions": {
+    "s_4c57937676b245": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "157a1664-56e7-4418-a7c7-1c4da43e2819",
+        "model": "unknown"
+      },
+      "human_author": "Alex Kaduk <o.kaduk@gmail.com>"
+    },
+    "s_be28758b022c35": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "597c9176-c46c-486c-b76f-9a7db5aeea82",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
