@@ -721,6 +721,196 @@ regressionTest.describe('behavior', () => {
   );
 
   regressionTest(
+    'recalculates when items are added, removed, hidden or relabeled',
+    async ({ mount, page }) => {
+      const { events, overflow } = await mountOverflow(
+        mount,
+        page,
+        createOverflow(SOME_FIT, items.join('') + compactMenu)
+      );
+
+      await overflow.evaluate((element) => {
+        const added = document.createElement('ix-overflow-item');
+        added.setAttribute('item-id', 'Added');
+        added.innerHTML = '<ix-button>Added</ix-button>';
+        element.append(added);
+      });
+      await expect(
+        page.locator(
+          'ix-overflow-item[item-id="Added"][data-ix-overflow-hidden]'
+        )
+      ).toHaveCount(1);
+
+      await overflow.evaluate((element) => {
+        element.querySelector('[item-id="Added"]')?.remove();
+        const first = element.querySelector('ix-overflow-item');
+        if (first) {
+          first.toggleAttribute('hidden', true);
+        }
+      });
+      await expect(
+        page.locator('ix-overflow-item[item-id="One"]')
+      ).toHaveAttribute('hidden', '');
+      await expect.poll(async () => (await events()).length).toBeGreaterThan(1);
+
+      await overflow.evaluate((element) => {
+        const first = element.querySelector('ix-overflow-item:not([hidden])');
+        const label = first?.querySelector('ix-button');
+        if (label) {
+          label.textContent = 'This label is substantially longer';
+        }
+      });
+      await frames(page);
+      await expect(await hiddenItems(page).count()).toBeGreaterThan(0);
+    }
+  );
+
+  regressionTest(
+    'recalculates after detach and remount',
+    async ({ mount, page }) => {
+      await mount(createOverflow(SOME_FIT, items.join('') + compactMenu));
+
+      await page.evaluate(() => {
+        const container = document.querySelector('[data-testid="container"]');
+        if (container) {
+          container.remove();
+          const overflow = container.querySelector('ix-overflow');
+          if (overflow) {
+            overflow.setAttribute(
+              'style',
+              overflow.getAttribute('style') ?? ''
+            );
+          }
+          document.body.append(container);
+        }
+      });
+
+      await resize(page, ALL_FIT);
+      await expect(page.locator('ix-overflow')).toHaveAttribute('hydrated');
+      await expect(hiddenItems(page)).toHaveCount(0);
+      await expect(menuElement(page)).not.toBeVisible();
+    }
+  );
+
+  regressionTest('works inside a modal', async ({ mount, page }) => {
+    await mount(`
+        <ix-modal>
+          <ix-modal-header>Overflow</ix-modal-header>
+          <ix-modal-content>
+            <div style="width: 350px">
+              <ix-overflow aria-label="Actions">
+                ${items.join('')}
+                ${compactMenu}
+              </ix-overflow>
+            </div>
+          </ix-modal-content>
+        </ix-modal>
+      `);
+
+    await page
+      .locator('ix-modal')
+      .evaluate((element: HTMLIxModalElement) => element.showModal());
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(hiddenItems(page)).not.toHaveCount(0);
+  });
+
+  regressionTest('works inside a popover', async ({ mount, page }) => {
+    await mount(`
+        <ix-button id="overflow-popover-trigger">Open</ix-button>
+        <ix-popover id="overflow-popover" trigger="overflow-popover-trigger">
+          <ix-popover-content>
+            <div style="width: 350px">
+              <ix-overflow aria-label="Actions">
+                ${items.join('')}
+                ${compactMenu}
+              </ix-overflow>
+            </div>
+          </ix-popover-content>
+        </ix-popover>
+      `);
+
+    await button(page, 'Open').click();
+    await expect(page.locator('ix-popover-content')).toBeVisible();
+    await expect(hiddenItems(page)).not.toHaveCount(0);
+  });
+
+  regressionTest(
+    'shrinks and grows in flex-column sizing layouts',
+    async ({ mount, page }) => {
+      await mount(`
+        <div data-testid="align-column" style="display:flex; flex-direction:column; align-items:center; width:500px">
+          <ix-overflow aria-label="Actions" style="width:100%">
+            ${items.join('')}
+            ${compactMenu}
+          </ix-overflow>
+        </div>
+        <div data-testid="fixed-height-column" style="display:flex; flex-direction:column; height:200px; width:500px">
+          <ix-overflow aria-label="Fixed height actions" style="flex:none">
+            ${items.join('')}
+            ${compactMenu}
+          </ix-overflow>
+        </div>
+      `);
+
+      await expect(page.locator('ix-overflow').first()).toHaveAttribute(
+        'hydrated'
+      );
+
+      await page
+        .getByTestId('align-column')
+        .evaluate((element) => (element.style.width = '250px'));
+      await expect(
+        page
+          .getByTestId('align-column')
+          .locator('ix-overflow-item[data-ix-overflow-hidden]')
+      ).not.toHaveCount(0);
+
+      await page
+        .getByTestId('align-column')
+        .evaluate((element) => (element.style.width = '500px'));
+      await expect(
+        page
+          .getByTestId('align-column')
+          .locator('ix-overflow-item[data-ix-overflow-hidden]')
+      ).toHaveCount(0);
+
+      await page
+        .getByTestId('fixed-height-column')
+        .evaluate((element) => (element.style.width = '250px'));
+      await expect(
+        page
+          .getByTestId('fixed-height-column')
+          .locator('ix-overflow-item[data-ix-overflow-hidden]')
+      ).not.toHaveCount(0);
+
+      await page
+        .getByTestId('fixed-height-column')
+        .evaluate((element) => (element.style.width = '500px'));
+      await expect(
+        page
+          .getByTestId('fixed-height-column')
+          .locator('ix-overflow-item[data-ix-overflow-hidden]')
+      ).toHaveCount(0);
+    }
+  );
+
+  regressionTest('responds to density changes', async ({ mount, page }) => {
+    await mount(createOverflow(SOME_FIT, items.join('') + compactMenu));
+
+    await page.evaluate(() => {
+      document.body.setAttribute('data-ix-density', 'compact');
+    });
+    await frames(page);
+
+    await page.evaluate(() => {
+      document.body.removeAttribute('data-ix-density');
+    });
+    await resize(page, ALL_FIT);
+    await expect(hiddenItems(page)).toHaveCount(0);
+    await expect(menuElement(page)).not.toBeVisible();
+  });
+
+  regressionTest(
     'hides by priority and never hides a pinned item',
     async ({ mount, page }) => {
       const content = [
