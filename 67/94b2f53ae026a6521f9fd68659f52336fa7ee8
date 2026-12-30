@@ -1,0 +1,67 @@
+examples/angular-examples/src/preview-examples/overflow-custom-content.ts
+  s_4c57937676b245::t_391665dd589139 1-59
+examples/angular-examples/src/preview-examples/overflow-priority-pinned.ts
+  s_4c57937676b245::t_abd7fa860e1ece 1-63
+examples/angular-examples/src/preview-examples/overflow-vertical.ts
+  s_4c57937676b245::t_0fb7e2ffeb4ec9 1-61
+examples/angular-examples/src/preview-examples/overflow.ts
+  s_4c57937676b245::t_b73837f5d606f4 1-59
+examples/angular-standalone-examples/src/preview-examples/overflow-custom-content.ts
+  s_4c57937676b245::t_6e8c0744f0272e 1-72
+examples/angular-standalone-examples/src/preview-examples/overflow-priority-pinned.ts
+  s_4c57937676b245::t_f7861680795d71 1-76
+examples/angular-standalone-examples/src/preview-examples/overflow-vertical.ts
+  s_4c57937676b245::t_c6a18db5878f48 1-74
+examples/angular-standalone-examples/src/preview-examples/overflow.ts
+  s_4c57937676b245::t_f59995e63e5f90 1-72
+examples/html-examples/src/preview-examples/overflow-custom-content.html
+  s_4c57937676b245::t_63dfa275f8ad1f 1-63
+examples/html-examples/src/preview-examples/overflow-priority-pinned.html
+  s_4c57937676b245::t_89f4877235bfc9 1-66
+examples/html-examples/src/preview-examples/overflow-vertical.html
+  s_4c57937676b245::t_ca84e340443dae 1-73
+examples/html-examples/src/preview-examples/overflow.html
+  s_4c57937676b245::t_6d707d7cb3dd43 1-66
+examples/vue-examples/src/Root.vue
+  s_4c57937676b245::t_6367169710164f 22-25,308-315,422-423,593-596
+examples/vue-examples/src/preview-examples/overflow-priority-pinned.vue
+  s_4c57937676b245::t_81b355066a1b08 1-76
+examples/vue-examples/src/preview-examples/overflow.vue
+  s_4c57937676b245::t_93398ccad584b5 1-74
+examples/angular-examples/src/app/app-routing.module.ts
+  s_4c57937676b245::t_d0f932a8d123b7 215-218,1035-1038,1136-1151
+examples/angular-examples/src/app/app.module.ts
+  s_4c57937676b245::t_4610a0785baa1f 226-229,535-538
+examples/angular-standalone-examples/src/app/app.routes.ts
+  s_4c57937676b245::t_9079f3e186d733 14-21,587-598
+examples/react-examples/src/main.tsx
+  s_4c57937676b245::t_a5dbd9893ecb47 218-221,310-317,493-496
+examples/react-examples/src/preview-examples/overflow-custom-content.tsx
+  s_4c57937676b245::t_046f0c7d3987ea 1-68
+examples/react-examples/src/preview-examples/overflow-priority-pinned.tsx
+  s_4c57937676b245::t_1bd2a75aa31d0b 1-73
+examples/react-examples/src/preview-examples/overflow-vertical.tsx
+  s_4c57937676b245::t_e1a55f2d8966a5 1-71
+examples/react-examples/src/preview-examples/overflow.tsx
+  s_4c57937676b245::t_fc83ddcac391f4 1-71
+examples/vue-examples/src/preview-examples/overflow-custom-content.vue
+  s_4c57937676b245::t_23fa33be7779a5 1-71
+examples/vue-examples/src/preview-examples/overflow-vertical.vue
+  s_4c57937676b245::t_1db997be98825e 1-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6794b2f53ae026a6521f9fd68659f52336fa7ee8",
+  "prompts": {},
+  "sessions": {
+    "s_4c57937676b245": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "157a1664-56e7-4418-a7c7-1c4da43e2819",
+        "model": "unknown"
+      },
+      "human_author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
