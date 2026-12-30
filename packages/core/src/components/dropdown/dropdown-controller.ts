@@ -18,6 +18,11 @@ import {
 
 export type CloseBehavior = 'inside' | 'outside' | 'both' | boolean;
 
+const closesOnInsideClick = (closeBehavior: CloseBehavior) =>
+  closeBehavior === true ||
+  closeBehavior === 'inside' ||
+  closeBehavior === 'both';
+
 export interface DropdownInterface extends IxComponentInterface {
   closeBehavior: CloseBehavior;
   discoverAllSubmenus: boolean;
@@ -166,6 +171,33 @@ export class DropdownController {
       ignorePolicyForIds: ignoreBehaviorForIds,
       ignoreRelatedInHierarchy: ignoreRelatedDropdowns,
     });
+  }
+
+  /**
+   * Closes the dropdown after an inside click and passes the close up the
+   * submenu chain. Overlays that only contain the dropdown stay open.
+   */
+  dismissMenuChain(dropdown: DropdownInterface, passToParents: boolean) {
+    let current: DropdownInterface | undefined = dropdown;
+
+    while (current) {
+      const parentId = this.registry.getParentId(current.getId());
+      const parent = parentId ? this.registry.get(parentId) : undefined;
+      const isSubmenu =
+        current.getTriggerElement()?.tagName === 'IX-DROPDOWN-ITEM';
+
+      this.dismiss(current);
+
+      if (
+        !passToParents ||
+        !isSubmenu ||
+        !parent ||
+        !closesOnInsideClick(parent.closeBehavior)
+      ) {
+        return;
+      }
+      current = parent;
+    }
   }
 
   dismissOthers(uid: string) {

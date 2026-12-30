@@ -426,6 +426,55 @@ regressionTest.describe('Nested dropdowns 1/3', () => {
     await expect(dropdown4).not.toBeVisible();
   });
 
+  regressionTest(
+    'closes the whole submenu chain on item click',
+    async ({ mount, page }) => {
+      await mountDropdown(mount);
+      setupTest(page);
+
+      await triggerDropdown1.click();
+      await triggerDropdown3.click();
+      await triggerDropdown4.click();
+      await expect(dropdown4).toBeVisible();
+
+      await dropdown4.getByText('Item 3.3.1').click();
+
+      await expect(dropdown4).not.toBeVisible();
+      await expect(dropdown3).not.toBeVisible();
+      await expect(dropdown1).not.toBeVisible();
+    }
+  );
+
+  regressionTest(
+    'keeps a containing dropdown open on a nested dropdown item click',
+    async ({ mount, page }) => {
+      await mount(html`
+        <ix-button id="outer-trigger">Outer</ix-button>
+        <ix-dropdown
+          id="outer"
+          trigger="outer-trigger"
+          close-behavior="outside"
+        >
+          <ix-button id="nested-trigger">Nested</ix-button>
+          <ix-dropdown id="nested" trigger="nested-trigger">
+            <ix-dropdown-item label="Nested item"></ix-dropdown-item>
+          </ix-dropdown>
+        </ix-dropdown>
+      `);
+
+      const outer = page.locator('#outer');
+      await page.locator('#outer-trigger').click();
+      await expect(outer).toBeVisible();
+
+      await page.locator('#nested-trigger').click();
+      const nestedItem = page.getByRole('menuitem', { name: 'Nested item' });
+      await nestedItem.click();
+
+      await expect(nestedItem).not.toBeVisible();
+      await expect(outer).toBeVisible();
+    }
+  );
+
   regressionTest.describe('close by Escape with close behavior', () => {
     regressionTest(' = both', async ({ mount, page }) => {
       await mountDropdown(mount);
