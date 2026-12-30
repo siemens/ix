@@ -1,0 +1,5 @@
+- main:
+  - group "View actions":
+    - button "Zoom in"
+    - button "Zoom out"
+    - button "+2 items, more view actions"

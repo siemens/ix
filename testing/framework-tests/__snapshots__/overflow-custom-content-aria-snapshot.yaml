@@ -1,0 +1,6 @@
+- main:
+  - group "Active filters":
+    - text: "Filters:"
+    - 'button "Status: Open"'
+    - 'button "Owner: Alex"'
+    - button "+2 filters, more filters"
