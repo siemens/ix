@@ -1,0 +1,23 @@
+packages/core/src/components/overflow/overflow.tsx
+  s_be28758b022c35::t_790028a16a6e0a 257-269
+packages/core/src/components/overflow/test/overflow.ct.ts
+  s_be28758b022c35::t_b7bf71cd6cb058 429-451
+packages/core/src/components/utils/overflow/overflow-focus.ts
+  s_be28758b022c35::t_0de07307c31c45 52-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e21e9b54c8babd2b7f202d190b928a09b093f4a0",
+  "prompts": {},
+  "sessions": {
+    "s_be28758b022c35": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "597c9176-c46c-486c-b76f-9a7db5aeea82",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
