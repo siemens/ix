@@ -8,5 +8,3 @@ Improve `ix-workflow-steps` accessibility and interaction:
 - Clickable steps are buttons with a pointer cursor; disabled steps are not focusable.
 - Non-clickable workflows are exposed as a read-only list.
 - A clicked step stays selected when other properties change.
-
-Fixes #3566

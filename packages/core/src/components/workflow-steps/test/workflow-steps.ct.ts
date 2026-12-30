@@ -397,3 +397,128 @@ regressionTest(
     await expect(moved.locator('.visually-hidden')).toHaveText('Open');
   }
 );
+
+regressionTest(
+  'selects a step added while loading',
+  async ({ mount, page }) => {
+    // Hold back the step chunk so the workflow is still loading.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/*.entry.js', async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (/\bix_workflow_step\b/.test(body)) {
+        await released;
+      }
+      await route.fulfill({ response, body });
+    });
+
+    await mount(`
+      <ix-workflow-steps selected-index="2">
+        <ix-workflow-step>Step 1</ix-workflow-step>
+        <ix-workflow-step>Step 2</ix-workflow-step>
+      </ix-workflow-steps>
+    `);
+
+    const workflowSteps = page.locator('ix-workflow-steps');
+    const steps = page.locator('ix-workflow-step');
+    // Set by the workflow before its steps have loaded.
+    await expect(steps.nth(1)).toHaveJSProperty('stepNumber', 2);
+    await expect(workflowSteps).not.toHaveAttribute('hydrated');
+
+    await workflowSteps.evaluate((el) =>
+      el.appendChild(document.createElement('ix-workflow-step'))
+    );
+    release();
+
+    await expectHydrated(page);
+    await expect(steps.nth(2)).toHaveAttribute('aria-current', 'step');
+  }
+);
+
+regressionTest(
+  'updates steps after the workflow is reattached',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-workflow-steps>
+        <ix-workflow-step>Step 1</ix-workflow-step>
+        <ix-workflow-step>Step 2</ix-workflow-step>
+      </ix-workflow-steps>
+    `);
+
+    await expectHydrated(page);
+
+    const workflowSteps = page.locator('ix-workflow-steps');
+    const labels = page.locator('ix-workflow-step .visually-hidden');
+
+    await workflowSteps.evaluate((el) => {
+      const parent = el.parentElement;
+      el.remove();
+      el.appendChild(document.createElement('ix-workflow-step'));
+      parent?.appendChild(el);
+    });
+    await expect(labels).toHaveText([
+      'Step 1 of 3, Open',
+      'Step 2 of 3, Open',
+      'Step 3 of 3, Open',
+    ]);
+
+    await workflowSteps.evaluate((el) =>
+      el.appendChild(document.createElement('ix-workflow-step'))
+    );
+    await expect(labels).toHaveText([
+      'Step 1 of 4, Open',
+      'Step 2 of 4, Open',
+      'Step 3 of 4, Open',
+      'Step 4 of 4, Open',
+    ]);
+    await expect(page.getByRole('listitem')).toHaveCount(4);
+  }
+);
+
+regressionTest(
+  'falls back to default labels for unset values',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-workflow-steps i18n-step="Schritt">
+        <ix-workflow-step status="done">Step 1</ix-workflow-step>
+      </ix-workflow-steps>
+    `);
+
+    await expectHydrated(page);
+
+    const label = page.locator('ix-workflow-step .visually-hidden');
+    await expect(label).toHaveText('Schritt 1 of 1, Done');
+
+    await page
+      .locator('ix-workflow-steps')
+      .evaluate((el) => Object.assign(el, { i18nStep: undefined }));
+    await expect(label).toHaveText('Step 1 of 1, Done');
+
+    await page
+      .locator('ix-workflow-step')
+      .evaluate((el) => Object.assign(el, { status: undefined }));
+    await expect(label).toHaveText('Step 1 of 1, Open');
+  }
+);
+
+regressionTest(
+  'marks the current step on the list item',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-workflow-steps selected-index="1">
+        <ix-workflow-step>Step 1</ix-workflow-step>
+        <ix-workflow-step>Step 2</ix-workflow-step>
+      </ix-workflow-steps>
+    `);
+
+    await expectHydrated(page);
+
+    const items = page.getByRole('listitem');
+    await expect(items.nth(0)).not.toHaveAttribute('aria-current');
+    await expect(items.nth(1)).toHaveAttribute('aria-current', 'step');
+    await expect(items.nth(1).locator('.step')).not.toHaveAttribute(
+      'aria-current'
+    );
+  }
+);

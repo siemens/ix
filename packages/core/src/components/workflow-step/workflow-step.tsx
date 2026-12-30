@@ -189,9 +189,8 @@ export class WorkflowStep {
   }
 
   private getScreenReaderLabel() {
-    const statusLabel = (this.i18n ?? defaultWorkflowStepI18n).status[
-      this.status
-    ];
+    const { status } = this.i18n ?? defaultWorkflowStepI18n;
+    const statusLabel = status[this.status] ?? status.open;
 
     if (!this.i18n || !this.isInWorkflow) {
       return statusLabel;
@@ -220,19 +219,22 @@ export class WorkflowStep {
       </Fragment>
     ) : null;
 
+    const ariaCurrent = this.selected ? 'step' : undefined;
+
     return (
       <Host
         class={{ 'host-vertical': this.vertical }}
         role={this.isListItem ? 'listitem' : undefined}
         // Not in ARIA 1.2 for listitem, but announced and exempts dimmed text from contrast.
         aria-disabled={this.isListItem && this.disabled ? 'true' : undefined}
+        aria-current={this.isListItem ? ariaCurrent : undefined}
       >
         <div
           tabIndex={this.isInteractive ? 0 : undefined}
           role={this.clickable ? 'button' : undefined}
           // On a standalone step this only exempts the dimmed text from contrast.
           aria-disabled={this.disabled && !this.isListItem ? 'true' : undefined}
-          aria-current={this.selected ? 'step' : undefined}
+          aria-current={this.isListItem ? undefined : ariaCurrent}
           onClick={() => this.onStepClick()}
           onKeyDown={(e) => this.onKeyDown(e)}
           class={{

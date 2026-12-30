@@ -19,7 +19,10 @@ import {
   Watch,
 } from '@stencil/core';
 import { createMutationObserver } from '../utils/mutation-observer';
-import type { WorkflowStepI18n } from '../workflow-step/workflow-step.types';
+import {
+  defaultWorkflowStepI18n,
+  type WorkflowStepI18n,
+} from '../workflow-step/workflow-step.types';
 
 /**
  * Displays the steps of a workflow and the user's progress through them.
@@ -118,16 +121,18 @@ export class WorkflowSteps {
     this.i18n = undefined;
   }
 
+  // Labels can be unset at runtime, e.g. while translations load.
   private getI18n(): WorkflowStepI18n {
+    const { step, of, status } = defaultWorkflowStepI18n;
     return (this.i18n ??= {
-      step: this.i18nStep,
-      of: this.i18nOf,
+      step: this.i18nStep ?? step,
+      of: this.i18nOf ?? of,
       status: {
-        open: this.i18nStatusOpen,
-        done: this.i18nStatusDone,
-        success: this.i18nStatusSuccess,
-        warning: this.i18nStatusWarning,
-        error: this.i18nStatusError,
+        open: this.i18nStatusOpen ?? status.open,
+        done: this.i18nStatusDone ?? status.done,
+        success: this.i18nStatusSuccess ?? status.success,
+        warning: this.i18nStatusWarning ?? status.warning,
+        error: this.i18nStatusError ?? status.error,
       },
     });
   }
@@ -190,20 +195,22 @@ export class WorkflowSteps {
     });
   }
 
-  componentWillLoad() {
-    this.updateSteps(true);
+  connectedCallback() {
+    // Steps may have changed while detached.
+    this.updateSteps();
+
+    // Not available during server-side rendering.
+    if (typeof MutationObserver === 'undefined') {
+      return;
+    }
+
+    // Observe before load to catch steps added while loading.
+    this.observer = createMutationObserver(() => this.updateSteps(true));
+    this.observer.observe(this.hostElement, { childList: true });
   }
 
-  componentDidLoad() {
-    this.observer = createMutationObserver((mutations) => {
-      for (let mutation of mutations) {
-        if (mutation.type === 'childList') {
-          this.updateSteps(true);
-        }
-      }
-    });
-
-    this.observer.observe(this.hostElement, { childList: true });
+  componentWillLoad() {
+    this.updateSteps(true);
   }
 
   disconnectedCallback() {
