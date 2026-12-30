@@ -427,6 +427,29 @@ regressionTest.describe('aria', () => {
   );
 
   regressionTest(
+    'preserves an author role assigned after the group role',
+    async ({ mount, page }) => {
+      const { overflow } = await mountOverflow(
+        mount,
+        page,
+        createOverflow(ALL_FIT, items.join(''))
+      );
+
+      await expect(overflow).toHaveAttribute('role', 'group');
+
+      await overflow.evaluate((element) =>
+        element.setAttribute('role', 'toolbar')
+      );
+      await overflow.evaluate((element) =>
+        element.removeAttribute('aria-label')
+      );
+
+      await expect(overflow).toHaveAttribute('role', 'toolbar');
+      await expect(page.getByRole('toolbar')).toBeVisible();
+    }
+  );
+
+  regressionTest(
     'adds no role to the menu element',
     async ({ mount, page }) => {
       await mountOverflow(

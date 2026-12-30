@@ -49,11 +49,31 @@ function* walk(element: Element): Generator<Element> {
 }
 
 function isFocusable(element: Element) {
-  return (
-    element.matches(focusableQueryString) &&
-    !isWithinInertSubtree(element) &&
-    element.checkVisibility({ visibilityProperty: true })
-  );
+  if (
+    !element.matches(focusableQueryString) ||
+    isWithinInertSubtree(element)
+  ) {
+    return false;
+  }
+
+  if (typeof element.checkVisibility === 'function') {
+    return element.checkVisibility({ visibilityProperty: true });
+  }
+
+  let current: Element | null = element;
+  while (current) {
+    const style = getComputedStyle(current);
+    if (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.visibility === 'collapse'
+    ) {
+      return false;
+    }
+    current = current.parentElement;
+  }
+
+  return true;
 }
 
 function focusFirst(element: Element) {

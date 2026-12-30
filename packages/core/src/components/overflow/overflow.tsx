@@ -254,10 +254,19 @@ export class Overflow
       this.inheritAriaAttributes['aria-labelledby']
     );
 
-    if (isNamed && !this.hostElement.hasAttribute('role')) {
-      this.hostElement.setAttribute('role', 'group');
-      this.hasGroupRole = true;
-    } else if (!isNamed && this.hasGroupRole) {
+    if (this.hasGroupRole) {
+      const role = this.hostElement.getAttribute('role');
+      if (role !== 'group') {
+        this.hasGroupRole = false;
+      }
+    }
+
+    if (isNamed) {
+      if (!this.hostElement.hasAttribute('role')) {
+        this.hostElement.setAttribute('role', 'group');
+        this.hasGroupRole = true;
+      }
+    } else if (this.hasGroupRole) {
       this.hostElement.removeAttribute('role');
       this.hasGroupRole = false;
     }
