@@ -2578,6 +2578,11 @@ export namespace Components {
          */
         "invalidText"?: string;
         /**
+          * The control links the error message through `aria-describedby`.
+          * @default false
+         */
+        "isErrorDescribed": boolean;
+        /**
           * Is the field component info
           * @default false
          */
@@ -11219,6 +11224,11 @@ declare namespace LocalJSX {
          */
         "invalidText"?: string;
         /**
+          * The control links the error message through `aria-describedby`.
+          * @default false
+         */
+        "isErrorDescribed"?: boolean;
+        /**
           * Is the field component info
           * @default false
          */
@@ -15339,6 +15349,7 @@ declare namespace LocalJSX {
         "isValid": boolean;
         "isInfo": boolean;
         "isWarning": boolean;
+        "isErrorDescribed": boolean;
         "showTextAsTooltip": boolean;
         "required": boolean;
     }

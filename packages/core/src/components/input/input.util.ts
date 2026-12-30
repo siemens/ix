@@ -178,7 +178,7 @@ export function adjustPaddingForStartAndEnd(
 export function getAriaAttributesForInput(
   component: IxInputFieldComponent
 ): A11yAttributes {
-  // `aria-errormessage` must reference an element id, it is set by
+  // The error message is exposed through `aria-describedby`, which is set by
   // `HookValidationLifecycle` to the error message element of `ix-field-wrapper`.
   return {
     'aria-invalid': `${a11yBoolean(component.isInvalid)}`,

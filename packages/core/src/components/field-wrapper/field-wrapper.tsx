@@ -99,6 +99,11 @@ export class FieldWrapper
   @Prop() isWarning: boolean = false;
 
   /**
+   * The control links the error message through `aria-describedby`.
+   */
+  @Prop() isErrorDescribed: boolean = false;
+
+  /**
    * Show helper, error, info, warning text as tooltip
    */
   @Prop() showTextAsTooltip: boolean = false;
@@ -235,7 +240,8 @@ export class FieldWrapper
     let additionalAriaAttributes = {};
     if (this.isInvalid && this.invalidText) {
       additionalAriaAttributes = {
-        role: 'alert',
+        // `role="alert"` reads a described error a second time (VoiceOver)
+        role: this.isErrorDescribed ? undefined : 'alert',
         'aria-live': 'polite',
       };
     }
