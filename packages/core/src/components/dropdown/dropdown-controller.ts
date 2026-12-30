@@ -21,6 +21,7 @@ export type CloseBehavior = 'inside' | 'outside' | 'both' | boolean;
 export interface DropdownInterface extends IxComponentInterface {
   closeBehavior: CloseBehavior;
   discoverAllSubmenus: boolean;
+  triggerHost?: HTMLElement;
 
   getAssignedSubmenuIds(): string[];
   getId(): string;
@@ -72,7 +73,8 @@ export class DropdownController {
       key: this.getOverlayKey(dropdown),
       kind: 'dropdown',
       hostElement: dropdown.hostElement,
-      getTriggerElement: () => dropdown.getTriggerElement(),
+      getTriggerElement: () =>
+        dropdown.triggerHost ?? dropdown.getTriggerElement(),
       getParentReferenceElement: () => dropdown.getParentReferenceElement?.(),
       isPresent: () => dropdown.isPresent(),
       dismissOnOutside: () =>

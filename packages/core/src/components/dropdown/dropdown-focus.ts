@@ -542,6 +542,8 @@ export const configureKeyboardInteraction = (
       case ' ':
       case 'Enter': {
         if (activeElement && isTriggerElement(activeElement)) {
+          // Keeps a focused native trigger button from turning the key into a click
+          event.preventDefault();
           if (options.useCapture) {
             // Stop the focused submenu-trigger item from also handling the key.
             event.stopPropagation();

@@ -8,7 +8,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { regressionTest } from '@utils/test';
+import { expectActiveDescendant, regressionTest } from '@utils/test';
 
 function getSplitButtonExample(props: {
   disableDropdownButton?: boolean;
@@ -44,7 +44,7 @@ regressionTest(
     });
 
     await expect(mainButton).not.toHaveClass(/disabled/);
-    await expect(dropdownButton).toHaveClass(/disabled/);
+    await expect(dropdownButton).toBeDisabled();
   }
 );
 
@@ -59,7 +59,7 @@ regressionTest(
       name: 'dropdown button',
     });
     await expect(mainButton).toHaveClass(/disabled/);
-    await expect(dropdownButton).not.toHaveClass(/disabled/);
+    await expect(dropdownButton).toBeEnabled();
   }
 );
 
@@ -74,7 +74,7 @@ regressionTest(
       name: 'dropdown button',
     });
     await expect(mainButton).toHaveClass(/disabled/);
-    await expect(dropdownButton).toHaveClass(/disabled/);
+    await expect(dropdownButton).toBeDisabled();
   }
 );
 
@@ -94,7 +94,7 @@ regressionTest(
       name: 'dropdown button',
     });
     await expect(mainButton).toHaveClass(/disabled/);
-    await expect(dropdownButton).toHaveClass(/disabled/);
+    await expect(dropdownButton).toBeDisabled();
   }
 );
 
@@ -123,9 +123,10 @@ regressionTest(
       element.ariaLabelSplitIconButton = 'dropdown button';
     });
     const dropdownButton = splitButton.locator('ix-dropdown-button');
+    const trigger = dropdownButton.getByRole('button');
 
     await expect(dropdownButton).toHaveAttribute('hydrated');
-    await expect(dropdownButton).toHaveAccessibleName('dropdown button');
+    await expect(trigger).toHaveAccessibleName('dropdown button');
     let accessibilityScanResults = await makeAxeBuilder().analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
@@ -135,19 +136,14 @@ regressionTest(
     await expect(dropdownButton).toBeFocused();
 
     await expect(dropdownButton.locator('ix-dropdown')).toHaveClass(/show/);
-    await expect(dropdownButton).toHaveAttribute('aria-activedescendant', /.+/);
-
-    const activeDescendant = await dropdownButton.getAttribute(
-      'aria-activedescendant'
-    );
-
-    if (!activeDescendant) {
-      throw new Error('Expected active descendant id');
-    }
 
     const item1 = splitButton.getByRole('menuitem', { name: 'Item 1' });
     await expect(item1).toBeVisible();
-    await expect(item1).toHaveAttribute('id', activeDescendant);
+    await expect(item1).toHaveAttribute('id', /.+/);
+    await expectActiveDescendant(
+      trigger,
+      await item1.evaluate((element) => element.id)
+    );
 
     const dropdownItem1 = splitButton.locator('ix-dropdown-item', {
       hasText: /Item 1/,
@@ -160,10 +156,7 @@ regressionTest(
     await expect(item2).toHaveAttribute('id', /.+/);
     const item2Id = await item2.evaluate((element) => element.id);
 
-    await expect(dropdownButton).toHaveAttribute(
-      'aria-activedescendant',
-      item2Id
-    );
+    await expectActiveDescendant(trigger, item2Id);
 
     const dropdownItem2 = splitButton.locator('ix-dropdown-item', {
       hasText: /Item 2/,
@@ -174,5 +167,53 @@ regressionTest(
       .disableRules(['aria-allowed-attr'])
       .analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
+  }
+);
+
+regressionTest(
+  'keeps aria-activedescendant valid when items are added while open',
+  async ({ mount, page }) => {
+    await mount(getSplitButtonExample({}));
+
+    const splitButton = page.locator('ix-split-button');
+    const dropdownButton = splitButton.locator('ix-dropdown-button');
+    const trigger = dropdownButton.getByRole('button');
+    await expect(dropdownButton).toHaveAttribute('hydrated');
+
+    await dropdownButton.focus();
+    await dropdownButton.press('Enter');
+    const item1 = splitButton.getByRole('menuitem', { name: 'Item 1' });
+    await expectActiveDescendant(
+      trigger,
+      await item1.evaluate((element) => element.id)
+    );
+
+    await dropdownButton.press('ArrowDown');
+    const item2 = splitButton.getByRole('menuitem', { name: 'Item 2' });
+    const item2Id = await item2.evaluate((element) => element.id);
+    await expectActiveDescendant(trigger, item2Id);
+
+    await splitButton.evaluate((element) => {
+      const item = document.createElement('ix-dropdown-item');
+      item.label = 'Item 3';
+      element.appendChild(item);
+    });
+    await expect(
+      splitButton.getByRole('menuitem', { name: 'Item 3' })
+    ).toBeAttached();
+
+    await expect
+      .poll(() =>
+        trigger.evaluate(
+          (element) =>
+            (
+              element as unknown as {
+                ariaActiveDescendantElement: Element | null;
+              }
+            ).ariaActiveDescendantElement?.isConnected ?? false
+        )
+      )
+      .toBe(true);
+    await expectActiveDescendant(trigger, item2Id);
   }
 );

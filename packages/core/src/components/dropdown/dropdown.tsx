@@ -278,6 +278,14 @@ export class Dropdown
   /** @internal */
   @Prop() ignoreRelatedSubmenu = false;
 
+  /**
+   * Element that contains both the trigger and the dropdown (e.g. the
+   * ix-dropdown-button host). Clicks inside it are handled like trigger clicks.
+   *
+   * @internal
+   */
+  @Prop() triggerHost?: HTMLElement;
+
   /** @internal */
   @Prop() suppressOverflowBehavior = false;
 
@@ -452,6 +460,7 @@ export class Dropdown
   }
 
   private disposeClickListener?: DisposableEventListener;
+  private readonly handledClicks = new WeakSet<Event>();
   private disposeKeyListener?: DisposableEventListener;
 
   private toggleController() {
@@ -530,8 +539,6 @@ export class Dropdown
         focusLastDescendant(element);
       });
 
-    const shouldCloseOnTab = event.key === 'Tab' && this.closesOnTab();
-
     if (event.key === 'Escape' && this.show) {
       if (!dropdownController.shouldHandleEscape(this)) {
         return;
@@ -542,15 +549,7 @@ export class Dropdown
       return;
     }
 
-    if (shouldCloseOnTab && this.show) {
-      if (
-        this.isRovingTabindex ||
-        dropdownController.hasPopoverAncestor(this)
-      ) {
-        this.closeAndReleaseFocus(event);
-      } else {
-        dropdownController.dismiss(this);
-      }
+    if (this.closeOnTab(event)) {
       return;
     }
 
@@ -634,6 +633,26 @@ export class Dropdown
 
     // Prevent click listener from also toggling the dropdown, which would close it again
     event.preventDefault();
+  }
+
+  private closeOnTab(event: KeyboardEvent) {
+    if (event.key !== 'Tab' || !this.show || !this.closesOnTab()) {
+      return false;
+    }
+
+    if (this.isRovingTabindex || dropdownController.hasPopoverAncestor(this)) {
+      this.closeAndReleaseFocus(event);
+    } else {
+      dropdownController.dismiss(this);
+    }
+    return true;
+  }
+
+  // Keys pressed in the menu do not bubble through a sibling trigger
+  private onDropdownKeydown(event: KeyboardEvent) {
+    if (this.triggerHost && !event.defaultPrevented) {
+      this.closeOnTab(event);
+    }
   }
 
   private addEventListenersFor() {
@@ -1574,6 +1593,12 @@ export class Dropdown
   }
 
   private onDropdownClick(event: PointerEvent) {
+    // Dialog and host both listen when the top layer is enabled
+    if (this.handledClicks.has(event)) {
+      return;
+    }
+    this.handledClicks.add(event);
+
     if (
       dropdownController.pathIncludesChildOverlay(this, event.composedPath())
     ) {
@@ -1601,6 +1626,21 @@ export class Dropdown
         }
         return;
       }
+    } else if (
+      this.triggerHost &&
+      event.composedPath().includes(this.triggerHost)
+    ) {
+      // Same as when the host was the trigger and toggled on bubbling clicks
+      if (this.closeBehavior === 'outside') {
+        event.preventDefault();
+      } else if (!event.defaultPrevented) {
+        this.toggleController();
+      }
+      // Safari does not focus native buttons on click
+      if (this.isFocusLost()) {
+        this.getTriggerElement()?.focus({ preventScroll: true });
+      }
+      return;
     }
 
     if (
@@ -1773,6 +1813,7 @@ export class Dropdown
           this.onDropdownClickCapture(event)
         }
         onClick={(event: PointerEvent) => this.onDropdownClick(event)}
+        onKeyDown={(event: KeyboardEvent) => this.onDropdownKeydown(event)}
       >
         {this.enableTopLayer ? (
           <dialog

@@ -426,6 +426,41 @@ regressionTest.describe('Nested dropdowns 1/3', () => {
     await expect(dropdown4).not.toBeVisible();
   });
 
+  for (const closeBehavior of ['both', 'inside', 'outside']) {
+    regressionTest(
+      `keeps a containing dropdown (${closeBehavior}) open on a nested dropdown button item click`,
+      async ({ mount, page }) => {
+        await mount(html`
+          <ix-button id="outer-trigger">Outer</ix-button>
+          <ix-dropdown
+            id="outer"
+            trigger="outer-trigger"
+            close-behavior="${closeBehavior}"
+          >
+            <ix-dropdown-button label="Nested">
+              <ix-dropdown-item label="Nested item"></ix-dropdown-item>
+            </ix-dropdown-button>
+          </ix-dropdown>
+        `);
+
+        const outer = page.locator('#outer');
+        await expect(outer).toHaveAttribute('hydrated');
+        await expect(page.locator('ix-dropdown-button')).toHaveAttribute(
+          'hydrated'
+        );
+        await page.locator('#outer-trigger').click();
+        await expect(outer).toBeVisible();
+
+        await page.getByRole('button', { name: 'Nested' }).click();
+        const nestedItem = page.getByRole('menuitem', { name: 'Nested item' });
+        await nestedItem.click();
+
+        await expect(nestedItem).not.toBeVisible();
+        await expect(outer).toBeVisible();
+      }
+    );
+  }
+
   regressionTest.describe('close by Escape with close behavior', () => {
     regressionTest(' = both', async ({ mount, page }) => {
       await mountDropdown(mount);

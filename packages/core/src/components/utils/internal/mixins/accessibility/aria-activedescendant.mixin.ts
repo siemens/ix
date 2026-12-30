@@ -94,10 +94,22 @@ export const AriaActiveDescendantMixin = <
 
         const proxyId = this.getAriaActiveDescendantProxyItemId();
         if (typeof proxyId === 'string' && proxyId) {
-          controllingElement.setAttribute(
-            'aria-activedescendant',
-            item.id + '-' + proxyId
-          );
+          const proxyItemId = item.id + '-' + proxyId;
+          const proxyRoot = this.hostElement?.shadowRoot;
+          if (controllingElement.getRootNode() === proxyRoot) {
+            controllingElement.setAttribute(
+              'aria-activedescendant',
+              proxyItemId
+            );
+          } else {
+            // Controlling element sits in a nested shadow root (e.g. the
+            // ix-dropdown-button trigger), where the ID cannot resolve
+            const proxyItem = proxyRoot?.getElementById(proxyItemId);
+            if (supportsElementReference && proxyItem) {
+              //@ts-ignore
+              controllingElement.ariaActiveDescendantElement = proxyItem;
+            }
+          }
         } else if (
           !supportsElementReference ||
           item.getRootNode() === controllingElement.getRootNode()

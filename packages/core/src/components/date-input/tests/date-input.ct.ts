@@ -238,11 +238,13 @@ regressionTest(
     await expect(firstCalendar).toHaveClass(/show/);
     await expect(secondCalendar).not.toHaveClass(/show/);
 
-    const year2024 = yearSelection.getByRole('menuitem', { name: '2024' });
+    // Menu items are slotted into the dropdown button host, not the trigger
+    const yearSelector = firstInput.locator('.year-selector');
+    const year2024 = yearSelector.getByRole('menuitem', { name: '2024' });
     await expect(year2024).toBeVisible();
     await year2024.click();
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'false');
-    await expect(yearSelection.locator('[slot="button-label"]')).toHaveText(
+    await expect(yearSelector.locator('[slot="button-label"]')).toHaveText(
       '2024'
     );
     await expect(firstCalendar).toHaveClass(/show/);
@@ -254,7 +256,7 @@ regressionTest(
     await page.keyboard.press('ArrowDown');
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'true');
     await expect(
-      yearSelection.getByRole('menuitem', { name: '2024' })
+      yearSelector.getByRole('menuitem', { name: '2024' })
     ).toHaveAttribute('checked', '');
     await page.keyboard.press('Escape');
     await expect(firstCalendar).not.toHaveClass(/show/);
@@ -267,7 +269,7 @@ regressionTest(
     await page.keyboard.press('ArrowDown');
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'true');
     await expect(
-      yearSelection.getByRole('menuitem', { name: '2024' })
+      yearSelector.getByRole('menuitem', { name: '2024' })
     ).toHaveAttribute('checked', '');
     await page.keyboard.press('Enter');
     await expect(yearSelection).toHaveAttribute('aria-expanded', 'false');
