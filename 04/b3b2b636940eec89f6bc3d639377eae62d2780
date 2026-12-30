@@ -1,0 +1,27 @@
+packages/core/src/components/datetime-input/datetime-input.tsx
+  s_be28758b022c35::t_630f737e8cce46 22-27,67,464-468,470,480,483,489
+packages/core/src/components/datetime-input/test/datetime-input.ct.ts
+  s_be28758b022c35::t_af5158811c3c8a 2117-2119,2127-2197
+packages/core/src/components/datetime-picker/datetime-picker.tsx
+  s_be28758b022c35::t_afa1356dcf04a2 30,32,411-417
+packages/core/src/components/utils/datetime/date-time-locale.ts
+  s_be28758b022c35::t_450723a81928f2 50-84
+packages/core/src/components/utils/datetime/luxon-datetime-format-masks.ts
+  s_be28758b022c35::t_b753b7cbe8f119 32-36,38,42,45,49,52,55,59,63-65,67-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "04b3b2b636940eec89f6bc3d639377eae62d2780",
+  "prompts": {},
+  "sessions": {
+    "s_be28758b022c35": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "597c9176-c46c-486c-b76f-9a7db5aeea82",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
