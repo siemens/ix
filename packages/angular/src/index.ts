@@ -17,7 +17,12 @@ export {
   ModalConfig,
   ModalContext,
 } from './providers/modal';
-export { ToastConfig, ToastService } from './providers/toast';
+export {
+  ShowToastResult,
+  ToastConfig,
+  ToastService,
+  ToastUpdateConfig,
+} from './providers/toast';
 export { MessageService } from './providers/message';
 export { LoadingService } from './providers/loading';
 export * from './directives/control-value-accessors';

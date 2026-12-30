@@ -7,13 +7,17 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Injectable, TemplateRef } from '@angular/core';
+import { EmbeddedViewRef, Injectable, TemplateRef } from '@angular/core';
 import {
   getToastContainer,
   toast,
-  ToastConfig as IxToastConfig,
+  ToastUpdateConfig as IxToastUpdateConfig,
 } from '@siemens/ix';
-import { ToastConfig } from './toast.config';
+import {
+  ShowToastResult,
+  ToastConfig,
+  ToastUpdateConfig,
+} from './toast.config';
 
 @Injectable({
   providedIn: 'root',
@@ -36,35 +40,33 @@ export class ToastService {
   /**
    * Display a toast based on the provided configuration
    */
-  public async show(config: ToastConfig) {
-    if (typeof config.message === 'string' && !config.action) {
-      return toast(config as IxToastConfig);
-    }
-
+  public async show(config: ToastConfig): Promise<ShowToastResult> {
     const context: {
       close: (() => void) | null;
     } = {
       close: null,
     };
 
+    const createView = (template: TemplateRef<any>) => {
+      const view = template.createEmbeddedView({
+        $implicit: context,
+      });
+      view.detectChanges();
+      return view;
+    };
+
+    let embeddedView: EmbeddedViewRef<any> | undefined;
+    let embeddedViewAction: EmbeddedViewRef<any> | undefined;
     let node: HTMLElement | string | undefined = config.message as string;
-    let embeddedView: any;
-    let embeddedViewAction: any;
     let nodeAction: HTMLElement | undefined;
 
     if (config.message instanceof TemplateRef) {
-      embeddedView = config.message.createEmbeddedView({
-        $implicit: context,
-      });
+      embeddedView = createView(config.message);
       node = embeddedView.rootNodes[0];
-      embeddedView.detectChanges();
     }
     if (config.action instanceof TemplateRef) {
-      embeddedViewAction = config.action.createEmbeddedView({
-        $implicit: context,
-      });
+      embeddedViewAction = createView(config.action);
       nodeAction = embeddedViewAction.rootNodes[0];
-      embeddedViewAction.detectChanges();
     }
 
     const instance = await toast({
@@ -73,15 +75,53 @@ export class ToastService {
       action: nodeAction,
     });
 
+    let closed = false;
+
     context.close = () => {
       instance.close();
     };
 
     instance.onClose.once(() => {
+      closed = true;
       embeddedView?.destroy();
       embeddedViewAction?.destroy();
     });
 
-    return instance;
+    const update = async (updateConfig: ToastUpdateConfig) => {
+      if (closed) {
+        return;
+      }
+
+      if (!('message' in updateConfig)) {
+        return instance.update(updateConfig as IxToastUpdateConfig);
+      }
+
+      const { message, ...rest } = updateConfig;
+      const previousView = embeddedView;
+
+      if (message instanceof TemplateRef) {
+        const view = createView(message);
+
+        // Change detection of the new view can close the toast, e.g. from a
+        // child's ngOnInit. The close listener only destroyed the old view.
+        if (closed) {
+          view.destroy();
+          return;
+        }
+
+        embeddedView = view;
+        await instance.update({
+          ...rest,
+          message: view.rootNodes[0],
+        });
+      } else {
+        embeddedView = undefined;
+        await instance.update({ ...rest, message });
+      }
+
+      previousView?.destroy();
+    };
+
+    return { ...instance, update };
   }
 }

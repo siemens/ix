@@ -8,9 +8,10 @@
  */
 
 import { Injectable } from '@angular/core';
-import { ShowToastResult, ToastPosition } from '@siemens/ix';
+import { ToastPosition } from '@siemens/ix';
 import {
   ToastService as BaseToastService,
+  ShowToastResult,
   ToastConfig,
 } from '@siemens/ix-angular/common';
 

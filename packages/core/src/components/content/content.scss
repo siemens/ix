@@ -24,13 +24,18 @@
 
   @include component.ix-component;
 
+  // Part of the spacing lives inside the scroll container so focus outlines of
+  // elements at its edges are not clipped by `overflow: auto`.
   .content {
     flex-grow: 1;
     overflow: auto;
     position: relative;
+    padding: cv.get-var('content--inset');
+    scroll-padding: cv.get-var('content--inset');
   }
 
   .content-header.slotted {
+    padding: cv.get-var('content--inset') cv.get-var('content--inset') 0;
     margin-bottom: cv.get-var('content-slotted-header--margin-bottom');
   }
 }

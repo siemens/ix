@@ -7,7 +7,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type { ToastConfig as IxToastConfig } from '@siemens/ix';
+import type {
+  ToastConfig as IxToastConfig,
+  ShowToastResult,
+  ToastUpdateConfig,
+} from '@siemens/ix';
 import { getToastContainer, toast } from '@siemens/ix/components';
 import { defineCustomElement as defineIxToast } from '@siemens/ix/components/ix-toast.js';
 import { defineCustomElement as defineIxToastContainer } from '@siemens/ix/components/ix-toast-container.js';
@@ -22,9 +26,27 @@ export function setToastPosition(position: 'bottom-right' | 'top-right') {
   getToastContainer().position = position;
 }
 
+function cloneMessage(message: IxToastConfig['message']) {
+  return message && typeof message !== 'string'
+    ? (message.cloneNode(true) as HTMLElement)
+    : message;
+}
+
+function withClonedUpdate(toastInstance: ShowToastResult): ShowToastResult {
+  return {
+    ...toastInstance,
+    update: (config: ToastUpdateConfig) =>
+      toastInstance.update(
+        'message' in config
+          ? { ...config, message: cloneMessage(config.message) }
+          : config
+      ),
+  };
+}
+
 export async function showToast(
   config: Omit<IxToastConfig, 'message' | 'action'> & ToastConfig
-) {
+): Promise<ShowToastResult> {
   // Define components upfront to prevent undefined components
   defineIxIcon();
   defineIxToastContainer();
@@ -32,17 +54,11 @@ export async function showToast(
 
   if (typeof config.message === 'string' && !config.action) {
     const toastInstance = await toast(config as IxToastConfig);
-    return toastInstance;
+    return withClonedUpdate(toastInstance);
   }
 
-  let clonedMessage: string | HTMLElement | undefined = undefined;
+  const clonedMessage = cloneMessage(config.message);
   let clonedAction: HTMLElement | undefined = undefined;
-
-  if (config.message && typeof config.message !== 'string') {
-    clonedMessage = config.message.cloneNode(true) as HTMLElement;
-  } else if (typeof config.message === 'string') {
-    clonedMessage = config.message;
-  }
 
   if (config.action) {
     clonedAction = config.action.cloneNode(true) as HTMLElement;
@@ -54,5 +70,5 @@ export async function showToast(
     action: clonedAction,
   });
 
-  return toastInstance;
+  return withClonedUpdate(toastInstance);
 }

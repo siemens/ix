@@ -14,7 +14,10 @@ import {
   EventEmitter,
   h,
   Host,
+  Listen,
   Prop,
+  State,
+  Watch,
 } from '@stencil/core';
 import { BaseButton, BaseButtonProps } from '../button/base-button';
 import {
@@ -59,6 +62,12 @@ export class Pagination {
    * Can only be changed in advanced mode.
    */
   @Prop() itemCount = 15;
+
+  @Watch('itemCount')
+  onItemCountChange(itemCount: number) {
+    this.committedItemCount = itemCount;
+    this.itemCountInputValue = '';
+  }
 
   /**
    * Hide item count in advanced mode
@@ -150,6 +159,10 @@ export class Pagination {
    * Item count change event
    */
   @Event() itemCountChanged!: EventEmitter<number>;
+
+  @State() private committedItemCount?: number;
+
+  private itemCountInputValue = '';
 
   private selectPage(index: number) {
     const oldIndex = this.selectedPage;
@@ -307,6 +320,44 @@ export class Pagination {
     }
   }
 
+  private get itemCountSelectOptions() {
+    const currentCount = this.committedItemCount ?? this.itemCount;
+    return this.itemCountOptions.includes(currentCount)
+      ? this.itemCountOptions
+      : [...this.itemCountOptions, currentCount];
+  }
+
+  private async handleItemCountInput(
+    inputValue: string,
+    select: HTMLIxSelectElement
+  ) {
+    const count = this.itemCountSelectOptions.find(
+      (option) => `${option}` === inputValue
+    );
+    this.itemCountInputValue = '';
+    if (count === undefined) {
+      const input = await select.getNativeInputElement();
+      input.value = `${this.committedItemCount ?? this.itemCount}`;
+      return;
+    }
+
+    this.committedItemCount = count;
+    this.itemCountChanged.emit(count);
+  }
+
+  @Listen('keydown', { capture: true })
+  handleSelectKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Escape') {
+      return;
+    }
+
+    const itemCountSelect =
+      this.hostElement.shadowRoot?.querySelector('ix-select');
+    if (itemCountSelect && event.composedPath().includes(itemCountSelect)) {
+      this.itemCountInputValue = '';
+    }
+  }
+
   render() {
     return (
       <Host role="navigation" aria-label={this.i18nPagination}>
@@ -375,16 +426,32 @@ export class Pagination {
               hideListHeader
               i18nPlaceholder=""
               i18nSelectListHeader=""
-              value={`${this.itemCount}`}
-              onValueChange={(e) => {
-                const count = Number.parseInt(
-                  Array.isArray(e.detail) ? e.detail[0] : e.detail
+              value={`${this.committedItemCount ?? this.itemCount}`}
+              onInputChange={(event) => {
+                this.itemCountInputValue = event.detail;
+              }}
+              onKeyDown={(event: KeyboardEvent) => {
+                if (event.key === 'Enter' && !event.isComposing) {
+                  void this.handleItemCountInput(
+                    this.itemCountInputValue,
+                    event.currentTarget as HTMLIxSelectElement
+                  );
+                }
+              }}
+              onIxBlur={(event) => {
+                void this.handleItemCountInput(
+                  this.itemCountInputValue,
+                  event.target as HTMLIxSelectElement
                 );
-
-                this.itemCountChanged.emit(count);
+              }}
+              onValueChange={(e) => {
+                void this.handleItemCountInput(
+                  Array.isArray(e.detail) ? e.detail[0] : e.detail,
+                  e.target as HTMLIxSelectElement
+                );
               }}
             >
-              {this.itemCountOptions.map((option) => (
+              {this.itemCountSelectOptions.map((option) => (
                 <ix-select-item
                   label={`${option}`}
                   value={`${option}`}

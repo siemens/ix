@@ -858,16 +858,7 @@ export class Dropdown
     }
 
     if (this.enableTopLayer) {
-      const popover = await this.dialogRef.waitForCurrent();
-      if (!popover) {
-        return;
-      }
-
-      // showPopover() moves the focus into a dialog unless it is inert, which
-      // takes it from the trigger (e.g. the input of ix-select) while typing
-      popover.inert = true;
-      popover.showPopover();
-      popover.inert = false;
+      this.showDialog();
     }
 
     this.addObserverForTriggerVisibility();
@@ -876,6 +867,37 @@ export class Dropdown
     if (this.movesFocusOnOpen()) {
       this.focusFirstItemOnOpen();
     }
+  }
+
+  @Watch('enableTopLayer')
+  async changedEnableTopLayer(newValue: boolean, oldValue: boolean) {
+    if (newValue === oldValue || !this.show) {
+      return;
+    }
+
+    // Enabling is handled by componentDidRender once the dialog is mounted
+    if (!newValue) {
+      await this.hideDialog();
+    }
+  }
+
+  private showDialog() {
+    const popover = this.dialogRef.current;
+
+    if (
+      !popover?.isConnected ||
+      !this.show ||
+      !this.enableTopLayer ||
+      popover.matches(':popover-open')
+    ) {
+      return;
+    }
+
+    // showPopover() moves the focus into a dialog unless it is inert, which
+    // takes it from the trigger (e.g. the input of ix-select) while typing
+    popover.inert = true;
+    popover.showPopover();
+    popover.inert = false;
   }
 
   /**
@@ -1170,6 +1192,12 @@ export class Dropdown
 
   private async hideDialog() {
     const popover = await this.dialogRef.waitForCurrent();
+
+    // Top layer may have been re-enabled while waiting for the dialog
+    if (this.show && this.enableTopLayer) {
+      return;
+    }
+
     if (popover?.matches(':popover-open')) {
       popover.hidePopover();
     }
@@ -1517,6 +1545,10 @@ export class Dropdown
       }
     }
 
+    if (this.enableTopLayer) {
+      this.showDialog();
+    }
+
     await this.applyDropdownPosition();
     await this.resolveAnchorElement();
   }
@@ -1723,6 +1755,7 @@ export class Dropdown
         data-ix-focus-trap
         class={{
           'dropdown-menu': true,
+          'top-layer': this.enableTopLayer,
           show: this.show,
           // overflow handling not needed when using top-layer
           overflow: !this.suppressOverflowBehavior && !this.enableTopLayer,
@@ -1750,7 +1783,6 @@ export class Dropdown
               overflow: !this.suppressOverflowBehavior,
             }}
             popover="manual"
-            tabindex={-1}
             onClick={(event: PointerEvent) => this.onDropdownClick(event)}
           >
             <div class="dropdown-container">

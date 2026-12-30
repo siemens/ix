@@ -10,9 +10,9 @@
 import { Injectable } from '@angular/core';
 import {
   ToastService as BaseToastService,
+  ShowToastResult,
   ToastConfig,
 } from '@siemens/ix-angular/common';
-import { ShowToastResult } from '@siemens/ix';
 import { defineCustomElement } from '@siemens/ix/components/ix-toast.js';
 import { defineCustomElement as defineCustomElementToastContainer } from '@siemens/ix/components/ix-toast-container.js';
 

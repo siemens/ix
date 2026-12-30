@@ -1,0 +1,74 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Toast update example</title>
+  </head>
+  <body>
+    <ix-button id="installButton">Install package</ix-button>
+    <ix-button id="connectionButton" variant="secondary">
+      Simulate connection loss
+    </ix-button>
+
+    <script type="module">
+      import { toast } from '@siemens/ix';
+
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      document
+        .getElementById('installButton')
+        .addEventListener('click', async () => {
+          const steps = 3;
+          const installToast = await toast({
+            title: 'Installing package',
+            message: `Step 1 of ${steps}`,
+            autoClose: false,
+          });
+
+          for (let step = 2; step <= steps; step++) {
+            await wait(1000);
+            await installToast.update({ message: `Step ${step} of ${steps}` });
+          }
+
+          await wait(1000);
+          await installToast.update({
+            title: 'Package installed',
+            message: 'The package is ready to use.',
+            type: 'success',
+            autoClose: true,
+            autoCloseDelay: 3000,
+          });
+        });
+
+      document
+        .getElementById('connectionButton')
+        .addEventListener('click', async () => {
+          const connectionToast = await toast({
+            title: 'Connection lost',
+            message: 'Trying to reconnect...',
+            type: 'warning',
+            autoClose: false,
+          });
+
+          await wait(3000);
+          await connectionToast.update({
+            title: 'Connection restored',
+            message: 'You are back online.',
+            type: 'success',
+            autoClose: true,
+          });
+        });
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>
