@@ -25,14 +25,7 @@ import {
 } from '@stencil/core';
 import type { NavigationBoundaryHandler } from '../dropdown/dropdown-focus';
 import { AlignedPlacement } from '../dropdown/placement';
-import {
-  A11yAttributeName,
-  A11yAttributes,
-  a11yAttributes,
-  a11yBoolean,
-  a11yHostAttributes,
-  forceTabIndex,
-} from '../utils/a11y';
+import { A11yAttributeName, a11yBoolean, forceTabIndex } from '../utils/a11y';
 import { makeRef } from '../utils/make-ref';
 import type { DropdownButtonVariant } from './dropdown-button.types';
 import { DefaultMixins } from '../utils/internal/component';
@@ -40,6 +33,10 @@ import {
   AriaActiveDescendantMixinContract,
   AriaActiveDescendantMixin,
 } from '../utils/internal/mixins/accessibility/aria-activedescendant.mixin';
+import {
+  InheritAriaAttributesMixin,
+  InheritAriaAttributesMixinContract,
+} from '../utils/internal/mixins/accessibility/inherit-aria-attributes.mixin';
 import {
   ComponentIdMixin,
   ComponentIdMixinContract,
@@ -95,8 +92,16 @@ const isIdReferenceAttribute = (
   },
 })
 export class DropdownButton
-  extends Mixin(...DefaultMixins, ComponentIdMixin, AriaActiveDescendantMixin)
-  implements AriaActiveDescendantMixinContract, ComponentIdMixinContract
+  extends Mixin(
+    ...DefaultMixins,
+    ComponentIdMixin,
+    AriaActiveDescendantMixin,
+    InheritAriaAttributesMixin
+  )
+  implements
+    AriaActiveDescendantMixinContract,
+    ComponentIdMixinContract,
+    InheritAriaAttributesMixinContract
 {
   @Element() override hostElement!: HTMLIxDropdownButtonElement;
 
@@ -195,10 +200,7 @@ export class DropdownButton
 
   @State() dropdownShow = false;
 
-  @State() private inheritAriaAttributes: A11yAttributes = {};
-  @State() private hostAriaLabel?: string;
   @State() private buttonLabelSlotText?: string;
-  private hostAriaObserver?: MutationObserver;
   private buttonLabelObserver?: MutationObserver;
 
   private dropdownButtonId = this.getHostElementId();
@@ -247,24 +249,13 @@ export class DropdownButton
   };
 
   override connectedCallback(): void {
-    if (super.connectedCallback) {
-      super.connectedCallback();
-    }
+    super.connectedCallback();
 
-    this.readHostAriaAttributes();
     this.buttonLabelSlotText = this.getButtonLabelSlotText();
 
     if (typeof MutationObserver === 'undefined') {
       return;
     }
-
-    this.hostAriaObserver ??= new MutationObserver(() =>
-      this.readHostAriaAttributes()
-    );
-    this.hostAriaObserver.observe(this.hostElement, {
-      attributes: true,
-      attributeFilter: a11yAttributes,
-    });
 
     this.buttonLabelObserver ??= new MutationObserver(() => {
       this.buttonLabelSlotText = this.getButtonLabelSlotText();
@@ -280,25 +271,16 @@ export class DropdownButton
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.hostAriaObserver?.disconnect();
     this.buttonLabelObserver?.disconnect();
   }
 
-  /**
-   * The host is not the interactive control, so its ARIA attributes are
-   * mirrored to the trigger. They stay on the host so removals are observable.
-   */
-  private readHostAriaAttributes() {
-    const attributes: A11yAttributes = a11yHostAttributes(
-      this.hostElement,
-      IGNORED_FORWARDED_ATTRIBUTES,
-      false
-    );
-    const ariaLabel = attributes['aria-label'];
-    delete attributes['aria-label'];
+  override getIgnoredAriaAttributes(): A11yAttributeName[] {
+    return IGNORED_FORWARDED_ATTRIBUTES;
+  }
 
-    this.hostAriaLabel = ariaLabel?.trim() ? ariaLabel : undefined;
-    this.inheritAriaAttributes = attributes;
+  private getHostAriaLabel() {
+    const ariaLabel = this.inheritAriaAttributes['aria-label'];
+    return ariaLabel?.trim() ? ariaLabel : undefined;
   }
 
   private readonly appliedIdReferences = new Set<IdReferenceAttribute>();
@@ -323,7 +305,7 @@ export class DropdownButton
 
   private applyIdReferences() {
     const trigger = this.getTriggerReferences();
-    if (!trigger) {
+    if (!trigger || !this.hostElement.isConnected) {
       return;
     }
 
@@ -365,13 +347,11 @@ export class DropdownButton
   }
 
   private getMenuAriaLabel() {
-    return this.hostAriaLabel || this.getLabelAriaLabel() || 'Menu';
+    return this.getHostAriaLabel() || this.getLabelAriaLabel() || 'Menu';
   }
 
   private getAriaLabel() {
-    return this.hostAriaLabel !== undefined
-      ? this.hostAriaLabel
-      : this.getFallbackAriaLabel();
+    return this.getHostAriaLabel() ?? this.getFallbackAriaLabel();
   }
 
   override componentDidRender(): void {
@@ -522,6 +502,8 @@ export class DropdownButton
             disabled={this.disabled}
             // Referenced elements may render after this component
             onFocus={() => this.applyIdReferences()}
+            // Safari does not focus native buttons on click
+            onClick={() => this.triggerRef.current?.focus()}
             {...ariaAttributes}
           ></button>
         </div>

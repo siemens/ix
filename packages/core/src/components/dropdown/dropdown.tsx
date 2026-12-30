@@ -539,8 +539,6 @@ export class Dropdown
         focusLastDescendant(element);
       });
 
-    const shouldCloseOnTab = event.key === 'Tab' && this.closesOnTab();
-
     if (event.key === 'Escape' && this.show) {
       if (!dropdownController.shouldHandleEscape(this)) {
         return;
@@ -551,15 +549,7 @@ export class Dropdown
       return;
     }
 
-    if (shouldCloseOnTab && this.show) {
-      if (
-        this.isRovingTabindex ||
-        dropdownController.hasPopoverAncestor(this)
-      ) {
-        this.closeAndReleaseFocus(event);
-      } else {
-        dropdownController.dismiss(this);
-      }
+    if (this.closeOnTab(event)) {
       return;
     }
 
@@ -643,6 +633,26 @@ export class Dropdown
 
     // Prevent click listener from also toggling the dropdown, which would close it again
     event.preventDefault();
+  }
+
+  private closeOnTab(event: KeyboardEvent) {
+    if (event.key !== 'Tab' || !this.show || !this.closesOnTab()) {
+      return false;
+    }
+
+    if (this.isRovingTabindex || dropdownController.hasPopoverAncestor(this)) {
+      this.closeAndReleaseFocus(event);
+    } else {
+      dropdownController.dismiss(this);
+    }
+    return true;
+  }
+
+  // Keys pressed in the menu do not bubble through a sibling trigger
+  private onDropdownKeydown(event: KeyboardEvent) {
+    if (this.triggerHost && !event.defaultPrevented) {
+      this.closeOnTab(event);
+    }
   }
 
   private addEventListenersFor() {
@@ -1626,6 +1636,10 @@ export class Dropdown
       } else if (!event.defaultPrevented) {
         this.toggleController();
       }
+      // Safari does not focus native buttons on click
+      if (this.isFocusLost()) {
+        this.getTriggerElement()?.focus({ preventScroll: true });
+      }
       return;
     }
 
@@ -1799,6 +1813,7 @@ export class Dropdown
           this.onDropdownClickCapture(event)
         }
         onClick={(event: PointerEvent) => this.onDropdownClick(event)}
+        onKeyDown={(event: KeyboardEvent) => this.onDropdownKeydown(event)}
       >
         {this.enableTopLayer ? (
           <dialog

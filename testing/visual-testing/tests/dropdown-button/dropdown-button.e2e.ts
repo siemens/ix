@@ -28,6 +28,10 @@ regressionTest.describe('basic', () => {
     await expanded.click();
 
     await expect(expanded.locator('ix-dropdown')).toHaveClass(/show/);
+    await expect(expanded.getByRole('button')).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
     await expect(
       page.locator('#collapsed').getByRole('button')
     ).toHaveAttribute('aria-expanded', 'false');

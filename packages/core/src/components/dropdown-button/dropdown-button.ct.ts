@@ -55,7 +55,7 @@ regressionTest(
 );
 
 regressionTest(
-  'mirrors host ARIA attributes to the trigger',
+  'moves host ARIA attributes to the trigger',
   async ({ mount, page }) => {
     await mount(`
       <span id="hint">Opens the action list</span>
@@ -85,6 +85,10 @@ regressionTest(
 
     await expect(button).toHaveAccessibleName('Host actions');
     await expect(button).toHaveAttribute('aria-current', 'page');
+    // Only the button may expose the name, not the generic host as well
+    for (const name of ['aria-label', 'aria-describedby', 'aria-current']) {
+      await expect(host).not.toHaveAttribute(name);
+    }
     // Playwright resolves descriptions by ID only, not by element reference
     await expect.poll(describedByIds).toEqual(['hint']);
 
@@ -156,6 +160,134 @@ regressionTest(
       .toEqual(['late-hint']);
   }
 );
+
+regressionTest(
+  'does not throw when updated while detached',
+  async ({ mount, page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error' && message.text().includes('TypeError')) {
+        errors.push(message.text());
+      }
+    });
+
+    await mount(`
+      <span id="hint">Opens the action list</span>
+      <ix-dropdown-button label="Actions" aria-describedby="hint">
+        <ix-dropdown-item label="Edit"></ix-dropdown-item>
+      </ix-dropdown-button>
+    `);
+    const host = page.locator('ix-dropdown-button');
+    await expect(host).toHaveAttribute('hydrated');
+
+    await host.evaluate(async (element: HTMLIxDropdownButtonElement) => {
+      const placeholder = document.createComment('');
+      element.before(placeholder);
+      // A detached element's root node has no getElementById
+      document.createElement('div').append(element);
+      element.label = 'Updated';
+      const label = element.shadowRoot!.querySelector('.button-label')!;
+      while (label.textContent !== 'Updated') {
+        await new Promise(requestAnimationFrame);
+      }
+      placeholder.replaceWith(element);
+    });
+
+    await expect(trigger(host)).toHaveAccessibleName('Updated');
+    expect(errors).toEqual([]);
+  }
+);
+
+for (const key of ['Tab', 'Shift+Tab']) {
+  for (const content of [
+    '<a href="#docs" id="content">Documentation</a>',
+    '<input id="content" aria-label="Filter" />',
+  ]) {
+    regressionTest(
+      `closes on ${key} from menu content ${content}`,
+      async ({ mount, page }) => {
+        await mount(`
+          <ix-dropdown-button label="Actions">${content}</ix-dropdown-button>
+          <button>After</button>
+        `);
+        const host = page.locator('ix-dropdown-button');
+        await expect(host).toHaveAttribute('hydrated');
+
+        await trigger(host).click();
+        await page.locator('#content').focus();
+        await page.keyboard.press(key);
+
+        await expect(host.locator('ix-dropdown')).not.toHaveClass(/show/);
+        await expect(
+          key === 'Tab'
+            ? page.getByRole('button', { name: 'After' })
+            : trigger(host)
+        ).toBeFocused();
+      }
+    );
+  }
+}
+
+regressionTest(
+  'allows typing spaces in menu inputs',
+  async ({ mount, page }) => {
+    await mount(`
+    <ix-dropdown-button label="Actions">
+      <input aria-label="Filter" />
+    </ix-dropdown-button>
+  `);
+    const host = page.locator('ix-dropdown-button');
+    await expect(host).toHaveAttribute('hydrated');
+
+    await trigger(host).click();
+    const input = page.getByRole('textbox', { name: 'Filter' });
+    await input.focus();
+    await page.keyboard.type('a b');
+
+    await expect(input).toHaveValue('a b');
+    await expect(input).toBeVisible();
+  }
+);
+
+for (const closeBehavior of ['both', 'outside']) {
+  regressionTest(
+    `keeps focus on the trigger without native click focus (${closeBehavior})`,
+    async ({ mount, page }) => {
+      await mount(`
+        <ix-dropdown-button label="Actions" close-behavior="${closeBehavior}">
+          <ix-dropdown-item label="Edit"></ix-dropdown-item>
+          <ix-dropdown-item label="Delete"></ix-dropdown-item>
+        </ix-dropdown-button>
+      `);
+      const host = page.locator('ix-dropdown-button');
+      await expect(host).toHaveAttribute('hydrated');
+
+      // Safari does not focus native buttons on click
+      await page.evaluate(() =>
+        window.addEventListener(
+          'mouseup',
+          () => {
+            const active = document.activeElement;
+            const inner = active?.shadowRoot?.activeElement ?? active;
+            (inner as HTMLElement | null)?.blur();
+          },
+          true
+        )
+      );
+
+      await trigger(host).click();
+      await expect(trigger(host)).toBeFocused();
+      const item = page.getByRole('menuitem', { name: 'Edit' });
+      await expect(item).toBeVisible();
+      await page.keyboard.press('ArrowDown');
+      await expect(item).toHaveClass(/ix-focused/);
+
+      await item.click();
+      await expect(trigger(host)).toBeFocused();
+    }
+  );
+}
 
 regressionTest(
   'renders labeled and icon-only variants',
