@@ -9,7 +9,7 @@ import {
   LUXON_DEFAULT_DATE_ONLY_FORMAT,
   LUXON_DEFAULT_TIME_ONLY_FORMAT,
   getLuxonDateOnlyFormatMask,
-  getLuxonDatePrefixWithLiteralMask,
+  getLuxonDateOnlyFormatMasks,
   getLuxonTimeFormatMask,
 } from '../datetime/luxon-datetime-format-masks';
 
@@ -77,27 +77,33 @@ describe('getLuxonDateOnlyFormatMask', () => {
   });
 });
 
-describe('getLuxonDatePrefixWithLiteralMask', () => {
+describe('getLuxonDateOnlyFormatMasks', () => {
   it.each([
-    ["yyyy'年'MM'月'dd'日' HH:mm", "yyyy'年'MM'月'dd'日'"],
-    ["yyyy '年' MM '月' dd '日' HH:mm", "yyyy '年' MM '月' dd '日'"],
-    ["yyyy'年'MM'月'dd'日'HH:mm", "yyyy'年'MM'月'dd'日'"],
-    ["yyyy. MM. dd'.' HH:mm", "yyyy. MM. dd'.'"],
-    ["dd.MM.yyyy 'г.' HH:mm", "dd.MM.yyyy 'г.'"],
+    ['yyyy/LL/dd', ['yyyy/LL/dd']],
+    ['yyyy/LL/dd HH:mm:ss', ['yyyy/LL/dd']],
+    ["dd.MM.yyyy 'г.' HH:mm", ["dd.MM.yyyy 'г.'", 'dd.MM.yyyy']],
+    [
+      "yyyy '年' MM '月' dd '日' HH:mm",
+      ["yyyy '年' MM '月' dd '日'", "yyyy '年' MM '月' dd"],
+    ],
+    [
+      "dd MMM yyyy 'AD' 'at' HH:mm",
+      ["dd MMM yyyy 'AD' 'at'", "dd MMM yyyy 'AD'", 'dd MMM yyyy'],
+    ],
+    [
+      "yyyy'年'MM'月'dd'日''T'HH:mm",
+      ["yyyy'年'MM'月'dd'日''T'", "yyyy'年'MM'月'dd'日'", "yyyy'年'MM'月'dd"],
+    ],
   ])(
-    'returns the date prefix with its trailing quoted literal for %s',
-    (format, mask) => {
-      expect(getLuxonDatePrefixWithLiteralMask(format)).toBe(mask);
+    'strips quoted literals before time one by one for %s',
+    (format, masks) => {
+      expect(getLuxonDateOnlyFormatMasks(format)).toEqual(masks);
     }
   );
 
-  it('returns undefined when no trailing literal was stripped or no date precedes time', () => {
-    expect(
-      getLuxonDatePrefixWithLiteralMask('yyyy/LL/dd HH:mm:ss')
-    ).toBeUndefined();
-    expect(getLuxonDatePrefixWithLiteralMask('yyyy/LL/dd')).toBeUndefined();
-    expect(getLuxonDatePrefixWithLiteralMask('HH:mm:ss')).toBeUndefined();
-    expect(getLuxonDatePrefixWithLiteralMask("'um' HH:mm")).toBeUndefined();
+  it('is empty when no date precedes the time', () => {
+    expect(getLuxonDateOnlyFormatMasks('HH:mm:ss')).toEqual([]);
+    expect(getLuxonDateOnlyFormatMasks("'um' HH:mm")).toEqual([]);
   });
 });
 

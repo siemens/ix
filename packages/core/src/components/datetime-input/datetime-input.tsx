@@ -19,7 +19,12 @@ import {
   h,
 } from '@stencil/core';
 import { DateTime } from 'luxon';
-import { formatWithLocale } from '../utils/datetime/date-time-locale';
+import {
+  formatParsable,
+  formatWithLocale,
+  parseWithFormats,
+  parseWithLocale,
+} from '../utils/datetime/date-time-locale';
 import { DateDisplayFormat } from '../utils/datetime/date-display-format';
 import { SlotEnd, SlotStart } from '../input/input.fc';
 import {
@@ -59,7 +64,7 @@ import { MakeRef, makeRef } from '../utils/make-ref';
 import { DateTimeInputValidityState } from './datetime-input.types';
 import {
   getLuxonDateOnlyFormatMask,
-  getLuxonDatePrefixWithLiteralMask,
+  getLuxonDateOnlyFormatMasks,
   getLuxonTimeFormatMask,
 } from '../utils/datetime/luxon-datetime-format-masks';
 import { a11yBoolean } from '../utils/a11y';
@@ -456,22 +461,13 @@ export class DatetimeInput
       return null;
     }
 
-    const localeOpts = { locale: this.locale };
+    const parsed = parseWithFormats(
+      dateString,
+      [this.format, ...getLuxonDateOnlyFormatMasks(this.format)],
+      this.locale
+    );
 
-    let parsed = DateTime.fromFormat(dateString, this.format, localeOpts);
-
-    if (!parsed.isValid) {
-      parsed = DateTime.fromFormat(dateString, this.dateOnlyFormat, localeOpts);
-    }
-
-    if (!parsed.isValid) {
-      const datePrefixFormat = getLuxonDatePrefixWithLiteralMask(this.format);
-      if (datePrefixFormat) {
-        parsed = DateTime.fromFormat(dateString, datePrefixFormat, localeOpts);
-      }
-    }
-
-    if (!parsed.isValid) {
+    if (!parsed) {
       return null;
     }
 
@@ -481,21 +477,16 @@ export class DatetimeInput
   private formatPickerConstraintDate(
     dateString: string | undefined
   ): string | undefined {
-    // Reformatting can lose the century or use digits Luxon cannot parse back,
-    // so keep a bound the picker can already read
+    // Keep a bound the picker can already read
     if (
       dateString &&
-      DateTime.fromFormat(dateString, this.dateOnlyFormat, {
-        locale: this.locale,
-      }).isValid
+      parseWithLocale(dateString, this.dateOnlyFormat, this.locale).isValid
     ) {
       return dateString;
     }
 
     const parsed = this.parseConstraintDate(dateString, 'start');
-    return parsed
-      ? formatWithLocale(parsed, this.dateOnlyFormat, this.locale)
-      : undefined;
+    return parsed ? formatParsable(parsed, this.dateOnlyFormat) : undefined;
   }
 
   private validateConstraints(

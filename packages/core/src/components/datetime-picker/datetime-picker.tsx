@@ -27,11 +27,9 @@ import type {
   DateTimeSelectEvent,
 } from './datetime-picker.types';
 import { TRAP_FOCUS_INCLUDE_ATTRIBUTE } from '../utils/focus/focus-trap';
+import { getLuxonDateOnlyFormatMasks } from '../utils/datetime/luxon-datetime-format-masks';
 import {
-  getLuxonDateOnlyFormatMask,
-  getLuxonDatePrefixWithLiteralMask,
-} from '../utils/datetime/luxon-datetime-format-masks';
-import {
+  parseWithFormats,
   parseWithLocale,
   toISODate,
   toISOTime,
@@ -405,41 +403,18 @@ export class DatetimePicker
     return typeof date === 'string' ? undefined : date?.to;
   }
 
-  private get dateOnlyFormat(): string {
-    return getLuxonDateOnlyFormatMask(this.dateFormat);
-  }
-
   private parseDateValue(value: string | undefined): DateTime | null {
     if (!value) {
       return null;
     }
 
-    let parsed = DateTime.fromFormat(value, this.dateFormat, {
-      locale: this.locale,
-    });
-
-    if (!parsed.isValid) {
-      parsed = DateTime.fromFormat(value, this.dateOnlyFormat, {
-        locale: this.locale,
-      });
-    }
-
-    if (!parsed.isValid) {
-      const datePrefixFormat = getLuxonDatePrefixWithLiteralMask(
-        this.dateFormat
-      );
-      if (datePrefixFormat) {
-        parsed = DateTime.fromFormat(value, datePrefixFormat, {
-          locale: this.locale,
-        });
-      }
-    }
-
-    if (!parsed.isValid) {
-      return null;
-    }
-
-    return parsed;
+    return (
+      parseWithFormats(
+        value,
+        [this.dateFormat, ...getLuxonDateOnlyFormatMasks(this.dateFormat)],
+        this.locale
+      ) ?? null
+    );
   }
 
   private parseDateConstraint(

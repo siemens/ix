@@ -29,6 +29,37 @@ function firstLuxonTimeTokenIndex(format: string): number {
 }
 
 /**
+ * Luxon date masks of `format`, from the one with all quoted literals before
+ * the time to the one without any, e.g. `dd.MM.yyyy 'AD' 'at'`,
+ * `dd.MM.yyyy 'AD'` and `dd.MM.yyyy` for `dd.MM.yyyy 'AD' 'at' HH:mm`.
+ * A literal can belong to the date or separate it from the time, so date-only
+ * values have to be matched against all of them. Empty without a date part.
+ */
+export function getLuxonDateOnlyFormatMasks(format: string): string[] {
+  const timeTokenIndex = firstLuxonTimeTokenIndex(format);
+
+  if (timeTokenIndex === -1) {
+    return [format];
+  }
+
+  const masks: string[] = [];
+  let end = timeTokenIndex;
+  while (end > 0) {
+    if (format[end - 1] === "'") {
+      masks.push(format.slice(0, end));
+      // Quotes before the first time token are paired
+      end = format.lastIndexOf("'", end - 2);
+    } else if (/[\sT]/.test(format[end - 1])) {
+      end--;
+    } else {
+      return [...masks, format.slice(0, end)];
+    }
+  }
+
+  return [];
+}
+
+/**
  * Luxon date mask: substring of `format` before the first time token, with
  * trailing separators and quoted literals stripped.
  * Matches splitting used for `ix-datetime-input` / `ix-datetime-picker` embedded date column.
@@ -37,52 +68,7 @@ export function getLuxonDateOnlyFormatMask(
   format: string,
   fallback: string = LUXON_DEFAULT_DATE_ONLY_FORMAT
 ): string {
-  const timeTokenIndex = firstLuxonTimeTokenIndex(format);
-
-  if (timeTokenIndex === -1) {
-    return format;
-  }
-
-  let end = timeTokenIndex;
-  while (end > 0) {
-    if (format[end - 1] === "'") {
-      // Quotes before the first time token are paired
-      end = format.lastIndexOf("'", end - 2);
-    } else if (' \tT'.includes(format[end - 1])) {
-      end--;
-    } else {
-      break;
-    }
-  }
-
-  const prefix = format.slice(0, end).trimEnd();
-
-  return prefix === '' ? fallback : prefix;
-}
-
-/**
- * Luxon date mask keeping any trailing quoted literal before the time portion
- * (e.g. `yyyy'年'MM'月'dd'日'` from `yyyy'年'MM'月'dd'日' HH:mm` or
- * `dd.MM.yyyy 'г.'` from `dd.MM.yyyy 'г.' HH:mm`), or `undefined` when it equals
- * {@link getLuxonDateOnlyFormatMask} or there is no date prefix before time.
- */
-export function getLuxonDatePrefixWithLiteralMask(
-  format: string
-): string | undefined {
-  const timeTokenIndex = firstLuxonTimeTokenIndex(format);
-
-  if (timeTokenIndex <= 0) {
-    return undefined;
-  }
-
-  const stripped = getLuxonDateOnlyFormatMask(format, '');
-  if (stripped === '') {
-    return undefined;
-  }
-
-  const raw = format.slice(0, timeTokenIndex).trimEnd();
-
-  return raw !== stripped ? raw : undefined;
+  return getLuxonDateOnlyFormatMasks(format).pop() ?? fallback;
 }
 
 /**

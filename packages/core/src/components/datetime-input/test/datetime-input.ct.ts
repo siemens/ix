@@ -2114,9 +2114,83 @@ for (const { name, attributes, minDate, maxDate } of [
         `<ix-datetime-input ${attributes} min-date="${minDate}" max-date="${maxDate}"></ix-datetime-input>`
       );
 
+      await expect(page.locator('ix-datetime-input')).toHaveAttribute(
+        'hydrated'
+      );
       const picker = page.locator('ix-datetime-input ix-datetime-picker');
       await expect(picker).toHaveJSProperty('minDate', minDate);
       await expect(picker).toHaveJSProperty('maxDate', maxDate);
+    }
+  );
+}
+
+regressionTest(
+  'keeps days selectable when a two-digit year format has a quoted date suffix',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-datetime-input
+        format="dd.MM.yy 'г.' HH:mm"
+        value="20.01.26 г. 13:07"
+        min-date="25.01.1950 г."
+        max-date="28.01.2075 г."
+      ></ix-datetime-input>
+    `);
+
+    const dateTimeInput = page.locator('ix-datetime-input');
+    await expect(dateTimeInput).toHaveAttribute('hydrated');
+    await expect(dateTimeInput.getByRole('textbox')).not.toHaveClass(
+      /is-invalid/
+    );
+
+    const acc = await createAccessor(dateTimeInput);
+    await acc.openByCalendar();
+    await expect(
+      dateTimeInput.getByRole('gridcell', { name: /^20\s.+/ })
+    ).not.toHaveClass(/disabled/);
+  }
+);
+
+for (const { name, attributes, value, minDate, maxDate } of [
+  {
+    name: 'a quoted date suffix and a quoted separator',
+    attributes: `format="dd MMM yyyy 'AD' 'at' HH:mm"`,
+    value: '24 Jan 2026 AD at 13:07',
+    minDate: '25 Jan 2026 AD',
+    maxDate: '28 Jan 2026 AD',
+  },
+  {
+    name: 'a quoted date suffix and a locale with non-Latin digits',
+    attributes: `locale="ar-SA" format="yyyy/LL/dd 'م' HH:mm"`,
+    value: '2026/01/24 م 13:07',
+    minDate: '2026/01/25 م',
+    maxDate: '2026/01/28 م',
+  },
+]) {
+  regressionTest(
+    `applies date-only minDate and maxDate to input and calendar with ${name}`,
+    async ({ mount, page }) => {
+      // The calendar opens on the current month if it cannot read the value
+      await page.clock.setFixedTime(new Date(2026, 0, 20, 12));
+      await mount(
+        `<ix-datetime-input ${attributes} value="${value}" min-date="${minDate}" max-date="${maxDate}"></ix-datetime-input>`
+      );
+
+      const dateTimeInput = page.locator('ix-datetime-input');
+      await expect(dateTimeInput).toHaveAttribute('hydrated');
+      await expect(dateTimeInput.getByRole('textbox')).toHaveClass(
+        /is-invalid/
+      );
+
+      const acc = await createAccessor(dateTimeInput);
+      await acc.openByCalendar();
+      const day = (dayOfMonth: number) =>
+        dateTimeInput.getByRole('gridcell', {
+          name: new RegExp(`^${dayOfMonth}\\s.+`),
+        });
+
+      await expect(day(24)).toHaveClass(/disabled/);
+      await expect(day(26)).not.toHaveClass(/disabled/);
+      await expect(day(29)).toHaveClass(/disabled/);
     }
   );
 }
