@@ -210,6 +210,8 @@ export class WorkflowSteps {
   }
 
   componentWillLoad() {
+    // Labels set right after attach skip the watcher in the custom-elements build.
+    this.invalidateI18n();
     this.updateSteps(true);
   }
 
