@@ -1,0 +1,19 @@
+packages/core/src/components/overflow/test/overflow.ct.ts
+  s_0d10677c4e0fe2::t_83c53325620cf3 10,13-29,33-34,49-62,65-66,69,71-81,90-858
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "29b4a6014b987e7c7dcb169bda4c971995ffba10",
+  "prompts": {},
+  "sessions": {
+    "s_0d10677c4e0fe2": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "f0eb56db-374e-43e3-97f4-d5a23ab21b63",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
