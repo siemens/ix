@@ -1,0 +1,14 @@
+.changeset/add-overflow-component.md
+  h_c5a773bf2fda8b 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "796cd0b866db953f4757a2a32839fe494e9e14e2",
+  "prompts": {},
+  "humans": {
+    "h_c5a773bf2fda8b": {
+      "author": "Alex Kaduk <o.kaduk@gmail.com>"
+    }
+  }
+}
