@@ -27,6 +27,11 @@
   @include fonts.typography-body;
 }
 
+// Only the first visible banner of a stack takes the top safe area.
+:host(:nth-child(n + 2 of ix-system-banner:not(.closed, [hidden]))) {
+  padding-top: 0;
+}
+
 @each $variant, $values in $system-banner-variant-values {
   :host([variant='#{$variant}']) {
     @include cv.set-var(

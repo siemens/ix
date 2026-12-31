@@ -19,7 +19,10 @@
   position: relative;
   width: 100%;
   min-height: cv.get-var('application-header--min-height');
-  padding-top: var(--ix-safe-area-inset-top, 0px);
+  padding-top: cv.get-var(
+    'application-header--padding-top',
+    var(--ix-safe-area-inset-top, 0px)
+  );
   padding-right: cv.get-var('application-header--padding-right');
   padding-left: cv.get-var('application-header--padding-left');
 

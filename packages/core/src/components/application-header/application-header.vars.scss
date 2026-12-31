@@ -14,6 +14,9 @@
 @use 'tokens/system' as sys;
 @use 'mixins/component-vars' as cv;
 
+// Set from ix-application while a banner takes the top safe area.
+@include cv.declare-var('application-header--padding-top');
+
 :host {
   @include cv.define-vars(
     (

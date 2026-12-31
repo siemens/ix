@@ -484,7 +484,9 @@ regressionTest.describe('banner slot', () => {
   const mountApp = async (mount: Mount, page: Page, html: string) => {
     await mount(html);
     await expect(page.locator('ix-application')).toHaveAttribute('hydrated');
-    await expect(page.locator('ix-system-banner')).toHaveAttribute('hydrated');
+    await expect(page.locator('ix-system-banner').last()).toHaveAttribute(
+      'hydrated'
+    );
     await expect(page.locator('ix-application-header')).toHaveAttribute(
       'hydrated'
     );
@@ -681,6 +683,75 @@ regressionTest.describe('banner slot', () => {
       await expect
         .poll(async () => (await rect(header)).top)
         .toBe(applicationTop);
+    }
+  );
+
+  regressionTest(
+    'applies the top safe area only to the first visible banner of a stack',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem; --ix-safe-area-inset-top: 20px">
+          <ix-system-banner slot="banner" message="First" dismissible></ix-system-banner>
+          <ix-system-banner slot="banner" message="Second"></ix-system-banner>
+          <ix-system-banner slot="banner" message="Third"></ix-system-banner>
+          <ix-application-header name="My application"></ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
+      const [first, second, third] = [0, 1, 2].map((index) =>
+        page.locator('ix-system-banner').nth(index)
+      );
+
+      await expect(first).toHaveCSS('padding-top', '20px');
+      await expect(second).toHaveCSS('padding-top', '0px');
+      await expect(third).toHaveCSS('padding-top', '0px');
+
+      await first.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(first).toBeHidden();
+      await expect(second).toHaveCSS('padding-top', '20px');
+      await expect(third).toHaveCSS('padding-top', '0px');
+    }
+  );
+
+  regressionTest(
+    'keeps the top safe area for a modal inside the header',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem; --ix-safe-area-inset-top: 20px">
+          <ix-system-banner slot="banner" message="Banner"></ix-system-banner>
+          <ix-application-header name="My application">
+            <ix-modal size="full-screen">
+              <ix-modal-content>Modal content</ix-modal-content>
+            </ix-modal>
+          </ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
+      await expect(page.locator('ix-application')).toHaveClass(
+        /banner-visible/
+      );
+      await expect(page.locator('ix-application-header')).toHaveCSS(
+        'padding-top',
+        '0px'
+      );
+
+      await page
+        .locator('ix-modal')
+        .evaluate((modal: HTMLIxModalElement) => modal.showModal());
+
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      // 16px dialog padding + 20px inset
+      await expect(dialog).toHaveCSS('padding-top', '36px');
     }
   );
 });
