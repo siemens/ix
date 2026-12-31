@@ -184,9 +184,11 @@ export class WorkflowSteps {
 
     const steps = this.getSteps();
     const clickIndex = steps.findIndex((step) => step === eventTarget);
+    const previousIndex = this.selectedIndex;
     const clientEvent = this.stepSelected.emit(clickIndex);
 
-    if (clientEvent.defaultPrevented) {
+    // A listener may have set selectedIndex, which is already synced.
+    if (clientEvent.defaultPrevented || this.selectedIndex !== previousIndex) {
       return;
     }
 

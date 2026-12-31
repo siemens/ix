@@ -141,6 +141,33 @@ regressionTest('should prevent click navigation', async ({ mount, page }) => {
 });
 
 regressionTest(
+  'keeps a selection set by a stepSelected listener',
+  async ({ mount, page }) => {
+    await mount(`
+      <ix-workflow-steps clickable>
+        <ix-workflow-step>Step 1</ix-workflow-step>
+        <ix-workflow-step>Step 2</ix-workflow-step>
+        <ix-workflow-step>Step 3</ix-workflow-step>
+      </ix-workflow-steps>
+    `);
+
+    await expectHydrated(page);
+
+    await page
+      .locator('ix-workflow-steps')
+      .evaluate((el: HTMLIxWorkflowStepsElement) => {
+        el.addEventListener('stepSelected', () => (el.selectedIndex = 1));
+      });
+
+    const steps = page.getByRole('button');
+    await steps.nth(2).click();
+
+    await expect(steps.nth(1)).toHaveAttribute('aria-current', 'step');
+    await expect(steps.nth(2)).not.toHaveAttribute('aria-current');
+  }
+);
+
+regressionTest(
   'supports keyboard selection via Enter and Space',
   async ({ mount, page }) => {
     await mount(`
