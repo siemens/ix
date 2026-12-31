@@ -3686,14 +3686,14 @@ export declare interface IxWorkflowStep extends Components.IxWorkflowStep {}
 
 @ProxyCmp({
   defineCustomElementFn: defineIxWorkflowSteps,
-  inputs: ['clickable', 'selectedIndex', 'vertical']
+  inputs: ['clickable', 'i18nOf', 'i18nStatusDone', 'i18nStatusError', 'i18nStatusOpen', 'i18nStatusSuccess', 'i18nStatusWarning', 'i18nStep', 'selectedIndex', 'vertical']
 })
 @Component({
   selector: 'ix-workflow-steps',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: ['clickable', 'selectedIndex', 'vertical'],
+  inputs: ['clickable', 'i18nOf', 'i18nStatusDone', 'i18nStatusError', 'i18nStatusOpen', 'i18nStatusSuccess', 'i18nStatusWarning', 'i18nStep', 'selectedIndex', 'vertical'],
   outputs: ['stepSelected'],
 })
 export class IxWorkflowSteps {

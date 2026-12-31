@@ -12466,6 +12466,83 @@
           "deprecated": false
         },
         {
+          "name": "i18nOf",
+          "attribute": "i18n-of",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'of'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStatusDone",
+          "attribute": "i18n-status-done",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Done'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStatusError",
+          "attribute": "i18n-status-error",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Error'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStatusOpen",
+          "attribute": "i18n-status-open",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Open'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStatusSuccess",
+          "attribute": "i18n-status-success",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Success'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStatusWarning",
+          "attribute": "i18n-status-warning",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Warning'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "i18nStep",
+          "attribute": "i18n-step",
+          "type": "string",
+          "mutable": false,
+          "reflectToAttribute": false,
+          "default": "'Step'",
+          "optional": false,
+          "required": false,
+          "deprecated": false
+        },
+        {
           "name": "selectedIndex",
           "attribute": "selected-index",
           "type": "number",
