@@ -80,6 +80,8 @@ export class ContentHeader {
 
   /**
    * Accessible label for the back button.
+   *
+   * @since 6.2.0
    */
   @Prop() ariaLabelBackButton = 'Back';
 
