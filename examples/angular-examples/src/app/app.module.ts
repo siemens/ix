@@ -259,6 +259,11 @@ import SliderValidation from '../preview-examples/slider-validation';
 import Spinner from '../preview-examples/spinner';
 import SpinnerLarge from '../preview-examples/spinner-large';
 import SplitButton from '../preview-examples/split-button';
+import SystemBanner from '../preview-examples/system-banner';
+import SystemBannerVariants from '../preview-examples/system-banner-variants';
+import SystemBannerActionExample from '../preview-examples/system-banner-action';
+import SystemBannerDismissible from '../preview-examples/system-banner-dismissible';
+import SystemBannerCustomMessage from '../preview-examples/system-banner-custom-message';
 import SplitButtonIcons from '../preview-examples/split-button-icons';
 import Tabs from '../preview-examples/tabs';
 import TabsOverflow from '../preview-examples/tabs-overflow';
@@ -525,6 +530,11 @@ import WorkflowVertical from '../preview-examples/workflow-vertical';
     Spinner,
     SplitButtonIcons,
     SplitButton,
+    SystemBanner,
+    SystemBannerVariants,
+    SystemBannerActionExample,
+    SystemBannerDismissible,
+    SystemBannerCustomMessage,
     TabsRounded,
     Tabs,
     TabsOverflow,

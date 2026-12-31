@@ -6,8 +6,8 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
-import { expect } from '@playwright/test';
-import { regressionTest, viewPorts } from '@utils/test';
+import { expect, Locator, Page } from '@playwright/test';
+import { Mount, regressionTest, viewPorts } from '@utils/test';
 
 regressionTest('accessibility', async ({ mount, page, makeAxeBuilder }) => {
   await mount(`
@@ -471,3 +471,287 @@ regressionTest(
     await expect(application).toHaveClass(/breakpoint-lg/);
   }
 );
+
+regressionTest.describe('banner slot', () => {
+  const app = (style = '') => `
+    <ix-application style="height: 20rem; ${style}">
+      <ix-system-banner slot="banner" message="Banner" dismissible></ix-system-banner>
+      <ix-application-header name="My application"></ix-application-header>
+      <ix-content>Page content</ix-content>
+    </ix-application>
+  `;
+
+  const mountApp = async (mount: Mount, page: Page, html: string) => {
+    await mount(html);
+    await expect(page.locator('ix-application')).toHaveAttribute('hydrated');
+    await expect(page.locator('ix-system-banner').last()).toHaveAttribute(
+      'hydrated'
+    );
+    await expect(page.locator('ix-application-header')).toHaveAttribute(
+      'hydrated'
+    );
+  };
+
+  regressionTest(
+    'shows the banner above the header and restores the layout when closed',
+    async ({ mount, page }) => {
+      await mountApp(mount, page, app());
+      const application = page.locator('ix-application');
+      const banner = page.locator('ix-system-banner');
+      const header = page.locator('ix-application-header');
+      await expect(application).toHaveClass(/banner-visible/);
+
+      const rect = (locator: Locator) =>
+        locator.evaluate((el) => el.getBoundingClientRect().toJSON());
+      const bannerRect = await rect(banner);
+      expect(bannerRect.height).toBeGreaterThan(0);
+      expect((await rect(header)).top).toBeGreaterThanOrEqual(
+        bannerRect.bottom
+      );
+
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(banner).toBeHidden();
+      await expect(application).not.toHaveClass(/banner-visible/);
+      const applicationTop = (await rect(application)).top;
+      await expect
+        .poll(async () => (await rect(header)).top)
+        .toBe(applicationTop);
+    }
+  );
+
+  regressionTest(
+    'moves focus to the main content when the banner closes',
+    async ({ mount, page }) => {
+      await mountApp(mount, page, app());
+      const banner = page.locator('ix-system-banner');
+
+      await banner.getByRole('button', { name: 'Close banner' }).focus();
+      await page.keyboard.press('Enter');
+
+      await expect(banner).toBeHidden();
+      await expect(page.locator('ix-application main')).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'moves focus to the main content when the banner closes with focus on its action',
+    async ({ mount, page }) => {
+      await mountApp(mount, page, app());
+      const banner = page.locator('ix-system-banner');
+      await banner.evaluate((el: HTMLIxSystemBannerElement) => {
+        el.action = { id: 'details', label: 'Details' };
+      });
+      await banner.getByRole('button', { name: 'Details' }).focus();
+
+      // Script click keeps focus on the action, like a mouse click in Safari.
+      await banner
+        .getByRole('button', { name: 'Close banner' })
+        .evaluate((button: HTMLButtonElement) => button.click());
+
+      await expect(banner).toBeHidden();
+      await expect(page.locator('ix-application main')).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'moves focus to the main content when a wrapped banner closes',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem">
+          <div slot="banner">
+            <ix-system-banner message="Banner" dismissible></ix-system-banner>
+          </div>
+          <ix-application-header name="My application"></ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
+      const banner = page.locator('ix-system-banner');
+
+      await banner.getByRole('button', { name: 'Close banner' }).focus();
+      await page.keyboard.press('Enter');
+
+      await expect(banner).toBeHidden();
+      await expect(page.locator('ix-application main')).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'moves focus to the main content when a listener removes the banner',
+    async ({ mount, page }) => {
+      await mountApp(mount, page, app());
+      const banner = page.locator('ix-system-banner');
+      await banner.evaluate((el) =>
+        el.addEventListener('closeAnimationCompleted', () => el.remove())
+      );
+
+      await banner.getByRole('button', { name: 'Close banner' }).focus();
+      await page.keyboard.press('Enter');
+
+      await expect(banner).toHaveCount(0);
+      await expect(page.locator('ix-application main')).toBeFocused();
+    }
+  );
+
+  regressionTest(
+    'keeps the layout without banner when the banner is hidden',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem">
+          <ix-system-banner slot="banner" message="Banner" hidden></ix-system-banner>
+          <ix-application-header name="My application"></ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
+
+      await expect(page.locator('ix-system-banner')).toBeHidden();
+      await expect(page.locator('ix-application')).not.toHaveClass(
+        /banner-visible/
+      );
+    }
+  );
+
+  regressionTest(
+    'moves the top safe area from the header to the banner and applies side insets',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        app(
+          '--ix-safe-area-inset-top: 20px; --ix-safe-area-inset-left: 12px; --ix-safe-area-inset-right: 16px'
+        )
+      );
+      const application = page.locator('ix-application');
+      const banner = page.locator('ix-system-banner');
+      const header = page.locator('ix-application-header');
+      await expect(application).toHaveClass(/banner-visible/);
+
+      await expect(banner).toHaveCSS('padding-top', '20px');
+      await expect(header).toHaveCSS('padding-top', '0px');
+      await expect(banner).toHaveCSS('padding-left', '12px');
+      await expect(banner).toHaveCSS('padding-right', '16px');
+
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(application).not.toHaveClass(/banner-visible/);
+      await expect(header).toHaveCSS('padding-top', '20px');
+    }
+  );
+
+  regressionTest(
+    'restores the header safe area when a wrapped banner closes',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem; --ix-safe-area-inset-top: 20px">
+          <div slot="banner">
+            <ix-system-banner message="Banner" dismissible></ix-system-banner>
+          </div>
+          <ix-application-header name="My application"></ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
+      const application = page.locator('ix-application');
+      const wrapper = page.locator('div[slot="banner"]');
+      const banner = page.locator('ix-system-banner');
+      const header = page.locator('ix-application-header');
+      await expect(application).toHaveClass(/banner-visible/);
+
+      // The banner pads itself, so the inset gets the banner color.
+      await expect(banner).toHaveCSS('padding-top', '20px');
+      await expect(wrapper).toHaveCSS('padding-top', '0px');
+      await expect(header).toHaveCSS('padding-top', '0px');
+
+      await banner.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(application).not.toHaveClass(/banner-visible/);
+      await expect(header).toHaveCSS('padding-top', '20px');
+      const rect = (locator: Locator) =>
+        locator.evaluate((el) => el.getBoundingClientRect().toJSON());
+      const applicationTop = (await rect(application)).top;
+      await expect
+        .poll(async () => (await rect(header)).top)
+        .toBe(applicationTop);
+    }
+  );
+
+  regressionTest(
+    'applies the top safe area only to the first visible banner of a stack',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem; --ix-safe-area-inset-top: 20px">
+          <ix-system-banner slot="banner" message="First" dismissible></ix-system-banner>
+          <ix-system-banner slot="banner" message="Second"></ix-system-banner>
+          <ix-system-banner slot="banner" message="Third"></ix-system-banner>
+          <ix-application-header name="My application"></ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
+      const [first, second, third] = [0, 1, 2].map((index) =>
+        page.locator('ix-system-banner').nth(index)
+      );
+
+      await expect(first).toHaveCSS('padding-top', '20px');
+      await expect(second).toHaveCSS('padding-top', '0px');
+      await expect(third).toHaveCSS('padding-top', '0px');
+
+      await first.getByRole('button', { name: 'Close banner' }).click();
+
+      await expect(first).toBeHidden();
+      await expect(second).toHaveCSS('padding-top', '20px');
+      await expect(third).toHaveCSS('padding-top', '0px');
+    }
+  );
+
+  regressionTest(
+    'keeps the top safe area for a modal inside the header',
+    async ({ mount, page }) => {
+      await mountApp(
+        mount,
+        page,
+        `
+        <ix-application style="height: 20rem; --ix-safe-area-inset-top: 20px">
+          <ix-system-banner slot="banner" message="Banner"></ix-system-banner>
+          <ix-application-header name="My application">
+            <ix-modal size="full-screen">
+              <ix-modal-content>Modal content</ix-modal-content>
+            </ix-modal>
+          </ix-application-header>
+          <ix-content>Page content</ix-content>
+        </ix-application>
+      `
+      );
+      await expect(page.locator('ix-application')).toHaveClass(
+        /banner-visible/
+      );
+      await expect(page.locator('ix-application-header')).toHaveCSS(
+        'padding-top',
+        '0px'
+      );
+
+      await page
+        .locator('ix-modal')
+        .evaluate((modal: HTMLIxModalElement) => modal.showModal());
+
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      // 16px dialog padding + 20px inset
+      await expect(dialog).toHaveCSS('padding-top', '36px');
+    }
+  );
+});

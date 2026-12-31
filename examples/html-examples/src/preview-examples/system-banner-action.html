@@ -1,0 +1,55 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>System banner action</title>
+    <link rel="stylesheet" href="./system-banner-action.css" />
+  </head>
+
+  <body>
+    <div class="system-banners">
+      <ix-system-banner
+        variant="information"
+        message="A new version is available."
+        id="update"
+      ></ix-system-banner>
+      <ix-system-banner
+        variant="warning"
+        message="Your license expires in 14 days."
+        id="license"
+      ></ix-system-banner>
+    </div>
+
+    <script>
+      // The action is an object, so it is set as a property.
+      document.getElementById('update').action = {
+        id: 'update',
+        label: 'Update now',
+      };
+      // An action with href renders as a link.
+      document.getElementById('license').action = {
+        id: 'renew',
+        label: 'Renew license',
+        href: 'https://ix.siemens.io',
+        target: '_blank',
+      };
+
+      document.querySelectorAll('ix-system-banner').forEach((banner) => {
+        banner.addEventListener('actionClick', ({ detail }) => {
+          console.log('Action clicked:', detail.id);
+        });
+      });
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>

@@ -1,0 +1,59 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>System banner variants</title>
+    <link rel="stylesheet" href="./system-banner-variants.css" />
+  </head>
+
+  <body>
+    <div class="system-banners">
+      <ix-system-banner
+        variant="information"
+        message="A new version is available."
+        has-icon
+      ></ix-system-banner>
+      <ix-system-banner
+        variant="success"
+        message="The connection was restored."
+        has-icon
+      ></ix-system-banner>
+      <ix-system-banner
+        variant="warning"
+        message="Some services respond slowly."
+        has-icon
+      ></ix-system-banner>
+      <ix-system-banner
+        variant="caution"
+        message="Scheduled maintenance on Saturday from 22:00 to 23:00 UTC."
+        has-icon
+      ></ix-system-banner>
+      <ix-system-banner
+        variant="danger"
+        message="The connection to the server was lost."
+        has-icon
+      ></ix-system-banner>
+      <ix-system-banner
+        variant="critical"
+        message="The plant is in emergency stop."
+        has-icon
+      ></ix-system-banner>
+      <ix-system-banner
+        variant="error"
+        message="Changes could not be synchronized."
+        has-icon
+      ></ix-system-banner>
+    </div>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>

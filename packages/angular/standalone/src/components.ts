@@ -105,6 +105,7 @@ import { defineCustomElement as defineIxSelectItem } from '@siemens/ix/component
 import { defineCustomElement as defineIxSlider } from '@siemens/ix/components/ix-slider.js';
 import { defineCustomElement as defineIxSpinner } from '@siemens/ix/components/ix-spinner.js';
 import { defineCustomElement as defineIxSplitButton } from '@siemens/ix/components/ix-split-button.js';
+import { defineCustomElement as defineIxSystemBanner } from '@siemens/ix/components/ix-system-banner.js';
 import { defineCustomElement as defineIxTabItem } from '@siemens/ix/components/ix-tab-item.js';
 import { defineCustomElement as defineIxTabs } from '@siemens/ix/components/ix-tabs.js';
 import { defineCustomElement as defineIxTextarea } from '@siemens/ix/components/ix-textarea.js';
@@ -3176,6 +3177,54 @@ export declare interface IxSplitButton extends Components.IxSplitButton {
    * Button clicked
    */
   buttonClick: EventEmitter<IxSplitButtonCustomEvent<MouseEvent>>;
+}
+
+
+@ProxyCmp({
+  defineCustomElementFn: defineIxSystemBanner,
+  inputs: ['action', 'ariaLabelCloseButton', 'ariaLabelIcon', 'dismissible', 'hasIcon', 'message', 'variant']
+})
+@Component({
+  selector: 'ix-system-banner',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<ng-content></ng-content>',
+  // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
+  inputs: ['action', 'ariaLabelCloseButton', 'ariaLabelIcon', 'dismissible', 'hasIcon', 'message', 'variant'],
+  outputs: ['actionClick', 'closeClick', 'closeAnimationCompleted'],
+})
+export class IxSystemBanner {
+  protected el: HTMLIxSystemBannerElement;
+  @Output() actionClick = new EventEmitter<IxSystemBannerCustomEvent<IIxSystemBannerSystemBannerAction>>();
+  @Output() closeClick = new EventEmitter<IxSystemBannerCustomEvent<void>>();
+  @Output() closeAnimationCompleted = new EventEmitter<IxSystemBannerCustomEvent<void>>();
+  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
+    c.detach();
+    this.el = r.nativeElement;
+  }
+}
+
+
+import type { IxSystemBannerCustomEvent } from '@siemens/ix/components';
+import type { SystemBannerAction as IIxSystemBannerSystemBannerAction } from '@siemens/ix/components';
+
+export declare interface IxSystemBanner extends Components.IxSystemBanner {
+  /**
+   * Emitted when the action is clicked. Call `preventDefault()` on the event
+to cancel the navigation of an action with `href`. @since 6.2.0
+   */
+  actionClick: EventEmitter<IxSystemBannerCustomEvent<IIxSystemBannerSystemBannerAction>>;
+  /**
+   * Emitted when the close button is clicked. Call `preventDefault()` on the
+event to keep the banner open. @since 6.2.0
+   */
+  closeClick: EventEmitter<IxSystemBannerCustomEvent<void>>;
+  /**
+   * Emitted when the close animation has finished, right before the banner is
+removed from the layout. Remove the banner or move focus in this event.
+Inside `ix-application`, focus on the close button moves to the main
+content. Elsewhere, move focus to a suitable element. @since 6.2.0
+   */
+  closeAnimationCompleted: EventEmitter<IxSystemBannerCustomEvent<void>>;
 }
 
 

@@ -1,0 +1,51 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+
+This source code is licensed under the MIT license found in the
+LICENSE file in the root directory of this source tree.
+-->
+
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>System banner example</title>
+  </head>
+
+  <body>
+    <ix-application>
+      <ix-system-banner
+        slot="banner"
+        variant="warning"
+        message="Scheduled maintenance on Saturday from 22:00 to 23:00 UTC. Some services may be unavailable."
+        dismissible
+      ></ix-system-banner>
+
+      <ix-application-header name="My Application">
+        <div class="placeholder-logo" slot="logo"></div>
+      </ix-application-header>
+
+      <ix-menu>
+        <ix-menu-item>Item 1</ix-menu-item>
+        <ix-menu-item>Item 2</ix-menu-item>
+      </ix-menu>
+
+      <ix-content>
+        <ix-content-header slot="header" header-title="My Content Page">
+        </ix-content-header>
+      </ix-content>
+    </ix-application>
+
+    <script>
+      const banner = document.querySelector('ix-system-banner');
+      banner.action = { id: 'details', label: 'Details' };
+      banner.addEventListener('actionClick', ({ detail }) => {
+        console.log('Action clicked:', detail.id);
+      });
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>

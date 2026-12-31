@@ -12,6 +12,7 @@ import Animation from '../animation';
 
 type FakeAnimation = {
   onfinish: (() => void) | null;
+  oncancel: (() => void) | null;
   cancel: ReturnType<typeof vi.fn>;
   commitStyles: ReturnType<typeof vi.fn>;
 };
@@ -21,6 +22,7 @@ function withFakeAnimate(element: HTMLElement) {
   const animateSpy = vi.fn(() => {
     const animation: FakeAnimation = {
       onfinish: null,
+      oncancel: null,
       cancel: vi.fn(),
       commitStyles: vi.fn(),
     };
@@ -133,17 +135,36 @@ describe('animate', () => {
     const element = document.createElement('div');
     const { animations } = withFakeAnimate(element);
     const onComplete = vi.fn();
+    const onStop = vi.fn();
 
     const control = animate(element, [{ opacity: 1 }], {
       duration: 100,
       onComplete,
+      onStop,
     });
 
+    control.stop();
     control.stop();
     animations[0].onfinish?.();
 
     expect(animations[0].commitStyles).toHaveBeenCalled();
     expect(animations[0].cancel).toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onStop when the animation is cancelled from outside', () => {
+    const element = document.createElement('div');
+    const { animations } = withFakeAnimate(element);
+    const onComplete = vi.fn();
+    const onStop = vi.fn();
+
+    animate(element, [{ opacity: 1 }], { duration: 100, onComplete, onStop });
+
+    animations[0].oncancel?.();
+    animations[0].onfinish?.();
+
+    expect(onStop).toHaveBeenCalledTimes(1);
     expect(onComplete).not.toHaveBeenCalled();
   });
 
@@ -151,11 +172,13 @@ describe('animate', () => {
     const element = document.createElement('div');
     const { animations } = withFakeAnimate(element);
     const firstComplete = vi.fn();
+    const firstStop = vi.fn();
     const unrelatedComplete = vi.fn();
 
     animate(element, [{ opacity: 0 }], {
       duration: 100,
       onComplete: firstComplete,
+      onStop: firstStop,
     });
     animate(element, [{ width: '10px' }], {
       duration: 100,
@@ -170,6 +193,7 @@ describe('animate', () => {
     animations[1].onfinish?.();
 
     expect(firstComplete).not.toHaveBeenCalled();
+    expect(firstStop).toHaveBeenCalledTimes(1);
     expect(unrelatedComplete).toHaveBeenCalledTimes(1);
   });
 

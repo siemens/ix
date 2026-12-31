@@ -250,6 +250,11 @@ import SliderValidation from './preview-examples/slider-validation';
 import Spinner from './preview-examples/spinner';
 import SpinnerLarge from './preview-examples/spinner-large';
 import SplitButton from './preview-examples/split-button';
+import SystemBanner from './preview-examples/system-banner';
+import SystemBannerVariants from './preview-examples/system-banner-variants';
+import SystemBannerAction from './preview-examples/system-banner-action';
+import SystemBannerDismissible from './preview-examples/system-banner-dismissible';
+import SystemBannerCustomMessage from './preview-examples/system-banner-custom-message';
 import SplitButtonIcons from './preview-examples/split-button-icons';
 import Tabs from './preview-examples/tabs';
 import TabsOverflow from './preview-examples/tabs-overflow';
@@ -499,6 +504,11 @@ const routes: IxPreviewRoutes = {
   '/preview/spinner': Spinner,
   '/preview/split-button-icons': SplitButtonIcons,
   '/preview/split-button': SplitButton,
+  '/preview/system-banner': SystemBanner,
+  '/preview/system-banner-variants': SystemBannerVariants,
+  '/preview/system-banner-action': SystemBannerAction,
+  '/preview/system-banner-dismissible': SystemBannerDismissible,
+  '/preview/system-banner-custom-message': SystemBannerCustomMessage,
   '/preview/tabs-rounded': TabsRounded,
   '/preview/tabs': Tabs,
   '/preview/tabs-overflow': TabsOverflow,

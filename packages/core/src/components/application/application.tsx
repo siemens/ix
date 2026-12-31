@@ -7,7 +7,16 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Component, Element, h, Host, Prop, State, Watch } from '@stencil/core';
+import {
+  Component,
+  Element,
+  h,
+  Host,
+  Listen,
+  Prop,
+  State,
+  Watch,
+} from '@stencil/core';
 import {
   ApplicationLayoutContext,
   AppSwitchConfiguration,
@@ -28,6 +37,7 @@ const DEFAULT_SKIP_LINK_FOOTER_TARGET_ID = 'ix-application-footer';
  *
  * @documentation https://ix.siemens.io/docs/components/application/guide.md
  *
+ * @slot banner - System banner shown above the application header, typically an `ix-system-banner`, which also takes the safe-area insets. Available since 6.2.0.
  * @slot application-header - Application header, typically an `ix-application-header`.
  * @slot menu - Application menu, typically an `ix-menu`.
  * @slot application-sidebar - Application sidebar content.
@@ -135,10 +145,13 @@ export class Application {
   @State() breakpoint: Breakpoint = 'lg';
   @State() applicationSidebarSlotted = false;
   @State() footerSlotted = false;
+  @State() bannerVisible = false;
 
   private contextProvider?: ContextProvider<typeof ApplicationLayoutContext>;
   private mainElement?: HTMLElement;
   private footerElement?: HTMLElement;
+  private bannerElement?: HTMLElement;
+  private bannerObserver?: ResizeObserver;
 
   get menu(): HTMLIxMenuElement | null {
     return this.hostElement.querySelector('ix-menu');
@@ -217,12 +230,34 @@ export class Application {
     this.footerElement?.focus({ preventScroll: true });
   }
 
+  // Capture runs before the banner's own listeners, which may remove it.
+  @Listen('closeAnimationCompleted', { capture: true })
+  onBannerCloseAnimationCompleted(event: Event) {
+    const target = event.target as Element;
+    // The banner may sit inside a wrapper that is assigned to the slot.
+    const inBannerSlot = Array.from(this.hostElement.children).some(
+      (child) => child.slot === 'banner' && child.contains(target)
+    );
+    if (!inBannerSlot) {
+      return;
+    }
+
+    // The banner is hidden next, which would drop focus to the body.
+    if (target.matches(':focus-within')) {
+      this.mainElement?.focus({ preventScroll: true });
+    }
+  }
+
   private updateFooterSlotted() {
     this.footerSlotted = hasSlottedContent(this.footerSlot);
   }
 
   componentWillLoad() {
     this.setBreakpoints(this.breakpoints);
+    // Avoids a first frame with the top safe area applied twice.
+    this.bannerVisible = !!this.hostElement.querySelector(
+      ':scope > [slot="banner"]:not([hidden])'
+    );
 
     this.contextProvider = useContextProvider(
       this.hostElement,
@@ -239,12 +274,28 @@ export class Application {
     this.forceLayoutChange(this.forceBreakpoint);
   }
 
+  connectedCallback() {
+    // Re-attaches after the element was moved in the DOM.
+    if (this.bannerObserver && this.bannerElement) {
+      this.bannerObserver.observe(this.bannerElement);
+    }
+  }
+
   componentDidLoad() {
     this.updateFooterSlotted();
+
+    // Size-based, so closing, hiding and removing the banner are all covered.
+    this.bannerObserver = new ResizeObserver(([entry]) => {
+      this.bannerVisible = entry.contentRect.height > 0;
+    });
+    if (this.bannerElement) {
+      this.bannerObserver.observe(this.bannerElement);
+    }
   }
 
   disconnectedCallback() {
     this.modeDisposable?.dispose();
+    this.bannerObserver?.disconnect();
   }
 
   @Watch('theme')
@@ -292,6 +343,7 @@ export class Application {
         data-role=""
         class={{
           [`breakpoint-${this.breakpoint}`]: true,
+          'banner-visible': this.bannerVisible,
         }}
       >
         {!this.disableSkipLinks && (
@@ -318,6 +370,9 @@ export class Application {
             )}
           </ul>
         )}
+        <div class="banner" ref={(element) => (this.bannerElement = element)}>
+          <slot name="banner"></slot>
+        </div>
         <slot name="application-header"></slot>
         <div class="application">
           <slot name="menu"></slot>
