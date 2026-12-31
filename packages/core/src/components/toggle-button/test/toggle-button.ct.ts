@@ -22,7 +22,7 @@ const resolveColorToken = (page: Page, token: string) =>
     return color;
   }, token);
 
-regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
+regressionTest('accessibility', async ({ mount, makeAxeBuilder, page }) => {
   await mount(
     `
     <ix-toggle-button>Dark</ix-toggle-button>
@@ -33,6 +33,9 @@ regressionTest('accessibility', async ({ mount, makeAxeBuilder }) => {
     { icons: { iconStar } }
   );
 
+  await expect(page.locator('ix-toggle-button').first()).toHaveAttribute(
+    'hydrated'
+  );
   const { violations } = await makeAxeBuilder().analyze();
   expect(violations).toEqual([]);
 });

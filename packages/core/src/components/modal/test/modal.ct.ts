@@ -31,6 +31,7 @@ declare global {
   var __counter: number;
   var __nbBgClick: boolean | undefined;
   var __loggedErrors: unknown[][];
+  var __messageAction: Promise<unknown>;
 }
 
 async function setupModalEnvironment(page: Page) {
@@ -738,6 +739,61 @@ regressionTest.describe('message utils', () => {
       const messageIconText = await icon.locator('.svg-container').innerHTML();
       expect(messageIconText).toEqual(expectedIconText);
     });
+  });
+
+  [
+    { type: 'button-primary', id: 'save', text: 'Save', variant: 'primary' },
+    {
+      type: 'button-secondary',
+      id: 'discard',
+      text: 'Discard',
+      variant: 'secondary',
+    },
+  ].forEach(({ type, id, text, variant }) => {
+    regressionTest(
+      `${type} action closes the message with its id and payload`,
+      async ({ mount, page }) => {
+        await mount(``);
+        await setupModalEnvironment(page);
+
+        await page.evaluate(async () => {
+          const result = await globalThis.showMessage({
+            messageTitle: 'Unsaved changes',
+            message: 'Save before leaving?',
+            actions: [
+              {
+                id: 'discard',
+                type: 'button-secondary',
+                text: 'Discard',
+                payload: 'discard-payload',
+              },
+              {
+                id: 'save',
+                type: 'button-primary',
+                text: 'Save',
+                payload: 'save-payload',
+              },
+            ],
+          });
+          globalThis.__messageAction = new Promise((resolve) =>
+            result.once(resolve)
+          );
+        });
+        await waitForModalDialogOpen(page);
+
+        const host = page.locator('ix-button', { hasText: text });
+        expect(
+          await host.evaluate((el: HTMLIxButtonElement) => el.variant)
+        ).toBe(variant);
+        await page.getByRole('button', { name: text }).click();
+
+        expect(await page.evaluate(() => globalThis.__messageAction)).toEqual({
+          actionId: id,
+          payload: `${id}-payload`,
+        });
+        await expect(modalPanel(page)).toHaveCount(0);
+      }
+    );
   });
 });
 

@@ -21,7 +21,7 @@
       'toggle-label--color--disabled': sys.$si-sys-color-text-disabled,
       'toggle--background--off': sys.$si-sys-color-background-1,
       'toggle--background--off--active': sys.$si-sys-color-background-selected,
-      'toggle--background--off--disabled': rgba(0, 0, 0, 0),
+      'toggle--background--off--disabled': sys.$si-sys-color-background-2,
       'toggle--background--off--hover': sys.$si-sys-color-background-hover,
       'toggle--background--info--off': sys.$si-sys-color-background-1,
       'toggle--background--info--off--active':
@@ -44,6 +44,7 @@
         sys.$si-sys-color-background-hover,
       'toggle--border-color--off': sys.$si-sys-color-border-2,
       'toggle--border-color--off--active': sys.$si-sys-color-border-2,
+      'toggle--border-color--off--disabled': sys.$si-sys-color-border-3,
       'toggle--border-color--off--hover': sys.$si-sys-color-border-2,
       'toggle--border-color--info--off':
         sys.$si-sys-color-background-information,
@@ -90,6 +91,7 @@
       'toggle--background--warning--on--hover':
         sys.$si-sys-color-background-warning-hover,
       'toggle--border-color--on': rgba(0, 0, 0, 0),
+      'toggle--border-color--on--disabled': rgba(0, 0, 0, 0),
       'toggle--border-color--on--active': rgba(0, 0, 0, 0),
       'toggle--border-color--on--hover': rgba(0, 0, 0, 0),
       'toggle--border-color--info--on': rgba(0, 0, 0, 0),
@@ -207,17 +209,40 @@
       'toggle-switch--height': sys.$si-sys-sizing-size-70,
       'toggle-slider--height': sys.$si-sys-sizing-size-50,
       'toggle-slider--width': sys.$si-sys-sizing-size-50,
-      'toggle-slider--left': sys.$si-sys-sizing-spacing-x-10,
       'toggle-slider--transform--checked':
         translateX(#{sys.$si-sys-sizing-size-70}),
-      'toggle-slider--transform': translateX(#{sys.$si-sys-sizing-spacing-x-50}),
       'toggle-slider--border-radius': sys.$si-sys-sizing-border-radius-full,
       'toggle-slider--border-width': sys.$si-sys-sizing-border-width-default,
       'toggle-switch--border-width': sys.$si-sys-sizing-border-width-default,
       'toggle--outline-width--focus': sys.$si-sys-sizing-focus-ring-width,
       'toggle-switch--outline-offset':
         calc(#{sys.$si-sys-sizing-focus-ring-offset} / 2),
-      'toggle-switch--opacity': 0.5,
+    )
+  );
+  // Derived from track geometry for an equal thumb inset in every density.
+  // prettier-ignore
+  @include cv.define-vars(
+    (
+      // Minus border: the thumb is positioned inside the track border.
+      'toggle-slider--left':
+        calc(
+          (
+              #{cv.get-var('toggle-switch--height')} -
+                #{cv.get-var('toggle-slider--height')}
+            ) /
+            2 - #{cv.get-var('toggle-slider--border-width')}
+        ),
+      // Centres the indeterminate thumb.
+      'toggle-slider--transform':
+        translateX(
+          calc(
+            (
+                #{cv.get-var('toggle-switch--width')} -
+                  #{cv.get-var('toggle-switch--height')}
+              ) /
+              2
+          )
+        ),
     )
   );
 }

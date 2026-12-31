@@ -40,6 +40,10 @@
       'textarea--border-color--warning--active'
     ) !important;
 
+    &:focus {
+      background-color: cv.get-var('textarea--background--warning--focus');
+    }
+
     &:hover {
       background-color: cv.get-var('textarea--background--warning--hover');
       border-color: cv.get-var(
@@ -59,6 +63,10 @@
   textarea {
     background-color: cv.get-var('textarea--background--invalid');
     border-color: cv.get-var('textarea--border-color--invalid') !important;
+
+    &:focus {
+      background-color: cv.get-var('textarea--background--invalid--focus');
+    }
 
     &:hover {
       background-color: cv.get-var('textarea--background--invalid--hover');
