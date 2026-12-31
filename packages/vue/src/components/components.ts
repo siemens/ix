@@ -80,6 +80,8 @@ export { IxModalContent } from './ix-modal-content.js';
 export { IxModalFooter } from './ix-modal-footer.js';
 export { IxModalHeader } from './ix-modal-header.js';
 export { IxNumberInput } from './ix-number-input.js';
+export { IxOverflow } from './ix-overflow.js';
+export { IxOverflowItem } from './ix-overflow-item.js';
 export { IxPagination } from './ix-pagination.js';
 export { IxPane } from './ix-pane.js';
 export { IxPaneLayout } from './ix-pane-layout.js';

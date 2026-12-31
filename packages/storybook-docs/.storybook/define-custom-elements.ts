@@ -79,6 +79,8 @@ import { defineCustomElement as ixModalContent } from '@siemens/ix/components/ix
 import { defineCustomElement as ixModalFooter } from '@siemens/ix/components/ix-modal-footer.js';
 import { defineCustomElement as ixModalHeader } from '@siemens/ix/components/ix-modal-header.js';
 import { defineCustomElement as ixNumberInput } from '@siemens/ix/components/ix-number-input.js';
+import { defineCustomElement as ixOverflow } from '@siemens/ix/components/ix-overflow.js';
+import { defineCustomElement as ixOverflowItem } from '@siemens/ix/components/ix-overflow-item.js';
 import { defineCustomElement as ixPagination } from '@siemens/ix/components/ix-pagination.js';
 import { defineCustomElement as ixPane } from '@siemens/ix/components/ix-pane.js';
 import { defineCustomElement as ixPaneLayout } from '@siemens/ix/components/ix-pane-layout.js';
@@ -195,6 +197,8 @@ ixModalContent();
 ixModalFooter();
 ixModalHeader();
 ixNumberInput();
+ixOverflow();
+ixOverflowItem();
 ixPagination();
 ixPane();
 ixPaneLayout();

@@ -1,0 +1,63 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+-->
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Overflow custom content example</title>
+  </head>
+  <body>
+    <div
+      style="width: 420px; max-width: 100%; resize: horizontal; overflow: auto"
+    >
+      <ix-overflow aria-label="Active filters">
+        <span>Filters:</span>
+        <ix-overflow-item item-id="status"
+          ><ix-chip>Status: Open</ix-chip></ix-overflow-item
+        >
+        <ix-overflow-item item-id="owner"
+          ><ix-chip>Owner: Alex</ix-chip></ix-overflow-item
+        >
+        <ix-overflow-item item-id="priority"
+          ><ix-chip>Priority: High</ix-chip></ix-overflow-item
+        >
+        <ix-overflow-item item-id="label"
+          ><ix-chip>Label: Urgent</ix-chip></ix-overflow-item
+        >
+        <ix-dropdown-button
+          slot="overflow-menu"
+          variant="secondary"
+          label="+0 filters"
+          aria-label-dropdown-button="+0 filters, more filters"
+        ></ix-dropdown-button>
+      </ix-overflow>
+    </div>
+    <script type="module">
+      const filters = new Map([
+        ['status', 'Status: Open'],
+        ['owner', 'Owner: Alex'],
+        ['priority', 'Priority: High'],
+        ['label', 'Label: Urgent'],
+      ]);
+      const overflow = document.querySelector('ix-overflow');
+      const menu = overflow.querySelector('[slot="overflow-menu"]');
+      overflow.addEventListener('overflowChange', ({ detail }) => {
+        const unit = detail.hiddenIds.length === 1 ? 'filter' : 'filters';
+        menu.label = `+${detail.hiddenIds.length} ${unit}`;
+        menu.ariaLabelDropdownButton = `${menu.label}, more filters`;
+        menu.replaceChildren(
+          ...detail.hiddenIds.map((id) => {
+            const item = document.createElement('ix-dropdown-item');
+            item.label = filters.get(id);
+            return item;
+          })
+        );
+      });
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>

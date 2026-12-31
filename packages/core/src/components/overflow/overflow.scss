@@ -1,0 +1,52 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@use 'mixins/shadow-dom/component';
+@use './overflow.vars' as *;
+@use 'mixins/component-vars' as cv;
+
+:host {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  // The size has to come from the layout. A size which follows the visible
+  // items would shrink after hiding, and hidden items would never return.
+  flex: 1 1 0;
+  min-width: 0;
+  column-gap: cv.get-var('overflow--column-gap');
+  row-gap: cv.get-var('overflow--row-gap');
+
+  @include component.ix-component;
+}
+
+:host([orientation='vertical']) {
+  flex-direction: column;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+// Set while measuring, so that a squeezed element reports its natural size.
+::slotted([data-ix-overflow-probing]) {
+  flex-shrink: 0 !important;
+}
+
+.overflow-menu {
+  display: inline-flex;
+  flex-shrink: 0;
+
+  &[hidden] {
+    display: none;
+  }
+}

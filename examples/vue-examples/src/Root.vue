@@ -19,6 +19,10 @@ import ActionCard from './preview-examples/action-card.vue';
 import AddIcons from './preview-examples/add-icons.vue';
 import AgGrid from './preview-examples/aggrid.vue';
 import AgGridStriped from './preview-examples/aggrid-striped.vue';
+import Overflow from './preview-examples/overflow.vue';
+import OverflowCustomContent from './preview-examples/overflow-custom-content.vue';
+import OverflowPriorityPinned from './preview-examples/overflow-priority-pinned.vue';
+import OverflowVertical from './preview-examples/overflow-vertical.vue';
 import ApplicationAppSwitch from './preview-examples/application-app-switch.vue';
 import ApplicationBreakpoints from './preview-examples/application-breakpoints.vue';
 import ApplicationHeader from './preview-examples/application-header.vue';
@@ -301,7 +305,14 @@ import ProgressIndicatorCircular from './preview-examples/progress-indicator-cir
 import ProgressIndicator from './preview-examples/progress-indicator.vue';
 import { testIds } from 'framework-tests/tests/test-ids';
 
-const exampleNames = [...testIds, ...'validation'] as const;
+const exampleNames = [
+  ...testIds,
+  'validation',
+  'overflow',
+  'overflow-priority-pinned',
+  'overflow-vertical',
+  'overflow-custom-content',
+] as const;
 type IxPreviewRoutes = {
   '/': any;
 } & {
@@ -408,7 +419,8 @@ const routes: IxPreviewRoutes = {
   '/preview/event-list': EventList,
   '/preview/event-list-compact': EventListCompact,
   '/preview/event-list-custom-item-height': EventListCustomItemHeight,
-  '/preview/event-list-custom-item-height-in-number': EventListCustomItemHeightInNumber,
+  '/preview/event-list-custom-item-height-in-number':
+    EventListCustomItemHeightInNumber,
   '/preview/event-list-filled': EventListFilled,
   '/preview/event-list-selected': EventListSelected,
   '/preview/expanding-search': ExpandingSearch,
@@ -578,6 +590,10 @@ const routes: IxPreviewRoutes = {
   '/preview/slider-validation': SliderValidation,
   '/preview/slider': Slider,
   '/preview/tabs-rounded': TabsRounded,
+  '/preview/overflow': Overflow,
+  '/preview/overflow-priority-pinned': OverflowPriorityPinned,
+  '/preview/overflow-vertical': OverflowVertical,
+  '/preview/overflow-custom-content': OverflowCustomContent,
   '/preview/theme-switcher': ThemeSwitcher,
   '/preview/toggle-button-tertiary': ToggleButtonTertiary,
   '/preview/toggle-button-subtle-tertiary': ToggleButtonSubtleTertiary,

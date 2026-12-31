@@ -215,6 +215,10 @@ import NumberInputReadonly from './preview-examples/number-input-readonly';
 import NumberInputStepperButton from './preview-examples/number-input-stepper-button';
 import NumberInputValidation from './preview-examples/number-input-validation';
 import NumberInputWithSlots from './preview-examples/number-input-with-slots';
+import Overflow from './preview-examples/overflow';
+import OverflowCustomContent from './preview-examples/overflow-custom-content';
+import OverflowPriorityPinned from './preview-examples/overflow-priority-pinned';
+import OverflowVertical from './preview-examples/overflow-vertical';
 import Pagination from './preview-examples/pagination';
 import PaginationAdvanced from './preview-examples/pagination-advanced';
 import Pane from './preview-examples/pane';
@@ -303,7 +307,14 @@ import Workflow from './preview-examples/workflow';
 import WorkflowVertical from './preview-examples/workflow-vertical';
 import reportWebVitals from './reportWebVitals';
 
-const exampleNames = [...testIds, ...'validation'] as const;
+const exampleNames = [
+  ...testIds,
+  'validation',
+  'overflow',
+  'overflow-custom-content',
+  'overflow-priority-pinned',
+  'overflow-vertical',
+] as const;
 type IxPreviewRoutes = {
   '/': React.ComponentType;
 } & {
@@ -479,6 +490,10 @@ const routes: IxPreviewRoutes = {
   '/preview/modal': Modal,
   '/preview/modal-close': ModalClose,
   '/preview/modal-non-blocking': ModalNonBlockingPreview,
+  '/preview/overflow': Overflow,
+  '/preview/overflow-custom-content': OverflowCustomContent,
+  '/preview/overflow-priority-pinned': OverflowPriorityPinned,
+  '/preview/overflow-vertical': OverflowVertical,
   '/preview/pagination-advanced': PaginationAdvanced,
   '/preview/pagination': Pagination,
   '/preview/pane': Pane,

@@ -49,6 +49,7 @@ import { ListItemActionSlotAlignment, ListItemVariant } from "./components/list-
 import { CustomCloseEvent, CustomLabelChangeEvent } from "./components/utils/menu-tabs/menu-tabs-utils";
 import { MessageBarType } from "./components/message-bar/message-bar.types";
 import { IxModalSize } from "./components/modal/modal.types";
+import { OverflowChangeEvent, OverflowDirection, OverflowOrientation } from "./components/overflow/overflow.types";
 import { BorderlessChangedEvent, Composition, ExpandedChangedEvent, HideOnCollapseChangedEvent, SlotChangedEvent, VariantChangedEvent } from "./components/pane/pane.types";
 import { ProgressIndicatorSize, ProgressIndicatorStatus } from "./components/progress-indicator/progress-indicator.types";
 import { SliderMarker } from "./components/slider/slider.types";
@@ -111,6 +112,7 @@ export { ListItemActionSlotAlignment, ListItemVariant } from "./components/list-
 export { CustomCloseEvent, CustomLabelChangeEvent } from "./components/utils/menu-tabs/menu-tabs-utils";
 export { MessageBarType } from "./components/message-bar/message-bar.types";
 export { IxModalSize } from "./components/modal/modal.types";
+export { OverflowChangeEvent, OverflowDirection, OverflowOrientation } from "./components/overflow/overflow.types";
 export { BorderlessChangedEvent, Composition, ExpandedChangedEvent, HideOnCollapseChangedEvent, SlotChangedEvent, VariantChangedEvent } from "./components/pane/pane.types";
 export { ProgressIndicatorSize, ProgressIndicatorStatus } from "./components/progress-indicator/progress-indicator.types";
 export { SliderMarker } from "./components/slider/slider.types";
@@ -4077,6 +4079,64 @@ export namespace Components {
         "warningText"?: string;
     }
     /**
+     * Shows items in a row or column and hides the ones which do not fit.
+     * Provide a menu in the **overflow-menu** slot to access the hidden items.
+     * @since 6.2.0
+     */
+    interface IxOverflow {
+        /**
+          * Returns which items are currently visible and hidden.
+          * @since 6.2.0
+         */
+        "getOverflowState": () => Promise<OverflowChangeEvent>;
+        /**
+          * Number of items which always stay visible. Pinned items count towards it, other elements do not.
+          * @since 6.2.0
+          * @default 0
+         */
+        "minimumVisible": number;
+        /**
+          * Whether the items are placed in a row or a column.
+          * @since 6.2.0
+          * @default 'horizontal'
+         */
+        "orientation": OverflowOrientation;
+        /**
+          * Which side is hidden first among items of equal priority.
+          * @since 6.2.0
+          * @default 'end'
+         */
+        "overflowDirection": OverflowDirection;
+        /**
+          * Measure the items again. Changes of size and content are detected automatically. Style-only changes such as `gap` or item margins require calling this method.
+          * @since 6.2.0
+         */
+        "recalculate": () => Promise<void>;
+    }
+    /**
+     * Marks content which `ix-overflow` can hide. Wraps exactly one element.
+     * @since 6.2.0
+     */
+    interface IxOverflowItem {
+        /**
+          * Name of the item in **visibleIds** and **hiddenIds**. Falls back to the `id` of the element.
+          * @since 6.2.0
+         */
+        "itemId"?: string;
+        /**
+          * Never hide the item. Takes precedence over **priority**.
+          * @since 6.2.0
+          * @default false
+         */
+        "pinned": boolean;
+        /**
+          * Items with a higher priority stay visible longer.
+          * @since 6.2.0
+          * @default 0
+         */
+        "priority": number;
+    }
+    /**
      * Control for navigating between pages of content.
      * @documentation https://ix.siemens.io/docs/components/pagination/code.md
      * @figma-main-component-id 2302:67995, 2554:79100
@@ -6218,6 +6278,10 @@ export interface IxNumberInputCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxNumberInputElement;
 }
+export interface IxOverflowCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLIxOverflowElement;
+}
 export interface IxPaginationCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLIxPaginationElement;
@@ -7792,6 +7856,38 @@ declare global {
         prototype: HTMLIxNumberInputElement;
         new (): HTMLIxNumberInputElement;
     };
+    interface HTMLIxOverflowElementEventMap {
+        "overflowChange": OverflowChangeEvent;
+    }
+    /**
+     * Shows items in a row or column and hides the ones which do not fit.
+     * Provide a menu in the **overflow-menu** slot to access the hidden items.
+     * @since 6.2.0
+     */
+    interface HTMLIxOverflowElement extends Components.IxOverflow, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLIxOverflowElementEventMap>(type: K, listener: (this: HTMLIxOverflowElement, ev: IxOverflowCustomEvent<HTMLIxOverflowElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLIxOverflowElementEventMap>(type: K, listener: (this: HTMLIxOverflowElement, ev: IxOverflowCustomEvent<HTMLIxOverflowElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLIxOverflowElement: {
+        prototype: HTMLIxOverflowElement;
+        new (): HTMLIxOverflowElement;
+    };
+    /**
+     * Marks content which `ix-overflow` can hide. Wraps exactly one element.
+     * @since 6.2.0
+     */
+    interface HTMLIxOverflowItemElement extends Components.IxOverflowItem, HTMLStencilElement {
+    }
+    var HTMLIxOverflowItemElement: {
+        prototype: HTMLIxOverflowItemElement;
+        new (): HTMLIxOverflowItemElement;
+    };
     interface HTMLIxPaginationElementEventMap {
         "pageSelected": number;
         "itemCountChanged": number;
@@ -8594,6 +8690,8 @@ declare global {
         "ix-modal-header": HTMLIxModalHeaderElement;
         "ix-modal-loading": HTMLIxModalLoadingElement;
         "ix-number-input": HTMLIxNumberInputElement;
+        "ix-overflow": HTMLIxOverflowElement;
+        "ix-overflow-item": HTMLIxOverflowItemElement;
         "ix-pagination": HTMLIxPaginationElement;
         "ix-pane": HTMLIxPaneElement;
         "ix-pane-layout": HTMLIxPaneLayoutElement;
@@ -12797,6 +12895,59 @@ declare namespace LocalJSX {
         "warningText"?: string;
     }
     /**
+     * Shows items in a row or column and hides the ones which do not fit.
+     * Provide a menu in the **overflow-menu** slot to access the hidden items.
+     * @since 6.2.0
+     */
+    interface IxOverflow {
+        /**
+          * Number of items which always stay visible. Pinned items count towards it, other elements do not.
+          * @since 6.2.0
+          * @default 0
+         */
+        "minimumVisible"?: number;
+        /**
+          * Fired after the first measurement and whenever the hidden items or their IDs change.
+          * @since 6.2.0
+         */
+        "onOverflowChange"?: (event: IxOverflowCustomEvent<OverflowChangeEvent>) => void;
+        /**
+          * Whether the items are placed in a row or a column.
+          * @since 6.2.0
+          * @default 'horizontal'
+         */
+        "orientation"?: OverflowOrientation;
+        /**
+          * Which side is hidden first among items of equal priority.
+          * @since 6.2.0
+          * @default 'end'
+         */
+        "overflowDirection"?: OverflowDirection;
+    }
+    /**
+     * Marks content which `ix-overflow` can hide. Wraps exactly one element.
+     * @since 6.2.0
+     */
+    interface IxOverflowItem {
+        /**
+          * Name of the item in **visibleIds** and **hiddenIds**. Falls back to the `id` of the element.
+          * @since 6.2.0
+         */
+        "itemId"?: string;
+        /**
+          * Never hide the item. Takes precedence over **priority**.
+          * @since 6.2.0
+          * @default false
+         */
+        "pinned"?: boolean;
+        /**
+          * Items with a higher priority stay visible longer.
+          * @since 6.2.0
+          * @default 0
+         */
+        "priority"?: number;
+    }
+    /**
      * Control for navigating between pages of content.
      * @documentation https://ix.siemens.io/docs/components/pagination/code.md
      * @figma-main-component-id 2302:67995, 2554:79100
@@ -15638,6 +15789,16 @@ declare namespace LocalJSX {
         "textAlignment": 'start' | 'end';
         "allowEmptyValueChange": boolean;
     }
+    interface IxOverflowAttributes {
+        "orientation": OverflowOrientation;
+        "overflowDirection": OverflowDirection;
+        "minimumVisible": number;
+    }
+    interface IxOverflowItemAttributes {
+        "itemId": string;
+        "priority": number;
+        "pinned": boolean;
+    }
     interface IxPaginationAttributes {
         "advanced": boolean;
         "itemCount": number;
@@ -16125,6 +16286,8 @@ declare namespace LocalJSX {
         "ix-modal-header": Omit<IxModalHeader, keyof IxModalHeaderAttributes> & { [K in keyof IxModalHeader & keyof IxModalHeaderAttributes]?: IxModalHeader[K] } & { [K in keyof IxModalHeader & keyof IxModalHeaderAttributes as `attr:${K}`]?: IxModalHeaderAttributes[K] } & { [K in keyof IxModalHeader & keyof IxModalHeaderAttributes as `prop:${K}`]?: IxModalHeader[K] };
         "ix-modal-loading": IxModalLoading;
         "ix-number-input": Omit<IxNumberInput, keyof IxNumberInputAttributes> & { [K in keyof IxNumberInput & keyof IxNumberInputAttributes]?: IxNumberInput[K] } & { [K in keyof IxNumberInput & keyof IxNumberInputAttributes as `attr:${K}`]?: IxNumberInputAttributes[K] } & { [K in keyof IxNumberInput & keyof IxNumberInputAttributes as `prop:${K}`]?: IxNumberInput[K] };
+        "ix-overflow": Omit<IxOverflow, keyof IxOverflowAttributes> & { [K in keyof IxOverflow & keyof IxOverflowAttributes]?: IxOverflow[K] } & { [K in keyof IxOverflow & keyof IxOverflowAttributes as `attr:${K}`]?: IxOverflowAttributes[K] } & { [K in keyof IxOverflow & keyof IxOverflowAttributes as `prop:${K}`]?: IxOverflow[K] };
+        "ix-overflow-item": Omit<IxOverflowItem, keyof IxOverflowItemAttributes> & { [K in keyof IxOverflowItem & keyof IxOverflowItemAttributes]?: IxOverflowItem[K] } & { [K in keyof IxOverflowItem & keyof IxOverflowItemAttributes as `attr:${K}`]?: IxOverflowItemAttributes[K] } & { [K in keyof IxOverflowItem & keyof IxOverflowItemAttributes as `prop:${K}`]?: IxOverflowItem[K] };
         "ix-pagination": Omit<IxPagination, keyof IxPaginationAttributes> & { [K in keyof IxPagination & keyof IxPaginationAttributes]?: IxPagination[K] } & { [K in keyof IxPagination & keyof IxPaginationAttributes as `attr:${K}`]?: IxPaginationAttributes[K] } & { [K in keyof IxPagination & keyof IxPaginationAttributes as `prop:${K}`]?: IxPagination[K] };
         "ix-pane": Omit<IxPane, keyof IxPaneAttributes> & { [K in keyof IxPane & keyof IxPaneAttributes]?: IxPane[K] } & { [K in keyof IxPane & keyof IxPaneAttributes as `attr:${K}`]?: IxPaneAttributes[K] } & { [K in keyof IxPane & keyof IxPaneAttributes as `prop:${K}`]?: IxPane[K] };
         "ix-pane-layout": Omit<IxPaneLayout, keyof IxPaneLayoutAttributes> & { [K in keyof IxPaneLayout & keyof IxPaneLayoutAttributes]?: IxPaneLayout[K] } & { [K in keyof IxPaneLayout & keyof IxPaneLayoutAttributes as `attr:${K}`]?: IxPaneLayoutAttributes[K] } & { [K in keyof IxPaneLayout & keyof IxPaneLayoutAttributes as `prop:${K}`]?: IxPaneLayout[K] };
@@ -16678,6 +16841,17 @@ declare module "@stencil/core" {
              * @form-ready 
              */
             "ix-number-input": LocalJSX.IntrinsicElements["ix-number-input"] & JSXBase.HTMLAttributes<HTMLIxNumberInputElement>;
+            /**
+             * Shows items in a row or column and hides the ones which do not fit.
+             * Provide a menu in the **overflow-menu** slot to access the hidden items.
+             * @since 6.2.0
+             */
+            "ix-overflow": LocalJSX.IntrinsicElements["ix-overflow"] & JSXBase.HTMLAttributes<HTMLIxOverflowElement>;
+            /**
+             * Marks content which `ix-overflow` can hide. Wraps exactly one element.
+             * @since 6.2.0
+             */
+            "ix-overflow-item": LocalJSX.IntrinsicElements["ix-overflow-item"] & JSXBase.HTMLAttributes<HTMLIxOverflowItemElement>;
             /**
              * Control for navigating between pages of content.
              * @documentation https://ix.siemens.io/docs/components/pagination/code.md

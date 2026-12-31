@@ -1,0 +1,66 @@
+<!--
+SPDX-FileCopyrightText: 2026 Siemens AG
+
+SPDX-License-Identifier: MIT
+-->
+<!DOCTYPE html>
+<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Overflow priority and pinned example</title>
+  </head>
+  <body>
+    <div
+      style="width: 340px; max-width: 100%; resize: horizontal; overflow: auto"
+    >
+      <ix-overflow aria-label="Document actions">
+        <ix-overflow-item item-id="save" pinned
+          ><ix-button>Save</ix-button></ix-overflow-item
+        >
+        <ix-overflow-item item-id="edit"
+          ><ix-button>Edit</ix-button></ix-overflow-item
+        >
+        <ix-overflow-item item-id="duplicate" priority="2"
+          ><ix-button>Duplicate</ix-button></ix-overflow-item
+        >
+        <ix-overflow-item item-id="archive" priority="1"
+          ><ix-button>Archive</ix-button></ix-overflow-item
+        >
+        <ix-overflow-item item-id="share"
+          ><ix-button>Share</ix-button></ix-overflow-item
+        >
+        <ix-dropdown-button
+          slot="overflow-menu"
+          variant="secondary"
+          label="+0 items"
+          aria-label-dropdown-button="+0 items, more actions"
+        ></ix-dropdown-button>
+      </ix-overflow>
+    </div>
+    <script type="module">
+      const actions = new Map([
+        ['save', 'Save'],
+        ['edit', 'Edit'],
+        ['duplicate', 'Duplicate'],
+        ['archive', 'Archive'],
+        ['share', 'Share'],
+      ]);
+      const overflow = document.querySelector('ix-overflow');
+      const menu = overflow.querySelector('[slot="overflow-menu"]');
+      overflow.addEventListener('overflowChange', ({ detail }) => {
+        const unit = detail.hiddenIds.length === 1 ? 'item' : 'items';
+        menu.label = `+${detail.hiddenIds.length} ${unit}`;
+        menu.ariaLabelDropdownButton = `${menu.label}, more actions`;
+        menu.replaceChildren(
+          ...detail.hiddenIds.map((id) => {
+            const item = document.createElement('ix-dropdown-item');
+            item.label = actions.get(id);
+            return item;
+          })
+        );
+      });
+    </script>
+    <script type="module" src="./init.js"></script>
+  </body>
+</html>

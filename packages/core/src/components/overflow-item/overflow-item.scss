@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Siemens AG
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+@use 'mixins/shadow-dom/component';
+
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+
+  @include component.ix-component;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+:host([data-ix-overflow-hidden]) {
+  display: none !important;
+}
