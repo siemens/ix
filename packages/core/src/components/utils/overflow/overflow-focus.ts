@@ -49,10 +49,7 @@ function* walk(element: Element): Generator<Element> {
 }
 
 function isFocusable(element: Element) {
-  if (
-    !element.matches(focusableQueryString) ||
-    isWithinInertSubtree(element)
-  ) {
+  if (!element.matches(focusableQueryString) || isWithinInertSubtree(element)) {
     return false;
   }
 

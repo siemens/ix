@@ -1461,9 +1461,12 @@ regressionTest.describe('focus', () => {
     'moves to the menu inside of another shadow root',
     async ({ mount, page }) => {
       await mount('<div data-testid="host"></div>');
-      await page.getByTestId('host').evaluate((element, content) => {
-        element.attachShadow({ mode: 'open' }).innerHTML = content;
-      }, createOverflow(ALL_FIT, items.join('') + dropdownMenu));
+      await page.getByTestId('host').evaluate(
+        (element, content) => {
+          element.attachShadow({ mode: 'open' }).innerHTML = content;
+        },
+        createOverflow(ALL_FIT, items.join('') + dropdownMenu)
+      );
       await expect(page.locator('ix-overflow')).toHaveAttribute('hydrated');
       await button(page, 'Five').focus();
       await expect(button(page, 'Five')).toBeFocused();
