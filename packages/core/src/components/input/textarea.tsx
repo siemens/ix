@@ -52,7 +52,9 @@ let sequentialInstanceId = 0;
 @Component({
   tag: 'ix-textarea',
   styleUrl: 'textarea.scss',
-  shadow: true,
+  shadow: {
+    delegatesFocus: true,
+  },
   formAssociated: true,
 })
 export class Textarea implements IxInputFieldComponent<string> {
