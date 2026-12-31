@@ -47,6 +47,41 @@ export function tryParseWithLocale(
   return date;
 }
 
+/** Parse a date string with the first of `formats` that matches it. */
+export function parseWithFormats(
+  value: string,
+  formats: string[],
+  locale?: string
+): DateTime | undefined {
+  for (const format of formats) {
+    const date = parseWithLocale(value, format, locale);
+    if (date.isValid) {
+      return date;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Format a date so that {@link parseWithLocale} reads the same date back with
+ * the same `format`. {@link formatWithLocale} can shorten the year or use
+ * digits and a calendar that Luxon does not parse.
+ */
+export function formatParsable(dt: DateTime, format: string): string {
+  // Luxon also parses four-digit years with `yy`
+  const fullYearFormat = format.replace(/'[^']*'|y+/g, (token) =>
+    token === 'yy' ? 'yyyy' : token
+  );
+
+  return dt
+    .reconfigure({
+      numberingSystem: dt.numberingSystem ?? 'latn',
+      outputCalendar: 'gregory',
+    })
+    .toFormat(fullYearFormat);
+}
+
 /**
  * Convert a date string from one format to another, e.g. from a value format
  * to a display format. The value is returned unchanged if both formats are

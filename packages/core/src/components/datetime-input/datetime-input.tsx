@@ -19,7 +19,12 @@ import {
   h,
 } from '@stencil/core';
 import { DateTime } from 'luxon';
-import { formatWithLocale } from '../utils/datetime/date-time-locale';
+import {
+  formatParsable,
+  formatWithLocale,
+  parseWithFormats,
+  parseWithLocale,
+} from '../utils/datetime/date-time-locale';
 import { DateDisplayFormat } from '../utils/datetime/date-display-format';
 import { SlotEnd, SlotStart } from '../input/input.fc';
 import {
@@ -59,6 +64,7 @@ import { MakeRef, makeRef } from '../utils/make-ref';
 import { DateTimeInputValidityState } from './datetime-input.types';
 import {
   getLuxonDateOnlyFormatMask,
+  getLuxonDateOnlyFormatMasks,
   getLuxonTimeFormatMask,
 } from '../utils/datetime/luxon-datetime-format-masks';
 import { a11yBoolean } from '../utils/a11y';
@@ -455,19 +461,32 @@ export class DatetimeInput
       return null;
     }
 
-    const localeOpts = { locale: this.locale };
+    const parsed = parseWithFormats(
+      dateString,
+      [this.format, ...getLuxonDateOnlyFormatMasks(this.format)],
+      this.locale
+    );
 
-    let parsed = DateTime.fromFormat(dateString, this.format, localeOpts);
-
-    if (!parsed.isValid) {
-      parsed = DateTime.fromFormat(dateString, this.dateOnlyFormat, localeOpts);
-    }
-
-    if (!parsed.isValid) {
+    if (!parsed) {
       return null;
     }
 
     return boundary === 'start' ? parsed.startOf('day') : parsed.endOf('day');
+  }
+
+  private formatPickerConstraintDate(
+    dateString: string | undefined
+  ): string | undefined {
+    // Keep a bound the picker can already read
+    if (
+      dateString &&
+      parseWithLocale(dateString, this.dateOnlyFormat, this.locale).isValid
+    ) {
+      return dateString;
+    }
+
+    const parsed = this.parseConstraintDate(dateString, 'start');
+    return parsed ? formatParsable(parsed, this.dateOnlyFormat) : undefined;
   }
 
   private validateConstraints(
@@ -975,9 +994,9 @@ export class DatetimeInput
             requireConfirmation={this.requireConfirmation}
             i18nTime={this.i18nTime}
             locale={this.locale}
-            maxDate={this.maxDate}
+            maxDate={this.formatPickerConstraintDate(this.maxDate)}
             maxTime={this.maxTime}
-            minDate={this.minDate}
+            minDate={this.formatPickerConstraintDate(this.minDate)}
             minTime={this.minTime}
             ref={this.datetimePickerRef}
             showWeekNumbers={this.showWeekNumbers}

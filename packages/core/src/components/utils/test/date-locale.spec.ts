@@ -8,6 +8,7 @@ import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
 import {
   convertDateFormat,
+  formatParsable,
   formatWithLocale,
   parseWithLocale,
   toISODate,
@@ -238,5 +239,21 @@ describe('toISOTime', () => {
   it('returns undefined for an invalid DateTime', () => {
     const invalid = DateTime.fromFormat('bad', 'HH:mm');
     expect(toISOTime(invalid)).toBeUndefined();
+  });
+});
+
+describe('formatParsable', () => {
+  it.each([
+    ['1950-01-25', 'dd.MM.yy', undefined, '25.01.1950'],
+    ['2075-01-28', "'yy' yy/LL/dd", undefined, 'yy 2075/01/28'],
+    ['2026-01-25', 'yyyy/LL/dd', 'ar-SA', '2026/01/25'],
+    ['2026-01-25', 'yyyy/LL/dd', 'ar-SA-u-nu-arab', '٢٠٢٦/٠١/٢٥'],
+    ['2026-01-25', 'yyyy/LL/dd', 'th-TH-u-ca-buddhist', '2026/01/25'],
+    ['2026-01-25', 'd MMMM yyyy', 'de-DE', '25 Januar 2026'],
+  ])('formats %s with %s and locale %s', (iso, format, locale, expected) => {
+    const text = formatParsable(DateTime.fromISO(iso, { locale }), format);
+
+    expect(text).toBe(expected);
+    expect(toISODate(parseWithLocale(text, format, locale))).toBe(iso);
   });
 });
